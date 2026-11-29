@@ -13,7 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleTopicCode;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 
@@ -33,6 +33,9 @@ public final class ArticleTitleAnalysisPrompt {
     public static final String SUBJECT_NAME_FIELD = "subjectName";
     public static final String KEYWORDS_FIELD = "keywords";
     public static final String FIELD_FIELD = "field";
+    // 맞는 주제·분야가 없을 때 AI 가 내는 새 이름 (후보 큐, #144)
+    public static final String NEW_TOPIC_FIELD = "newTopic";
+    public static final String NEW_FIELD_FIELD = "newField";
 
     // 취약점 기록 제목 규칙 (NVD "CVE-…: 설명", GHSA "패키지: 결함"): 제품 + 결함 종류만 짧게, CVE 번호·경로·함수명 제외 (#123)
     // 제목 분석·번역 고쳐 쓰기 지시가 함께 씀
@@ -71,16 +74,7 @@ public final class ArticleTitleAnalysisPrompt {
 
             Return one result for every element, with the same number, each number exactly once.
 
-            Pick exactly one topic per headline:
-            - vulnerability: software or hardware flaws, CVEs, patches, security updates
-            - ransomware: ransomware attacks, extortion groups, data-leak extortion
-            - privacy: personal data leaks, privacy violations, data protection incidents
-            - remoteAccess: VPN, remote desktop, SSL VPN, remote management tools and gateways
-            - database: database products, database exposure, SQL servers
-            - supplyChain: attacks on open-source packages, build systems, update or distribution channels
-            - policy: laws, regulation, fines, government guidance, official security policy
-            - event: conferences, seminars, webinars, training courses, calls for papers and other security event announcements
-            - general: anything that fits none of the above
+            Pick exactly one topic per headline from the topic list at the end.
 
             translatedTitle:
             - If region is OVERSEAS, write a natural Korean headline with the same meaning.
@@ -118,17 +112,40 @@ public final class ArticleTitleAnalysisPrompt {
             - Use an empty array when nothing fits.
             """;
 
+    // 주제 고르기 지시 머리 (목록은 카탈로그에서 붙임, #144)
+    private static final String TOPIC_INSTRUCTION_HEAD = """
+
+            topic (what the headline is about):
+            - Pick exactly one code from the list below. Always pick the closest existing topic first.
+            """;
+    // 맞는 주제가 없을 때만 새 이름 (일반 주제 + newTopic)
+    private static final String NEW_TOPIC_INSTRUCTION = """
+            newTopic:
+            - Only when no topic above fits and you picked %s: a short Korean noun for a recurring news category
+              this headline belongs to (2 to 12 characters, examples: "악성코드", "침해 사고"). Otherwise null.
+            - Never use a product, company or person name. Use the same wording every time for the same idea.
+            """;
     // 분야 고르기 지시 머리 (목록은 카탈로그에서 붙임, #93)
     private static final String FIELD_INSTRUCTION_HEAD = """
 
             field (technology field of the main product, platform or package in the headline):
             - Pick exactly one code from the list below. Use null when the headline names no product or technology.
             """;
+    // 맞는 분야가 없을 때만 새 이름 (분야 null 또는 other + newField)
+    private static final String NEW_FIELD_INSTRUCTION = """
+            newField:
+            - Only when the headline names a product or technology but no field above fits (field is null or other):
+              a short Korean name for that technology field (2 to 15 characters, example: "결제 시스템"). Otherwise null.
+            """;
+    // 대기 중인 새 이름 안내 (같은 뜻이면 같은 이름을 다시 씀)
+    private static final String PENDING_NAMES_INSTRUCTION = "- Names already suggested (reuse one exactly when it fits): ";
+    private static final String PENDING_NAME_DELIMITER = ", ";
 
     // 출력 토큰 상한 계산: 응답 틀({"results":[]}) 여유
     private static final int RESPONSE_ENVELOPE_TOKENS = 64;
-    // 건당 고정분 (number, topic, importance, subjectName, field, 필드 이름·따옴표 124 + 키워드 5개 x 약 16토큰과 배열 틀 88)
-    private static final int PER_ARTICLE_OVERHEAD_TOKENS = 212;
+    // 건당 고정분 (number, topic, importance, subjectName, field, 필드 이름·따옴표 124 + 키워드 5개 x 약 16토큰과 배열 틀 88
+    // + newTopic·newField 이름과 짧은 값 24)
+    private static final int PER_ARTICLE_OVERHEAD_TOKENS = 236;
     // 번역 제목 토큰 추정: 원문 1자당 2토큰 (한글 1자가 1토큰을 넘는 경우까지 넉넉하게)
     private static final int TRANSLATED_TITLE_TOKENS_PER_ORIGINAL_CHARACTER = 2;
 
@@ -136,21 +153,40 @@ public final class ArticleTitleAnalysisPrompt {
     }
 
     /**
-     * 지시문: 고정 지시 + 분야 목록 (목록이 비면 고정 지시만, 분야를 묻지 않음)
+     * 지시문: 고정 지시 + 주제 목록·새 주제 규칙 + 분야 목록·새 분야 규칙 (목록이 비면 그 부분 없음)
      */
-    public static String toSystemInstruction(List<AiFieldOption> fieldOptions) {
-        if (fieldOptions.isEmpty()) {
-            return SYSTEM_INSTRUCTION;
+    public static String toSystemInstruction(TitleAnalysisChoices choices) {
+        StringBuilder instruction = new StringBuilder(SYSTEM_INSTRUCTION);
+        if (!choices.topicOptions().isEmpty()) {
+            instruction.append(TOPIC_INSTRUCTION_HEAD);
+            appendOptions(instruction, choices.topicOptions());
+            instruction.append(NEW_TOPIC_INSTRUCTION.formatted(ArticleTopicCode.GENERAL));
+            appendPendingNames(instruction, choices.pendingTopicNames());
         }
-        StringBuilder instruction = new StringBuilder(SYSTEM_INSTRUCTION).append(FIELD_INSTRUCTION_HEAD);
-        for (AiFieldOption fieldOption : fieldOptions) {
-            instruction.append("- ").append(fieldOption.code()).append(": ").append(fieldOption.name());
-            if (fieldOption.exampleTerms() != null && !fieldOption.exampleTerms().isBlank()) {
-                instruction.append(" (e.g. ").append(fieldOption.exampleTerms()).append(')');
+        if (!choices.fieldOptions().isEmpty()) {
+            instruction.append(FIELD_INSTRUCTION_HEAD);
+            appendOptions(instruction, choices.fieldOptions());
+            instruction.append(NEW_FIELD_INSTRUCTION);
+            appendPendingNames(instruction, choices.pendingFieldNames());
+        }
+        return instruction.toString();
+    }
+
+    // "- code: 설명 (e.g. 예시)" 줄들
+    private static void appendOptions(StringBuilder instruction, List<AiCatalogOption> options) {
+        for (AiCatalogOption option : options) {
+            instruction.append("- ").append(option.code()).append(": ").append(option.description());
+            if (option.exampleTerms() != null && !option.exampleTerms().isBlank()) {
+                instruction.append(" (e.g. ").append(option.exampleTerms()).append(')');
             }
             instruction.append('\n');
         }
-        return instruction.toString();
+    }
+
+    private static void appendPendingNames(StringBuilder instruction, List<String> pendingNames) {
+        if (!pendingNames.isEmpty()) {
+            instruction.append(PENDING_NAMES_INSTRUCTION).append(String.join(PENDING_NAME_DELIMITER, pendingNames)).append('\n');
+        }
     }
 
     /**
@@ -175,34 +211,41 @@ public final class ArticleTitleAnalysisPrompt {
     }
 
     /**
-     * 출력 JSON 스키마: {results: [{number(정수), topic(9종 enum), translatedTitle(문자열 또는 null),
+     * 출력 JSON 스키마 (선택지 없음): {results: [{number(정수), topic(문자열), translatedTitle(문자열 또는 null),
      * importance(3단계 enum), subjectName(문자열 또는 null), keywords(문자열 배열)}]} 모두 필수
      */
     public static Map<String, Object> toOutputJsonSchema() {
-        return toOutputJsonSchema(List.of());
+        return toOutputJsonSchema(TitleAnalysisChoices.empty());
     }
 
     /**
-     * 출력 JSON 스키마 + 분야(field: 카탈로그 code enum 또는 null, 필수). 분야 목록이 비면 분야를 넣지 않음
+     * 출력 JSON 스키마 + 주제(카탈로그 code enum) + newTopic(문자열 또는 null) + 분야(code enum 또는 null) + newField, 모두 필수
+     * 주제 목록이 비면 주제는 자유 글자·newTopic 없음, 분야 목록이 비면 분야·newField 없음
      */
-    public static Map<String, Object> toOutputJsonSchema(List<String> fieldCodes) {
-        List<String> topicApiValues = Arrays.stream(ArticleTopic.values()).map(ArticleTopic::getApiValue).toList();
-
+    public static Map<String, Object> toOutputJsonSchema(TitleAnalysisChoices choices) {
+        Map<String, Object> nullableText = Map.of("anyOf", List.of(Map.of("type", "string"), Map.of("type", "null")));
         Map<String, Object> resultProperties = new LinkedHashMap<>();
         resultProperties.put(NUMBER_FIELD, Map.of("type", "integer"));
-        resultProperties.put(TOPIC_FIELD, Map.of("type", "string", "enum", topicApiValues));
-        resultProperties.put(TRANSLATED_TITLE_FIELD, Map.of("anyOf", List.of(Map.of("type", "string"), Map.of("type", "null"))));
+        resultProperties.put(TOPIC_FIELD, choices.topicOptions().isEmpty()
+                ? Map.of("type", "string") : Map.of("type", "string", "enum", choices.topicCodes()));
+        resultProperties.put(TRANSLATED_TITLE_FIELD, nullableText);
         resultProperties.put(IMPORTANCE_FIELD, Map.of("type", "string", "enum",
                 Arrays.stream(ArticleImportance.values()).map(ArticleImportance::getApiValue).toList()));
-        resultProperties.put(SUBJECT_NAME_FIELD, Map.of("anyOf", List.of(Map.of("type", "string"), Map.of("type", "null"))));
+        resultProperties.put(SUBJECT_NAME_FIELD, nullableText);
         // 개수 상한은 스키마에 넣지 않음 (제공자마다 지원이 달라 저장 단계 검증이 5개로 자름)
         resultProperties.put(KEYWORDS_FIELD, Map.of("type", "array", "items", Map.of("type", "string")));
         List<String> requiredFields = new ArrayList<>(
                 List.of(NUMBER_FIELD, TOPIC_FIELD, TRANSLATED_TITLE_FIELD, IMPORTANCE_FIELD, SUBJECT_NAME_FIELD, KEYWORDS_FIELD));
-        if (!fieldCodes.isEmpty()) {
+        if (!choices.topicOptions().isEmpty()) {
+            resultProperties.put(NEW_TOPIC_FIELD, nullableText);
+            requiredFields.add(NEW_TOPIC_FIELD);
+        }
+        if (!choices.fieldOptions().isEmpty()) {
             resultProperties.put(FIELD_FIELD, Map.of("anyOf",
-                    List.of(Map.of("type", "string", "enum", List.copyOf(fieldCodes)), Map.of("type", "null"))));
+                    List.of(Map.of("type", "string", "enum", choices.fieldCodes()), Map.of("type", "null"))));
+            resultProperties.put(NEW_FIELD_FIELD, nullableText);
             requiredFields.add(FIELD_FIELD);
+            requiredFields.add(NEW_FIELD_FIELD);
         }
 
         Map<String, Object> resultSchema = new LinkedHashMap<>();
@@ -238,7 +281,7 @@ public final class ArticleTitleAnalysisPrompt {
 
     /**
      * 응답 JSON > 건별 결과 (요청과 같은 순서·길이, 번역 검증은 저장 단계에서)
-     * 건별 실패 3개: 빠진 번호, 중복 번호, 모르는 주제 (범위 밖 번호는 무시)
+     * 건별 실패 3개: 빠진 번호, 중복 번호, 빈 주제 (범위 밖 번호는 무시)
      */
     public static List<ArticleTitleAnalysisOutcome> toOutcomes(String responseJson, int requestCount) {
         // 번호별 모으기 (같은 번호가 두 번 이상이면 어느 쪽이 맞는지 알 수 없어 그 건만 실패)
@@ -267,17 +310,22 @@ public final class ArticleTitleAnalysisPrompt {
         return outcomes;
     }
 
-    // 모르는 주제는 그 건 실패, 중요도가 없거나 모르는 값이면 ROUTINE, 키워드가 없거나 배열이 아니면 빈 목록 (스키마를 덜 지키는 모델에서도 주제·번역은 살림)
+    // 주제가 비면 그 건 실패 (목록 밖 값은 저장 단계에서 이름으로 판정), 중요도가 없거나 모르는 값이면 ROUTINE,
+    // 키워드가 없거나 배열이 아니면 빈 목록 (스키마를 덜 지키는 모델에서도 주제·번역은 살림)
     private static ArticleTitleAnalysisOutcome toOutcome(JsonNode resultNode) {
         ArticleImportance importance = ArticleImportance.fromApiValue(resultNode.path(IMPORTANCE_FIELD).asText(""))
                 .orElse(ArticleImportance.ROUTINE);
-        return ArticleTopic.fromApiValue(resultNode.path(TOPIC_FIELD).asText(""))
-                .map(topic -> ArticleTitleAnalysisOutcome.succeeded(new ArticleTitleAnalysis(topic,
-                        toTextOrNull(resultNode.path(TRANSLATED_TITLE_FIELD)), importance,
-                        toTextOrNull(resultNode.path(SUBJECT_NAME_FIELD)),
-                        toTexts(resultNode.path(KEYWORDS_FIELD)),
-                        toTextOrNull(resultNode.path(FIELD_FIELD)))))
-                .orElseGet(() -> ArticleTitleAnalysisOutcome.failed("unknown topic"));
+        String topicCode = toTextOrNull(resultNode.path(TOPIC_FIELD));
+        if (topicCode == null || topicCode.isBlank()) {
+            return ArticleTitleAnalysisOutcome.failed("unknown topic");
+        }
+        return ArticleTitleAnalysisOutcome.succeeded(new ArticleTitleAnalysis(topicCode.strip(),
+                toTextOrNull(resultNode.path(TRANSLATED_TITLE_FIELD)), importance,
+                toTextOrNull(resultNode.path(SUBJECT_NAME_FIELD)),
+                toTexts(resultNode.path(KEYWORDS_FIELD)),
+                toTextOrNull(resultNode.path(FIELD_FIELD)),
+                toTextOrNull(resultNode.path(NEW_TOPIC_FIELD)),
+                toTextOrNull(resultNode.path(NEW_FIELD_FIELD))));
     }
 
     private static String toTextOrNull(JsonNode textNode) {

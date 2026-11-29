@@ -5,6 +5,7 @@ import { fetchArticleDetail } from '@/data/sources/article-detail-source';
 
 import type { ArticleRowView } from '../articles/article-row-view';
 import { toArticlePreviewQueryKey } from '../articles/use-article-opener';
+import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
 import { toArticleDetailView } from './article-detail-view';
 
 /**
@@ -13,6 +14,8 @@ import { toArticleDetailView } from './article-detail-view';
  */
 export function useArticleDetail(articleId: string) {
   const queryClient = useQueryClient();
+  // 주제 배지·다른 소식 링크 이름은 카탈로그: 받으면 select 를 다시 돌림
+  useTagCatalogIndex();
   const previewArticle = queryClient.getQueryData<ArticleRowView>(toArticlePreviewQueryKey(articleId));
   const detailQuery = useQuery({
     queryKey: ['articles', 'detail', articleId],

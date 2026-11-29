@@ -8,7 +8,10 @@
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div th:replace="~{admin/fragments/admin-ui :: pageHeader('관심 기술·분류',
          '기기가 고른 관심 기술과 기사 분류 결과예요. 항목 추가·이름·분류 낱말은 분류 태그 화면에서 바꿔요.')}"></div>
-    <a class="btn btn-sm" th:href="@{/admin/catalog-tags}"><i data-lucide="tags" class="size-4"></i>분류 태그 관리</a>
+    <div class="flex flex-wrap gap-2">
+      <a class="btn btn-sm" th:href="@{/admin/classification}"><i data-lucide="inbox" class="size-4"></i>분류 현황·새 분류 후보</a>
+      <a class="btn btn-sm" th:href="@{/admin/catalog-tags}"><i data-lucide="tags" class="size-4"></i>분류 태그 관리</a>
+    </div>
   </div>
 
   <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="관심 기술·분류 숫자">

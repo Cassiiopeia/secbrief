@@ -61,6 +61,21 @@ public final class CatalogTermMatcher {
         return strongTerms.stream().anyMatch(term -> term.text().equals(lowerCaseValue));
     }
 
+    /** 강한 낱말 목록 (원래 표기, ~ 약한 낱말 제외) */
+    public List<String> getStrongTerms() {
+        return strongTerms.stream().map(CompiledTerm::text).toList();
+    }
+
+    /** 낱말 글 끝에 낱말 1개 더하기: 같은 낱말(대소문자 무시)이 이미 있거나 빈 낱말이면 그대로 */
+    public static String appendTerm(String matchTerms, String term) {
+        String bareTerm = term == null ? "" : term.strip().replace(TERM_DELIMITER, " ");
+        String currentTerms = matchTerms == null ? "" : matchTerms.strip();
+        if (bareTerm.isEmpty() || of(currentTerms).hasExactTerm(bareTerm)) {
+            return currentTerms;
+        }
+        return currentTerms.isEmpty() ? bareTerm : currentTerms + TERM_DELIMITER + " " + bareTerm;
+    }
+
     public boolean isEmpty() {
         return strongTerms.isEmpty() && weakTerms.isEmpty();
     }

@@ -4,7 +4,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// 기기 저장소 키 9개 (값은 JSON, 관심 기술·받는 방식은 기기 등록 때 서버에도 보냄)
+// 기기 저장소 키 12개 (값은 JSON, 관심 기술·받는 방식은 기기 등록 때 서버에도 보냄)
 export const DEVICE_STORAGE_KEYS = {
   // 방해 금지 시간 (예: {"isEnabled":true,"startTime":"22:00","endTime":"08:00","timeZone":"Asia/Seoul"})
   quietHours: 'secbrief.quietHours',
@@ -24,6 +24,12 @@ export const DEVICE_STORAGE_KEYS = {
   interestPromptDismissed: 'secbrief.interestPromptDismissed',
   // 분야·생태계·제품을 본 기록 (#128 한 번 안내, 예: {"viewedAtListByTagKey":{"FIELD:network":["2026-11-29T01:00:00.000Z"]},"dismissedTagKeys":[],"lastPromptDayKey":"2026-11-29"})
   tagViewHistory: 'secbrief.tagViewHistory',
+  // 공지 모달 "일주일간 보지 않기" ("번호:판" > 다시 보일 시각, 예: {"41:2":"2026-12-06T09:00:00.000Z"}, #130)
+  noticeModalSnoozes: 'secbrief.noticeModalSnoozes',
+  // 앱 설치 id (제보 속도 제한·같은 기기 묶기용 임의 UUID, 서버는 해시만 저장, #149)
+  installationId: 'secbrief.installationId',
+  // 못 보낸 제보 보관함 (최대 5건, 예: [{"localId":"…","report":{…},"images":[{"uri":"file:…"}],"attemptCount":1,"queuedAt":"…"}])
+  feedbackOutbox: 'secbrief.feedbackOutbox',
 } as const;
 
 export type DeviceStorageKey = (typeof DEVICE_STORAGE_KEYS)[keyof typeof DEVICE_STORAGE_KEYS];

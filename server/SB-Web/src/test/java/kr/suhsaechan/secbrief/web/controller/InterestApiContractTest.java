@@ -24,7 +24,6 @@ import kr.suhsaechan.secbrief.advisory.classification.ArticleClassificationServi
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
@@ -104,8 +103,19 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
         JsonNode catalogData = objectMapper.readTree(responseBody).path("data");
         assertSameShape(catalogData, readContract("catalog-tags.json"));
 
-        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", "\"" + catalogData.path("version").asText() + "\""))
+        // 약한 ETag 응답 (강한 ETag 면 Tomcat 이 gzip 하지 않음, #170)
+        String opaqueTag = "\"" + catalogData.path("version").asText() + "\"";
+        mockMvc.perform(get("/api/v1/catalog/tags"))
+                .andExpect(header().string("ETag", "W/" + opaqueTag));
+        // 이전 앱(강한 "v")·새 W/"v"·쉼표 목록 모두 304
+        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", opaqueTag))
                 .andExpect(status().isNotModified());
+        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", "W/" + opaqueTag))
+                .andExpect(status().isNotModified());
+        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", "\"old\", W/" + opaqueTag))
+                .andExpect(status().isNotModified());
+        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", "\"old\""))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -197,7 +207,7 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
         Article article = Article.create(source, new ArticleDraft(ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, title,
                 "https://example.test/" + System.nanoTime(), source.getDisplayName(), collectedAt, false, null, score, "3.1",
                 false, score.compareTo(new BigDecimal("9.0")) >= 0, null, null, sourceFacts), collectedAt);
-        article.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, importance, null);
+        article.applyAiAnalysis("VULNERABILITY", null, importance, null);
         articleClassificationService.classify(article);
         return articleRepository.save(article);
     }

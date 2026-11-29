@@ -5,7 +5,6 @@ import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.dto.ArticlePageResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchCondition;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleTagFilter;
@@ -45,7 +44,7 @@ public class ArticleController {
     public ApiResponse<ArticlePageResponse> getArticles(
             @RequestParam(required = false) ArticleKind kind,
             @RequestParam(required = false) ArticleRegion region,
-            @RequestParam(required = false) ArticleTopic topic,
+            @RequestParam(required = false) String topic,
             @RequestParam(required = false) ArticleImportance minimumImportance,
             @RequestParam(required = false) String sourceCode,
             @RequestParam(required = false) String keyword,

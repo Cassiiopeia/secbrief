@@ -13,7 +13,6 @@ import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleSearchMode;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchResponse;
 import kr.suhsaechan.secbrief.advisory.dto.TrendingKeywordResponse;
@@ -127,7 +126,7 @@ class KeywordAndSearchControllerTest {
     }
 
     private static ArticleResponse createArticleResponse() {
-        return new ArticleResponse(7L, ArticleKind.NEWS, ArticleRegion.OVERSEAS, ArticleTopic.RANSOMWARE,
+        return new ArticleResponse(7L, ArticleKind.NEWS, ArticleRegion.OVERSEAS, "RANSOMWARE",
                 "Ransomware gang hits hospital", "랜섬웨어 조직, 병원 공격", "https://example.test/news/7", "The Hacker News",
                 Instant.parse("2026-11-23T00:00:00Z"), false, null, null, null, false, false, null,
                 ArticleImportance.NOTABLE, null, "THE_HACKER_NEWS", List.of("랜섬웨어", "병원"), null, null, null, null, null,

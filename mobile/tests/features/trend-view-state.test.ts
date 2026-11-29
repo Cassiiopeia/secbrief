@@ -4,6 +4,10 @@
 import type { TrendTopic } from '@/data/models/trend-topic';
 import { toTrendShareRatio, toTrendTopicView } from '@/features/trend/trend-view-state';
 import { toWeeklyTrendRanking } from '@/features/trend/weekly-trend-ranking';
+import { loadSeedTopicCatalog } from '../support/seed-topic-catalog';
+
+// 주제 이름·목록은 서버 카탈로그 (시드 주제를 받은 상태)
+beforeAll(loadSeedTopicCatalog);
 
 test('동향 문구 4종', () => {
   expect(toTrendTopicView({ topic: 'ransomware', weeklyCount: 12, previousWeekCount: 10, changePercent: 20 }).detail).toBe(

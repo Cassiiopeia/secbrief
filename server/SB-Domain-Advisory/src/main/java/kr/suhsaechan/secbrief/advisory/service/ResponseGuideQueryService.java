@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.ResponseGuideMatchReason;
 import kr.suhsaechan.secbrief.advisory.constant.ResponseGuideSection;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
@@ -83,7 +82,7 @@ public class ResponseGuideQueryService {
                 ResponseGuidePolicy.toProductMatchName(article),
                 article.getPublishedAt().minus(ResponseGuidePolicy.PRODUCT_MATCH_WINDOW),
                 article.getPublishedAt().plus(ResponseGuidePolicy.PRODUCT_MATCH_WINDOW),
-                ResponseGuidePolicy.PRODUCT_MATCH_EXCLUDED_TOPICS.stream().map(ArticleTopic::name).toList(),
+                List.copyOf(ResponseGuidePolicy.PRODUCT_MATCH_EXCLUDED_TOPICS),
                 ResponseGuidePolicy.VENDOR_NOTICE_SOURCE_CODE,
                 isViewedVendorNotice,
                 ResponseGuidePolicy.MAXIMUM_CANDIDATE_COUNT);

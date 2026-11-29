@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Map;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import org.junit.jupiter.api.Test;
 
@@ -26,11 +25,11 @@ import org.junit.jupiter.api.Test;
 class ArticleTitleAnalysisPromptTest {
 
     private static final ArticleTitleAnalysisOutcome NPM_OUTCOME =
-            succeeded(new ArticleTitleAnalysis(ArticleTopic.SUPPLY_CHAIN, "npm 패키지 악성코드", ArticleImportance.ROUTINE, null));
+            succeeded(new ArticleTitleAnalysis("SUPPLY_CHAIN", "npm 패키지 악성코드", ArticleImportance.ROUTINE, null));
     private static final ArticleTitleAnalysisOutcome POLICY_OUTCOME =
-            succeeded(new ArticleTitleAnalysis(ArticleTopic.POLICY, null, ArticleImportance.ROUTINE, null));
-    private static final String NPM_RESULT = "{\"number\":1,\"topic\":\"supplyChain\",\"translatedTitle\":\"npm 패키지 악성코드\"}";
-    private static final String POLICY_RESULT = "{\"number\":2,\"topic\":\"policy\",\"translatedTitle\":null}";
+            succeeded(new ArticleTitleAnalysis("POLICY", null, ArticleImportance.ROUTINE, null));
+    private static final String NPM_RESULT = "{\"number\":1,\"topic\":\"SUPPLY_CHAIN\",\"translatedTitle\":\"npm 패키지 악성코드\"}";
+    private static final String POLICY_RESULT = "{\"number\":2,\"topic\":\"POLICY\",\"translatedTitle\":null}";
 
     @Test
     void parsesResultsInRequestOrderEvenWhenResponseOrderDiffers() {
@@ -46,24 +45,26 @@ class ArticleTitleAnalysisPromptTest {
 
     @Test
     void failsOnlyDuplicateNumber() {
-        String duplicateResult = "{\"number\":1,\"topic\":\"general\",\"translatedTitle\":null}";
+        String duplicateResult = "{\"number\":1,\"topic\":\"GENERAL\",\"translatedTitle\":null}";
 
         assertThat(toOutcomes("{\"results\":[" + NPM_RESULT + "," + duplicateResult + "," + POLICY_RESULT + "]}", 2))
                 .containsExactly(failed("duplicate number"), POLICY_OUTCOME);
     }
 
+    // 목록 밖 주제도 결과는 살림 (저장 단계 CatalogNameResolver 가 일반 + 후보로)
     @Test
-    void failsOnlyUnknownTopic() {
+    void keepsUnknownTopicValueForLaterResolution() {
         String unknownTopicResult = "{\"number\":1,\"topic\":\"malware\",\"translatedTitle\":null}";
 
         assertThat(toOutcomes("{\"results\":[" + unknownTopicResult + "," + POLICY_RESULT + "]}", 2))
-                .containsExactly(failed("unknown topic"), POLICY_OUTCOME);
+                .containsExactly(succeeded(new ArticleTitleAnalysis("malware", null, ArticleImportance.ROUTINE, null)),
+                        POLICY_OUTCOME);
     }
 
     @Test
     void ignoresNumberOutOfRangeOrNotInteger() {
-        String outOfRangeResult = "{\"number\":9,\"topic\":\"general\",\"translatedTitle\":null}";
-        String textNumberResult = "{\"number\":\"1\",\"topic\":\"general\",\"translatedTitle\":null}";
+        String outOfRangeResult = "{\"number\":9,\"topic\":\"GENERAL\",\"translatedTitle\":null}";
+        String textNumberResult = "{\"number\":\"1\",\"topic\":\"GENERAL\",\"translatedTitle\":null}";
 
         assertThat(toOutcomes("{\"results\":[" + outOfRangeResult + "," + textNumberResult + "," + POLICY_RESULT + "]}", 2))
                 .containsExactly(failed("missing in response"), POLICY_OUTCOME);
@@ -100,33 +101,51 @@ class ArticleTitleAnalysisPromptTest {
                 .containsExactly(failed("missing in response"), failed("missing in response"));
     }
 
+    // 주제 선택지는 카탈로그에서 (code + AI 설명), 목록 밖 값도 그대로 받아 저장 단계에서 이름으로 판정 (#144)
     @Test
-    void schemaListsAllNineTopics() {
-        assertThat(readTopicEnumValues(toOutputJsonSchema())).containsExactlyInAnyOrder(
-                "vulnerability", "ransomware", "privacy", "remoteAccess", "database", "supplyChain", "policy", "event", "general");
+    void asksTopicFromCatalogListAndKeepsUnknownTopicValue() {
+        TitleAnalysisChoices choices = new TitleAnalysisChoices(
+                List.of(new AiCatalogOption("EVENT", "conferences, seminars", ""), new AiCatalogOption("GENERAL", "anything else", "")),
+                List.of(), List.of("악성코드"), List.of());
+
+        assertThat(readTopicEnumValues(toOutputJsonSchema(choices))).containsExactly("EVENT", "GENERAL");
+        assertThat(ArticleTitleAnalysisPrompt.toSystemInstruction(choices))
+                .contains("- EVENT: conferences, seminars\n")
+                .contains("newTopic:")
+                .contains("you picked GENERAL")
+                .contains("reuse one exactly when it fits): 악성코드");
+        assertThat(toOutcomes("{\"results\":[{\"number\":1,\"topic\":\"malware\",\"translatedTitle\":null,"
+                + "\"newTopic\":\"악성코드\"}]}", 1).get(0).analysis())
+                .extracting(ArticleTitleAnalysis::topicCode, ArticleTitleAnalysis::newTopicName)
+                .containsExactly("malware", "악성코드");
     }
 
     @Test
-    void parsesEventTopicAndDescribesItInInstruction() {
-        String eventResult = "{\"number\":1,\"topic\":\"event\",\"translatedTitle\":null}";
+    void blankTopicFailsThatArticle() {
+        assertThat(toOutcomes("{\"results\":[{\"number\":1,\"topic\":\" \",\"translatedTitle\":null}]}", 1))
+                .containsExactly(failed("unknown topic"));
+    }
+
+    @Test
+    void parsesEventTopic() {
+        String eventResult = "{\"number\":1,\"topic\":\"EVENT\",\"translatedTitle\":null}";
 
         assertThat(toOutcomes("{\"results\":[" + eventResult + "]}", 1)).containsExactly(
-                succeeded(new ArticleTitleAnalysis(ArticleTopic.EVENT, null, ArticleImportance.ROUTINE, null)));
-        assertThat(ArticleTitleAnalysisPrompt.SYSTEM_INSTRUCTION).contains("- event: conferences, seminars");
+                succeeded(new ArticleTitleAnalysis("EVENT", null, ArticleImportance.ROUTINE, null)));
     }
 
     @Test
     void parsesKeywordsKeepingOnlyTextElements() {
-        String keywordResult = "{\"number\":1,\"topic\":\"ransomware\",\"translatedTitle\":null,"
+        String keywordResult = "{\"number\":1,\"topic\":\"RANSOMWARE\",\"translatedTitle\":null,"
                 + "\"importance\":\"notable\",\"subjectName\":null,\"keywords\":[\"랜섬웨어\",7,null,\"Red Hat\"]}";
 
         assertThat(toOutcomes("{\"results\":[" + keywordResult + "]}", 1)).containsExactly(succeeded(
-                new ArticleTitleAnalysis(ArticleTopic.RANSOMWARE, null, ArticleImportance.NOTABLE, null, List.of("랜섬웨어", "Red Hat"))));
+                new ArticleTitleAnalysis("RANSOMWARE", null, ArticleImportance.NOTABLE, null, List.of("랜섬웨어", "Red Hat"))));
     }
 
     @Test
     void missingOrNonArrayKeywordsBecomeEmptyList() {
-        String textKeywordsResult = "{\"number\":2,\"topic\":\"policy\",\"translatedTitle\":null,\"keywords\":\"정책\"}";
+        String textKeywordsResult = "{\"number\":2,\"topic\":\"POLICY\",\"translatedTitle\":null,\"keywords\":\"정책\"}";
 
         assertThat(toOutcomes("{\"results\":[" + NPM_RESULT + "," + textKeywordsResult + "]}", 2))
                 .containsExactly(NPM_OUTCOME, POLICY_OUTCOME);
@@ -187,9 +206,9 @@ class ArticleTitleAnalysisPromptTest {
         ArticleTitleAnalysisRequest longRequest = new ArticleTitleAnalysisRequest("a".repeat(500), ArticleRegion.OVERSEAS);
         ArticleTitleAnalysisRequest tooLongRequest = new ArticleTitleAnalysisRequest("a".repeat(900), ArticleRegion.OVERSEAS);
 
-        // 응답 틀 64 + 건당 (고정분 212 + 원문 길이 x 2)
-        assertThat(calculateMaximumOutputTokens(List.of(shortRequest))).isEqualTo(64 + 212 + 200);
-        assertThat(calculateMaximumOutputTokens(List.of(shortRequest, shortRequest))).isEqualTo(64 + 2 * (212 + 200));
+        // 응답 틀 64 + 건당 (고정분 236 + 원문 길이 x 2)
+        assertThat(calculateMaximumOutputTokens(List.of(shortRequest))).isEqualTo(64 + 236 + 200);
+        assertThat(calculateMaximumOutputTokens(List.of(shortRequest, shortRequest))).isEqualTo(64 + 2 * (236 + 200));
         assertThat(calculateMaximumOutputTokens(List.of(tooLongRequest)))
                 .isEqualTo(calculateMaximumOutputTokens(List.of(longRequest)));
     }
@@ -210,19 +229,22 @@ class ArticleTitleAnalysisPromptTest {
 
     @Test
     void asksFieldFromCatalogListAndReadsItBack() {
-        List<AiFieldOption> fieldOptions = List.of(new AiFieldOption("os", "운영체제·시스템 패키지", "linux, kernel"),
-                new AiFieldOption("browser", "브라우저", ""));
+        TitleAnalysisChoices choices = new TitleAnalysisChoices(List.of(),
+                List.of(new AiCatalogOption("os", "운영체제·시스템 패키지", "linux, kernel"), new AiCatalogOption("browser", "브라우저", "")),
+                List.of(), List.of());
 
-        // 목록이 비면 이전 지시문·스키마 그대로 (분야를 묻지 않음)
-        assertThat(ArticleTitleAnalysisPrompt.toSystemInstruction(List.of())).isEqualTo(ArticleTitleAnalysisPrompt.SYSTEM_INSTRUCTION);
-        assertThat(toOutputJsonSchema(List.of())).isEqualTo(toOutputJsonSchema());
-        assertThat(ArticleTitleAnalysisPrompt.toSystemInstruction(fieldOptions))
-                .contains("- os: 운영체제·시스템 패키지 (e.g. linux, kernel)").contains("- browser: 브라우저\n");
-        assertThat(toOutputJsonSchema(List.of("os", "browser")).toString()).contains("field").contains("[os, browser]");
+        // 선택지가 비면 고정 지시문·기본 스키마 그대로 (주제·분야를 목록으로 묻지 않음)
+        assertThat(ArticleTitleAnalysisPrompt.toSystemInstruction(TitleAnalysisChoices.empty()))
+                .isEqualTo(ArticleTitleAnalysisPrompt.SYSTEM_INSTRUCTION);
+        assertThat(toOutputJsonSchema(TitleAnalysisChoices.empty())).isEqualTo(toOutputJsonSchema());
+        assertThat(ArticleTitleAnalysisPrompt.toSystemInstruction(choices))
+                .contains("- os: 운영체제·시스템 패키지 (e.g. linux, kernel)").contains("- browser: 브라우저\n").contains("newField:");
+        assertThat(toOutputJsonSchema(choices).toString()).contains("field").contains("[os, browser]").contains("newField");
 
         List<ArticleTitleAnalysisOutcome> outcomes = ArticleTitleAnalysisPrompt.toOutcomes("""
-                {"results":[{"number":1,"topic":"vulnerability","translatedTitle":null,"importance":"notable",
-                "subjectName":"Chrome","keywords":[],"field":"browser"}]}""", 1);
-        assertThat(outcomes.get(0).analysis().fieldCode()).isEqualTo("browser");
+                {"results":[{"number":1,"topic":"VULNERABILITY","translatedTitle":null,"importance":"notable",
+                "subjectName":"Chrome","keywords":[],"field":null,"newField":"결제 시스템"}]}""", 1);
+        assertThat(outcomes.get(0).analysis().fieldCode()).isNull();
+        assertThat(outcomes.get(0).analysis().newFieldName()).isEqualTo("결제 시스템");
     }
 }

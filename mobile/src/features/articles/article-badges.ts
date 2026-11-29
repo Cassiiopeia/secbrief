@@ -1,4 +1,4 @@
-import type { BriefingItem } from '@/data/models/briefing-item';
+import { type BriefingItem, GENERAL_TOPIC } from '@/data/models/briefing-item';
 import type { SbBadgeContent, SbCvssGaugeValue, SbSeverityTone } from '@/design';
 
 import { toKindLabel, toTopicLabel } from './article-labels';
@@ -44,7 +44,7 @@ export function toCvssGaugeValue(item: BriefingItem): SbCvssGaugeValue | undefin
  */
 export function toArticleBadges(item: BriefingItem, now: Date): SbBadgeContent[] {
   const badges: SbBadgeContent[] = [];
-  const topicLabel = item.topic === 'general' ? undefined : toTopicLabel(item.topic);
+  const topicLabel = item.topic === GENERAL_TOPIC ? undefined : toTopicLabel(item.topic);
   const kindLabel = toKindLabel(item.kind);
   const isWithdrawn = item.isWithdrawn === true;
   if (isWithdrawn) badges.push({ label: WITHDRAWN_BADGE_LABEL, tone: 'neutral' });

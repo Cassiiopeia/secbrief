@@ -41,6 +41,19 @@ public enum ErrorCode {
     NOTICE_TITLE_LENGTH(HttpStatus.BAD_REQUEST, "제목은 1자에서 100자 사이로 써 주세요."),
     NOTICE_BODY_LENGTH(HttpStatus.BAD_REQUEST, "본문은 1자에서 5000자 사이로 써 주세요."),
     NOTICE_LINK_URL_INVALID(HttpStatus.BAD_REQUEST, "링크는 http 또는 https 로 시작하는 주소로 넣어 주세요."),
+    // 공지 모달·버튼·이미지 (#130)
+    NOTICE_DATE_TIME_INVALID(HttpStatus.BAD_REQUEST, "노출 시각을 날짜와 시각으로 넣어 주세요."),
+    NOTICE_DISPLAY_WINDOW_INVALID(HttpStatus.BAD_REQUEST, "노출 끝 시각은 시작 시각보다 뒤로 정해 주세요."),
+    NOTICE_PRIORITY_RANGE(HttpStatus.BAD_REQUEST, "우선순위는 0에서 100 사이 숫자로 정해 주세요."),
+    NOTICE_TARGET_PLATFORM_INVALID(HttpStatus.BAD_REQUEST, "대상은 전체, iOS, Android 중에서 골라 주세요."),
+    NOTICE_CTA_KIND_INVALID(HttpStatus.BAD_REQUEST, "버튼 종류는 없음, 앱 화면, 웹 주소 중에서 골라 주세요."),
+    NOTICE_CTA_LABEL_LENGTH(HttpStatus.BAD_REQUEST, "버튼 글자는 20자 안으로 써 주세요."),
+    NOTICE_CTA_APP_ROUTE_INVALID(HttpStatus.BAD_REQUEST, "앱 화면은 목록에 있는 경로로 넣어 주세요."),
+    NOTICE_IMAGE_ALT_TEXT_LENGTH(HttpStatus.BAD_REQUEST, "이미지 설명은 200자 안으로 써 주세요."),
+    NOTICE_IMAGE_TOO_LARGE(HttpStatus.BAD_REQUEST, "이미지는 5MB 이하로 올려 주세요."),
+    NOTICE_IMAGE_INVALID(HttpStatus.BAD_REQUEST, "JPEG, PNG, WebP, GIF 이미지로 올려 주세요. 긴 변이 300px 이상이어야 해요."),
+    NOTICE_PUSH_SCHEDULED(HttpStatus.BAD_REQUEST, "예약 공지는 푸시를 함께 보낼 수 없어요. 노출 시작을 비우거나 푸시를 꺼 주세요."),
+    NOTICE_IMAGE_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "이미지 저장소가 설정되지 않아 이미지를 올릴 수 없어요."),
 
     // 외부 연동 (보안 공지 출처, AI 제공자)
     EXTERNAL_API_ERROR(HttpStatus.BAD_GATEWAY, "외부 서비스 응답에 문제가 있어요."),
@@ -49,6 +62,24 @@ public enum ErrorCode {
 
     // 자체 저장소 (기사 대표 이미지)
     IMAGE_STORAGE_ERROR(HttpStatus.BAD_GATEWAY, "이미지를 불러오지 못했어요."),
+
+    // 앱 의견 보내기·버그 제보 (#149)
+    FEEDBACK_MESSAGE_LENGTH(HttpStatus.BAD_REQUEST, "내용은 1자에서 2000자 사이로 써 주세요."),
+    FEEDBACK_REPLY_EMAIL_INVALID(HttpStatus.BAD_REQUEST, "회신받을 이메일 주소를 다시 확인해 주세요."),
+    FEEDBACK_INSTALLATION_ID_INVALID(HttpStatus.BAD_REQUEST, "앱 정보를 읽지 못했어요. 앱을 다시 열어 주세요."),
+    FEEDBACK_CATEGORY_NOT_FOUND(HttpStatus.BAD_REQUEST, "없는 제보 종류예요. 화면을 새로 고친 뒤 다시 골라 주세요."),
+    FEEDBACK_IMAGE_COUNT_EXCEEDED(HttpStatus.BAD_REQUEST, "사진은 3장까지 보낼 수 있어요."),
+    FEEDBACK_IMAGE_TOO_LARGE(HttpStatus.BAD_REQUEST, "사진은 1장에 5MB 이하로 보내 주세요."),
+    FEEDBACK_IMAGE_INVALID(HttpStatus.BAD_REQUEST, "JPEG, PNG, WebP 사진으로 보내 주세요."),
+    FEEDBACK_DIAGNOSTICS_INVALID(HttpStatus.BAD_REQUEST, "진단 정보 형식을 다시 확인해 주세요."),
+    FEEDBACK_DIAGNOSTICS_TOO_LARGE(HttpStatus.BAD_REQUEST, "진단 정보가 너무 커요. 진단 정보 없이 보내 주세요."),
+    FEEDBACK_UPLOAD_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "보내는 내용이 너무 커요. 사진 수를 줄여 주세요."),
+    FEEDBACK_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "제보를 많이 보냈어요. 잠시 후 다시 보내 주세요."),
+    FEEDBACK_REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 제보예요. 보관 기간이 지났을 수 있어요."),
+    FEEDBACK_MEMO_LENGTH(HttpStatus.BAD_REQUEST, "메모는 2000자 안으로 써 주세요."),
+    FEEDBACK_CATEGORY_CODE_INVALID(HttpStatus.BAD_REQUEST, "종류 코드는 영어 소문자·숫자·- 로 32자 안에서 정해 주세요."),
+    FEEDBACK_CATEGORY_CODE_DUPLICATED(HttpStatus.BAD_REQUEST, "같은 코드의 종류가 이미 있어요."),
+    FEEDBACK_CATEGORY_NAME_INVALID(HttpStatus.BAD_REQUEST, "이름은 1자에서 40자, 설명은 200자 안으로 써 주세요."),
 
     // 관리자 설정 저장소 (system_config)
     CONFIG_KEY_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 설정이에요."),
@@ -76,6 +107,12 @@ public enum ErrorCode {
     CATALOG_TAG_CODE_DUPLICATED(HttpStatus.BAD_REQUEST, "같은 종류에 같은 코드가 이미 있어요."),
     CATALOG_TAG_NAME_INVALID(HttpStatus.BAD_REQUEST, "이름은 1자에서 80자, 짧은 이름은 1자에서 40자 사이로 써 주세요."),
     CATALOG_TAG_REFERENCE_INVALID(HttpStatus.BAD_REQUEST, "묶음·분야는 있는 코드로 골라 주세요."),
+    CATALOG_TOPIC_CODE_INVALID(HttpStatus.BAD_REQUEST, "주제 코드는 영어 대문자·숫자·_ 로 32자 안에서 정해 주세요."),
+    CATALOG_TOPIC_DESCRIPTION_TOO_LONG(HttpStatus.BAD_REQUEST, "AI 설명은 300자 안으로 써 주세요."),
+    CATALOG_TOPIC_GENERAL_REQUIRED(HttpStatus.BAD_REQUEST, "일반 주제는 숨길 수 없어요. 맞는 주제가 없을 때 쓰는 기본값이에요."),
+    CATALOG_PROPOSAL_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 후보예요. 화면을 새로 고쳐 주세요."),
+    CATALOG_PROPOSAL_ALREADY_RESOLVED(HttpStatus.CONFLICT, "이미 처리한 후보예요. 화면을 새로 고쳐 주세요."),
+    CATALOG_PROPOSAL_TARGET_INVALID(HttpStatus.BAD_REQUEST, "합칠 항목을 같은 종류의 목록에서 골라 주세요."),
 
     // 관심 기술 1개 켜기 (지금 카탈로그에 없는 code, #128)
     INTEREST_TAG_NOT_FOUND(HttpStatus.NOT_FOUND, "찾는 관심 기술이 없어요. 목록을 새로 고친 뒤 다시 골라 주세요."),

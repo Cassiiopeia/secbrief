@@ -70,5 +70,14 @@ export * from './components/sb-prompt-card';
 // 알림함 개편 (#124): 알림 종류 아이콘 타일
 export * from './components/sb-kind-icon-tile';
 
+// 공지 모달 (#130): 가운데 대화상자, 비율 고정 내용 이미지
+export * from './components/sb-content-image';
+export * from './components/sb-dialog';
+
 // 보고 있는 자리에서 알림 받기 (#128): 알림 받기 알약
 export * from './components/sb-subscribe-pill';
+
+// 의견 보내기·버그 제보 (#149): 오류 신고 연결, 입력칸, 사진 썸네일
+export * from './components/sb-attachment-thumbnail';
+export * from './components/sb-error-report-context';
+export * from './components/sb-text-field';

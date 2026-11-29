@@ -1,3 +1,4 @@
+import { GENERAL_TOPIC } from '@/data/models/briefing-item';
 import type { TrendTopic } from '@/data/models/trend-topic';
 
 /** 주간 동향 순위 (탐색 탭): 순위는 주제가 정해진 소식만으로 매기고, 일반과 0건 주제는 따로 둠 */
@@ -16,8 +17,8 @@ export interface WeeklyTrendRanking {
 
 /** 주제별 건수 > 순위: 일반 제외 > 건수 많은 순(같으면 받은 순서) > 1위 / 나머지 / 0건 주제로 나눔 */
 export function toWeeklyTrendRanking(topics: TrendTopic[]): WeeklyTrendRanking {
-  const generalTopic = topics.find((topic) => topic.topic === 'general' && topic.weeklyCount > 0);
-  const namedTopics = topics.filter((topic) => topic.topic !== 'general');
+  const generalTopic = topics.find((topic) => topic.topic === GENERAL_TOPIC && topic.weeklyCount > 0);
+  const namedTopics = topics.filter((topic) => topic.topic !== GENERAL_TOPIC);
   const [topTopic, ...otherTopics] = namedTopics
     .filter((topic) => topic.weeklyCount > 0)
     .sort((left, right) => right.weeklyCount - left.weeklyCount);

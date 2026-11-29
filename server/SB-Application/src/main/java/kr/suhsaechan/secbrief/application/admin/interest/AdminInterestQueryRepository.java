@@ -3,6 +3,7 @@ package kr.suhsaechan.secbrief.application.admin.interest;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
 import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
 import kr.suhsaechan.secbrief.application.admin.label.AdminDisplayLabels;
@@ -34,20 +35,21 @@ public class AdminInterestQueryRepository {
              order by device_count desc, i.kind, i.code
              limit :limit
             """;
+    // 분야 분포·분류 근거: 뉴스는 기술 분야를 쓰지 않아 뺌 (대부분 그 밖이라 비율이 부풀려짐, #160)
     private static final String FIELD_DISTRIBUTION_SQL = """
             select coalesce(a.field_code, :unclassifiedFieldCode) as field_code,
                    coalesce(t.name, '분류하지 않는 글 (경보단계·보고서 등)') as field_name, count(*) as article_count
               from article a
               left join catalog_tag t on t.kind = 'FIELD' and t.code = a.field_code
-             where a.classified_at is not null and a.collected_at >= :since
+             where a.classified_at is not null and a.collected_at >= :since and a.kind <> :newsKind
              group by a.field_code, t.name, t.display_order
              order by article_count desc, t.display_order
             """;
     private static final String CLASSIFICATION_SOURCE_SQL = """
-            select count(*) filter (where field_source = 'PRODUCT' and collected_at >= :since) as product_count,
-                   count(*) filter (where field_source = 'KEYWORD' and collected_at >= :since) as keyword_count,
-                   count(*) filter (where field_source = 'AI' and collected_at >= :since) as ai_count,
-                   count(*) filter (where field_source = 'NONE' and collected_at >= :since) as none_count,
+            select count(*) filter (where field_source = 'PRODUCT' and collected_at >= :since and kind <> :newsKind) as product_count,
+                   count(*) filter (where field_source = 'KEYWORD' and collected_at >= :since and kind <> :newsKind) as keyword_count,
+                   count(*) filter (where field_source = 'AI' and collected_at >= :since and kind <> :newsKind) as ai_count,
+                   count(*) filter (where field_source = 'NONE' and collected_at >= :since and kind <> :newsKind) as none_count,
                    count(*) filter (where classified_at is null) as unclassified_count
               from article
             """;
@@ -81,14 +83,14 @@ public class AdminInterestQueryRepository {
     public List<AdminClassificationRow> countByField(Instant since) {
         return namedParameterJdbcTemplate.query(FIELD_DISTRIBUTION_SQL,
                 Map.of("since", since.atZone(SeoulCalendar.SEOUL).toOffsetDateTime(),
-                        "unclassifiedFieldCode", UNCLASSIFIED_FIELD_CODE),
+                        "unclassifiedFieldCode", UNCLASSIFIED_FIELD_CODE, "newsKind", ArticleKind.NEWS.name()),
                 (resultSet, rowNumber) -> new AdminClassificationRow(resultSet.getString("field_code"),
                         resultSet.getString("field_name"), resultSet.getLong("article_count"), 0));
     }
 
     public AdminClassificationSourceCounts countByClassificationSource(Instant since) {
         return namedParameterJdbcTemplate.queryForObject(CLASSIFICATION_SOURCE_SQL,
-                Map.of("since", since.atZone(SeoulCalendar.SEOUL).toOffsetDateTime()),
+                Map.of("since", since.atZone(SeoulCalendar.SEOUL).toOffsetDateTime(), "newsKind", ArticleKind.NEWS.name()),
                 (resultSet, rowNumber) -> new AdminClassificationSourceCounts(resultSet.getLong("product_count"),
                         resultSet.getLong("keyword_count"), resultSet.getLong("ai_count"), resultSet.getLong("none_count"),
                         resultSet.getLong("unclassified_count")));

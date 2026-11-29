@@ -16,7 +16,7 @@
     </div>
   </div>
 
-  <!--/* 확인할 일: 켜진 출처의 수집 실패, 요약 실패, 오늘 AI 호출 실패, AI 예산 소진, 해외 지표 실패, 경보단계 제목 못 읽음, 오늘 푸시 실패 */-->
+  <!--/* 확인할 일: 켜진 출처의 수집 실패, 요약 실패, 오늘 AI 호출 실패, AI 예산 소진, 해외 지표 실패, 경보단계 제목 못 읽음, 오늘 푸시 실패, 새 제보 */-->
   <section class="card border bg-base-100" aria-labelledby="attentionTitle"
            th:classappend="${hasAttention} ? 'border-warning/60' : 'border-base-300'">
     <div class="card-body gap-1 p-4 lg:p-5">
@@ -61,6 +61,11 @@
           <li th:replace="~{admin/fragments/admin-ui :: attentionItem('warning', 'file-diff',
                '원문 변경 추적(NVD)이 실패했거나 6시간 넘게 성공하지 못했어요. 앱은 마지막에 반영한 값을 보여 줘요.',
                '/admin/source-changes', '추적 기록 보기')}"></li>
+        </th:block>
+        <th:block th:if="${signals.newFeedbackCount > 0}">
+          <li th:replace="~{admin/fragments/admin-ui :: attentionItem('warning', 'message-square-warning',
+               |새 제보가 ${#numbers.formatInteger(signals.newFeedbackCount, 1, 'COMMA')}건 있어요. 확인하면 상태를 바꿔 주세요.|,
+               '/admin/feedback?status=NEW', '새 제보 보기')}"></li>
         </th:block>
         <th:block th:if="${!hasAttention}">
           <li th:replace="~{admin/fragments/admin-ui :: attentionItem('success', 'circle-check',
