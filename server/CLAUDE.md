@@ -104,9 +104,10 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | API (인증 없음) | 응답 `data` |
 |---|---|
 | `GET /api/v1/catalog/tags` | `{version, tags[{kind, code, name, shortName, groupCode, fieldCode, displayOrder, isWidelyUsed}]}`, `ETag` = 판, `If-None-Match` 같으면 304 |
-| `GET /api/v1/articles` 추가 조건 | `sourceCodes`, `fieldCode`, `ecosystemCode`, `isNotable`, `interestProductCodes`·`interestFieldCodes`·`interestEcosystemCodes`(하나라도), `collectedSince`. 응답 기사에 `fieldCode`, `ecosystemCode`, `packageName`, `productCode`, `isNotable` |
+| `GET /api/v1/articles` 추가 조건 | `sourceCodes`, `fieldCode`, `ecosystemCode`, `isNotable`, `interestProductCodes`·`interestFieldCodes`·`interestEcosystemCodes`(하나라도), `collectedSince`, `isKev`(true 면 KEV 등재만, #128). 응답 기사에 `fieldCode`, `ecosystemCode`, `packageName`, `productCode`, `isNotable` |
 | `GET /api/v1/articles/new-counts?timeZone=` | 기기 날짜 0시 이후 수집분 `{since, lastCollectedAt, totalCount, exploitedCount, kisaCount, newsCount, fieldCounts[], ecosystemCounts[], sourceCounts[]}` |
 | `PUT /api/v1/push-devices` 추가 | `interests {productCodes, fieldCodes, ecosystemCodes}`, `digest {deliveryMode IMMEDIATE\|DIGEST, digestTime}` (없으면 저장값 유지, 카탈로그에 없는 code 는 빠짐) |
+| `PUT /api/v1/push-devices/interest` (#128) | 요청 `{pushToken, platform, kind PRODUCT\|FIELD\|ECOSYSTEM, code, isSubscribed}`: 관심 기술 1개만 켜고 끔 (나머지 유지). 응답은 `PUT /api/v1/push-devices` 와 같은 모양. 켤 때 카탈로그에 없는 code 는 `INTEREST_TAG_NOT_FOUND`(404), 없는 기기는 새로 만듦. 끌 때는 없는 code 도 받고, 받을 알림이 없어지면 기기 삭제(#119 규칙) |
 | `POST /api/v1/push-devices/alert-estimate` | 어제(기기 날짜) 수집분을 지금 규칙으로: `{date, immediatePushCount, immediateArticleCount, digestArticleCount, digestPushCount, currentPushCount}` |
 | `GET /api/v1/notifications/{id}` (DIGEST) | `digest {articleCount, notableArticles, fieldSections[{fieldCode, articles}]}` |
 

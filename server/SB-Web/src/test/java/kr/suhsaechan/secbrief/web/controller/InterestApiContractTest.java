@@ -135,6 +135,19 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
     }
 
     @Test
+    void filtersListByKevOnly() throws Exception {
+        Article kevArticle = saveArticle(SourceCode.NVD, "CVE-2026-9404: Ivanti Connect Secure auth bypass", "9.1",
+                ArticleImportance.NOTABLE, List.of(), Instant.now());
+        kevArticle.markKev();
+        articleRepository.save(kevArticle);
+
+        // isKev=true 면 KEV 등재만, false·없음은 조건 없음 (#128)
+        assertThat(listIds("/api/v1/articles?isKev=true")).containsExactly(kevArticle.getId());
+        assertThat(listIds("/api/v1/articles?isKev=false")).contains(kevArticle.getId(), fortinetArticle.getId(), npmArticle.getId());
+        assertThat(listIds("/api/v1/articles")).contains(kevArticle.getId(), fortinetArticle.getId(), npmArticle.getId());
+    }
+
+    @Test
     void estimatesYesterdayAlertsWithContractShape() throws Exception {
         String responseBody = mockMvc.perform(post("/api/v1/push-devices/alert-estimate").contentType(MediaType.APPLICATION_JSON)
                         .content("""
