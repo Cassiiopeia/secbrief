@@ -58,9 +58,6 @@ interface SbArticleRowProps {
 const PRODUCT_CHIP_SUFFIX = ' ›';
 const PRODUCT_CHIP_HEIGHT = 26;
 const PRODUCT_CHIP_BORDER_WIDTH = 1;
-// 작은 칩의 터치 영역을 최소 터치 높이까지 넓힘
-const PRODUCT_CHIP_HIT_SLOP_VERTICAL = (sbSize.minimumTouchTarget - PRODUCT_CHIP_HEIGHT) / 2;
-const PRODUCT_CHIP_HIT_SLOP = { top: PRODUCT_CHIP_HIT_SLOP_VERTICAL, bottom: PRODUCT_CHIP_HIT_SLOP_VERTICAL };
 
 /**
  * 소식 행 2종: 중간 카드(주목할 소식)와 조밀한 행(그 밖). 배치는 (CVSS 게이지) + 글 + (실제 이미지 썸네일)
@@ -125,7 +122,7 @@ export function SbArticleRow({
         </SbPressable>
         {productChip !== undefined && (
           <View style={styles.productChipRow}>
-            <SbPressable accessibilityLabel={productChip.accessibilityLabel} hitSlop={PRODUCT_CHIP_HIT_SLOP} onPress={productChip.onPress}>
+            <SbPressable accessibilityLabel={productChip.accessibilityLabel} onPress={productChip.onPress}>
               <View style={styles.productChip}>
                 <SbText variant="capsLabel" color={colors.label} numberOfLines={sbMaximumLines.singleLine}>
                   {`${productChip.label}${PRODUCT_CHIP_SUFFIX}`}

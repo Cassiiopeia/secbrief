@@ -17,9 +17,6 @@ interface SbSubscribePillProps {
 }
 
 const ICON_SIZE = 16;
-// 알약의 터치 영역을 최소 터치 높이까지 넓힘
-const PILL_HIT_SLOP_VERTICAL = (sbSize.minimumTouchTarget - sbSize.pickHeight) / 2;
-const PILL_HIT_SLOP = { top: PILL_HIT_SLOP_VERTICAL, bottom: PILL_HIT_SLOP_VERTICAL };
 
 /**
  * 알림 받기 알약 (#128): 종 아이콘 + 글자. 꺼짐은 회색 바탕, 켜짐은 본문색 채움(켠 상태가 그대로 보이게)
@@ -38,7 +35,6 @@ export function SbSubscribePill({ label, isOn, accessibilityLabel, onPress }: Sb
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="switch"
       accessibilityState={{ checked: isOn }}
-      hitSlop={PILL_HIT_SLOP}
       onPress={onPillPressed}>
       <View style={[styles.pill, isOn && styles.onPill]}>
         <MaterialIcons name={isOn ? 'notifications-active' : 'notifications-none'} size={ICON_SIZE} color={foregroundColor} />

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { type AccessibilityRole, type AccessibilityState, type Insets, Pressable, StyleSheet } from 'react-native';
+import { type AccessibilityRole, type AccessibilityState, Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
-import { sbMotion } from '../tokens';
+import { sbMotion, sbSize } from '../tokens';
 
 /** 누름 반응 2종: scale 살짝 줄어듦(타일·버튼), dim 흐려짐(목록 행·탭) */
 export type SbPressFeedback = 'scale' | 'dim';
@@ -16,8 +16,6 @@ interface SbPressableProps {
   /** 기본 button (탭은 tab) */
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
-  /** 보이는 크기가 최소 터치 영역보다 작을 때 넓히는 여유 */
-  hitSlop?: Insets;
   /** 부모가 준 자리를 가득 채울지 (나란히 놓인 타일의 높이를 맞출 때) */
   isFilling?: boolean;
   /** 길게 누름 (숨은 지름길, #128). 읽기 도우미에는 같은 동작을 이름 붙인 동작으로 */
@@ -29,7 +27,10 @@ interface SbPressableProps {
 // 읽기 도우미 동작 이름 (길게 누름)
 const LONG_PRESS_ACTION_NAME = 'longpress';
 
-/** 누름 공통 래퍼: 누르는 동안 줄어들거나 흐려짐. 동작 줄이기가 켜져 있으면 바로 바뀜(Reanimated 기본) */
+/**
+ * 누름 공통 래퍼: 누르는 동안 줄어들거나 흐려짐. 동작 줄이기가 켜져 있으면 바로 바뀜(Reanimated 기본)
+ * 누름 상자는 늘 최소 44x44 (#141): 보이는 칩이 작아도 상자가 위아래로 넓어 손가락이 닿음, hitSlop(이웃과 겹침) 대신
+ */
 export function SbPressable({
   children,
   accessibilityLabel,
@@ -37,7 +38,6 @@ export function SbPressable({
   feedback = 'scale',
   accessibilityRole = 'button',
   accessibilityState,
-  hitSlop,
   isFilling = false,
   onLongPress,
   longPressAccessibilityLabel,
@@ -65,7 +65,6 @@ export function SbPressable({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={accessibilityState}
       disabled={!isPressable}
-      hitSlop={hitSlop}
       onPress={onPress}
       onLongPress={onLongPress}
       accessibilityActions={
@@ -76,13 +75,15 @@ export function SbPressable({
       }}
       onPressIn={() => animateTo(1)}
       onPressOut={() => animateTo(0)}
-      style={isFilling && styles.fill}>
+      style={[styles.minimumTouchArea, isFilling && styles.fill]}>
       <Animated.View style={[isFilling && styles.fillContent, animatedStyle]}>{children}</Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  // 보이는 내용은 세로 가운데, 가로는 상자를 채움 (목록 행·카드는 원래 44 이상이라 그대로)
+  minimumTouchArea: { minHeight: sbSize.minimumTouchTarget, minWidth: sbSize.minimumTouchTarget, justifyContent: 'center' },
   fill: { flex: 1 },
   // 안쪽은 flexGrow 만: flex 1(기준 0)이면 높이 없는 부모 안에서 네이티브가 0 높이로 접음 (Android 탭바 사라짐)
   fillContent: { flexGrow: 1 },

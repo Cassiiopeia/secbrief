@@ -6,6 +6,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import { sbDarkColors, sbLightColors } from '../../src/design/tokens/sb-colors';
+import { sbSize } from '../../src/design/tokens/sb-size';
 
 const SOURCE_ROOT = path.join(__dirname, '../../src');
 const BRAND_COLORS_PATH = path.join(__dirname, '../../../brand/brand-colors.json');
@@ -329,5 +330,43 @@ describe('브랜드 색 단일 원본', () => {
       (plugin: unknown) => Array.isArray(plugin) && plugin[0] === 'expo-notifications',
     )[1];
     expect(notificationOptions.color).toBe(brandColors.feature.light);
+  });
+});
+
+// 접근성 기준 최소 터치 크기 (iOS HIG 44pt)
+const MINIMUM_TOUCH_POINTS = 44;
+const PRESSABLE_FILE = path.join('design', 'components', 'sb-pressable.tsx');
+
+describe('터치 영역 44pt 보장 (#141)', () => {
+  test('최소 터치 크기 토큰이 44 이상이다', () => {
+    expect(sbSize.minimumTouchTarget).toBeGreaterThanOrEqual(MINIMUM_TOUCH_POINTS);
+  });
+
+  test('SbPressable 누름 상자는 최소 터치 크기를 가로·세로로 가진다', () => {
+    const pressableSource = readSource(PRESSABLE_FILE);
+    expect(pressableSource).toMatch(/minHeight: sbSize\.minimumTouchTarget/);
+    expect(pressableSource).toMatch(/minWidth: sbSize\.minimumTouchTarget/);
+    expect(pressableSource).toMatch(/style=\{\[styles\.minimumTouchArea/);
+  });
+
+  test('누를 수 있는 것은 모두 SbPressable 을 거친다 (Pressable·Touchable·버튼 직접 사용 없음)', () => {
+    const violations = listSourceFiles('')
+      .filter((file) => file !== PRESSABLE_FILE)
+      .filter((file) => /import\s*\{[^}]*\b(Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|Button)\b[^}]*\}\s*from 'react-native'/.test(readSource(file)));
+    expect(violations).toEqual([]);
+  });
+
+  test('hitSlop 으로 터치 영역을 넓히지 않는다 (이웃 칩과 겹침: 누름 상자 자체가 44)', () => {
+    expect(listSourceFiles('').filter((file) => /hitSlop\s*[=:]/.test(readSource(file)))).toEqual([]);
+  });
+
+  test('보이는 높이 상수가 44 보다 작은 부품은 SbPressable 안에 그린다 (칩·알약 높이 상수 이름 규칙)', () => {
+    // 칩·알약처럼 작게 보이는 것은 이름이 ..._HEIGHT 인 상수로 높이를 정함 > 그 파일은 SbPressable 로 감싸야 함
+    const smallVisualFiles = listSourceFiles(path.join('design', 'components')).filter((file) => {
+      const heights = [...readSource(file).matchAll(/const [A-Z_]*CHIP_HEIGHT = (\d+)/g)].map((match) => Number(match[1]));
+      return heights.some((height) => height < MINIMUM_TOUCH_POINTS);
+    });
+    const violations = smallVisualFiles.filter((file) => !/<SbPressable/.test(readSource(file)));
+    expect(violations).toEqual([]);
   });
 });

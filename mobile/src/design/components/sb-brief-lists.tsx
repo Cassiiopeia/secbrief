@@ -49,8 +49,6 @@ const STACKED_VALUE_MINIMUM_LENGTH = 60;
 const COLLAPSED_VALUE_MINIMUM_LENGTH = 240;
 // 접힌 값에 보이는 줄 수
 const COLLAPSED_VALUE_LINES = 5;
-// 펼치기 버튼(글 한 줄)의 터치 영역을 넓히는 위아래 여유
-const TOGGLE_HIT_SLOP = { top: sbSpacing.compact, bottom: sbSpacing.compact };
 
 /** 확인된 정보 표 (기사 상세): 값은 받은 그대로. 짧은 값은 이름 옆 고정폭, 긴 값은 이름 아래 전체 폭 본문 글꼴 */
 export function SbFactTable({ facts, expandLabel, collapseLabel }: SbFactTableProps) {
@@ -110,7 +108,6 @@ function SbStackedFact({ fact, expandLabel, collapseLabel }: { fact: SbFact; exp
           <SbPressable
             accessibilityLabel={`${fact.label} ${toggleLabel}`}
             accessibilityState={{ expanded: isExpanded }}
-            hitSlop={TOGGLE_HIT_SLOP}
             onPress={() => setIsExpanded(!isExpanded)}
             feedback="dim">
             <SbText variant="button" color={colors.secondaryLabel}>

@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useSbTheme } from '../theme/use-sb-theme';
-import { sbMotion, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { sbMotion, sbRadius, sbSpacing } from '../tokens';
 import { playSbHaptic } from './sb-haptics';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
@@ -25,10 +25,7 @@ interface SbFilterChipsProps<Value extends string> {
   longPress?: { isLongPressable: (value: Value) => boolean; accessibilityLabel: string; onLongPressed: (value: Value) => void };
 }
 
-// 칩 높이 (보이는 크기). 터치 영역은 위아래 여유를 더해 최소 터치 높이까지 넓힘
 const CHIP_HEIGHT = 36;
-const CHIP_HIT_SLOP_VERTICAL = (sbSize.minimumTouchTarget - CHIP_HEIGHT) / 2;
-const CHIP_HIT_SLOP = { top: CHIP_HIT_SLOP_VERTICAL, bottom: CHIP_HIT_SLOP_VERTICAL };
 
 /** 필터 칩 한 줄: 선택 칩은 강조색 바탕 + 강조색 위 글자 (넘치면 옆으로 넘겨 봄) */
 export function SbFilterChips<Value extends string>({ options, selectedValue, onSelected, tone = 'accent', longPress }: SbFilterChipsProps<Value>) {
@@ -89,7 +86,6 @@ function SbFilterChip({ label, countLabel, isSelected, isQuiet, onPress, onLongP
       accessibilityLabel={countLabel === undefined ? label : `${label} ${countLabel}`}
       accessibilityRole="tab"
       accessibilityState={{ selected: isSelected }}
-      hitSlop={CHIP_HIT_SLOP}
       onPress={onPress}
       onLongPress={onLongPress}
       longPressAccessibilityLabel={longPressAccessibilityLabel}>
