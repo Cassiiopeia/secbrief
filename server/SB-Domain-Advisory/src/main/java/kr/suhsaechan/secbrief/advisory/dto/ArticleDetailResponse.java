@@ -10,6 +10,7 @@ import kr.suhsaechan.secbrief.advisory.entity.ArticleSummaryState;
  * 브리핑이 있는 기사: brief + 이전 구조 3개(브리핑에서 옮긴 값, 이전 앱 빌드용), 이전 요약만 있는 기사: brief null + 이전 구조 3개
  * 요약이 없으면(입력 없음·대기·실패) brief·summary null, keyPoints 빈 목록, isAiSummarized false: 화면은 제목·사실 값·원문 링크로 열림
  * 대응 모아보기(#71)는 responseGuideSections (빈 구역은 빼고 화면 순서대로), relatedItems 는 이전 앱 빌드·모아보기가 빌 때를 위해 계속 채움
+ * 같은 사건 보도(#163)는 storyArticles (대표 먼저 > 최신순, 자기 자신 제외, 묶음 없으면 빈 목록)
  */
 public record ArticleDetailResponse(
         ArticleResponse article,
@@ -27,15 +28,23 @@ public record ArticleDetailResponse(
         List<SourceFactResponse> facts,
         List<ArticleResponse> relatedItems,
         // 공식 대응 > 확인된 정보 > 관련 기사 (찾은 것이 없으면 빈 목록)
-        List<ResponseGuideSectionResponse> responseGuideSections
+        List<ResponseGuideSectionResponse> responseGuideSections,
+        List<StoryArticleResponse> storyArticles
 ) {
 
     public static ArticleDetailResponse of(Article article, List<Article> relatedArticles,
                                            List<ResponseGuideSectionResponse> responseGuideSections) {
+        return of(article, null, relatedArticles, responseGuideSections, List.of());
+    }
+
+    public static ArticleDetailResponse of(Article article, ArticleStorySummaryResponse storySummary,
+                                           List<Article> relatedArticles,
+                                           List<ResponseGuideSectionResponse> responseGuideSections,
+                                           List<StoryArticleResponse> storyArticles) {
         ArticleSummaryState summaryState = article.getSummaryState();
         boolean isAiSummarized = summaryState.isSummarized();
         return new ArticleDetailResponse(
-                ArticleResponse.from(article),
+                ArticleResponse.from(article).withStory(storySummary),
                 summaryState.hasBrief() ? ArticleBriefResponse.from(summaryState.getBrief()) : null,
                 isAiSummarized ? summaryState.getSummary() : null,
                 isAiSummarized ? summaryState.getKeyPoints() : List.of(),
@@ -44,6 +53,7 @@ public record ArticleDetailResponse(
                 summaryState.isPending(),
                 article.getSourceFacts().stream().map(SourceFactResponse::from).toList(),
                 relatedArticles.stream().map(ArticleResponse::from).toList(),
-                responseGuideSections);
+                responseGuideSections,
+                storyArticles);
     }
 }

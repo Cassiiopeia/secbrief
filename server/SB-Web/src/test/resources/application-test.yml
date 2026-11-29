@@ -32,6 +32,9 @@ secbrief:
   notification:
     # 보관 정리는 테스트가 서비스를 직접 부름
     retention-enabled: false
+  story:
+    # 같은 사건 묶기는 테스트가 서비스를 직접 부름
+    enabled: false
   feedback:
     # 제보 보관 정리는 테스트가 서비스를 직접 부름
     retention-enabled: false

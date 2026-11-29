@@ -7,6 +7,7 @@ import { type ArticleRowView, toArticleRowView, toTopicLabel } from '../articles
 import { toTopicBrowseKey } from '../browse/browse-target';
 import { isBrowsableTopic } from '../catalog/topic-catalog';
 import { type ResponseGuideSectionView, toResponseGuideSectionViews } from '../response-guide/response-guide-view';
+import { toStoryArticleRowViews } from '../story/story-article-view';
 import { AI_SUMMARY_NOTICE_LABEL, type ArticleBriefingView, toArticleBriefingView } from './article-briefing-view';
 
 /** 함께 볼 소식이 없을 때 대신 보여 주는 이동: 버튼 문구 + 모아 보기 묶음 키 (없으면 홈) */
@@ -40,6 +41,8 @@ export interface ArticleDetailView {
   relatedArticles: ArticleRowView[];
   /** 대응 모아보기도 함께 볼 소식도 없을 때만 있음 */
   moreArticlesLink?: MoreArticlesLink;
+  /** 같은 사건 보도 (#163, 대표 먼저, 묶음 없으면 빈 배열) */
+  storyArticles: ArticleRowView[];
 }
 
 /**
@@ -68,6 +71,7 @@ export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDe
     relatedArticles,
     moreArticlesLink:
       responseGuideSections.length === 0 && relatedArticles.length === 0 ? toMoreArticlesLink(detail.article.topic) : undefined,
+    storyArticles: toStoryArticleRowViews(detail.storyArticles, detail.article.id, now),
   };
 }
 

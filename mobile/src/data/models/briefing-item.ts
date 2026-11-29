@@ -62,6 +62,14 @@ export interface BriefingItem {
   productCode?: string;
   /** 주요 (KEV·널리 쓰는 제품·CVSS 9.0 이상이면서 AI 일반 아님·AI 헤드라인). 이전 서버면 false */
   isNotable: boolean;
+  /** 같은 사건 묶음 (#163). 묶음 없음·이전 서버면 없음 */
+  story?: ArticleStorySummary;
+}
+
+/** 같은 사건 묶음 요약: 묶음 번호 + 묶음 기사 수 (이 기사 포함, 2 이상) */
+export interface ArticleStorySummary {
+  id: string;
+  articleCount: number;
 }
 
 /** 목록 필터 (값이 없으면 전체) */

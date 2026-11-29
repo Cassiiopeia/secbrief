@@ -1,6 +1,7 @@
 import {
   type ArticleImportance,
   type ArticleKind,
+  type ArticleStorySummary,
   type ArticleRegion,
   type BriefingItem,
   type BriefingTopic,
@@ -46,6 +47,8 @@ export interface ArticleApiResponse {
   packageName?: string | null;
   productCode?: string | null;
   isNotable?: boolean | null;
+  /** 같은 사건 묶음 (#163). 묶음 없으면 null, 이 필드가 생기기 전 서버는 아예 안 줌 */
+  story?: { id: number; articleCount: number } | null;
 }
 
 export interface TrendTopicApiResponse {
@@ -154,7 +157,15 @@ export function toBriefingItem(response: ArticleApiResponse): BriefingItem {
     packageName: toNonBlankText(response.packageName),
     productCode: toNonBlankText(response.productCode),
     isNotable: response.isNotable === true,
+    story: toArticleStorySummary(response.story),
   };
+}
+
+// 묶음 요약: 번호·기사 수(2 이상)가 맞을 때만 (모양이 다르면 묶음 없이)
+function toArticleStorySummary(story: ArticleApiResponse['story']): ArticleStorySummary | undefined {
+  if (story === null || story === undefined || typeof story !== 'object') return undefined;
+  if (typeof story.id !== 'number' || typeof story.articleCount !== 'number' || story.articleCount < 2) return undefined;
+  return { id: String(story.id), articleCount: story.articleCount };
 }
 
 /** 기사 응답으로 읽을 수 있는 최소 모양 (번호·제목·원문 주소·게시일): 모양을 믿지 않는 응답(알림함·대응 모아보기)용 */

@@ -41,6 +41,8 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     private static final String FAILING_SOURCE_CODE = "UBUNTU_USN";
     private static final String HISTORY_CONFIG_KEY = "SUMMARY_DAILY_LIMIT";
     // 행 있는 화면 확인용 값 (요약 실패 사유, 다시 분류 기록)
+    // 같은 사건 묶음 렌더 확인 기사 제목 (#163)
+    private static final String RENDER_STORY_TITLE = "렌더 확인 같은 사건 보도";
     private static final String RENDER_FAILURE_REASON = "render failure reason";
     private static final String RENDER_RECLASSIFY_DETAIL = "articles=4242";
 
@@ -138,6 +140,10 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin/classification?tab=proposals").andExpect(content().string(containsString("렌더 확인 주제")))
                 .andExpect(content().string(containsString("렌더 확인 제품")));
         getAsAdmin("/admin/settings/" + HISTORY_CONFIG_KEY + "/history").andExpect(content().string(containsString("렌더 확인 이유")));
+        for (String storyPagePath : List.of("/admin/stories", "/admin/stories?tab=proposals", "/admin/stories?tab=stories")) {
+            getAsAdmin(storyPagePath).andExpect(content().string(containsString(RENDER_STORY_TITLE)));
+        }
+        getAsAdmin("/admin/stories?tab=stories").andExpect(content().string(containsString("대표로")));
     }
 
     // 목록 화면마다 1행 이상: 공지, 긴급 알림(보냄·보류·기기 전용·아침 요약), AI 호출(성공·실패), 알림 기기·관심 기술, 설정 이력, 수집 실패 출처, 요약 실패 기사(사유), 다시 분류 기록
@@ -152,6 +158,18 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
                 + "('PRODUCT', '렌더확인제품', '렌더 확인 제품', 'SUBJECT', 'IGNORED', now(), now())");
         jdbcTemplate.update("insert into catalog_proposal_article (proposal_id, article_id, linked_at) "
                 + "select id, ?, now() from catalog_proposal", article.getId());
+        // 같은 사건 묶음 (#163): 자동 묶음 1개(기사 2건) + 대기 후보 1개 + 무시한 후보 1개
+        Article storyArticle = new ArticleTestWriter(articleRepository, sourceRepository).saveNews(Instant.now(), "GENERAL");
+        jdbcTemplate.update("update article set title = ? where id = ?", RENDER_STORY_TITLE, storyArticle.getId());
+        long storyId = jdbcTemplate.queryForObject("insert into article_story (lead_article_id, article_count, first_published_at, "
+                + "last_published_at) values (?, 2, now(), now()) returning id", Long.class, article.getId());
+        jdbcTemplate.update("insert into article_story_member (article_id, story_id, match_reason, match_score, joined_by, joined_at) "
+                + "values (?, ?, 'FIRST', 0.850, 'AUTO', now()), (?, ?, 'SAME_SUBJECT', 0.850, 'AUTO', now())",
+                article.getId(), storyId, storyArticle.getId(), storyId);
+        jdbcTemplate.update("insert into story_proposal (subject_article_id, target_article_id, match_reason, match_score, status, "
+                + "first_seen_at, last_seen_at, resolved_at) values (?, ?, 'SIMILAR_TITLE', 0.780, 'PENDING', now(), now(), null), "
+                + "(?, ?, 'SAME_SUBJECT', 0.720, 'IGNORED', now(), now(), now())",
+                storyArticle.getId(), article.getId(), article.getId(), storyArticle.getId());
         jdbcTemplate.update("insert into notification (kind, title, body, link_url, is_pinned, pushed_at) "
                 + "values ('NOTICE', '렌더 확인 공지', '줄 1\n줄 2', 'https://example.test', true, now())");
         jdbcTemplate.update("insert into notification (kind, alert_category, title, body, pushed_at, open_count) "
@@ -191,7 +209,8 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
                 "/admin/audit", "/admin/password", "/admin/catalog-tags", "/admin/catalog-tags?kind=PRODUCT",
                 "/admin/briefings", "/admin/interests", "/admin/share-links", "/admin/alert-level", "/admin/notices/new",
                 "/admin/classification", "/admin/classification?tab=proposals", "/admin/classification?tab=proposals&kind=PRODUCT",
-                "/admin/classification?tab=topics", "/admin/logs", "/admin/logs?tab=errors"));
+                "/admin/classification?tab=topics", "/admin/logs", "/admin/logs?tab=errors", "/admin/stories",
+                "/admin/stories?tab=proposals", "/admin/stories?tab=stories", "/admin/stories?tab=stories&page=1"));
         if (noticeId != null) {
             pagePaths.add("/admin/notices/" + noticeId + "/edit");
         }

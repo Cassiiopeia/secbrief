@@ -7,6 +7,7 @@ import kr.suhsaechan.secbrief.advisory.dto.ArticleDetailResponse;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.policy.RelatedArticlePolicy;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
+import kr.suhsaechan.secbrief.advisory.story.ArticleStoryQueryService;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 기사 상세(브리프): 기사 1건 > 관련 기사 ID(순위 조회 1회) > 관련 기사 묶음 조회 > 대응 모아보기 > 응답
+ * 기사 상세(브리프): 기사 1건 > 관련 기사 ID(순위 조회 1회) > 관련 기사 묶음 조회 > 대응 모아보기 > 같은 사건 보도(#163) > 응답
  * 없는 id 는 RESOURCE_NOT_FOUND, 요약 상태와 무관하게 열림 (요약이 없으면 제목·사실 값·원문 링크)
  */
 @Service
@@ -24,13 +25,15 @@ public class ArticleDetailQueryService {
 
     private final ArticleRepository articleRepository;
     private final ResponseGuideQueryService responseGuideQueryService;
+    private final ArticleStoryQueryService articleStoryQueryService;
     private final Clock clock;
 
     public ArticleDetailResponse findArticleDetail(Long articleId) {
         Article article = articleRepository.findById(articleId)
                 .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
-        return ArticleDetailResponse.of(article, findRelatedArticles(article),
-                responseGuideQueryService.findResponseGuideSections(article));
+        return ArticleDetailResponse.of(article, articleStoryQueryService.findSummary(articleId).orElse(null),
+                findRelatedArticles(article), responseGuideQueryService.findResponseGuideSections(article),
+                articleStoryQueryService.findStoryArticles(articleId));
     }
 
     // 관련 순위대로 ID 를 받은 뒤 한 번에 읽고, 받은 ID 순서로 다시 정렬 (IN 조회는 순서를 지키지 않음)

@@ -4,6 +4,7 @@ import type { SbArticleSecondaryLine, SbBadgeContent, SbCvssGaugeValue, SbHashta
 
 import { type TagCatalogIndex, toTagBadges } from '../catalog/tag-catalog-view';
 import { toCardHashtags } from '../keywords/keyword-view-state';
+import { toRelatedCoverageLabel } from '../story/story-texts';
 import { toArticleBadges, toCvssGaugeValue } from './article-badges';
 import { toArticleImageUrl, toArticleTopicCover } from './article-cover';
 import {
@@ -66,6 +67,8 @@ export interface ArticleRowView {
 /** 소식 > 표시 내용: 제목(번역 우선) > 원문 제목 > 제목 아래 줄 > 메타 > 배지(카탈로그를 주면 분류 태그도) > CVSS > 해시태그 > 대표 이미지 > 큰 카드 주제 커버 */
 export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: TagCatalogIndex): ArticleRowView {
   const metaLabel = toMetaLabel(item, now);
+  // 같은 사건 묶음 (#163): 목록 메타 줄 끝·읽기 도우미에 "관련 보도 N건"
+  const relatedCoverageLabel = toRelatedCoverageLabel(item.story);
   const cvssLabel = toCvssLabel(item);
   const originalTitle = item.translatedTitle !== undefined ? item.title : undefined;
   return {
@@ -74,7 +77,7 @@ export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: T
     originalTitle,
     secondaryLine: toArticleSecondaryLine(item.oneLine, originalTitle),
     metaLabel,
-    compactMetaLabel: toCompactMetaLabel(item, now),
+    compactMetaLabel: [toCompactMetaLabel(item, now), relatedCoverageLabel].filter((part) => part !== undefined).join(' · '),
     translatedMarkLabel: toTranslatedMarkLabel(item),
     badges: toArticleBadges(item),
     tagBadges: catalogIndex === undefined ? [] : toTagBadges(item, catalogIndex, toCvssGaugeValue(item) !== undefined),
@@ -93,7 +96,15 @@ export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: T
     publisherName: item.publisherName,
     kindLabel: toKindLabel(item.kind),
     publishedAt: item.publishedAt,
-    accessibilityLabel: [toDisplayTitle(item), toTranslatedMarkLabel(item), toOneLineAccessibilityLabel(item), metaLabel, cvssLabel, '자세히 보기']
+    accessibilityLabel: [
+      toDisplayTitle(item),
+      toTranslatedMarkLabel(item),
+      toOneLineAccessibilityLabel(item),
+      metaLabel,
+      relatedCoverageLabel,
+      cvssLabel,
+      '자세히 보기',
+    ]
       .filter((part) => part !== undefined)
       .join(', '),
     originalUrl: item.originalUrl,

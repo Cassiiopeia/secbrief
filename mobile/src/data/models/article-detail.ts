@@ -44,4 +44,12 @@ export interface ArticleDetail {
   relatedItems: BriefingItem[];
   /** 같은 취약점을 다룬 공개 자료 (구역 순서대로, 없으면 빈 배열: 그때는 함께 볼 소식을 보여 줌) */
   responseGuideSections: ResponseGuideSection[];
+  /** 같은 사건 보도 (#163, 대표 먼저 > 최신순, 자기 자신 제외). 묶음 없음·이전 서버면 빈 배열 */
+  storyArticles: StoryArticle[];
+}
+
+/** 같은 사건 보도 1건: 기사 + 묶음 대표인지 */
+export interface StoryArticle {
+  article: BriefingItem;
+  isLead: boolean;
 }

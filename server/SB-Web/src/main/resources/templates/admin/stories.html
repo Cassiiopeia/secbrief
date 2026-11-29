@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('같은 사건 묶음', 'stories', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('같은 사건 묶음',
+         '같은 사건을 다룬 여러 보도를 한 묶음으로 보여요. 같은 CVE·같은 이름·비슷한 제목으로 확신이 높으면 바로 묶고, 낮으면 후보로 쌓여요. AI 는 부르지 않아요.')}"></div>
+    <a class="btn btn-sm" th:href="@{/admin/settings}"><i data-lucide="sliders-horizontal" class="size-4"></i>묶기 기준 값</a>
+  </div>
+
+  <!--/* 숫자 카드 (탭과 상관없이 위에) */-->
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="묶음 숫자">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('묶음',
+         ${#numbers.formatInteger(summary.storyCount, 1, 'COMMA')} + '개',
+         |묶인 기사 ${#numbers.formatInteger(summary.groupedArticleCount, 1, 'COMMA')}건|,
+         'layers')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('뉴스 같은 사건 중복',
+         |${summary.recentNewsDuplicatePercent()}%|,
+         |최근 30일 뉴스 ${#numbers.formatInteger(summary.recentNewsCount, 1, 'COMMA')}건 중 ${#numbers.formatInteger(summary.recentNewsDuplicateCount, 1, 'COMMA')}건을 목록에서 대표 1건으로 접어요|,
+         'copy')}"></div>
+    <a th:replace="~{admin/fragments/admin-ui :: linkedStatCard('대기 후보',
+         ${#numbers.formatInteger(summary.pendingProposalCount, 1, 'COMMA')} + '개',
+         '확신이 낮아 관리자가 묶거나 무시할 쌍이에요',
+         'inbox', '/admin/stories?tab=proposals', ${summary.pendingProposalCount > 0} ? 'warning' : 'default')}"></a>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('자동 묶음 정확도',
+         ${summary.autoAccuracyPercent() == null} ? '-' : |${summary.autoAccuracyPercent()}%|,
+         |자동으로 묶은 기사 중 관리자가 나눈 기사 ${#numbers.formatInteger(summary.autoJoinedSplitArticleCount, 1, 'COMMA')}건|,
+         'badge-check')}"></div>
+  </section>
+
+  <!--/* 탭 3개 */-->
+  <div role="tablist" class="tabs tabs-box w-fit">
+    <a role="tab" class="tab" th:href="@{/admin/stories(tab='overview')}"
+       th:classappend="${selectedTab == 'overview'} ? 'tab-active'">현황</a>
+    <a role="tab" class="tab gap-1" th:href="@{/admin/stories(tab='proposals')}"
+       th:classappend="${selectedTab == 'proposals'} ? 'tab-active'">
+      <span>묶음 후보</span>
+      <span class="badge badge-sm badge-soft badge-warning" th:if="${summary.pendingProposalCount > 0}"
+            th:text="${summary.pendingProposalCount}">0</span>
+    </a>
+    <a role="tab" class="tab" th:href="@{/admin/stories(tab='stories')}"
+       th:classappend="${selectedTab == 'stories'} ? 'tab-active'">묶음 목록</a>
+  </div>
+
+  <!--/* 현황: 판정 다시 하기 + 최근 자동 묶음 표본 */-->
+  <th:block th:if="${selectedTab == 'overview'}">
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body flex-row flex-wrap items-center justify-between gap-3">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('판정 다시 하기',
+             '기준 값을 바꾼 뒤 최근 14일 기사에 다시 적용할 때 눌러요. 이미 묶은 기사와 나누기·무시한 결정은 그대로예요.')}"></div>
+        <form method="post" th:action="@{/admin/stories/recheck}"
+              data-confirm-title="최근 기사를 다시 판정할까요?" data-confirm-label="다시 판정"
+              data-confirm-message="최근 14일 동안 묶이지 않은 기사를 다음 묶기 틱(5분)부터 지금 기준 값으로 다시 판정해요. 알림은 다시 보내지 않아요.">
+          <button type="submit" class="btn btn-outline btn-sm"><i data-lucide="refresh-cw" class="size-4"></i>판정 다시 하기</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body p-0 py-4">
+        <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('최근 자동 묶음',
+             '규칙이 최근에 묶은 10묶음이에요. 다른 사건이 섞였으면 그 기사를 나눠 주세요. 나눈 기사는 정확도에 반영돼요.')}"></div></div>
+        <div th:replace="~{admin/stories :: storyArticleTable(${autoSampleStories}, 'overview', '아직 자동으로 묶은 기사가 없어요')}"></div>
+      </div>
+    </section>
+  </th:block>
+
+  <!--/* 묶음 후보: 대기 (점수 높은 순) + 최근 처리 */-->
+  <th:block th:if="${selectedTab == 'proposals'}">
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body p-0 py-4">
+        <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('대기 중인 후보',
+             '두 기사가 같은 사건이면 묶고, 다르면 무시해요. 무시한 쌍은 다시 올라오지 않아요.')}"></div></div>
+        <div class="overflow-x-auto">
+          <table class="table admin-stack-table">
+            <thead>
+            <tr><th>새 기사</th><th>맞춰 본 기사</th><th>이유</th><th class="text-right">유사도</th><th>마지막으로 본 때</th><th class="text-right">처리</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="proposal : ${pendingProposals}">
+              <td class="admin-stack-primary">
+                <div th:replace="~{admin/stories :: proposalArticle(${proposal.subjectArticle})}"></div>
+              </td>
+              <td data-label="맞춰 본 기사">
+                <div th:replace="~{admin/stories :: proposalArticle(${proposal.targetArticle})}"></div>
+              </td>
+              <td data-label="이유"><span th:replace="~{admin/fragments/admin-ui :: toneBadge('info', ${proposal.matchReasonLabel()})}"></span></td>
+              <td class="admin-number text-right" data-label="유사도" th:text="${proposal.matchScore}">0.800</td>
+              <td class="admin-number whitespace-nowrap text-sm" data-label="마지막으로 본 때"
+                  th:text="${@adminDateTimeFormatter.format(proposal.lastSeenAt)}">-</td>
+              <td class="text-right" data-label="처리">
+                <div class="flex justify-end gap-2">
+                  <form method="post" th:action="@{/admin/stories/proposals/{proposalId}/approve(proposalId=${proposal.id})}"
+                        data-confirm-title="두 기사를 묶을까요?" data-confirm-label="묶기"
+                        data-confirm-message="두 기사를 한 묶음으로 보여요. 이미 묶음이 있으면 그 묶음에 넣어요.">
+                    <button type="submit" class="btn btn-primary btn-sm whitespace-nowrap"
+                            th:attr="aria-label='후보 ' + ${proposal.id} + ' 묶기'">묶기</button>
+                  </form>
+                  <form method="post" th:action="@{/admin/stories/proposals/{proposalId}/ignore(proposalId=${proposal.id})}"
+                        data-confirm-title="후보를 무시할까요?" data-confirm-label="무시"
+                        data-confirm-message="두 기사는 다른 사건으로 보고 다시 묶지 않아요.">
+                    <button type="submit" class="btn btn-ghost btn-sm whitespace-nowrap"
+                            th:attr="aria-label='후보 ' + ${proposal.id} + ' 무시'">무시</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            <th:block th:if="${#lists.isEmpty(pendingProposals)}">
+              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, '대기 중인 후보가 없어요')}"></tr>
+            </th:block>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body p-0 py-4">
+        <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('최근 처리한 후보', '최근 20개')}"></div></div>
+        <div class="overflow-x-auto">
+          <table class="table admin-stack-table">
+            <thead>
+            <tr><th>새 기사</th><th>맞춰 본 기사</th><th>결과</th><th>처리한 때</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="proposal : ${resolvedProposals}" th:with="statusName=${proposal.status.name()}">
+              <td class="admin-stack-primary">
+                <div th:replace="~{admin/stories :: proposalArticle(${proposal.subjectArticle})}"></div>
+              </td>
+              <td data-label="맞춰 본 기사">
+                <div th:replace="~{admin/stories :: proposalArticle(${proposal.targetArticle})}"></div>
+              </td>
+              <td data-label="결과">
+                <span th:replace="~{admin/fragments/admin-ui :: toneBadge(
+                     ${statusName == 'IGNORED'} ? 'ghost' : 'success',
+                     ${statusName == 'APPROVED'} ? |묶음 #${proposal.resolvedStoryId}| : (${statusName == 'MERGED'} ? |이미 같은 묶음 #${proposal.resolvedStoryId}| : '무시'))}"></span>
+              </td>
+              <td class="admin-number whitespace-nowrap text-sm" data-label="처리한 때"
+                  th:text="${proposal.resolvedAt == null} ? '-' : ${@adminDateTimeFormatter.format(proposal.resolvedAt)}">-</td>
+            </tr>
+            <th:block th:if="${#lists.isEmpty(resolvedProposals)}">
+              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(4, '아직 처리한 후보가 없어요')}"></tr>
+            </th:block>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </th:block>
+
+  <!--/* 묶음 목록: 묶음마다 기사 표 + 합치기 */-->
+  <th:block th:if="${selectedTab == 'stories'}">
+    <th:block th:each="story : ${stories}">
+      <!--/* 조각 인자에서는 빈 참조(@...)를 못 써서 기간 글을 먼저 만듦 */-->
+      <section class="card border border-base-300 bg-base-100"
+               th:with="storyPeriodText=|${@adminDateTimeFormatter.format(story.firstPublishedAt)} ~ ${@adminDateTimeFormatter.format(story.lastPublishedAt)}${story.isLeadFixed() ? ' · 관리자가 고른 대표' : ''}|">
+        <div class="card-body p-0 py-4">
+          <div class="flex flex-wrap items-start justify-between gap-3 px-4">
+            <div th:replace="~{admin/fragments/admin-ui :: cardHeader(|묶음 #${story.storyId} · 기사 ${story.articleCount}건|, ${storyPeriodText})}"></div>
+            <form method="post" class="flex items-center gap-2"
+                  th:action="@{/admin/stories/{storyId}/merge(storyId=${story.storyId})}"
+                  data-confirm-title="다른 묶음에 합칠까요?" data-confirm-label="합치기"
+                  th:attr="data-confirm-message=|묶음 #${story.storyId} 의 기사를 입력한 묶음으로 옮기고 이 묶음은 없어져요.|">
+              <input type="number" name="targetStoryId" class="input input-sm admin-number w-28" required min="1" placeholder="묶음 번호"
+                     th:attr="aria-label='묶음 ' + ${story.storyId} + ' 합칠 묶음 번호'"/>
+              <button type="submit" class="btn btn-outline btn-sm whitespace-nowrap">합치기</button>
+            </form>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="table admin-stack-table">
+              <thead th:replace="~{admin/stories :: storyArticleHead}"></thead>
+              <tbody>
+              <th:block th:replace="~{admin/stories :: storyArticleRows(${story}, 'stories')}"></th:block>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </th:block>
+    <th:block th:if="${#lists.isEmpty(stories)}">
+      <div th:replace="~{admin/fragments/admin-ui :: emptyState('아직 묶음이 없어요. 묶기 틱이 5분마다 새 기사를 판정해요.')}"></div>
+    </th:block>
+    <nav class="flex items-center justify-between gap-2" aria-label="묶음 쪽">
+      <a class="btn btn-sm" th:classappend="${page == 0} ? 'btn-disabled'" th:href="@{/admin/stories(tab='stories', page=${page - 1})}">이전</a>
+      <span class="text-sm text-base-content/60" th:text="|${page + 1}쪽|">1쪽</span>
+      <a class="btn btn-sm" th:classappend="${!hasNextPage} ? 'btn-disabled'" th:href="@{/admin/stories(tab='stories', page=${page + 1})}">다음</a>
+    </nav>
+  </th:block>
+</main>
+
+<!--/* 후보 칸의 기사 1건: 제목(원문 링크)·게시자·게시일 */-->
+<div th:fragment="proposalArticle(proposalArticle)" class="max-w-md">
+  <a class="link link-hover font-medium" target="_blank" rel="noopener noreferrer"
+     th:href="${proposalArticle.originalUrl}" th:text="${proposalArticle.title}">제목</a>
+  <p class="text-xs text-base-content/50"
+     th:text="|${proposalArticle.publisherName} · ${@adminDateTimeFormatter.format(proposalArticle.publishedAt)}|">게시자 · 게시일</p>
+</div>
+
+<!--/* 묶음 기사 표: 묶음마다 기사 (대표 표시·이유·유사도) + 대표로·나누기 (returnTab: 처리 뒤 돌아갈 탭) */-->
+<div th:fragment="storyArticleTable(storyRows, returnTab, emptyMessage)" class="overflow-x-auto">
+  <table class="table admin-stack-table">
+    <thead th:replace="~{admin/stories :: storyArticleHead}"></thead>
+    <tbody>
+    <th:block th:each="storyRow : ${storyRows}">
+      <th:block th:replace="~{admin/stories :: storyArticleRows(${storyRow}, ${returnTab})}"></th:block>
+    </th:block>
+    <th:block th:if="${#lists.isEmpty(storyRows)}">
+      <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, ${emptyMessage})}"></tr>
+    </th:block>
+    </tbody>
+  </table>
+</div>
+
+<!--/* 묶음 기사 표 머리 (조각만 쓰고 이 표는 그리지 않음) */-->
+<table class="table admin-stack-table">
+  <thead th:fragment="storyArticleHead">
+  <tr><th>기사</th><th>묶음</th><th>종류</th><th>이유</th><th class="text-right">유사도</th><th class="text-right">처리</th></tr>
+  </thead>
+</table>
+
+<!--/* 묶음 1개의 기사 행 (조각만 쓰고 이 표는 그리지 않음) */-->
+<table class="table admin-stack-table">
+  <tbody>
+  <th:block th:fragment="storyArticleRows(storyRow, returnTab)">
+    <tr th:each="storyArticle : ${storyRow.articles}">
+      <td class="admin-stack-primary">
+        <p class="max-w-xl">
+          <th:block th:if="${storyArticle.isLead()}">
+            <span th:replace="~{admin/fragments/admin-ui :: toneBadge('success', '대표')}"></span>
+          </th:block>
+          <a class="link link-hover align-middle font-medium" target="_blank" rel="noopener noreferrer"
+             th:href="${storyArticle.originalUrl}" th:text="${storyArticle.title}">제목</a>
+        </p>
+        <p class="text-xs text-base-content/50"
+           th:text="|${storyArticle.publisherName} · ${@adminDateTimeFormatter.format(storyArticle.publishedAt)}|">게시자 · 게시일</p>
+      </td>
+      <td class="admin-number text-sm" data-label="묶음" th:text="|#${storyRow.storyId}|">#1</td>
+      <td data-label="종류" class="text-sm" th:text="${storyArticle.kindLabel()}">뉴스</td>
+      <td data-label="이유">
+        <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${storyArticle.isAutoJoined()} ? 'info' : 'ghost', ${storyArticle.matchReasonLabel()})}"></span>
+      </td>
+      <td class="admin-number text-right" data-label="유사도" th:text="${storyArticle.matchScore}">1.000</td>
+      <td class="text-right" data-label="처리">
+        <div class="flex justify-end gap-2">
+          <th:block th:if="${!storyArticle.isLead()}">
+            <form method="post" th:action="@{/admin/stories/{storyId}/lead(storyId=${storyRow.storyId})}"
+                  data-confirm-title="대표를 바꿀까요?" data-confirm-label="바꾸기"
+                  data-confirm-message="앱 상세의 같은 사건 보도에서 이 기사를 맨 위에 대표로 보여요. 이후 자동으로 바꾸지 않아요.">
+              <input type="hidden" name="articleId" th:value="${storyArticle.articleId}"/>
+              <button type="submit" class="btn btn-ghost btn-sm whitespace-nowrap"
+                      th:attr="aria-label='기사 ' + ${storyArticle.articleId} + ' 대표로'">대표로</button>
+            </form>
+          </th:block>
+          <form method="post" th:action="@{/admin/stories/articles/{articleId}/split(articleId=${storyArticle.articleId})}"
+                data-confirm-title="이 기사를 묶음에서 뺄까요?" data-confirm-label="나누기" data-confirm-tone="danger"
+                data-confirm-message="이 기사는 다른 기사들과 다시 묶지 않아요. 1건만 남으면 묶음을 풀어요.">
+            <input type="hidden" name="returnTab" th:value="${returnTab}"/>
+            <button type="submit" class="btn btn-outline btn-error btn-sm whitespace-nowrap"
+                    th:attr="aria-label='기사 ' + ${storyArticle.articleId} + ' 나누기'">나누기</button>
+          </form>
+        </div>
+      </td>
+    </tr>
+  </th:block>
+  </tbody>
+</table>
+
+</body>
+</html>

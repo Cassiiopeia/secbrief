@@ -37,6 +37,7 @@ const baseDetail: ArticleDetail = {
   facts: [],
   relatedItems: [kisaItem],
   responseGuideSections: [],
+  storyArticles: [],
 };
 
 describe('대응 모아보기 구역', () => {

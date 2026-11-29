@@ -42,7 +42,13 @@ public enum AdminAuditAction {
     CATALOG_PROPOSAL_IGNORE("분류 후보 무시", "CATALOG_PROPOSAL"),
     CATALOG_PROPOSAL_COLLECT("제품 후보 모으기", "CATALOG_PROPOSAL"),
     ARTICLE_TOPIC_REANALYZE("일반 주제 AI 다시 판단", "ARTICLE"),
-    LOG_DOWNLOAD("로그 내려받기", "LOG");
+    LOG_DOWNLOAD("로그 내려받기", "LOG"),
+    STORY_PROPOSAL_APPROVE("묶음 후보 묶기", "STORY_PROPOSAL"),
+    STORY_PROPOSAL_IGNORE("묶음 후보 무시", "STORY_PROPOSAL"),
+    STORY_SPLIT("묶음에서 기사 나누기", "STORY"),
+    STORY_MERGE("묶음 합치기", "STORY"),
+    STORY_LEAD_CHANGE("묶음 대표 바꾸기", "STORY"),
+    STORY_RECHECK("묶기 판정 다시 하기", "STORY");
 
     private final String label;
     private final String targetType;
