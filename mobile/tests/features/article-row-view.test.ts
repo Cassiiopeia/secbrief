@@ -76,6 +76,12 @@ test('대표 이미지가 없으면 종류와 상관없이 그림 없음 (글만
   expect(toArticleRowView(kisaItem, NOW).imageUrl).toBeUndefined();
   expect(toArticleRowView(nvdItem, NOW).imageUrl).toBeUndefined();
 });
+test('큰 카드 주제 커버: 소식 주제 9종 모두 같은 이름의 커버, 고르기 값은 기사 id (#125)', () => {
+  const topics = ['vulnerability', 'ransomware', 'privacy', 'remoteAccess', 'database', 'supplyChain', 'policy', 'event', 'general'] as const;
+  for (const topic of topics) {
+    expect(toArticleRowView({ ...nvdItem, id: '1723', topic }, NOW).topicCover).toEqual({ kind: topic, variantSeed: '1723' });
+  }
+});
 test('이미지 경로는 서버 기본 주소를 붙인 절대 주소로 (뉴스·공지·취약점 모두)', () => {
   expect(toArticleRowView({ ...overseasNewsItem, imagePath: '/api/v1/articles/4/image' }, NOW).imageUrl).toBe(
     `${apiConfig.baseUrl}/api/v1/articles/4/image`,

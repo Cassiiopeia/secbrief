@@ -27,6 +27,7 @@ import kr.suhsaechan.secbrief.advisory.dto.SourceStatusResponse;
 import kr.suhsaechan.secbrief.advisory.dto.TodayResponse;
 import kr.suhsaechan.secbrief.advisory.dto.TrendTopicResponse;
 import kr.suhsaechan.secbrief.advisory.dto.WeeklyTrendResponse;
+import kr.suhsaechan.secbrief.advisory.image.ServedArticleImage;
 import kr.suhsaechan.secbrief.advisory.service.NewArticleCountsQueryService;
 import kr.suhsaechan.secbrief.advisory.service.ArticleImageQueryService;
 import kr.suhsaechan.secbrief.advisory.service.ArticleQueryService;
@@ -151,19 +152,34 @@ class AdvisoryApiControllerTest {
     @Test
     void returnsStoredImageAsJpegWithYearLongCache() throws Exception {
         byte[] jpegBytes = {(byte) 0xff, (byte) 0xd8, 1, 2, 3};
-        given(articleImageQueryService.findStoredImage(1L)).willReturn(jpegBytes);
+        ServedArticleImage servedImage = ServedArticleImage.of(jpegBytes);
+        given(articleImageQueryService.findStoredImage(1L, null)).willReturn(servedImage);
 
         // 기사 응답이 알려 주는 경로 그대로 호출
         mockMvc.perform(get(ArticleResponse.toImagePath(1L)).accept("image/*"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("image/jpeg"))
                 .andExpect(header().string("Cache-Control", "public, max-age=31536000, immutable"))
+                .andExpect(header().string("ETag", servedImage.entityTag()))
                 .andExpect(content().bytes(jpegBytes));
     }
 
     @Test
+    void passesRequestedWidthAndAnswersNotModifiedForSameEntityTag() throws Exception {
+        ServedArticleImage servedImage = ServedArticleImage.of(new byte[] {(byte) 0xff, (byte) 0xd8, 9});
+        given(articleImageQueryService.findStoredImage(1L, 240)).willReturn(servedImage);
+
+        // 같은 ETag 로 다시 물으면 본문 없이 304 (#134)
+        mockMvc.perform(get("/api/v1/articles/1/image").param("width", "240")
+                        .header("If-None-Match", servedImage.entityTag()))
+                .andExpect(status().isNotModified())
+                .andExpect(header().string("ETag", servedImage.entityTag()))
+                .andExpect(content().bytes(new byte[0]));
+    }
+
+    @Test
     void returnsNotFoundWhenArticleHasNoStoredImage() throws Exception {
-        given(articleImageQueryService.findStoredImage(2L)).willThrow(new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+        given(articleImageQueryService.findStoredImage(2L, null)).willThrow(new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
 
         mockMvc.perform(get("/api/v1/articles/2/image"))
                 .andExpect(status().isNotFound())
@@ -173,7 +189,7 @@ class AdvisoryApiControllerTest {
 
     @Test
     void returnsJsonErrorEvenWhenClientAcceptsOnlyImages() throws Exception {
-        given(articleImageQueryService.findStoredImage(2L)).willThrow(new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+        given(articleImageQueryService.findStoredImage(2L, null)).willThrow(new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
 
         mockMvc.perform(get("/api/v1/articles/2/image").accept("image/*"))
                 .andExpect(status().isNotFound())
@@ -182,7 +198,7 @@ class AdvisoryApiControllerTest {
 
     @Test
     void returnsImageStorageErrorWhenStorageFails() throws Exception {
-        given(articleImageQueryService.findStoredImage(3L))
+        given(articleImageQueryService.findStoredImage(3L, null))
                 .willThrow(new CustomException(ErrorCode.IMAGE_STORAGE_ERROR, "read failed : SocketTimeoutException"));
 
         mockMvc.perform(get("/api/v1/articles/3/image"))

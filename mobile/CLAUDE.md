@@ -34,13 +34,14 @@ mobile/
 | `alert-level` | 사이버위기 경보 | 지금 단계(5단계 막대, 시작일, 한 줄 뜻) > 이번 주 위협 숫자 3개(악용 중 KEV·긴급·KISA 보안공지, 누르면 목록) > 해외 지표(CIS MS-ISAC, SANS InfoCon) > 변경 이력(최근 5건 > 더 보기). KISA 경보단계 글을 누르면 기사 상세 대신 여기로 |
 | `search` | 검색 | 글자·의미 검색, 요즘 키워드 |
 | `browse/[browseKey]` | 모아 보기 | 주제·출처·키워드별 목록 |
-| `notifications` | 알림함 | 알림 \| 공지사항 (`?segment=NOTICE`), 알림은 날짜별 묶음, 새 글 점. 탭 머리 종 아이콘·더보기에서 들어옴 |
-| `notifications/[notificationId]` | 알림 상세 | 왜 알렸는지(종류별 설명) > 담긴 소식 (종류별 구역) > 소식마다 대응 안내 카드 (이렇게 대응해요, 공식 대응 첫 건, 대응 모아보기 N건 보기). 아침 요약(`DIGEST`)은 타일 > 꼭 볼 것 > 분야별 펼치기 |
+| `notifications` | 알림함 | 알림 \| 공지사항 (`?segment=NOTICE`), 알림은 날짜별 묶음. 행은 종류 아이콘 타일(새 글 점) > 대표 제품·회사 + 외 N건 > 한 줄 결론(없으면 대표 기사 제목) > 지표 배지(종류, 악용 중, 최고 CVSS), 새 글은 행 바탕을 옅게 (#124). 탭 머리 종 아이콘·더보기에서 들어옴 |
+| `notifications/[notificationId]` | 알림 상세 | 왜 알렸는지(종류별 설명) > 담긴 소식 (종류별 구역) > 소식마다 대응 안내 카드 (이렇게 대응해요, 공식 대응 첫 건, 대응 모아보기 N건 보기, 셋 다 없으면 카드 없이 기사 행만). 아침 요약(`DIGEST`)은 타일 > 꼭 볼 것 > 분야별 펼치기 |
 | `interests` | 관심 기술 | 제품(검색 + 인기 묶음)·분야·생태계 고르기, 어제 기준 알림 추정, 저장하기 (#93) |
-| `notices/[noticeId]` | 공지사항 상세 | 제목, 날짜, 본문, 링크 버튼 |
+| `notices/[noticeId]` | 공지사항 상세 | 제목, 날짜, 이미지, 본문, 버튼 (앱 화면 또는 웹 주소, #130) |
 
 - 버전·수치는 서버가 준 값만 보여 준다 (앱에서 만들지 않음). AI 가 쓴 부분에는 AI 표시를 붙인다.
 - 알림(`expo-notifications`)은 `data/sources/device-notification-client.ts` 한 곳에서만 부른다.
+- 앱 실행 시 공지 모달 (#130, `features/notice-modal`): 화면 스택 준비 뒤 잠시 > `GET /api/v1/notices/modal?platform=` > "일주일간 보지 않기"(`secbrief.noticeModalSnoozes`, 번호+판 키, 7일) 하지 않은 첫 건 1개. 한 실행에 1번, 조회·저장 실패는 조용히 넘겨 시작을 막지 않는다. 보임·닫기·보지 않기·버튼 누름은 `modal-events` 로 횟수만 보낸다. 모르는 앱 경로 버튼은 숨긴다 (`notice-call-to-action-target.ts`, 서버 `NoticeAppRoutePolicy` 와 같음). 대화상자는 `SbDialog`, 이미지는 `SbContentImage` (못 불러오면 글만).
 - 기기 저장(`AsyncStorage`)은 `data/sources/device-json-storage.ts` 한 곳에서만 부른다. 저장 키는 `DEVICE_STORAGE_KEYS` 에 모은다.
 - 공유는 시큐브리프 링크 `https://api.secbrief.suhsaechan.kr/a/{id}` 를 보낸다 (`core/config/share-link-config.ts`, 원문 링크는 넣지 않음, #94). 원문 링크는 상세의 링크 복사 버튼(`expo-clipboard`, 토스트 확인)으로만.
   앱이 있으면 유니버설 링크(`ios.associatedDomains`)·앱 링크(`android.intentFilters`, autoVerify)로 앱이 바로 열리고, `app/+native-intent.tsx` 가 `/a/{id}` 를 기사 상세로 바꾼다 (`incoming-link-route.ts`). 앱이 없으면 서버 미리보기 페이지가 열린다.
@@ -48,7 +49,7 @@ mobile/
 - 알림 상세(`notifications/[id]`)·공지 상세(`notices/[id]`)는 받은 글 종류가 경로와 다르면 맞는 경로로 바꿔 연다 (`toDetailRouteForReceivedKind`).
 - 알림을 누르면 `notification-target-route.ts` 가 열 곳을 정한다: `targetScreen=alertLevel` 경보단계 화면 (#87) > `articleId` 기사 상세 > `notificationKind=NOTICE` 공지 상세 > `notificationId` 알림 상세 > `QUIET_HOURS_DIGEST` 알림함 > 이전 서버의 `targetTab`. 이동은 화면 스택이 준비된 뒤 (`use-is-root-navigator-ready`).
 - 알림함 읽음 기록(본 번호·연 글)과 방해 금지 시간은 기기에만 둔다 (`secbrief.notificationReadState`, `secbrief.quietHours`). 방해 금지 시간은 알림 기기 등록(`PUT /api/v1/push-devices` 의 `quietHours`)으로 서버에도 보낸다.
-- 알림 종류 문구(이름·배지·알린 이유)는 `features/notifications/alert-category-texts.ts` 가 단일 원본이다.
+- 알림 종류 문구(이름·배지·알린 이유)와 종류 아이콘(`icon`, 공지·아침 요약은 `NOTIFICATION_KIND_ICONS`)은 `features/notifications/alert-category-texts.ts` 가 단일 원본이다. 타일은 디자인 시스템 `SbKindIconTile` 하나, 행·상세 머리 값은 `notification-headline-view.ts` 하나로 만든다 (서버 `highlight`, 이전 서버면 서버 제목·대표 기사 제목, #124).
 - **분류 태그(기술 분야·생태계·제품·제품 묶음)는 서버 카탈로그가 단일 원본이다 (#93).** `GET /api/v1/catalog/tags` 를 ETag 로 받아 기기에 저장(`secbrief.tagCatalog`)하고 앱 시작·앞으로 올 때 다시 묻는다 (`TagCatalogSyncEffect`). 앱에 목록·이름·묶음을 쓰지 않는다 (`tests/architecture` 가 서버 시드 이름·code 를 글자로 쓰면 막음). 모르는 code 는 그리지 않는다.
 - 관심 기술·받는 방식은 기기에 저장(`secbrief.alertInterests`, `secbrief.alertDigest`)하고 기기 등록 때 서버에도 보낸다. 서버가 돌려준 code(지워진 것은 빠짐)로 기기 값을 맞춘다. 알림을 못 쓰는 기기(웹)는 기기에만 저장해 내 기술 칩에만 쓴다.
 - 경보단계 문구(국내 5단계 이름·색조·뜻, 해외 지표 이름·단계별 뜻)는 `features/alert-level/alert-level-texts.ts` 가 단일 원본이다. 뜻은 KISA·CIS·SANS 공개 안내를 짧게 옮긴 것만 쓴다. 단계 색은 `alertLevel*` 토큰 5개(`SbLevelGauge`).
@@ -96,6 +97,7 @@ python3 brand/generate_platform_assets.py   # 레포 루트에서 실행 (Python
 - 화면(`app`, `features`)에 색·글꼴·글자 크기·간격·모서리·지속시간 숫자를 직접 쓰지 않는다. 토큰이 없으면 토큰을 먼저 추가한다.
 - 움직임은 디자인 시스템 부품만 쓴다: 등장 `SbEntrance`·`SbListEntrance`, 조건부 구역 `SbReveal`, 누름 `SbPressable`, 로딩 `SbLoadingSkeleton`, 저장 확인 `showSbToast`. 화면에서 Reanimated·`withTiming`·`Easing`·`entering=` 직접 사용 금지. 값은 `sbMotion` 토큰 한 곳, 동작 줄이기가 켜져 있으면 바로 바뀐다.
 - 빈 상태·오류 그림은 `SbEmptyState`(`illustration`)·`SbErrorState`(에러 코드로 연결 끊김/문제 생김 자동 선택)로만 쓴다. 원본은 `assets/illustrations/*.webp` (408px, 밝은·어두운 바탕 공용, 40KB 이하), 목록은 `sb-state-illustration-sources.ts` 한 곳. 새 그림은 `pro-image` 로 같은 세트 그림을 참고로 그린다.
+- 소식 그림: 실제 대표 이미지 우선. 이미지가 없거나 못 불러오면 큰 카드(홈 주요 소식 레일·소식 탭 대표 카드·긴급 타일)는 주제 커버(`SbArticleCover` > `SbTopicCover`: 주제 색조 판 + 3D 주제 그림, 기사 id 로 주제당 3장 중 하나), 목록 행은 글만(제목 전체) (#125). 원본은 `assets/topic-covers/*.webp` (투명 960x480, 60KB 이하), 목록은 `sb-topic-cover-sources.ts` 한 곳, 소식 주제 > 커버 주제는 `features/articles/article-cover.ts` 한 곳.
 - 글자는 `SbText` 만 쓴다 (한글 낱말 단위 줄바꿈이 여기 한 곳에 있다). `Text` 직접 사용 금지.
 - 다크 판정은 `useSbTheme` 한 곳. 테마 색이 필요한 스타일은 `useSbStyles(createStyles)`.
 - `style` 에 객체를 직접 쓰지 않는다. `StyleSheet` 로 이름을 붙인다.

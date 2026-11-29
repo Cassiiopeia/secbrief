@@ -5,12 +5,14 @@ import {
   type AppNotificationArticleSection,
   type AppNotificationDetail,
   type AppNotificationDigest,
+  type AppNotificationHighlight,
   type AppNotificationKind,
   type AppNotificationPage,
   type AppNotificationSummary,
   type LatestAppNotificationIds,
 } from '../models/app-notification';
 import { isArticleApiResponse, toBriefingItem } from './api-response-mapper';
+import { toNoticeCallToAction, toNoticeImage } from './notice-modal-mapper';
 import { isObject, toNonBlankText } from './unknown-value-guards';
 import { toResponseGuideItem } from './response-guide-mapper';
 
@@ -29,10 +31,15 @@ export interface AppNotificationSummaryApiResponse {
   createdAt?: unknown;
   updatedAt?: unknown;
   pushedAt?: unknown;
+  /** 목록용 요약 (#124). 이 필드가 생기기 전 서버는 아예 안 줌 */
+  highlight?: unknown;
 }
 
 export interface AppNotificationDetailApiResponse extends AppNotificationSummaryApiResponse {
   linkUrl?: unknown;
+  /** 공지 이미지·버튼 (#130, 이전 서버는 안 줌) */
+  image?: unknown;
+  callToAction?: unknown;
   articleSections?: unknown;
   /** 기사별 대응 안내 요약 (#71). 이 필드가 생기기 전 서버는 아예 안 줌 */
   articleGuides?: unknown;
@@ -89,10 +96,24 @@ export function toAppNotificationSummary(response: unknown): AppNotificationSumm
     createdAt,
     updatedAt: toDate(summaryResponse.updatedAt) ?? createdAt,
     pushedAt: toDate(summaryResponse.pushedAt),
+    highlight: toHighlight(summaryResponse.highlight),
   };
 }
 
-/** 상세 응답 > 알림함 상세 (기사 묶음은 모르는 종류·빈 묶음을 버림, 기사별 대응 안내는 읽을 수 있는 것만, 형식이 틀리면 undefined) */
+// 목록용 요약 (객체가 아니면 없음, 칸마다 형식이 틀리면 그 칸만 없음)
+function toHighlight(value: unknown): AppNotificationHighlight | undefined {
+  if (!isObject(value)) return undefined;
+  const highlight = value as Record<string, unknown>;
+  const maximumCvssScore = highlight.maximumCvssScore;
+  return {
+    leadSubjectName: toNonBlankText(highlight.leadSubjectName),
+    leadOneLine: toNonBlankText(highlight.leadOneLine),
+    maximumCvssScore: typeof maximumCvssScore === 'number' && Number.isFinite(maximumCvssScore) ? maximumCvssScore : undefined,
+    hasExploitedArticle: highlight.hasExploitedArticle === true,
+  };
+}
+
+/** 상세 응답 > 알림함 상세 (기사 묶음은 모르는 종류·빈 묶음을 버림, 기사별 대응 안내는 읽을 수 있는 것만, 공지 이미지·버튼은 NOTICE 만, 형식이 틀리면 undefined) */
 export function toAppNotificationDetail(response: AppNotificationDetailApiResponse): AppNotificationDetail | undefined {
   const summary = toAppNotificationSummary(response);
   if (summary === undefined) return undefined;
@@ -103,6 +124,8 @@ export function toAppNotificationDetail(response: AppNotificationDetailApiRespon
     articleSections: toArticleSections(response.articleSections),
     articleGuides: toArticleGuides(response.articleGuides),
     digest: summary.kind === 'DIGEST' ? toDigest(response.digest) : undefined,
+    image: summary.kind === 'NOTICE' ? toNoticeImage(response.image) : undefined,
+    callToAction: summary.kind === 'NOTICE' ? toNoticeCallToAction(response.callToAction) : undefined,
   };
 }
 

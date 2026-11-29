@@ -1,5 +1,6 @@
 import type { AlertCategory } from './alert-category';
 import type { BriefingItem } from './briefing-item';
+import type { NoticeCallToAction, NoticeImage } from './notice-modal';
 import type { ResponseGuideItem } from './response-guide';
 
 /**
@@ -10,6 +11,17 @@ export const APP_NOTIFICATION_KINDS = ['ALERT', 'NOTICE', 'DIGEST'] as const;
 export type AppNotificationKind = (typeof APP_NOTIFICATION_KINDS)[number];
 export const INBOX_NOTIFICATION_KINDS = ['ALERT', 'NOTICE'] as const satisfies readonly AppNotificationKind[];
 export type InboxNotificationKind = (typeof INBOX_NOTIFICATION_KINDS)[number];
+
+/**
+ * 목록용 요약 (#124, 긴급 알림·아침 요약만): 대표 제품·회사 이름, 대표 기사 한 줄 결론, 최고 CVSS, 악용 중 포함
+ * 서버가 기사에서 계산한 값 그대로 (이전 서버는 없음)
+ */
+export interface AppNotificationHighlight {
+  leadSubjectName?: string;
+  leadOneLine?: string;
+  maximumCvssScore?: number;
+  hasExploitedArticle: boolean;
+}
 
 /** 알림함 목록 한 줄 */
 export interface AppNotificationSummary {
@@ -32,6 +44,8 @@ export interface AppNotificationSummary {
   updatedAt: Date;
   /** 푸시를 보낸 시각 (방해 금지 시간으로 미뤄진 동안·푸시 없이 올린 공지는 없음) */
   pushedAt?: Date;
+  /** 목록용 요약 (공지사항·이전 서버는 없음) */
+  highlight?: AppNotificationHighlight;
 }
 
 /** 알림 종류 하나에 든 기사 묶음 (상세 화면 구역 1개) */
@@ -68,6 +82,9 @@ export interface AppNotificationDigest {
 /** 알림함 상세: 목록 한 줄 + 전체 본문 + 링크(공지사항) + 종류별 기사 묶음·기사별 대응 안내(긴급 알림) + 아침 요약(DIGEST) */
 export interface AppNotificationDetail extends AppNotificationSummary {
   linkUrl?: string;
+  /** 공지 이미지·버튼 (NOTICE 만, #130). 이전 서버는 없음 > 버튼은 linkUrl 로 */
+  image?: NoticeImage;
+  callToAction?: NoticeCallToAction;
   articleSections: AppNotificationArticleSection[];
   /** 알린 순서대로 앞 20건까지 (공지사항·이전 서버는 빈 배열) */
   articleGuides: AppNotificationArticleGuide[];

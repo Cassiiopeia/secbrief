@@ -25,7 +25,7 @@ import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import org.springframework.stereotype.Component;
 
 /**
- * 기사 대표 이미지 줄이기: 디코드(JPEG·PNG·GIF·WebP) > 긴 변 800px 이하로 축소(확대 안 함) > 흰 배경 JPEG 로 다시 인코딩
+ * 이미지 줄이기 (기사 대표 이미지 800px, 공지 이미지는 부르는 쪽이 긴 변을 정함): 디코드(JPEG·PNG·GIF·WebP) > 긴 변 이하로 축소(확대 안 함) > 흰 배경 JPEG 로 다시 인코딩
  * 다시 인코딩하는 이유 2개: 용량 절감, 원본 파일에 든 메타데이터·이상 데이터 제거 (픽셀만 옮김)
  */
 @Component
@@ -51,12 +51,25 @@ public class ArticleImageResizer {
      * 원본 바이트 > 줄인 JPEG 바이트: 디코드 > 축소 + 흰 배경 > JPEG 인코딩
      */
     public byte[] toResizedJpeg(byte[] originalImageBytes) {
-        BufferedImage decodedImage = decode(originalImageBytes);
-        return encodeJpeg(drawResizedOnWhite(decodedImage));
+        return resizeToJpeg(originalImageBytes, MAXIMUM_LONG_SIDE_PIXELS).jpegBytes();
+    }
+
+    /**
+     * 원본 바이트 > 긴 변 maximumLongSidePixels 이하 JPEG + 줄인 크기 (거부·실패는 EXTERNAL_API_ERROR)
+     */
+    public ResizedJpegImage resizeToJpeg(byte[] originalImageBytes, int maximumLongSidePixels) {
+        BufferedImage resizedImage = drawResizedOnWhite(decode(originalImageBytes, maximumLongSidePixels), maximumLongSidePixels);
+        return new ResizedJpegImage(encodeJpeg(resizedImage), resizedImage.getWidth(), resizedImage.getHeight());
+    }
+
+    /**
+     * 줄인 JPEG 1장: 바이트, 가로·세로 (픽셀)
+     */
+    public record ResizedJpegImage(byte[] jpegBytes, int width, int height) {
     }
 
     // 형식 확인 > 헤더의 크기 확인 > 디코드 (큰 그림은 건너뛰며 읽어 메모리 절약)
-    private static BufferedImage decode(byte[] originalImageBytes) {
+    private static BufferedImage decode(byte[] originalImageBytes, int maximumLongSidePixels) {
         try (ImageInputStream imageInputStream =
                      new MemoryCacheImageInputStream(new ByteArrayInputStream(originalImageBytes))) {
             Iterator<ImageReader> imageReaders = ImageIO.getImageReaders(imageInputStream);
@@ -65,7 +78,7 @@ public class ArticleImageResizer {
             }
             ImageReader imageReader = imageReaders.next();
             try {
-                return decodeWith(imageReader, imageInputStream);
+                return decodeWith(imageReader, imageInputStream, maximumLongSidePixels);
             } finally {
                 imageReader.dispose();
             }
@@ -77,7 +90,8 @@ public class ArticleImageResizer {
         }
     }
 
-    private static BufferedImage decodeWith(ImageReader imageReader, ImageInputStream imageInputStream) throws IOException {
+    private static BufferedImage decodeWith(ImageReader imageReader, ImageInputStream imageInputStream,
+                                            int maximumLongSidePixels) throws IOException {
         if (!SUPPORTED_FORMAT_NAMES.contains(imageReader.getFormatName().toLowerCase(Locale.ROOT))) {
             throw rejected("unsupported image format");
         }
@@ -95,7 +109,7 @@ public class ArticleImageResizer {
 
         // 목표의 2배 크기까지만 건너뛰며 읽음 (나머지 축소는 그릴 때 보간)
         ImageReadParam readParam = imageReader.getDefaultReadParam();
-        int subsamplingStep = Math.max(1, sourceLongSide / (MAXIMUM_LONG_SIDE_PIXELS * 2));
+        int subsamplingStep = Math.max(1, sourceLongSide / (maximumLongSidePixels * 2));
         readParam.setSourceSubsampling(subsamplingStep, subsamplingStep, 0, 0);
         BufferedImage decodedImage = imageReader.read(0, readParam);
         if (decodedImage == null) {
@@ -104,10 +118,10 @@ public class ArticleImageResizer {
         return decodedImage;
     }
 
-    // 긴 변 800px 이하로 비율 유지 축소 (작은 그림은 그대로), 투명한 곳은 흰색
-    private static BufferedImage drawResizedOnWhite(BufferedImage sourceImage) {
+    // 긴 변 이하로 비율 유지 축소 (작은 그림은 그대로), 투명한 곳은 흰색
+    private static BufferedImage drawResizedOnWhite(BufferedImage sourceImage, int maximumLongSidePixels) {
         int sourceLongSide = Math.max(sourceImage.getWidth(), sourceImage.getHeight());
-        double scale = Math.min(1.0, (double) MAXIMUM_LONG_SIDE_PIXELS / sourceLongSide);
+        double scale = Math.min(1.0, (double) maximumLongSidePixels / sourceLongSide);
         int targetWidth = Math.max(1, (int) Math.round(sourceImage.getWidth() * scale));
         int targetHeight = Math.max(1, (int) Math.round(sourceImage.getHeight() * scale));
 

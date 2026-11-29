@@ -11,6 +11,8 @@ export const APP_ROUTES = {
   interests: '/interests',
   // 사이버위기 경보 화면 (app/alert-level.tsx, 탭 밖 스택)
   alertLevel: '/alert-level',
+  // 분야·생태계 알림 받기 시트 (app/interest-tag-sheet.tsx, 아래에서 올라오는 시트, #128)
+  interestTagSheet: '/interest-tag-sheet',
 } as const;
 
 // 탭 밖 상세 경로 (app/articles/[articleId], app/notifications/[notificationId], app/notices/[noticeId] 와 같아야 함)

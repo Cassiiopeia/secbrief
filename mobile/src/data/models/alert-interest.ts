@@ -56,3 +56,31 @@ function toCodes(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.filter((code): code is string => typeof code === 'string' && code.length > 0))];
 }
+
+/** 하나씩 켜고 끄는 관심 기술 종류 3개 (서버 InterestKind 이름 그대로, #128) */
+export const INTEREST_TAG_KINDS = ['PRODUCT', 'FIELD', 'ECOSYSTEM'] as const;
+export type InterestTagKind = (typeof INTEREST_TAG_KINDS)[number];
+
+/** 관심 기술 1개: 종류 + 카탈로그 code */
+export interface InterestTag {
+  kind: InterestTagKind;
+  code: string;
+}
+
+// 종류 > 관심 기술 묶음의 code 목록 이름
+const INTEREST_CODES_KEY_BY_KIND = { PRODUCT: 'productCodes', FIELD: 'fieldCodes', ECOSYSTEM: 'ecosystemCodes' } as const satisfies Record<
+  InterestTagKind,
+  keyof AlertInterests
+>;
+
+/** 이 관심 기술을 켰는지 */
+export function hasAlertInterest(interests: AlertInterests, tag: InterestTag): boolean {
+  return interests[INTEREST_CODES_KEY_BY_KIND[tag.kind]].includes(tag.code);
+}
+
+/** 관심 기술 1개 켜기·끄기 (다른 것은 그대로, 순서 유지) */
+export function toInterestsWithTag(interests: AlertInterests, tag: InterestTag, isSubscribed: boolean): AlertInterests {
+  const key = INTEREST_CODES_KEY_BY_KIND[tag.kind];
+  const codesWithoutTag = interests[key].filter((code) => code !== tag.code);
+  return { ...interests, [key]: isSubscribed ? [...codesWithoutTag, tag.code] : codesWithoutTag };
+}

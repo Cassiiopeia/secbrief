@@ -41,6 +41,19 @@ public enum ErrorCode {
     NOTICE_TITLE_LENGTH(HttpStatus.BAD_REQUEST, "제목은 1자에서 100자 사이로 써 주세요."),
     NOTICE_BODY_LENGTH(HttpStatus.BAD_REQUEST, "본문은 1자에서 5000자 사이로 써 주세요."),
     NOTICE_LINK_URL_INVALID(HttpStatus.BAD_REQUEST, "링크는 http 또는 https 로 시작하는 주소로 넣어 주세요."),
+    // 공지 모달·버튼·이미지 (#130)
+    NOTICE_DATE_TIME_INVALID(HttpStatus.BAD_REQUEST, "노출 시각을 날짜와 시각으로 넣어 주세요."),
+    NOTICE_DISPLAY_WINDOW_INVALID(HttpStatus.BAD_REQUEST, "노출 끝 시각은 시작 시각보다 뒤로 정해 주세요."),
+    NOTICE_PRIORITY_RANGE(HttpStatus.BAD_REQUEST, "우선순위는 0에서 100 사이 숫자로 정해 주세요."),
+    NOTICE_TARGET_PLATFORM_INVALID(HttpStatus.BAD_REQUEST, "대상은 전체, iOS, Android 중에서 골라 주세요."),
+    NOTICE_CTA_KIND_INVALID(HttpStatus.BAD_REQUEST, "버튼 종류는 없음, 앱 화면, 웹 주소 중에서 골라 주세요."),
+    NOTICE_CTA_LABEL_LENGTH(HttpStatus.BAD_REQUEST, "버튼 글자는 20자 안으로 써 주세요."),
+    NOTICE_CTA_APP_ROUTE_INVALID(HttpStatus.BAD_REQUEST, "앱 화면은 목록에 있는 경로로 넣어 주세요."),
+    NOTICE_IMAGE_ALT_TEXT_LENGTH(HttpStatus.BAD_REQUEST, "이미지 설명은 200자 안으로 써 주세요."),
+    NOTICE_IMAGE_TOO_LARGE(HttpStatus.BAD_REQUEST, "이미지는 5MB 이하로 올려 주세요."),
+    NOTICE_IMAGE_INVALID(HttpStatus.BAD_REQUEST, "JPEG, PNG, WebP, GIF 이미지로 올려 주세요. 긴 변이 300px 이상이어야 해요."),
+    NOTICE_PUSH_SCHEDULED(HttpStatus.BAD_REQUEST, "예약 공지는 푸시를 함께 보낼 수 없어요. 노출 시작을 비우거나 푸시를 꺼 주세요."),
+    NOTICE_IMAGE_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "이미지 저장소가 설정되지 않아 이미지를 올릴 수 없어요."),
 
     // 외부 연동 (보안 공지 출처, AI 제공자)
     EXTERNAL_API_ERROR(HttpStatus.BAD_GATEWAY, "외부 서비스 응답에 문제가 있어요."),
@@ -75,7 +88,15 @@ public enum ErrorCode {
     CATALOG_TAG_CODE_INVALID(HttpStatus.BAD_REQUEST, "코드는 영어 소문자·숫자·- 로 64자 안에서 정해 주세요."),
     CATALOG_TAG_CODE_DUPLICATED(HttpStatus.BAD_REQUEST, "같은 종류에 같은 코드가 이미 있어요."),
     CATALOG_TAG_NAME_INVALID(HttpStatus.BAD_REQUEST, "이름은 1자에서 80자, 짧은 이름은 1자에서 40자 사이로 써 주세요."),
-    CATALOG_TAG_REFERENCE_INVALID(HttpStatus.BAD_REQUEST, "묶음·분야는 있는 코드로 골라 주세요.");
+    CATALOG_TAG_REFERENCE_INVALID(HttpStatus.BAD_REQUEST, "묶음·분야는 있는 코드로 골라 주세요."),
+
+    // 관심 기술 1개 켜기 (지금 카탈로그에 없는 code, #128)
+    INTEREST_TAG_NOT_FOUND(HttpStatus.NOT_FOUND, "찾는 관심 기술이 없어요. 목록을 새로 고친 뒤 다시 골라 주세요."),
+
+    // 관리자 다시 요약 (#129)
+    ARTICLE_RESUMMARY_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "요약이 있거나 이미 요약을 기다리는 기사예요."),
+    ARTICLE_SOURCE_TEXT_REFETCH_NOT_SUPPORTED(HttpStatus.BAD_REQUEST, "이 출처는 요약할 글을 다시 받지 않아요. 원문 링크로 확인해 주세요."),
+    ARTICLE_SOURCE_TEXT_NOT_RECOVERED(HttpStatus.BAD_GATEWAY, "원문에서 요약할 글을 받지 못했어요. 잠시 뒤 다시 해 주세요.");
 
     private final HttpStatus status;
     private final String message;

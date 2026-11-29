@@ -33,9 +33,10 @@ public final class TranslatedTitleRepairPrompt {
             - A natural Korean headline with the same meaning as the original title, written in Hangul.
             - Never use Chinese characters (Hanja). Replace them with Korean words (外 > 밖, 内 > 안, 中 > 중).
               Keep a Chinese character only when it appears in the original title itself.
-            - Keep CVE IDs, version numbers, product names and company names exactly as written in the original.
+            - Keep version numbers, product names and company names exactly as written in the original.
+              In news headlines, keep CVE IDs exactly as written too.
             - Do not add any number, count, version or detail that is not in the original title.
-            """;
+            """ + ArticleTitleAnalysisPrompt.VULNERABILITY_RECORD_TITLE_RULES;
 
     // 거부 사유 문구 (원문에 없는 한자 목록을 뒤에 붙임)
     private static final String HANJA_PROBLEM_PREFIX = "contains Chinese characters not in the original title: ";

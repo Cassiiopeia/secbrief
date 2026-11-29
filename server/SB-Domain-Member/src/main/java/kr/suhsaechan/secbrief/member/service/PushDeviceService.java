@@ -2,11 +2,13 @@ package kr.suhsaechan.secbrief.member.service;
 
 import java.time.DateTimeException;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
@@ -32,6 +34,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Slf4j
 @Service
 public class PushDeviceService {
+
+    // 기기가 켜고 끄는 종류 전체 (이전 앱의 기본값)
+    private static final Set<AlertCategory> DEVICE_TOGGLE_ALERT_CATEGORIES = Arrays.stream(AlertCategory.values())
+            .filter(AlertCategory::isDeviceToggle)
+            .collect(Collectors.toCollection(() -> EnumSet.noneOf(AlertCategory.class)));
 
     private final PushDeviceRepository pushDeviceRepository;
     private final TransactionTemplate transactionTemplate;
@@ -85,11 +92,23 @@ public class PushDeviceService {
         });
     }
 
+    /**
+     * 이전 앱(0.10 미만, 관심 기술 값 없음)이 기기가 켜고 끄는 세 종류를 모두 보낸 요청인지
+     * 새 앱(관심 기술 값 있음)은 세 종류를 모두 골라도 그대로 저장
+     */
+    static boolean isOldAppDefaultCategoryRequest(PushDeviceRegisterRequest request, Set<AlertCategory> enabledAlertCategories) {
+        return request.interests() == null && enabledAlertCategories.containsAll(DEVICE_TOGGLE_ALERT_CATEGORIES);
+    }
+
     // requestedQuietHours 가 비면(이전 앱) 저장된 방해 금지 시간 유지
-    // 선택 값이 비면(이전 앱) 저장값 유지, INTEREST 는 켜고 끄는 종류가 아니라 버림
+    // 선택 값이 비면(이전 앱) 저장값 유지, INTEREST 는 켜고 끄는 종류가 아니라 버림, 이전 앱의 세 종류 전부는 그 밖의 고위험만 끔
     private PushDeviceResponse saveOrDelete(PushDeviceRegisterRequest request, Optional<QuietHours> requestedQuietHours) {
         Set<AlertCategory> enabledAlertCategories = EnumSet.noneOf(AlertCategory.class);
         request.enabledAlertCategories().stream().filter(AlertCategory::isDeviceToggle).forEach(enabledAlertCategories::add);
+        if (isOldAppDefaultCategoryRequest(request, enabledAlertCategories)) {
+            // 이전 앱은 켤 때마다 이전 기본값(세 종류 전부)을 다시 보냄 > 그 밖의 고위험만 끔 (V0.9.1 과 같은 규칙, #124)
+            enabledAlertCategories.remove(AlertCategory.CRITICAL_CVE);
+        }
         Optional<PushDevice> existingDevice = pushDeviceRepository.findByPushToken(request.pushToken());
         AlertInterests alertInterests = request.interests() != null
                 ? request.interests().toAlertInterests()

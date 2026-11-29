@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.application.notification.inbox;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -19,6 +21,9 @@ import kr.suhsaechan.secbrief.advisory.service.ResponseGuideQueryService;
 import kr.suhsaechan.secbrief.application.notification.MorningDigestPolicy;
 import kr.suhsaechan.secbrief.application.notification.UrgentAlertPolicy;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationDigestResponse.DigestFieldSectionResponse;
+import kr.suhsaechan.secbrief.application.notification.notice.NoticeCallToAction;
+import kr.suhsaechan.secbrief.application.notification.notice.NoticeCallToActionResponse;
+import kr.suhsaechan.secbrief.application.notification.notice.NoticeImageResponse;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.common.request.PageSizePolicy;
@@ -26,7 +31,9 @@ import kr.suhsaechan.secbrief.common.text.TextTruncation;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import kr.suhsaechan.secbrief.member.entity.Notification;
+import kr.suhsaechan.secbrief.member.entity.NoticeDisplay;
 import kr.suhsaechan.secbrief.member.entity.NotificationArticle;
+import kr.suhsaechan.secbrief.member.repository.NoticeDisplayRepository;
 import kr.suhsaechan.secbrief.member.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
@@ -34,7 +41,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 알림함 조회: 종류별 목록(커서 페이지, 공통 기록만), 종류별 최근 번호, 상세(종류별 기사 묶음 + 기사별 대응 안내 요약 + 아침 요약 묶음)
+ * 알림함 조회: 종류별 목록(커서 페이지, 공통 기록만, 예약 공지 뺌), 종류별 최근 번호, 상세(종류별 기사 묶음 + 기사별 대응 안내 요약 + 아침 요약 묶음 + 공지 이미지·버튼)
  */
 @Service
 @RequiredArgsConstructor
@@ -52,21 +59,28 @@ public class NotificationQueryService {
     private final ArticleRepository articleRepository;
     private final ResponseGuideQueryService responseGuideQueryService;
     private final TagCatalogProvider tagCatalogProvider;
+    private final NoticeDisplayRepository noticeDisplayRepository;
+    private final Clock clock;
 
     /**
-     * 목록 1페이지: 커서 해석 > 한 건 더 조회 > 대표 기사 제목 붙이기 > 다음 커서
+     * 목록 1페이지: 커서 해석 > 한 건 더 조회 > 묶인 기사 조회 > 대표 기사 제목·목록용 요약 붙이기 > 다음 커서
      * pageSize: 없거나 범위 밖이면 기본·상한으로 맞춤
      */
     public NotificationPageResponse findNotifications(NotificationKind kind, String cursor, Integer pageSize) {
         int fetchSize = toPageSize(pageSize);
         List<Notification> notifications = cursor == null || cursor.isBlank()
-                ? notificationRepository.findFirstPage(kind, Limit.of(fetchSize + 1))
+                ? notificationRepository.findFirstPage(kind, clock.instant(), Limit.of(fetchSize + 1))
                 : findPageAfter(kind, NotificationCursor.decode(cursor), fetchSize + 1);
 
         boolean hasNextPage = notifications.size() > fetchSize;
         List<Notification> pageNotifications = hasNextPage ? notifications.subList(0, fetchSize) : notifications;
-        Map<Long, Article> leadArticleById = findArticlesById(pageNotifications.stream()
-                .map(NotificationQueryService::toLeadArticleId).filter(Objects::nonNull).toList());
+        // 목록용 요약(최고 CVSS·악용 중)이 묶인 기사 전체를 봐서 페이지 기사를 한 번에 조회
+        Map<Long, Article> articleById = findArticlesById(pageNotifications.stream()
+                .flatMap(notification -> notification.getArticles().stream())
+                .map(NotificationArticle::getArticleId)
+                .distinct()
+                .toList());
+        TagCatalog catalog = tagCatalogProvider.getCatalog();
         String nextCursor = null;
         if (hasNextPage) {
             Notification lastNotification = pageNotifications.get(pageNotifications.size() - 1);
@@ -74,7 +88,7 @@ public class NotificationQueryService {
                     lastNotification.getId());
         }
         return new NotificationPageResponse(pageNotifications.stream()
-                .map(notification -> toSummaryResponse(notification, leadArticleById))
+                .map(notification -> toSummaryResponse(notification, articleById, catalog))
                 .toList(), nextCursor);
     }
 
@@ -83,21 +97,39 @@ public class NotificationQueryService {
     }
 
     /**
-     * 상세: 없거나 보관 기간이 지나 지운 기록은 RESOURCE_NOT_FOUND
+     * 상세 (공지는 표시 설정의 이미지·버튼 포함): 없거나 보관 기간이 지나 지운 기록, 노출 시작 전인 예약 공지는 RESOURCE_NOT_FOUND
      */
     public NotificationDetailResponse findNotification(long notificationId) {
         Notification notification = notificationRepository.findById(notificationId)
                 .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
         Map<Long, Article> articleById = findArticlesById(
                 notification.getArticles().stream().map(NotificationArticle::getArticleId).toList());
-        NotificationSummaryResponse summary = toSummaryResponse(notification, articleById);
+        NotificationSummaryResponse summary = toSummaryResponse(notification, articleById, tagCatalogProvider.getCatalog());
+        NoticeDisplay noticeDisplay = notification.isNotice()
+                ? noticeDisplayRepository.findById(notificationId).orElse(null)
+                : null;
+        // 노출 시작 전인 예약 공지는 없는 것처럼 (알림·링크로 먼저 들어와도 내용이 새지 않게)
+        if (noticeDisplay != null && noticeDisplay.isScheduledAt(clock.instant())) {
+            throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
         return new NotificationDetailResponse(summary.id(), summary.kind(), summary.alertCategory(),
                 summary.alertCategories(), summary.title(), notification.getBody(), notification.getLinkUrl(),
                 summary.leadArticleId(), summary.leadArticleTitle(), summary.articleCount(), summary.isPinned(),
                 summary.createdAt(), summary.updatedAt(), summary.pushedAt(),
                 toArticleSections(notification.getArticles(), articleById),
                 toArticleGuides(notification.getArticles(), articleById),
-                notification.getKind() == NotificationKind.DIGEST ? toDigest(notification, articleById) : null);
+                notification.getKind() == NotificationKind.DIGEST ? toDigest(notification, articleById) : null,
+                summary.highlight(), NoticeImageResponse.from(noticeDisplay), toNoticeCallToAction(notification, noticeDisplay));
+    }
+
+    // 공지 버튼: 표시 설정의 앱 화면·글자 + 링크 (행이 없는 공지는 링크만)
+    private static NoticeCallToActionResponse toNoticeCallToAction(Notification notification, NoticeDisplay noticeDisplay) {
+        if (!notification.isNotice()) {
+            return null;
+        }
+        return NoticeCallToActionResponse.from(NoticeCallToAction.fromStored(
+                noticeDisplay == null ? null : noticeDisplay.getCtaLabel(),
+                noticeDisplay == null ? null : noticeDisplay.getCtaAppRoute(), notification.getLinkUrl()));
     }
 
     // 아침 요약: 남은 기사 (요약 순서) > 꼭 볼 것(주요) + 분야별 묶음
@@ -119,12 +151,13 @@ public class NotificationQueryService {
     }
 
     private List<Notification> findPageAfter(NotificationKind kind, NotificationCursor cursor, int limit) {
-        return notificationRepository.findPageAfter(kind, cursor.isPinned(), cursor.createdAt(), cursor.id(),
+        return notificationRepository.findPageAfter(kind, cursor.isPinned(), cursor.createdAt(), cursor.id(), clock.instant(),
                 Limit.of(limit));
     }
 
     private Long findLatestId(NotificationKind kind) {
-        return notificationRepository.findTopByKindAndPushDeviceIdIsNullOrderByIdDesc(kind).map(Notification::getId).orElse(null);
+        return notificationRepository.findLatestVisible(kind, clock.instant(), Limit.of(1)).stream()
+                .findFirst().map(Notification::getId).orElse(null);
     }
 
     private Map<Long, Article> findArticlesById(Collection<Long> articleIds) {
@@ -187,7 +220,7 @@ public class NotificationQueryService {
     }
 
     private static NotificationSummaryResponse toSummaryResponse(Notification notification,
-                                                                 Map<Long, Article> articleById) {
+                                                                 Map<Long, Article> articleById, TagCatalog catalog) {
         Long leadArticleId = toLeadArticleId(notification);
         Article leadArticle = leadArticleId == null ? null : articleById.get(leadArticleId);
         List<AlertCategory> alertCategories = notification.getArticles().stream()
@@ -198,7 +231,20 @@ public class NotificationQueryService {
                 notification.getAlertCategory(), alertCategories, notification.getTitle(), toListBody(notification),
                 leadArticleId, leadArticle == null ? null : UrgentAlertPolicy.toDisplayTitle(leadArticle),
                 notification.getArticles().size(), notification.isPinned(), notification.getCreatedAt(),
-                notification.getUpdatedAt(), notification.getPushedAt());
+                notification.getUpdatedAt(), notification.getPushedAt(), toHighlight(notification, leadArticle, articleById, catalog));
+    }
+
+    // 목록용 요약: 공지는 없음, 긴급 알림·아침 요약은 남은 기사로 계산 (#124)
+    private static NotificationHighlightResponse toHighlight(Notification notification, Article leadArticle,
+                                                             Map<Long, Article> articleById, TagCatalog catalog) {
+        if (notification.isNotice()) {
+            return null;
+        }
+        List<Article> articles = notification.getArticles().stream()
+                .map(notificationArticle -> articleById.get(notificationArticle.getArticleId()))
+                .filter(Objects::nonNull)
+                .toList();
+        return NotificationHighlightResponse.of(leadArticle, articles, catalog);
     }
 
     private static Long toLeadArticleId(Notification notification) {

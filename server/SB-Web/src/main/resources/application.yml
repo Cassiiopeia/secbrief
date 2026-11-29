@@ -17,6 +17,12 @@ spring:
           time_zone: Asia/Seoul
         # 지연 로딩 묶음 조회: 기사 목록이 출처를 기사마다 따로 읽지 않게 (출처는 10곳 안팎)
         default_batch_fetch_size: 50
+  servlet:
+    multipart:
+      # 관리자 공지 이미지 올리기: 원본 판정(5MB 상한)은 NoticeImageService 가 해 안내 문구로 거부
+      # 여기 값을 넘으면 CSRF 토큰을 읽기 전에 요청이 버려져 403 이라, 판정 상한보다 넉넉히 둠
+      max-file-size: 20MB
+      max-request-size: 25MB
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -25,6 +31,12 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # 응답 gzip (#134): JSON·HTML·글만, 이미지(JPEG)는 이미 압축이라 제외. 앞단 DSM nginx·Traefik 은 압축하지 않음 (Content-Encoding 있는 응답은 그대로 전달)
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/plain,text/css,application/javascript
+    # 이보다 작은 응답은 압축 이득보다 비용이 큼 (1KB)
+    min-response-size: 1KB
   tomcat:
     # 이동 주소를 상대 경로로 보냄 (HTTPS 프록시 뒤에서 관리자 로그인 이동이 http:// 로 나가지 않게)
     use-relative-redirects: true
@@ -53,6 +65,9 @@ secbrief:
     public-base-url: https://api.secbrief.suhsaechan.kr
     # 앱 스킴 (app.json scheme): secbrief://articles/{id}
     app-scheme: secbrief
+    # 앱 유도 페이지 바닥 글 링크 (앱 mobile/src/core/config/support-links.ts 와 같은 주소)
+    privacy-policy-url: https://cassiiopeia.github.io/secbrief/privacy.html
+    terms-url: https://cassiiopeia.github.io/secbrief/terms.html
     ios:
       # Apple 팀 ID (App ID 접두사, app.json ios.appleTeamId 와 같음)
       team-id: CUK22HY6YC

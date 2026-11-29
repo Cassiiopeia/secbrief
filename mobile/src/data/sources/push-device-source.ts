@@ -1,5 +1,5 @@
 import { type PushDeviceRegistration, type PushDeviceSettings, type SwitchableAlertCategory, toAlertCategories } from '../models/alert-category';
-import { type AlertDigestSettings, type AlertInterests, toAlertDigestSettings, toAlertInterests } from '../models/alert-interest';
+import { type AlertDigestSettings, type AlertInterests, type InterestTag, toAlertDigestSettings, toAlertInterests } from '../models/alert-interest';
 import { type AlertEstimate, toAlertEstimate } from '../models/alert-estimate';
 import { toQuietHours } from '../models/quiet-hours';
 import { postApiData, putApiData } from './secbrief-api-client';
@@ -14,7 +14,23 @@ interface PushDeviceApiResponse {
 
 /** 푸시 기기 등록·갱신: PUT /api/v1/push-devices > 서버에 저장된 설정 */
 export async function savePushDevice(registration: PushDeviceRegistration): Promise<PushDeviceSettings> {
-  const response = await putApiData<PushDeviceApiResponse>('/api/v1/push-devices', registration);
+  return toPushDeviceSettings(await putApiData<PushDeviceApiResponse>('/api/v1/push-devices', registration));
+}
+
+/** 관심 기술 1개 켜기·끄기 요청 (#128): 기기 토큰 + 플랫폼 + 종류·code + 켤지 */
+export interface PushDeviceInterestToggle extends InterestTag {
+  pushToken: string;
+  platform: PushDeviceRegistration['platform'];
+  isSubscribed: boolean;
+}
+
+/** 관심 기술 1개 켜기·끄기: PUT /api/v1/push-devices/interest > 서버에 저장된 설정 전체 (다른 관심 기술은 그대로) */
+export async function savePushDeviceInterest(toggle: PushDeviceInterestToggle): Promise<PushDeviceSettings> {
+  return toPushDeviceSettings(await putApiData<PushDeviceApiResponse>('/api/v1/push-devices/interest', toggle));
+}
+
+// 기기 등록 응답 > 저장된 설정 (등록·관심 기술 1개 켜기 공통)
+function toPushDeviceSettings(response: PushDeviceApiResponse): PushDeviceSettings {
   return {
     enabledAlertCategories: toAlertCategories(response.enabledAlertCategories),
     quietHours: toQuietHours(response.quietHours),
