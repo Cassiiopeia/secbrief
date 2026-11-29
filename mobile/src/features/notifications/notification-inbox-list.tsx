@@ -1,15 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { SectionList, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import type { InboxNotificationKind, AppNotificationSummary } from '@/data/models/app-notification';
-import { SbListEntrance, SbSectionHeader, createSbRefreshControl, sbSpacing, useSbTheme } from '@/design';
+import { SbListEntrance, SbSectionHeader, SbVirtualList, createSbRefreshControl, sbSpacing, useSbTheme } from '@/design';
 
 import { usePullRefresh } from '../articles/use-pull-refresh';
 import { toNoticeDetailRoute, toNotificationDetailRoute } from '../navigation/app-routes';
 import { NotificationInboxListFooter, NotificationInboxListState } from './notification-inbox-list-states';
 import { NotificationInboxRow } from './notification-inbox-row';
-import { toNotificationInboxSections } from './notification-inbox-view';
+import { type NotificationInboxRowView, toNotificationInboxListItems, toNotificationInboxSections } from './notification-inbox-view';
 import { useInboxRowViews } from './use-inbox-row-views';
 import { useNotificationPages } from './use-notification-pages';
 import { LATEST_NOTIFICATION_IDS_QUERY_KEY } from './use-unseen-notification-dots';
@@ -28,7 +28,12 @@ export function NotificationInboxList({ kind }: { kind: InboxNotificationKind })
 
   const summaries: AppNotificationSummary[] = (notificationPagesQuery.data?.pages ?? []).flatMap((page) => page.items);
   const { rowViews, now, isBaselineReady } = useInboxRowViews(kind, summaries);
-  const sections = toNotificationInboxSections(kind, summaries, rowViews, now);
+  const listItems = toNotificationInboxListItems(toNotificationInboxSections(kind, summaries, rowViews, now));
+
+  // 알림 열기: 상세로 이동
+  const openNotification = (rowView: NotificationInboxRowView) => {
+    router.push(kind === 'NOTICE' ? toNoticeDetailRoute(String(rowView.id)) : toNotificationDetailRoute(String(rowView.id)));
+  };
 
   const onEndReached = () => {
     // 이미 불러오는 중이면 다시 부르지 않음
@@ -36,21 +41,19 @@ export function NotificationInboxList({ kind }: { kind: InboxNotificationKind })
   };
 
   return (
-    <SectionList
-      sections={sections}
-      keyExtractor={(rowView) => String(rowView.id)}
-      renderSectionHeader={({ section }) => (section.title === undefined ? null : <SbSectionHeader title={section.title} />)}
-      renderItem={({ item: rowView, index: rowIndex }) => (
-        <SbListEntrance itemIndex={rowIndex}>
-          <NotificationInboxRow
-            rowView={rowView}
-            onPress={() =>
-              router.push(kind === 'NOTICE' ? toNoticeDetailRoute(String(rowView.id)) : toNotificationDetailRoute(String(rowView.id)))
-            }
-          />
-        </SbListEntrance>
-      )}
-      stickySectionHeadersEnabled={false}
+    <SbVirtualList
+      data={listItems}
+      keyExtractor={(listItem) => listItem.key}
+      getItemType={(listItem) => listItem.type}
+      renderItem={({ item: listItem }) =>
+        listItem.type === 'header' ? (
+          <SbSectionHeader title={listItem.title} />
+        ) : (
+          <SbListEntrance itemIndex={listItem.indexInSection}>
+            <NotificationInboxRow rowView={listItem.rowView} onPress={() => openNotification(listItem.rowView)} />
+          </SbListEntrance>
+        )
+      }
       ListEmptyComponent={
         <NotificationInboxListState
           kind={kind}

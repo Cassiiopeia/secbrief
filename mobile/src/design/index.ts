@@ -72,3 +72,6 @@ export * from './components/sb-kind-icon-tile';
 
 // 보고 있는 자리에서 알림 받기 (#128): 알림 받기 알약
 export * from './components/sb-subscribe-pill';
+
+// 긴 목록 (#142): FlashList 재활용
+export * from './components/sb-virtual-list';

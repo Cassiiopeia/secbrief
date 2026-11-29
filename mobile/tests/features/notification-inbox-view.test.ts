@@ -3,7 +3,11 @@
  */
 import type { AppNotificationSummary } from '@/data/models/app-notification';
 import { toDayGroupLabel } from '@/core/format/notification-date-formatter';
-import { toNotificationInboxRowView, toNotificationInboxSections } from '@/features/notifications/notification-inbox-view';
+import {
+  toNotificationInboxListItems,
+  toNotificationInboxRowView,
+  toNotificationInboxSections,
+} from '@/features/notifications/notification-inbox-view';
 
 const NOW = new Date(2026, 10, 27, 12, 0);
 const NO_BASELINE = { seenUpToId: 40, openedNotificationIds: new Set<number>() };
@@ -131,4 +135,25 @@ test('공지사항은 묶지 않고 날짜만, 고정은 표시와 읽기 도우
   expect(rowView.accessibilityLabel.startsWith('고정된 공지, 서비스 점검 안내')).toBe(true);
   expect(toNotificationInboxSections('NOTICE', [notice], [rowView], NOW)).toEqual([{ key: 'notices', data: [rowView] }]);
   expect(toNotificationInboxSections('NOTICE', [], [], NOW)).toEqual([]);
+});
+
+test('구역 > 한 줄 목록 (#142): 날짜 머리 칸 다음에 그 날 알림, 묶음 안 순번은 0부터 다시', () => {
+  const summaries = [toAlert(45, new Date(2026, 10, 27, 9, 0)), toAlert(44, new Date(2026, 10, 27, 0, 51)), toAlert(43, new Date(2026, 10, 26, 22, 51))];
+  const rowViews = summaries.map((summary) => toNotificationInboxRowView(summary, NO_BASELINE, NOW));
+  const listItems = toNotificationInboxListItems(toNotificationInboxSections('ALERT', summaries, rowViews, NOW));
+  expect(listItems.map((listItem) => (listItem.type === 'header' ? listItem.title : `${listItem.rowView.id}#${listItem.indexInSection}`))).toEqual([
+    '오늘',
+    '45#0',
+    '44#1',
+    '어제',
+    '43#0',
+  ]);
+  // 재활용 칸 키는 겹치지 않음
+  expect(new Set(listItems.map((listItem) => listItem.key)).size).toBe(listItems.length);
+});
+
+test('이름 없는 구역(공지사항)은 머리 칸 없이 알림 칸만', () => {
+  const notice = toAlert(9, new Date(2026, 10, 20, 10, 0));
+  const rowView = toNotificationInboxRowView(notice, NO_BASELINE, NOW);
+  expect(toNotificationInboxListItems([{ key: 'notices', data: [rowView] }])).toEqual([{ type: 'row', key: 'row-9', rowView, indexInSection: 0 }]);
 });

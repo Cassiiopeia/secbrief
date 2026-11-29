@@ -1,22 +1,20 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
-import { QUERY_RETRY_DELAY_MILLISECONDS, shouldRetryQuery } from '@/core/error/app-failure';
 import { SbToastHost, sbFontFamily } from '@/design';
 import { TagCatalogSyncEffect } from '@/features/catalog/use-tag-catalog';
 import { NotificationLaunchEffects } from '@/features/notifications/notification-launch-effects';
+import { createAppQueryClient } from '@/features/query/query-cache-policy';
 
 // 글꼴을 다 불러올 때까지 시작 화면 유지
 SplashScreen.preventAutoHideAsync();
 
-// 서버 상태 캐시 (앱 전체에서 하나): 조회 실패는 1번만 1초 뒤 다시 (서버 장애 때 오류 코드를 빨리 보임, #87)
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: shouldRetryQuery, retryDelay: QUERY_RETRY_DELAY_MILLISECONDS } },
-});
+// 서버 상태 캐시 (앱 전체에서 하나, 정책은 features/query/query-cache-policy)
+const queryClient = createAppQueryClient();
 
 // 알림 받기 시트 표시 방식 (iOS·Android 시트, 웹은 겹친 화면)
 const INTEREST_TAG_SHEET_OPTIONS = { presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true } as const;

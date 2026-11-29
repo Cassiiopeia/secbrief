@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { readReadArticleIds, saveReadArticleIds } from '@/data/sources/read-article-storage';
 
 import { toReadArticleIdsWith, toReadArticleIdsWithAll } from './read-article-ids';
+import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 
 // React Query 캐시 키: 기기에 저장된 읽은 기사 ID
 const READ_ARTICLE_IDS_QUERY_KEY = ['read-article-ids'] as const;
@@ -11,7 +12,7 @@ const NO_READ_ARTICLE_IDS: string[] = [];
 
 /** 읽은 기사 ID 묶음 (기기 저장값, 앱이 켜져 있는 동안 캐시). 목록에서 읽은 소식을 흐리게 보여 줄 때 씀 */
 export function useReadArticleIds(): Set<string> {
-  const readArticleIdsQuery = useQuery({ queryKey: READ_ARTICLE_IDS_QUERY_KEY, queryFn: readReadArticleIds, staleTime: Infinity });
+  const readArticleIdsQuery = useQuery({ queryKey: READ_ARTICLE_IDS_QUERY_KEY, queryFn: readReadArticleIds, staleTime: QUERY_STALE_MILLISECONDS.manual });
   return new Set(readArticleIdsQuery.data ?? NO_READ_ARTICLE_IDS);
 }
 

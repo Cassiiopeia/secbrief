@@ -6,6 +6,7 @@ import { fetchArticleDetail } from '@/data/sources/article-detail-source';
 import type { ArticleRowView } from '../articles/article-row-view';
 import { toArticlePreviewQueryKey } from '../articles/use-article-opener';
 import { toArticleDetailView } from './article-detail-view';
+import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 
 /**
  * 기사 상세 조회 + 목록에서 넘겨받은 표시 내용
@@ -18,6 +19,7 @@ export function useArticleDetail(articleId: string) {
     queryKey: ['articles', 'detail', articleId],
     queryFn: () => fetchArticleDetail(articleId),
     select: (detail) => toArticleDetailView(detail, new Date()),
+    staleTime: QUERY_STALE_MILLISECONDS.detail,
     retry: shouldRetryQuery,
   });
   return { detailQuery, article: detailQuery.data?.article ?? previewArticle };
