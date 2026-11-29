@@ -75,7 +75,10 @@ public enum ErrorCode {
     CATALOG_TAG_CODE_INVALID(HttpStatus.BAD_REQUEST, "코드는 영어 소문자·숫자·- 로 64자 안에서 정해 주세요."),
     CATALOG_TAG_CODE_DUPLICATED(HttpStatus.BAD_REQUEST, "같은 종류에 같은 코드가 이미 있어요."),
     CATALOG_TAG_NAME_INVALID(HttpStatus.BAD_REQUEST, "이름은 1자에서 80자, 짧은 이름은 1자에서 40자 사이로 써 주세요."),
-    CATALOG_TAG_REFERENCE_INVALID(HttpStatus.BAD_REQUEST, "묶음·분야는 있는 코드로 골라 주세요.");
+    CATALOG_TAG_REFERENCE_INVALID(HttpStatus.BAD_REQUEST, "묶음·분야는 있는 코드로 골라 주세요."),
+
+    // 관심 기술 1개 켜기 (지금 카탈로그에 없는 code, #128)
+    INTEREST_TAG_NOT_FOUND(HttpStatus.NOT_FOUND, "찾는 관심 기술이 없어요. 목록을 새로 고친 뒤 다시 골라 주세요.");
 
     private final HttpStatus status;
     private final String message;

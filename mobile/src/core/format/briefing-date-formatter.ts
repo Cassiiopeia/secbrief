@@ -104,3 +104,15 @@ export function toStartOfLocalDay(dateTime: Date): Date {
   startOfDay.setHours(0, 0, 0, 0);
   return startOfDay;
 }
+
+// 한 주의 시작 요일 (월요일, Date.getDay 값)과 한 주 일수
+const WEEK_START_DAY_OF_WEEK = 1;
+const DAYS_PER_WEEK = 7;
+
+/** 이번 주 시작 (기기 시간대 월요일 0시, #128 모아 보기 요약 줄·이번 주 거르기) */
+export function toStartOfLocalWeek(dateTime: Date): Date {
+  const startOfWeek = toStartOfLocalDay(dateTime);
+  const daysSinceWeekStart = (startOfWeek.getDay() - WEEK_START_DAY_OF_WEEK + DAYS_PER_WEEK) % DAYS_PER_WEEK;
+  startOfWeek.setDate(startOfWeek.getDate() - daysSinceWeekStart);
+  return startOfWeek;
+}
