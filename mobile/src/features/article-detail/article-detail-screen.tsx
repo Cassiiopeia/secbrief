@@ -88,7 +88,7 @@ export function ArticleDetailScreen() {
                 iconName="ios-share"
                 accessibilityLabel="공유하기"
                 onPress={() =>
-                  void Share.share(toArticleShareContent(article, Platform.OS, detailQuery.data?.brief?.oneLine)).catch(() => undefined)
+                  void Share.share(toArticleShareContent(article, Platform.OS, detailQuery.data?.briefing?.oneLine)).catch(() => undefined)
                 }
               />
             </>
