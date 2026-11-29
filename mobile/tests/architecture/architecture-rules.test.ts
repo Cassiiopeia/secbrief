@@ -385,3 +385,17 @@ describe('기사 카드 위계 (#137)', () => {
     expect(readSource(path.join('design', 'components', 'sb-article-kicker.tsx'))).toMatch(/statusBadge\?: SbBadgeContent;/);
   });
 });
+
+// 거르기 영역 파일: 소식·취약점 탭 (#138)
+const FILTER_AREA_FILES = ['features/news/news-screen.tsx', 'features/news/news-filter-bar.tsx', 'features/vulnerability/vulnerability-filter-bar.tsx'];
+
+describe('거르기 영역 한 줄 (#138)', () => {
+  test.each(FILTER_AREA_FILES)('%s: 세그먼트 줄 없이, 칩 줄은 거르기 막대 하나 + 나머지 칩은 시트 안 격자', (file) => {
+    const source = readSource(file);
+    expect(source).not.toMatch(/<SbSegmentedControl/);
+    expect((source.match(/<SbFilterBar/g) ?? []).length).toBeLessThanOrEqual(1);
+    // 시트 밖 한 줄 칩(옆으로 넘김)은 막대만: 따로 쓰는 SbFilterChips 는 모두 격자(layout="wrap")
+    const chipElements = source.split('<SbFilterChips').slice(1).map((rest) => rest.slice(0, rest.indexOf('/>')));
+    expect(chipElements.filter((chipElement) => !chipElement.includes('layout="wrap"'))).toEqual([]);
+  });
+});

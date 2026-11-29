@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useSbTheme } from '../theme/use-sb-theme';
@@ -21,41 +21,48 @@ interface SbFilterChipsProps<Value extends string> {
   onSelected: (value: Value) => void;
   /** accent 첫째 줄 칩(선택 = 강조색), quiet 둘째 줄 칩(선택 = 본문색 채움: 첫째 줄보다 덜 튀게) */
   tone?: 'accent' | 'quiet';
+  /** scroll 한 줄 옆으로 넘김(기본), wrap 줄바꿈 격자 (시트 안, #138) */
+  layout?: 'scroll' | 'wrap';
   /** 칩 길게 누름 (숨은 지름길, #128). 값마다 받을지는 isLongPressable 로 */
   longPress?: { isLongPressable: (value: Value) => boolean; accessibilityLabel: string; onLongPressed: (value: Value) => void };
 }
 
-const CHIP_HEIGHT = 36;
+// 칩 보이는 높이 (누름 상자는 SbPressable 이 44 로 넓힘, #141)
+const FILTER_CHIP_HEIGHT = 36;
 
 /** 필터 칩 한 줄: 선택 칩은 강조색 바탕 + 강조색 위 글자 (넘치면 옆으로 넘겨 봄) */
-export function SbFilterChips<Value extends string>({ options, selectedValue, onSelected, tone = 'accent', longPress }: SbFilterChipsProps<Value>) {
+export function SbFilterChips<Value extends string>({ options, selectedValue, onSelected, tone = 'accent', layout = 'scroll', longPress }: SbFilterChipsProps<Value>) {
   const onChipPressed = (value: Value) => {
     if (value !== selectedValue) playSbHaptic('selection');
     onSelected(value);
   };
+  const chips = options.map((option) => (
+    <SbFilterChip
+      key={option.value}
+      label={option.label}
+      countLabel={option.countLabel}
+      isSelected={option.value === selectedValue}
+      isQuiet={tone === 'quiet'}
+      onPress={() => onChipPressed(option.value)}
+      onLongPress={longPress?.isLongPressable(option.value) ? () => longPress.onLongPressed(option.value) : undefined}
+      longPressAccessibilityLabel={longPress?.accessibilityLabel}
+    />
+  ));
+  if (layout === 'wrap') {
+    return (
+      <View style={styles.wrapChips} accessibilityRole="tablist">
+        {chips}
+      </View>
+    );
+  }
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.chips}
-      accessibilityRole="tablist">
-      {options.map((option) => (
-        <SbFilterChip
-          key={option.value}
-          label={option.label}
-          countLabel={option.countLabel}
-          isSelected={option.value === selectedValue}
-          isQuiet={tone === 'quiet'}
-          onPress={() => onChipPressed(option.value)}
-          onLongPress={longPress?.isLongPressable(option.value) ? () => longPress.onLongPressed(option.value) : undefined}
-          longPressAccessibilityLabel={longPress?.accessibilityLabel}
-        />
-      ))}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="tablist">
+      {chips}
     </ScrollView>
   );
 }
 
-interface SbFilterChipProps {
+export interface SbFilterChipProps {
   label: string;
   countLabel?: string;
   isSelected: boolean;
@@ -65,8 +72,8 @@ interface SbFilterChipProps {
   longPressAccessibilityLabel?: string;
 }
 
-/** 칩 하나: 선택 여부가 바뀌면 바탕색이 부드럽게 바뀜 */
-function SbFilterChip({ label, countLabel, isSelected, isQuiet, onPress, onLongPress, longPressAccessibilityLabel }: SbFilterChipProps) {
+/** 칩 하나: 선택 여부가 바뀌면 바탕색이 부드럽게 바뀜 (거르기 막대도 같은 칩) */
+export function SbFilterChip({ label, countLabel, isSelected, isQuiet, onPress, onLongPress, longPressAccessibilityLabel }: SbFilterChipProps) {
   const { colors } = useSbTheme();
   const restingColor = isQuiet ? colors.surface : colors.surfaceRaised;
   const selectedColor = isQuiet ? colors.label : colors.accent;
@@ -104,14 +111,16 @@ function SbFilterChip({ label, countLabel, isSelected, isQuiet, onPress, onLongP
 }
 
 const styles = StyleSheet.create({
+  // 시트 안 격자: 줄 사이는 누름 상자(44)가 띄워 줌
+  wrapChips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: sbSpacing.small },
+  // 위아래 여백은 누름 상자(44)가 품음 (보이는 칩 36)
   chips: {
     gap: sbSpacing.small,
     paddingHorizontal: sbSpacing.pageHorizontal,
-    paddingTop: sbSpacing.extraSmall,
-    paddingBottom: sbSpacing.small,
+    paddingBottom: sbSpacing.extraSmall,
   },
   chip: {
-    minHeight: CHIP_HEIGHT,
+    minHeight: FILTER_CHIP_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     gap: sbSpacing.extraSmall,

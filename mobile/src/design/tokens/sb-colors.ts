@@ -29,6 +29,8 @@ export interface SbColors {
   /** 주제 커버 판 그라데이션 (왼쪽 위 > 오른쪽 아래, #125): 이미지 없는 큰 카드의 그림 자리 */
   topicCoverPanelStart: string;
   topicCoverPanelEnd: string;
+  /** 시트 뒤 가림막 (불투명도는 sbMotion.sheetScrimOpacity): 두 테마 모두 어둡게 */
+  scrim: string;
   /** 알림 막대(본문색 알약) 위 확인 아이콘: 먹색 알약엔 민트, 흰 알약엔 보라 */
   toastIcon: string;
   /** 취약점 심각도 4단계 (CVSS: 9.0 이상, 7.0 이상, 4.0 이상, 그 미만) */
@@ -62,6 +64,7 @@ export const sbLightColors: SbColors = {
   urgent: '#5200FF',
   topicCoverPanelStart: '#ECE6FF',
   topicCoverPanelEnd: '#E2FBF4',
+  scrim: '#131313',
   toastIcon: '#3CFFD0',
   severityCritical: '#D92D20',
   severityHigh: '#C2570C',
@@ -92,6 +95,7 @@ export const sbDarkColors: SbColors = {
   urgent: '#3CFFD0',
   topicCoverPanelStart: '#2A1F4A',
   topicCoverPanelEnd: '#1B1730',
+  scrim: '#000000',
   toastIcon: '#5200FF',
   severityCritical: '#FF6B5E',
   severityHigh: '#FFA24A',
