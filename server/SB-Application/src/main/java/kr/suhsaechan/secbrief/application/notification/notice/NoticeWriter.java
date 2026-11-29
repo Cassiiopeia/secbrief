@@ -69,6 +69,18 @@ public class NoticeWriter {
         noticeDisplayRepository.save(noticeDisplay);
     }
 
+    /**
+     * 모달 내리기: 모달만 끔 (기간·우선순위·대상은 그대로 두어 다시 켜기 쉽게, 알림함 글은 그대로)
+     */
+    public void turnOffModal(long noticeId) {
+        getNotice(noticeId);
+        NoticeDisplay noticeDisplay = noticeDisplayRepository.findById(noticeId)
+                .orElseGet(() -> NoticeDisplay.defaultsFor(noticeId));
+        noticeDisplay.changeModal(false, noticeDisplay.getDisplayStartsAt(), noticeDisplay.getDisplayEndsAt(),
+                noticeDisplay.getPriority(), noticeDisplay.getTargetPlatform());
+        noticeDisplayRepository.save(noticeDisplay);
+    }
+
     public void changePinned(long noticeId, boolean isPinned) {
         getNotice(noticeId).changePinned(isPinned, clock.instant());
     }

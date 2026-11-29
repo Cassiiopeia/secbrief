@@ -37,6 +37,8 @@
             if (isAppRoute) targetInput.setAttribute('list', 'noticeAppRouteChoices');
             else targetInput.removeAttribute('list');
             form.querySelector('[data-notice-target-label]').textContent = isAppRoute ? '열 앱 화면' : '열 웹 주소';
+            const targetHelp = form.querySelector('[data-notice-target-help]');
+            targetHelp.textContent = isAppRoute ? targetHelp.dataset.appRouteHelp : targetHelp.dataset.webUrlHelp;
 
             const isModalEnabled = input('isModalEnabled').checked;
             form.querySelectorAll('[data-notice-modal-field]').forEach(field => {

@@ -94,7 +94,7 @@
               </div>
             </td>
             <td data-label="모달 집계">
-              <dl class="admin-number grid grid-cols-2 gap-x-3 text-xs whitespace-nowrap">
+              <dl class="admin-number grid grid-cols-[auto_auto] justify-end gap-x-3 text-xs whitespace-nowrap sm:justify-start">
                 <dt class="text-base-content/60">보임</dt><dd th:text="${noticeRow.modalShownCount}">0</dd>
                 <dt class="text-base-content/60">닫기</dt><dd th:text="${noticeRow.modalClosedCount}">0</dd>
                 <dt class="text-base-content/60">보지 않기</dt><dd th:text="${noticeRow.modalSnoozedCount}">0</dd>
@@ -109,6 +109,13 @@
             <td data-label="작업">
               <div class="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
                 <a class="btn btn-ghost btn-sm" th:href="@{/admin/notices/{noticeId}/edit(noticeId=${noticeRow.id})}">고치기</a>
+                <th:block th:if="${noticeRow.isModalEnabled()}">
+                  <form method="post" th:action="@{/admin/notices/{noticeId}/modal-off(noticeId=${noticeRow.id})}"
+                        data-confirm-title="모달을 내릴까요?" data-confirm-label="내리기"
+                        th:attr="data-confirm-message=|「${noticeRow.title}」 공지를 앱을 열 때 더는 띄우지 않아요. 알림함에는 그대로 보이고, 고치기에서 다시 켤 수 있어요.|">
+                    <button type="submit" class="btn btn-ghost btn-sm">모달 내리기</button>
+                  </form>
+                </th:block>
                 <form method="post" th:action="@{/admin/notices/{noticeId}/pin(noticeId=${noticeRow.id})}">
                   <input type="hidden" name="pinned" th:value="${!noticeRow.isPinned()}"/>
                   <button type="submit" class="btn btn-ghost btn-sm" th:text="${noticeRow.isPinned()} ? '고정 풀기' : '고정'">고정</button>

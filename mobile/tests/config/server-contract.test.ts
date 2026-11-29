@@ -25,6 +25,7 @@ import {
 import { CATALOG_TAG_KINDS } from '@/data/models/catalog-tag';
 import { NOTICE_CALL_TO_ACTION_KINDS, NOTICE_MODAL_EVENTS } from '@/data/models/notice-modal';
 import { APP_ROUTES } from '@/features/navigation/app-routes';
+import { NOTICE_SCREEN_ROUTES } from '@/features/notice-modal/notice-call-to-action-target';
 import { DEFAULT_QUIET_HOURS } from '@/data/models/quiet-hours';
 import { RESPONSE_GUIDE_MATCH_REASONS, RESPONSE_GUIDE_SECTIONS } from '@/data/models/response-guide';
 
@@ -82,13 +83,14 @@ describe('서버 enum <-> 앱 상수 (같은 순서)', () => {
     expect([...NOTICE_MODAL_EVENTS]).toEqual(readJavaEnumNames(`${MEMBER_PACKAGE}/constant/NoticeModalEvent.java`));
   });
 
-  test('공지 버튼 앱 화면 경로: 서버 NoticeAppRoutePolicy 화면 목록 = 앱 APP_ROUTES (#130)', () => {
+  test('공지 버튼 앱 화면 경로: 서버 NoticeAppRoutePolicy 화면 목록 = 앱 NOTICE_SCREEN_ROUTES (모두 APP_ROUTES 안, #130)', () => {
     const serverScreenRoutes = [
       ...readServerSource(`${APPLICATION_PACKAGE}/notification/notice/NoticeAppRoutePolicy.java`).matchAll(
         /new NoticeAppRouteChoice\("([^"]+)"/g,
       ),
     ].map((match) => match[1]);
-    expect(serverScreenRoutes.sort()).toEqual(Object.values(APP_ROUTES).sort());
+    expect([...serverScreenRoutes].sort()).toEqual([...NOTICE_SCREEN_ROUTES].sort());
+    expect(NOTICE_SCREEN_ROUTES.every((route) => (Object.values(APP_ROUTES) as string[]).includes(route))).toBe(true);
   });
 
   test('대응 모아보기 묶인 이유 ResponseGuideMatchReason', () => {

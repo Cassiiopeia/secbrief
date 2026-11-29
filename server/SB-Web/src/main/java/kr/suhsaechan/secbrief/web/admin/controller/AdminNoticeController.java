@@ -32,7 +32,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * 공지사항 관리: 표(노출 상태 필터·쪽·모달 집계), 쓰기·고치기(모달·이미지·버튼 + 미리보기), 고정, 삭제, 남은 이미지 정리 (바뀐 내용은 감사 기록)
+ * 공지사항 관리: 표(노출 상태 필터·쪽·모달 집계), 쓰기·고치기(모달·이미지·버튼 + 미리보기), 모달 내리기, 고정, 삭제, 남은 이미지 정리 (감사 기록)
  * 입력이 틀리면 쓴 내용을 그대로 둔 채 같은 화면에 안내 (리다이렉트하지 않음, 고른 이미지 파일만 다시 골라야 함)
  */
 @Slf4j
@@ -144,6 +144,23 @@ public class AdminNoticeController {
             AdminFlash.addMessage(redirectAttributes, isPinned ? "공지사항을 맨 위에 고정했어요" : "고정을 풀었어요");
         } catch (CustomException exception) {
             logRejected("pin", exception, noticeId);
+            AdminFlash.addError(redirectAttributes, exception.getErrorCode());
+        }
+        return REDIRECT_TO_NOTICES;
+    }
+
+    /**
+     * 모달 내리기 (표의 바로 가기): 모달만 끔, 알림함 글은 그대로
+     */
+    @PostMapping(NOTICES_PATH + "/{noticeId}/modal-off")
+    public String turnOffNoticeModal(@PathVariable long noticeId, Principal principal, RedirectAttributes redirectAttributes) {
+        try {
+            adminNoticeService.turnOffModal(noticeId);
+            adminAuditService.record(principal.getName(), AdminAuditAction.NOTICE_UPDATE, String.valueOf(noticeId),
+                    "modal false");
+            AdminFlash.addMessage(redirectAttributes, "모달을 내렸어요. 알림함에는 그대로 보여요");
+        } catch (CustomException exception) {
+            logRejected("modal-off", exception, noticeId);
             AdminFlash.addError(redirectAttributes, exception.getErrorCode());
         }
         return REDIRECT_TO_NOTICES;

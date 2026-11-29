@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 
 /**
  * 공지 버튼의 앱 화면 경로 규칙: 화면 9개(고정 경로) + 상세 2종(기사·공지 번호) + 선택 쿼리
- * 화면 경로 = 앱 features/navigation/app-routes.ts APP_ROUTES (앱 server-contract.test 가 비교)
+ * 화면 경로 = 앱 notice-call-to-action-target.ts NOTICE_SCREEN_ROUTES (앱 server-contract.test 가 비교)
  */
 public final class NoticeAppRoutePolicy {
 
@@ -18,7 +18,7 @@ public final class NoticeAppRoutePolicy {
     public record NoticeAppRouteChoice(String route, String label) {
     }
 
-    // 화면 9개: 앱 APP_ROUTES 값과 같음
+    // 화면 9개: 앱 NOTICE_SCREEN_ROUTES 와 같음
     public static final List<NoticeAppRouteChoice> SCREEN_ROUTE_CHOICES = List.of(
             new NoticeAppRouteChoice("/", "홈"),
             new NoticeAppRouteChoice("/news", "소식"),

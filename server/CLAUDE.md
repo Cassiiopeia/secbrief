@@ -106,7 +106,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 내용 판(`content_version`): 관리자가 고칠 때 "다시 보여 주기"를 켜면 +1. 앱 "일주일간 보지 않기"는 번호+판 기준이라 다시 보인다.
 - 이미지: 관리자 업로드 > 5MB·내용 판정(JPEG·PNG·WebP·GIF) > 긴 변 1200px JPEG(메타데이터 제거, 투명은 흰색) > 긴 변 300px 미만 거부 > MinIO `notices/yyyy/MM/{uuid}.jpg`. DB 저장보다 먼저 올리고 DB 가 실패하면 지운다.
 - 밀려난 이미지(공지 삭제·교체·빼기)는 같은 트랜잭션에 `notice_image_orphan` 으로 남기고 커밋 뒤 저장소에서 지운다. 실패하면 행이 남아 `/admin/notices` 의 "남은 이미지 정리"로 다시 지운다.
-- 관리자 `/admin/notices`: 노출 상태 필터(전체·노출 중·예약·종료·알림함만, 쪽 20행), 행마다 모달 집계. `/admin/notices/new`·`/{id}/edit` 는 모달·이미지·버튼 입력과 모달·상세 미리보기(밝게·어둡게).
+- 관리자 `/admin/notices`: 노출 상태 필터(전체·노출 중·예약·종료·알림함만, 쪽 20행), 행마다 모달 집계·모달 내리기(모달만 끔). `/admin/notices/new`·`/{id}/edit` 는 모달·이미지·버튼 입력과 모달·상세 미리보기(밝게·어둡게).
 - 업로드 상한 `spring.servlet.multipart` 20MB 는 판정 상한(5MB)보다 넉넉히 둔다 (넘으면 CSRF 토큰을 읽기 전에 버려져 403).
 
 ## 분류 태그 · 관심 기술 알림 · 아침 요약 (#93, #97)

@@ -5,8 +5,19 @@ import { APP_ROUTES } from '../navigation/app-routes';
 /** 공지 버튼이 열 곳: 앱 화면 경로 또는 웹 주소 */
 export type NoticeCallToActionTarget = { kind: 'appRoute'; route: string } | { kind: 'webUrl'; url: string };
 
-// 앱 화면 경로 규칙 (서버 NoticeAppRoutePolicy 와 같음): 화면 9개(APP_ROUTES) + 상세 2종 + 선택 쿼리
-const SCREEN_ROUTES: readonly string[] = Object.values(APP_ROUTES);
+// 공지 버튼이 여는 화면 9개 (서버 NoticeAppRoutePolicy 목록과 같음, server-contract.test 가 비교)
+// 알림 받기 시트처럼 값이 있어야 열리는 화면은 넣지 않음
+export const NOTICE_SCREEN_ROUTES: readonly string[] = [
+  APP_ROUTES.home,
+  APP_ROUTES.news,
+  APP_ROUTES.vulnerability,
+  APP_ROUTES.explore,
+  APP_ROUTES.search,
+  APP_ROUTES.notifications,
+  APP_ROUTES.settings,
+  APP_ROUTES.interests,
+  APP_ROUTES.alertLevel,
+];
 const DETAIL_PATH_PATTERN = /^\/(articles|notices)\/\d{1,18}$/;
 const QUERY_PATTERN = /^[A-Za-z]{1,40}=[A-Za-z0-9_-]{1,80}(&[A-Za-z]{1,40}=[A-Za-z0-9_-]{1,80})*$/;
 const WEB_URL_PATTERN = /^https?:\/\/[^\s]+$/i;
@@ -17,7 +28,7 @@ export function isKnownAppRoute(route: string): boolean {
   const queryStart = route.indexOf(QUERY_SEPARATOR);
   const pathPart = queryStart < 0 ? route : route.slice(0, queryStart);
   const queryPart = queryStart < 0 ? undefined : route.slice(queryStart + 1);
-  const isKnownPath = SCREEN_ROUTES.includes(pathPart) || DETAIL_PATH_PATTERN.test(pathPart);
+  const isKnownPath = NOTICE_SCREEN_ROUTES.includes(pathPart) || DETAIL_PATH_PATTERN.test(pathPart);
   return isKnownPath && (queryPart === undefined || QUERY_PATTERN.test(queryPart));
 }
 

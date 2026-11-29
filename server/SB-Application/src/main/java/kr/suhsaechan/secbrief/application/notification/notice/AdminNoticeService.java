@@ -125,6 +125,10 @@ public class AdminNoticeService {
         cleanUpOrphanImagesQuietly();
     }
 
+    public void turnOffModal(long noticeId) {
+        noticeWriter.turnOffModal(noticeId);
+    }
+
     public void changePinned(long noticeId, boolean isPinned) {
         noticeWriter.changePinned(noticeId, isPinned);
     }

@@ -261,7 +261,8 @@ class AdminNoticeManagementTest extends PostgresContainerTestSupport {
         String firstImageKey = display.getImageObjectKey();
         assertThat(imageStorageStub.storedBytesByObjectKey()).containsOnlyKeys(firstImageKey);
         getAsAdmin(NOTICES_PATH).andExpect(content().string(containsString("노출 중")))
-                .andExpect(content().string(containsString("iOS · 우선순위 70 · 1판")));
+                .andExpect(content().string(containsString("iOS · 우선순위 70 · 1판")))
+                .andExpect(content().string(containsString("모달 내리기")));
 
         // 오타 고치기: 판 그대로 / 다시 보여 주기 + 새 이미지: 판 +1, 이전 이미지는 저장소에서 지움
         updateNotice(notice.getId(), false, imageFile(null)).andExpect(redirectedUrl(NOTICES_PATH));
@@ -273,6 +274,14 @@ class AdminNoticeManagementTest extends PostgresContainerTestSupport {
         assertThat(updatedDisplay.getImageObjectKey()).isNotEqualTo(firstImageKey);
         assertThat(imageStorageStub.storedBytesByObjectKey()).containsOnlyKeys(updatedDisplay.getImageObjectKey());
         assertThat(noticeImageOrphanRepository.count()).isZero();
+
+        // 모달 내리기: 모달만 꺼지고 기간·우선순위·대상은 남음
+        mockMvc.perform(noticeRequest(post(NOTICES_PATH + "/" + notice.getId() + "/modal-off")))
+                .andExpect(flash().attribute("flashMessage", containsString("모달을 내렸어요")));
+        NoticeDisplay takenDownDisplay = noticeDisplayRepository.findById(notice.getId()).orElseThrow();
+        assertThat(takenDownDisplay.isModalEnabled()).isFalse();
+        assertThat(takenDownDisplay.getPriority()).isEqualTo(70);
+        assertThat(takenDownDisplay.getTargetPlatform()).isEqualTo(NoticeTargetPlatform.IOS);
     }
 
     @Test
