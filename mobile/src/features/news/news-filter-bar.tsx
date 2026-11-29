@@ -34,14 +34,15 @@ interface NewsFilterBarProps {
 
 /**
  * 소식 탭 거르기 막대 한 줄 (#138): (주제 거르기 버튼 > 시트) | 카테고리 칩 | (고른 주제 칩, 누르면 지움)
- * 주제를 고를 수 없는 카테고리(행사)는 버튼 없이 카테고리만
+ * 주제를 고를 수 없는 카테고리(행사)·카탈로그 주제가 없을 때는 버튼 없이 카테고리만
  */
 export function NewsFilterBar({ selection, onCategorySelected, onTopicSelected }: NewsFilterBarProps) {
   const [isSheetVisible, setIsSheetVisible] = useState(false);
   // 카탈로그가 오면 주제 칩을 다시 그림
   const catalogIndex = useTagCatalogIndex();
   const topicOptions = useMemo(() => (catalogIndex.topics.length > 0 ? toTopicOptions() : [ALL_TOPICS_OPTION]), [catalogIndex]);
-  const canPickTopic = hasTopicChips(selection.category);
+  // 주제를 고를 수 있는 카테고리 + 카탈로그 주제가 있을 때만 버튼 (서버가 주제를 아직 안 주면 빈 시트 대신 버튼 없음)
+  const canPickTopic = hasTopicChips(selection.category) && topicOptions.length > 1;
   const isTopicPicked = canPickTopic && selection.topicFilter !== 'all';
   const topicLabel = selection.topicFilter === 'all' ? undefined : toTopicLabel(selection.topicFilter);
   return (
