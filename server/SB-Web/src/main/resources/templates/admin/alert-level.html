@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('경보 관제판', 'alert-level', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6" th:with="current=${overview.current}">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('경보 관제판',
+         '앱 경보단계 화면과 같은 값이에요. 국내 단계는 KISA 경보단계 글 제목에서만 읽고, 해외 지표는 1시간마다 읽어요.')}"></div>
+    <a class="btn btn-sm" th:href="${overview.sourceUrl}" target="_blank" rel="noopener noreferrer">
+      <i data-lucide="external-link" class="size-4"></i>KISA 경보단계 게시판
+    </a>
+  </div>
+
+  <!--/* 지금 국내 단계 */-->
+  <section class="card border bg-base-100" aria-labelledby="currentLevelTitle"
+           th:classappend="${overview.isLatestLevelUnparsed()} ? 'border-warning/60' : 'border-base-300'">
+    <div class="card-body gap-3 p-4 lg:p-5">
+      <h2 id="currentLevelTitle" class="text-base font-bold">지금 국내 단계</h2>
+      <th:block th:if="${current == null}">
+        <div th:replace="~{admin/fragments/admin-ui :: emptyState('아직 수집한 경보단계 글이 없어요. 앱은 단계 없이 화면을 열어요.')}"></div>
+      </th:block>
+      <th:block th:if="${current != null}">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-3xl font-bold" th:text="${current.level != null} ? ${current.level.koreanName} : '못 읽음'">관심</span>
+          <th:block th:if="${current.level == null}">
+            <span th:replace="~{admin/fragments/admin-ui :: toneBadge('warning', '제목에서 단계를 못 읽었어요')}"></span>
+          </th:block>
+          <span class="admin-number text-sm text-base-content/60" th:text="|${@adminDateTimeFormatter.format(current.since)}부터|">시각</span>
+        </div>
+        <p class="text-sm text-base-content/60">판정한 글 제목 (원문 그대로)</p>
+        <a class="link link-hover break-words" th:href="${current.originalUrl}" target="_blank" rel="noopener noreferrer"
+           th:text="${current.title}">제목</a>
+      </th:block>
+    </div>
+  </section>
+
+  <!--/* 해외 지표 */-->
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="indicatorTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="indicatorTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('해외 지표',
+             '읽기에 실패하면 앱은 마지막으로 읽은 값을 그대로 보여 줘요. 실패 기록은 서버를 다시 띄우면 비워져요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th>지표</th>
+            <th>단계</th>
+            <th>마지막 확인</th>
+            <th>마지막 실패</th>
+            <th>상태</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="indicatorRow : ${overview.indicatorRows}" th:classappend="${indicatorRow.isFailing()} ? 'admin-row-failed'">
+            <td class="admin-stack-primary">
+              <a class="link link-hover font-medium" th:href="${indicatorRow.sourceUrl}" target="_blank" rel="noopener noreferrer"
+                 th:text="${indicatorRow.code}">CODE</a>
+            </td>
+            <td data-label="단계" th:text="${indicatorRow.level != null} ? |${indicatorRow.level} (${indicatorRow.levelStep}/${indicatorRow.levelCount})| : '-'">-</td>
+            <td class="admin-number whitespace-nowrap text-sm" data-label="마지막 확인" th:text="${@adminDateTimeFormatter.format(indicatorRow.checkedAt)}">-</td>
+            <td class="text-sm" data-label="마지막 실패">
+              <span th:if="${indicatorRow.failureReason == null}" class="text-base-content/40">없어요</span>
+              <span th:if="${indicatorRow.failureReason != null}"
+                    th:text="|${indicatorRow.failureReason} · ${@adminDateTimeFormatter.format(indicatorRow.failedAt)}|">사유</span>
+            </td>
+            <td data-label="상태">
+              <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${indicatorRow.status.tone}, ${indicatorRow.status.label})}"></span>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!--/* 최근 경보단계 글 */-->
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="alertLevelChangeTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="alertLevelChangeTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('최근 경보단계 글',
+             |최근 ${overview.changes.size()}건 중 단계를 못 읽은 글 ${overview.unparsedTitleCount}건이에요. 5단계 밖 이름(예: 경고)은 못 읽음으로 둬요.|)}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th>게시</th>
+            <th>제목</th>
+            <th>판정</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="change : ${overview.changes}">
+            <td class="admin-number whitespace-nowrap text-sm" data-label="게시" th:text="${@adminDateTimeFormatter.format(change.publishedAt)}">-</td>
+            <td class="admin-stack-primary max-w-lg">
+              <a class="link link-hover break-words" th:href="${change.originalUrl}" target="_blank" rel="noopener noreferrer"
+                 th:text="${change.title}">제목</a>
+            </td>
+            <td class="whitespace-nowrap" data-label="판정">
+              <span th:if="${change.toLevel != null}"
+                    th:text="${change.fromLevel != null} ? |${change.fromLevel.koreanName} > ${change.toLevel.koreanName}| : ${change.toLevel.koreanName}">관심</span>
+              <th:block th:if="${change.toLevel == null}">
+                <span th:replace="~{admin/fragments/admin-ui :: toneBadge('warning', '못 읽음')}"></span>
+              </th:block>
+            </td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(overview.changes)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(3, '아직 수집한 경보단계 글이 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

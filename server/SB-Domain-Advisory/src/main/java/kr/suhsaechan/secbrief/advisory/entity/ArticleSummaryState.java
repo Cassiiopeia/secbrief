@@ -15,7 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * 기사의 AI 요약 상태 (article 표의 요약 열 11개): 요약 입력, 브리핑 5개, 이전 구조 3개(요약·핵심 정리·대응 안내), 상태, 시도 횟수
+ * 기사의 AI 요약 상태 (article 표의 요약 열 12개): 요약 입력, 브리핑 5개, 이전 구조 3개(요약·핵심 정리·대응 안내), 상태, 시도 횟수, 마지막 실패 사유
  * 입력 있음(PENDING) > 브리핑 반영(DONE) 또는 3회 실패(FAILED), 끝나면 요약 입력을 비움 (본문을 보관하지 않음)
  * 이전 구조 3개는 브리핑에서 옮긴 값 (ArticleBrief.toLegacySummary): 이전 앱 빌드와 배포 전환·되돌리기 중의 이전 서버 버전이 읽음
  */
@@ -26,6 +26,8 @@ public class ArticleSummaryState {
 
     // 요약 최대 시도 횟수 (넘으면 FAILED, 다시 부르지 않음)
     public static final int MAXIMUM_ATTEMPT_COUNT = 3;
+    // 실패 사유 열 길이 (article.summary_failure_reason varchar(200))
+    public static final int MAXIMUM_FAILURE_REASON_LENGTH = 200;
 
     // AI 요약 입력: 피드 요약문·공개 취약점 설명 (PENDING 동안만 값 있음)
     @Column(name = "source_text", columnDefinition = "text")
@@ -70,6 +72,10 @@ public class ArticleSummaryState {
     @Column(name = "summary_attempt_count", nullable = false)
     private int attemptCount;
 
+    // 마지막 실패 사유 (영어 고정 문구, 관리자 화면 전용): 성공·새 입력이면 비움 (#129)
+    @Column(name = "summary_failure_reason", length = MAXIMUM_FAILURE_REASON_LENGTH)
+    private String failureReason;
+
     /**
      * 새 기사: 요약 입력이 있으면 대기(PENDING), 없으면 NONE
      */
@@ -88,6 +94,7 @@ public class ArticleSummaryState {
         applyLegacyFields(null);
         this.status = newSourceText == null ? SummaryStatus.NONE : SummaryStatus.PENDING;
         this.attemptCount = 0;
+        this.failureReason = null;
     }
 
     /**
@@ -98,6 +105,7 @@ public class ArticleSummaryState {
         applyLegacyFields(acceptedBrief.toLegacySummary());
         this.status = SummaryStatus.DONE;
         this.sourceText = null;
+        this.failureReason = null;
     }
 
     private void applyBriefFields(ArticleBrief brief) {
@@ -115,9 +123,11 @@ public class ArticleSummaryState {
     }
 
     /**
-     * 요약 실패 기록: 시도 3회째면 FAILED + 요약 입력 비움, 아니면 PENDING 유지
+     * 요약 실패 기록: 사유 저장(200자까지) > 시도 3회째면 FAILED + 요약 입력 비움, 아니면 PENDING 유지
      */
-    public void recordFailure() {
+    public void recordFailure(String failureReason) {
+        this.failureReason = failureReason == null || failureReason.length() <= MAXIMUM_FAILURE_REASON_LENGTH
+                ? failureReason : failureReason.substring(0, MAXIMUM_FAILURE_REASON_LENGTH);
         this.attemptCount++;
         if (attemptCount >= MAXIMUM_ATTEMPT_COUNT) {
             this.status = SummaryStatus.FAILED;

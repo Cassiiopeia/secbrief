@@ -114,12 +114,12 @@ class ArticleSummaryResultRecorderTest extends PostgresContainerTestSupport {
     void marksFailedAndClearsSourceTextAfterThirdFailure() {
         Long articleId = saveArticle("failed", SOURCE_TEXT, NOW);
 
-        recorder.recordFailure(articleId, SOURCE_TEXT);
-        recorder.recordFailure(articleId, SOURCE_TEXT);
+        recorder.recordFailure(articleId, SOURCE_TEXT, "test failure");
+        recorder.recordFailure(articleId, SOURCE_TEXT, "test failure");
         assertThat(readColumn(articleId, "summary_status")).isEqualTo("PENDING");
         assertThat(readColumn(articleId, "source_text")).isEqualTo(SOURCE_TEXT);
 
-        recorder.recordFailure(articleId, SOURCE_TEXT);
+        recorder.recordFailure(articleId, SOURCE_TEXT, "test failure");
         assertThat(readColumn(articleId, "summary_status")).isEqualTo("FAILED");
         assertThat(readColumn(articleId, "source_text")).isNull();
         assertThat(articleRepository.findSummaryTargets(Limit.of(10))).isEmpty();
@@ -131,7 +131,7 @@ class ArticleSummaryResultRecorderTest extends PostgresContainerTestSupport {
         String staleSourceText = "Older description that was replaced while the provider was answering.";
 
         boolean isRecorded = recorder.recordSuccess(articleId, staleSourceText, BRIEF);
-        recorder.recordFailure(articleId, staleSourceText);
+        recorder.recordFailure(articleId, staleSourceText, "test failure");
 
         ArticleSummaryState summaryState = articleRepository.findById(articleId).orElseThrow().getSummaryState();
         assertThat(isRecorded).isFalse();
