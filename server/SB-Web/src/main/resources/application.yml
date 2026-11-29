@@ -31,6 +31,12 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # 응답 gzip (#134): JSON·HTML·글만, 이미지(JPEG)는 이미 압축이라 제외. 앞단 DSM nginx·Traefik 은 압축하지 않음 (Content-Encoding 있는 응답은 그대로 전달)
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/plain,text/css,application/javascript
+    # 이보다 작은 응답은 압축 이득보다 비용이 큼 (1KB)
+    min-response-size: 1KB
   tomcat:
     # 이동 주소를 상대 경로로 보냄 (HTTPS 프록시 뒤에서 관리자 로그인 이동이 http:// 로 나가지 않게)
     use-relative-redirects: true

@@ -122,42 +122,80 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     List<Article> findSourceTextRefetchTargets(@Param("beforeId") long beforeId,
                                                @Param("sourceCodes") Collection<String> sourceCodes, Limit limit);
 
-    // 관련 기사 ID (자기 제외, since 이후 게시분): 같은 CVE(0) > 같은 회사·제품(1) > 겹치는 키워드(2, 겹친 수 많은 순) > 같은 주제(3),
-    // 같은 순위 안에서는 최신순. 주제가 GENERAL(분류 전·그 밖)이면 같은 주제로 묶지 않음 (무관한 최신 기사가 채워짐). cveIdPattern·subjectName 이 빈 문자열이면 그 조건은 건너뜀 (RelatedArticlePolicy 가 만듦)
+    // 관련 기사 ID (자기 제외, since 이후): 같은 CVE(0) > 같은 회사·제품(1) > 겹치는 키워드(2, 많은 순) > 같은 주제(3), 같은 순위 안 최신순. 빈 문자열 조건은 건너뜀 (RelatedArticlePolicy)
+    // 후보를 인덱스로 먼저 모음 (#136): article_cve, 소문자 이름, 키워드, 같은 주제는 최신 maximumCount 건만 (앞 순위 기사를 빼도 결과 수 같음)
+    // 흔한 키워드(기간 기사 수 x genericKeywordRatio, 최소 genericKeywordMinimumCount 건 이상, 기준 건수까지만 셈)는 겹친 키워드로 세지 않음
+    // 후보는 materialized + 기사 기본 키 조회: 후보 수 추정이 커져 기간 안 기사 전체를 해시하는 계획 방지
     @Query(nativeQuery = true, value = """
+            with viewed_cve as (select unnest(string_to_array(:cveIds, ',')) as cve_id),
+                 generic_keyword_limit as (
+                     select greatest(:genericKeywordMinimumCount, ceil(:genericKeywordRatio * count(*))) as article_count
+                       from article where published_at >= :since),
+                 mine as (
+                     select k.keyword from article_keyword k
+                      where k.article_id = :articleId
+                        and (select count(*) from (select 1 from article_keyword other
+                                                     join article other_article on other_article.id = other.article_id
+                                                    where other.keyword = k.keyword and other_article.published_at >= :since
+                                                    limit (select article_count from generic_keyword_limit)) counted)
+                            < (select article_count from generic_keyword_limit)),
+                 shared as (
+                     select other.article_id, count(*) as shared_keyword_count
+                       from mine join article_keyword other on other.keyword = mine.keyword
+                      where other.article_id <> :articleId
+                      group by other.article_id),
+                 candidate as materialized (
+                     select ac.article_id as id from article_cve ac join viewed_cve v on v.cve_id = ac.cve_id
+                     union
+                     select a.id from article a
+                      where :subjectName <> '' and lower(a.subject_name) = lower(:subjectName) and a.published_at >= :since
+                     union
+                     select shared.article_id from shared
+                     union
+                     (select a.id from article a
+                       where :topic <> '' and a.topic = :topic and a.published_at >= :since and a.id <> :articleId
+                       order by a.published_at desc, a.id desc
+                       limit :maximumCount))
             select ranked.id
               from (select a.id, a.published_at,
                            coalesce(shared.shared_keyword_count, 0) as shared_keyword_count,
-                           case when :cveIdPattern <> '' and (a.cve_id ~* :cveIdPattern or a.title ~* :cveIdPattern) then 0
+                           case when exists (select 1 from article_cve ac join viewed_cve v on v.cve_id = ac.cve_id
+                                              where ac.article_id = a.id) then 0
                                 when :subjectName <> '' and lower(a.subject_name) = lower(:subjectName) then 1
                                 when shared.shared_keyword_count is not null then 2
-                                when :topic <> 'GENERAL' and a.topic = :topic then 3
+                                when :topic <> '' and a.topic = :topic then 3
                             end as match_rank
-                      from article a
-                      left join (select other.article_id, count(*) as shared_keyword_count
-                                   from article_keyword mine
-                                   join article_keyword other on other.keyword = mine.keyword
-                                  where mine.article_id = :articleId and other.article_id <> :articleId
-                                  group by other.article_id) shared on shared.article_id = a.id
+                      from candidate c
+                      cross join lateral (select * from article where article.id = c.id) a
+                      left join shared on shared.article_id = a.id
                      where a.id <> :articleId and a.published_at >= :since) ranked
              where ranked.match_rank is not null
              order by ranked.match_rank, ranked.shared_keyword_count desc, ranked.published_at desc, ranked.id desc
              limit :maximumCount
             """)
-    List<Long> findRelatedArticleIds(@Param("articleId") Long articleId, @Param("cveIdPattern") String cveIdPattern,
+    List<Long> findRelatedArticleIds(@Param("articleId") Long articleId, @Param("cveIds") String cveIds,
                                      @Param("subjectName") String subjectName, @Param("topic") String topic,
-                                     @Param("since") Instant since, @Param("maximumCount") int maximumCount);
+                                     @Param("since") Instant since,
+                                     @Param("genericKeywordRatio") double genericKeywordRatio,
+                                     @Param("genericKeywordMinimumCount") int genericKeywordMinimumCount,
+                                     @Param("maximumCount") int maximumCount);
 
-    // 대응 모아보기 후보 (자기 제외, ResponseGuidePolicy 가 기간·이름을 만듦): 같은 CVE(0) > 같은 제품 이름(1) > 같은 제조사 공지(2),
-    // 같은 순위 안에서는 KEV 등재 > CVSS 높은 순 > 최신순. 이름 비교는 소문자 + 공백·문장부호를 공백 하나로 바꾼 값
-    // 0: cveIdPattern 이 cve_id·제목에 맞고 cveSince 이후 게시 (cveIdPattern 이 빈 문자열이면 건너뜀)
-    // 1: 이름이 같고 어느 쪽도 제조사 공지가 아님, 2: 한쪽이 제조사 공지(vendorNoticeSourceCode)이고 그 이름 = 상대 이름 또는 상대 이름의 앞 낱말
-    // 1·2 공통: productName 이 빈 문자열이 아니고, 후보 게시일이 [productFrom, productTo], 후보 주제가 excludedTopics 밖
+    // 대응 모아보기 후보 (자기 제외, 기간·이름은 ResponseGuidePolicy): 같은 CVE(0, cveSince 이후) > 같은 제품 이름(1) > 같은 제조사 공지(2), 같은 순위 안 KEV > CVSS > 최신순
+    // 이름 비교: 소문자 + 공백·문장부호를 공백 하나로. 1: 이름 같고 양쪽 다 제조사 공지 아님, 2: 한쪽이 제조사 공지이고 그 이름 = 상대 이름 또는 앞 낱말
+    // 1·2 공통: productName 있음, 후보 게시일 [productFrom, productTo], 후보 주제 excludedTopics 밖
+    // 후보는 article_cve·게시일 인덱스로 먼저 모음 (#136): 이름 정리 정규식은 제품 기간(±14일) 행에만
     @Query(nativeQuery = true, value = """
+            with viewed_cve as (select unnest(string_to_array(:cveIds, ',')) as cve_id),
+                 candidate as (
+                     select ac.article_id as id from article_cve ac join viewed_cve v on v.cve_id = ac.cve_id
+                     union
+                     select a.id from article a
+                      where :productName <> '' and a.published_at >= :productFrom and a.published_at <= :productTo)
             select ranked.id as "articleId", ranked.match_rank as "matchRank"
               from (select a.id, a.is_kev, a.cvss_score, a.published_at,
-                           case when :cveIdPattern <> '' and a.published_at >= :cveSince
-                                     and (a.cve_id ~* :cveIdPattern or a.title ~* :cveIdPattern) then 0
+                           case when a.published_at >= :cveSince
+                                     and exists (select 1 from article_cve ac join viewed_cve v on v.cve_id = ac.cve_id
+                                                  where ac.article_id = a.id) then 0
                                 when viewed.name = '' or names.name is null or names.name = ''
                                      or a.topic in (:excludedTopics)
                                      or a.published_at < :productFrom or a.published_at > :productTo then null
@@ -168,7 +206,8 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
                                 when :isViewedVendorNotice
                                      and (names.name = viewed.name or names.name like viewed.name || ' %') then 2
                             end as match_rank
-                      from article a
+                      from candidate c
+                      join article a on a.id = c.id
                       join source s on s.id = a.source_id
                       cross join (select btrim(regexp_replace(lower(:productName), '[[:space:][:punct:]]+', ' ', 'g')) as name) viewed
                       cross join lateral (select btrim(regexp_replace(lower(a.subject_name), '[[:space:][:punct:]]+', ' ', 'g')) as name) names
@@ -178,7 +217,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
              limit :maximumCount
             """)
     List<ResponseGuideCandidate> findResponseGuideCandidates(@Param("articleId") Long articleId,
-                                                             @Param("cveIdPattern") String cveIdPattern,
+                                                             @Param("cveIds") String cveIds,
                                                              @Param("cveSince") Instant cveSince,
                                                              @Param("productName") String productName,
                                                              @Param("productFrom") Instant productFrom,

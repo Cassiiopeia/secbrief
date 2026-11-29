@@ -10,6 +10,7 @@ import kr.suhsaechan.secbrief.advisory.dto.ArticlePageResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchCondition;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleTagFilter;
 import kr.suhsaechan.secbrief.advisory.dto.NewArticleCountsResponse;
+import kr.suhsaechan.secbrief.advisory.image.ServedArticleImage;
 import kr.suhsaechan.secbrief.advisory.service.ArticleImageQueryService;
 import kr.suhsaechan.secbrief.advisory.service.ArticleQueryService;
 import kr.suhsaechan.secbrief.advisory.service.NewArticleCountsQueryService;
@@ -78,12 +79,16 @@ public class ArticleController {
 
     /**
      * 대표 이미지 (image/jpeg): 경로는 ArticleResponse.imagePath 가 알려 줌, 없거나 저장 전이면 RESOURCE_NOT_FOUND
+     * width(선택, 픽셀): 240·480 사본 또는 저장본(800)으로 맞춤 (#134). ETag 가 If-None-Match 와 같으면 304 (Spring 이 판정)
      */
     @GetMapping("/{articleId}/image")
-    public ResponseEntity<byte[]> getArticleImage(@PathVariable Long articleId) {
+    public ResponseEntity<byte[]> getArticleImage(@PathVariable Long articleId,
+                                                  @RequestParam(required = false) Integer width) {
+        ServedArticleImage servedImage = articleImageQueryService.findStoredImage(articleId, width);
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_JPEG)
                 .header(HttpHeaders.CACHE_CONTROL, IMAGE_CACHE_CONTROL)
-                .body(articleImageQueryService.findStoredImage(articleId));
+                .eTag(servedImage.entityTag())
+                .body(servedImage.jpegBytes());
     }
 }
