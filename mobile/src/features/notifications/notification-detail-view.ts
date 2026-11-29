@@ -26,7 +26,7 @@ export type AlertDetailBlock = {
 
 /**
  * 알린 기사 1건: 기사 행 > 대응 안내 (이렇게 대응해요 > 공식 대응 첫 건 > 대응 모아보기 N건 버튼)
- * 대응도 모아보기도 없으면 원문 안내 한 줄
+ * 셋 다 없으면 대응 안내 카드 없이 기사 행만 (#123)
  */
 export interface AlertArticleEntryView {
   key: string;
@@ -38,12 +38,9 @@ export interface AlertArticleEntryView {
   responseGuideButtonLabel?: string;
   /** 대응 모아보기 버튼 읽기 도우미 문구 (구역별 건수) */
   responseGuideButtonAccessibilityLabel?: string;
-  /** 대응도 모아보기도 없을 때 안내 */
-  emptyGuideMessage?: string;
+  /** 대응 안내 카드 표시 여부 (대응 · 공식 대응 첫 건 · 모아보기 건수 중 하나라도 있을 때) */
+  hasResponseGuideCard: boolean;
 }
-
-// 대응 안내가 하나도 없는 기사의 안내 (원문 보기는 기사 상세 아래 줄)
-const EMPTY_GUIDE_MESSAGE = '아직 모인 대응 안내가 없어요. 기사를 열어 원문을 확인해 주세요.';
 
 /** 긴급 알림 상세 표시 내용: 머리(배지·제목·시각·요약 한 줄) + 구역들 */
 export interface AlertDetailView {
@@ -94,7 +91,7 @@ export function toAlertDetailView(detail: AppNotificationDetail, now: Date): Ale
 }
 
 /**
- * 알린 기사 1건 > 표시 내용 (대응 안내 요약이 없는 기사: 이전 서버이거나 21번째 이후 기사는 원문 안내만)
+ * 알린 기사 1건 > 표시 내용 (대응 안내 요약이 없는 기사: 이전 서버이거나 21번째 이후 기사는 기사 행만)
  * 버튼 건수는 세 구역 합 (공식 대응 · 확인된 취약점 정보 · 관련 기사)
  */
 export function toAlertArticleEntryView(article: BriefingItem, guide: AppNotificationArticleGuide | undefined, now: Date): AlertArticleEntryView {
@@ -117,7 +114,7 @@ export function toAlertArticleEntryView(article: BriefingItem, guide: AppNotific
             `${RESPONSE_GUIDE_SECTION_TEXTS.NEWS.title} ${guide.newsCount}건`,
           ].join(', ')
         : undefined,
-    emptyGuideMessage: !hasGuide && actions.length === 0 ? EMPTY_GUIDE_MESSAGE : undefined,
+    hasResponseGuideCard: actions.length > 0 || leadOfficialRow !== undefined || hasGuide,
   };
 }
 
