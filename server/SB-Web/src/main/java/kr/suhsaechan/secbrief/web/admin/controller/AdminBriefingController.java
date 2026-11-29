@@ -2,6 +2,7 @@ package kr.suhsaechan.secbrief.web.admin.controller;
 
 import java.security.Principal;
 import kr.suhsaechan.secbrief.application.admin.briefing.AdminBriefingService;
+import kr.suhsaechan.secbrief.application.admin.sourcechange.AdminSourceChangeService;
 import kr.suhsaechan.secbrief.common.audit.AdminAuditAction;
 import kr.suhsaechan.secbrief.common.audit.AdminAuditService;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
@@ -16,7 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * AI 브리핑 (#129): 상태별 수·고쳐 쓰기 비율·대응 모아보기 연결률·설정·출처별 표·최근 실패, 기사 1건 미리보기, 기사별 다시 요약 (감사 기록)
+ * AI 브리핑 (#129): 상태별 수·고쳐 쓰기 비율·대응 모아보기 연결률·원문 변경 다시 쓰기 대기(#153)·설정·출처별 표·최근 실패, 기사 1건 미리보기, 기사별 다시 요약 (감사 기록)
  */
 @Slf4j
 @Controller
@@ -28,11 +29,13 @@ public class AdminBriefingController {
     private static final String BRIEFING_PREVIEW_VIEW = "admin/briefing-preview";
 
     private final AdminBriefingService adminBriefingService;
+    private final AdminSourceChangeService adminSourceChangeService;
     private final AdminAuditService adminAuditService;
 
     @GetMapping(BRIEFINGS_PATH)
     public String showBriefings(Model model) {
         model.addAttribute("overview", adminBriefingService.loadOverview());
+        model.addAttribute("sourceChangeRefreshPendingCount", adminSourceChangeService.countRefreshPending());
         return BRIEFINGS_VIEW;
     }
 

@@ -62,6 +62,10 @@ export interface BriefingItem {
   productCode?: string;
   /** 주요 (KEV·널리 쓰는 제품·CVSS 9.0 이상이면서 AI 일반 아님·AI 헤드라인). 이전 서버면 false */
   isNotable: boolean;
+  /** 화면에 보일 원문 변경을 서버가 마지막으로 반영한 시각 (#153, 목록 업데이트 배지). 없거나 이전 서버면 없음 */
+  sourceChangedAt?: Date;
+  /** 원문에서 철회됨 (#153, NVD Rejected). 없으면 철회 아님 */
+  isWithdrawn?: boolean;
 }
 
 /** 목록 필터 (값이 없으면 전체) */

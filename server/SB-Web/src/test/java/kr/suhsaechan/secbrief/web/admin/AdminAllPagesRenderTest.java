@@ -76,6 +76,7 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         jdbcTemplate.update("delete from notification");
         jdbcTemplate.update("delete from catalog_proposal");
         jdbcTemplate.update("delete from push_device");
+        jdbcTemplate.update("delete from source_change_check");
     }
 
     @Test
@@ -94,6 +95,8 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin/ai-calls").andExpect(content().string(containsString("아직 남은 호출 기록이 없어요")));
         getAsAdmin("/admin/settings/" + HISTORY_CONFIG_KEY + "/history")
                 .andExpect(content().string(containsString("아직 바꾼 적이 없어요")));
+        getAsAdmin("/admin/source-changes").andExpect(content().string(containsString("아직 추적한 적이 없어요")))
+                .andExpect(content().string(containsString("아직 바뀐 원문이 없어요")));
     }
 
     @Test
@@ -104,9 +107,23 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         long alertId = jdbcTemplate.queryForObject(
                 "select id from notification where kind = 'ALERT' and push_device_id is null order by id limit 1", Long.class);
 
+        // 원문 변경 (#153): 성공한 NVD 추적 1번, 실패한 EPSS 1번, 점수 변경 1건
+        jdbcTemplate.update("insert into source_change_check (check_kind, status, window_start, window_end, read_count, "
+                + "changed_article_count, refresh_skipped_count, started_at, finished_at) "
+                + "values ('NVD_MODIFIED', 'SUCCESS', now() - interval '3 hours', now(), 7676, 12, 5, now(), now())");
+        jdbcTemplate.update("insert into source_change_check (check_kind, status, error_code, started_at, finished_at) "
+                + "values ('EPSS', 'FAILED', 'EXTERNAL_API_ERROR', now(), now())");
+        jdbcTemplate.update("insert into article_change (article_id, change_kind, previous_value, current_value, source_code, "
+                + "is_backfill, detected_at) values (?, 'CVSS_SCORE', '9.3', '8.7', 'NVD', false, now())", failedArticleId);
+
         for (String pagePath : listPagePaths(noticeId)) {
             expectAdminPage(pagePath);
         }
+        getAsAdmin("/admin/source-changes").andExpect(content().string(containsString("NVD 수정분")))
+                .andExpect(content().string(containsString("EXTERNAL_API_ERROR")))
+                .andExpect(content().string(containsString("8.7")))
+                .andExpect(content().string(containsString("href=\"/admin/briefings/" + failedArticleId + "\"")));
+        getAsAdmin("/admin/briefings").andExpect(content().string(containsString("원문 변경 다시 쓰기 대기")));
         for (String pagePath : List.of("/admin/briefings/" + failedArticleId, "/admin/alerts/" + alertId,
                 "/admin/alerts?scope=device", "/admin/alerts?scope=digest")) {
             expectAdminPage(pagePath);
@@ -191,8 +208,8 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
                 "/admin/audit", "/admin/password", "/admin/catalog-tags", "/admin/catalog-tags?kind=PRODUCT",
                 "/admin/briefings", "/admin/interests", "/admin/share-links", "/admin/alert-level", "/admin/notices/new",
                 "/admin/classification", "/admin/classification?tab=proposals", "/admin/classification?tab=proposals&kind=PRODUCT",
-                "/admin/classification?tab=topics", "/admin/logs", "/admin/logs?tab=errors", "/admin/health",
-                "/admin/health?status=RESOLVED", "/admin/sources/KISA/health"));
+                "/admin/classification?tab=topics", "/admin/logs", "/admin/logs?tab=errors", "/admin/source-changes",
+                "/admin/health", "/admin/health?status=RESOLVED", "/admin/sources/KISA/health"));
         if (noticeId != null) {
             pagePaths.add("/admin/notices/" + noticeId + "/edit");
         }

@@ -52,6 +52,20 @@
     "plugins": [
       "expo-router",
       [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/SecBriefSans-Regular.ttf",
+            "./assets/fonts/SecBriefSans-Medium.ttf",
+            "./assets/fonts/SecBriefSans-SemiBold.ttf",
+            "./assets/fonts/SecBriefSans-Bold.ttf",
+            "./assets/fonts/SecBriefSans-ExtraBold.otf",
+            "./assets/fonts/SecBriefMono-Regular.ttf",
+            "./assets/fonts/SecBriefMono-Bold.ttf"
+          ]
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#F4F4F0",

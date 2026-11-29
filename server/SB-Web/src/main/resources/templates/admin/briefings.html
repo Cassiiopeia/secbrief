@@ -34,7 +34,7 @@
          '요약할 글을 받지 못한 기사예요', 'file-question')}"></div>
   </section>
 
-  <section class="grid grid-cols-1 gap-3 lg:grid-cols-3" aria-label="품질과 설정">
+  <section class="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-4" aria-label="품질과 설정">
     <div th:replace="~{admin/fragments/admin-ui :: statCard('고쳐 쓰기 비율 (최근 7일)',
          ${overview.callStats.repairRatePercent()} + '%',
          |작성 ${#numbers.formatInteger(overview.callStats.summaryCallCount, 1, 'COMMA')}회 중 검증에 걸려 다시 쓴 ${#numbers.formatInteger(overview.callStats.repairCallCount, 1, 'COMMA')}회|,
@@ -43,6 +43,11 @@
          ${overview.responseGuideCoverage.linkRatePercent()} + '%',
          |CVE 취약점 ${#numbers.formatInteger(overview.responseGuideCoverage.cveArticleCount, 1, 'COMMA')}건 중 같은 CVE 공식 대응이 붙은 ${#numbers.formatInteger(overview.responseGuideCoverage.linkedArticleCount, 1, 'COMMA')}건 (제품 이름 묶음은 빼고 셈)|,
          'link')}"></div>
+    <!--/* 원문 변경 다시 쓰기 (#153): 자세한 건 원문 변경 화면 */-->
+    <a th:replace="~{admin/fragments/admin-ui :: linkedStatCard('원문 변경 다시 쓰기 대기',
+         ${#numbers.formatInteger(sourceChangeRefreshPendingCount, 1, 'COMMA')} + '건',
+         '원문 설명이 바뀐 기사예요. 지금 브리핑은 그대로 두고 6시간 뒤 다시 써요',
+         'file-diff', '/admin/source-changes', 'default')}"></a>
     <!--/* 다시 요약 작업: 운영 설정 파일 값이라 보여 주기만 */-->
     <div class="card border border-base-300 bg-base-100">
       <div class="card-body gap-2 p-4">

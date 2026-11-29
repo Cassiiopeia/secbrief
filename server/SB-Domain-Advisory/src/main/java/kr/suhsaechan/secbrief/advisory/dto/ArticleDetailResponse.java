@@ -2,6 +2,7 @@ package kr.suhsaechan.secbrief.advisory.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import kr.suhsaechan.secbrief.advisory.change.ArticleChange;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.ArticleSummaryState;
 
@@ -9,7 +10,7 @@ import kr.suhsaechan.secbrief.advisory.entity.ArticleSummaryState;
  * 기사 상세(브리프) 응답: 기사 + AI 브리핑 + 이전 구조(요약·핵심 정리·대응 안내) + 원문에 있는 사실 값 + 관련 기사
  * 브리핑이 있는 기사: brief + 이전 구조 3개(브리핑에서 옮긴 값, 이전 앱 빌드용), 이전 요약만 있는 기사: brief null + 이전 구조 3개
  * 요약이 없으면(입력 없음·대기·실패) brief·summary null, keyPoints 빈 목록, isAiSummarized false: 화면은 제목·사실 값·원문 링크로 열림
- * 대응 모아보기(#71)는 responseGuideSections (빈 구역은 빼고 화면 순서대로), relatedItems 는 이전 앱 빌드·모아보기가 빌 때를 위해 계속 채움
+ * 원문 변경(#153)은 changes·isBriefRefreshPending·epss, 대응 모아보기(#71)는 responseGuideSections (빈 구역은 빼고 화면 순서대로), relatedItems 는 이전 앱 빌드·모아보기가 빌 때를 위해 계속 채움
  */
 public record ArticleDetailResponse(
         ArticleResponse article,
@@ -27,11 +28,24 @@ public record ArticleDetailResponse(
         List<SourceFactResponse> facts,
         List<ArticleResponse> relatedItems,
         // 공식 대응 > 확인된 정보 > 관련 기사 (찾은 것이 없으면 빈 목록)
-        List<ResponseGuideSectionResponse> responseGuideSections
+        List<ResponseGuideSectionResponse> responseGuideSections,
+        // 원문 변경 (#153): 최근순 (첫 채우기 제외, 없으면 빈 목록)
+        List<ArticleChangeResponse> changes,
+        // 원문이 바뀌어 브리핑을 다시 쓰려고 기다리는 중 (지금 brief 는 바뀌기 전 원문 기준)
+        @JsonProperty("isBriefRefreshPending") boolean isBriefRefreshPending,
+        // FIRST EPSS (없으면 null)
+        ArticleEpssResponse epss
 ) {
 
+    /** 원문 변경 없이 (이전 호출부·테스트용) */
     public static ArticleDetailResponse of(Article article, List<Article> relatedArticles,
                                            List<ResponseGuideSectionResponse> responseGuideSections) {
+        return of(article, relatedArticles, responseGuideSections, List.of());
+    }
+
+    public static ArticleDetailResponse of(Article article, List<Article> relatedArticles,
+                                           List<ResponseGuideSectionResponse> responseGuideSections,
+                                           List<ArticleChange> changes) {
         ArticleSummaryState summaryState = article.getSummaryState();
         boolean isAiSummarized = summaryState.isSummarized();
         return new ArticleDetailResponse(
@@ -44,6 +58,9 @@ public record ArticleDetailResponse(
                 summaryState.isPending(),
                 article.getSourceFacts().stream().map(SourceFactResponse::from).toList(),
                 relatedArticles.stream().map(ArticleResponse::from).toList(),
-                responseGuideSections);
+                responseGuideSections,
+                changes.stream().map(ArticleChangeResponse::from).toList(),
+                summaryState.isRefreshPending(),
+                ArticleEpssResponse.fromOrNull(article.getEpssState()));
     }
 }

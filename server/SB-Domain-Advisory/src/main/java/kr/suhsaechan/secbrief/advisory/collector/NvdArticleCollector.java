@@ -11,6 +11,7 @@ import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
 import kr.suhsaechan.secbrief.advisory.policy.CollectSchedulePolicy;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,10 +31,17 @@ public class NvdArticleCollector implements ArticleCollector {
     private final Clock clock;
     private final NvdRequestThrottle requestThrottle;
 
+    // 로컬 도구·테스트용: 요청 간격을 따로 둠
     public NvdArticleCollector(FeedHttpClient feedHttpClient, Clock clock) {
+        this(feedHttpClient, clock, new NvdRequestThrottle(clock, Thread::sleep));
+    }
+
+    // 서버: 변경 추적(NvdRecordReader)과 같은 요청 간격
+    @Autowired
+    public NvdArticleCollector(FeedHttpClient feedHttpClient, Clock clock, NvdRequestThrottle requestThrottle) {
         this.feedHttpClient = feedHttpClient;
         this.clock = clock;
-        this.requestThrottle = new NvdRequestThrottle(clock, Thread::sleep);
+        this.requestThrottle = requestThrottle;
     }
 
     @Override

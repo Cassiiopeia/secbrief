@@ -1,7 +1,9 @@
 package kr.suhsaechan.secbrief.advisory.repository;
 
 import jakarta.persistence.LockModeType;
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -266,4 +268,44 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("update Article a set a.aiAnalysisState.status = :pendingStatus, a.aiAnalysisState.attemptCount = 0, "
             + "a.classificationState.classifiedAt = null where a.id in :articleIds")
     int requestAiReanalysis(@Param("articleIds") Collection<Long> articleIds, @Param("pendingStatus") AiStatus pendingStatus);
+
+    // 변경 추적 (#153): 받은 NVD 기록의 CVE 중 우리에게 있는 기사 (cve_id 유일)
+    @Query("select a from Article a join fetch a.source where a.cveId in :cveIds")
+    List<Article> findByCveIdIn(@Param("cveIds") Collection<String> cveIds);
+
+    // 변경 추적 첫 대조 범위: 출처의 가장 이른 게시일 (기사가 없으면 null)
+    @Query("select min(a.publishedAt) from Article a where a.source.code = :sourceCode")
+    Instant findEarliestPublishedAtBySourceCode(@Param("sourceCode") String sourceCode);
+
+    // 다시 요약 대기열 (#153): 마지막 변경이 settledBefore 이전(같은 날 여러 번 고침을 한 번으로) + 철회 아님, 중요도 높은 순 > 오래 기다린 순
+    @Query("select a from Article a "
+            + "where a.summaryState.refreshRequestedAt is not null and a.summaryState.refreshRequestedAt <= :settledBefore "
+            + "and a.summaryState.sourceText is not null and a.sourceChangeState.withdrawnAt is null "
+            + "order by case when a.importance = kr.suhsaechan.secbrief.advisory.constant.ArticleImportance.HEADLINE then 0 "
+            + "when a.importance = kr.suhsaechan.secbrief.advisory.constant.ArticleImportance.NOTABLE then 1 else 2 end, "
+            + "a.summaryState.refreshRequestedAt asc, a.id asc")
+    List<Article> findSummaryRefreshTargets(@Param("settledBefore") Instant settledBefore, Limit limit);
+
+    // 관리자: 다시 요약 대기 수 (기다리는 중 포함)
+    @Query("select count(a) from Article a where a.summaryState.refreshRequestedAt is not null")
+    long countSummaryRefreshPending();
+
+    // 관리자: 철회 기사 수
+    @Query("select count(a) from Article a where a.sourceChangeState.withdrawnAt is not null")
+    long countWithdrawn();
+
+    // EPSS 대상 (#153): CVE 가 있고 철회되지 않은 기사의 CVE (중복 없음, cve_id 유일)
+    @Query("select a.cveId from Article a where a.cveId is not null and a.sourceChangeState.withdrawnAt is null order by a.id desc")
+    List<String> findEpssTargetCveIds();
+
+    // EPSS 반영: CVE 1건의 점수·백분위·기준일 (FIRST 원문 값)
+    @Modifying
+    @Query("update Article a set a.epssState.score = :score, a.epssState.percentile = :percentile, "
+            + "a.epssState.scoredOn = :scoredOn where a.cveId = :cveId")
+    int updateEpss(@Param("cveId") String cveId, @Param("score") BigDecimal score,
+                   @Param("percentile") BigDecimal percentile, @Param("scoredOn") LocalDate scoredOn);
+
+    // 관리자: 가장 최근 EPSS 기준일 (받은 적 없으면 null)
+    @Query("select max(a.epssState.scoredOn) from Article a")
+    LocalDate findLatestEpssScoredOn();
 }
