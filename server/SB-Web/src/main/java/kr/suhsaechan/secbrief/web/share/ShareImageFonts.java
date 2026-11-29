@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 링크 미리보기 그림 글꼴: Pretendard 굵게·중간 (앱과 같은 글꼴, 서버 이미지에 한글 글꼴이 없어 jar 에 담음)
- * 원본은 mobile/assets/fonts, SB-Web build.gradle processResources 가 classpath share/fonts/ 로 복사
+ * 원본은 brand/fonts/source, SB-Web build.gradle processResources 가 classpath share/fonts/ 로 복사
  */
 @Component
 public class ShareImageFonts {
