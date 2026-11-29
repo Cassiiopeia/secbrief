@@ -6,6 +6,8 @@ import java.util.Optional;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import kr.suhsaechan.secbrief.member.entity.Notification;
 import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -32,6 +34,29 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     // 관리자 공지 표: 전체 (고정 먼저 > 최신순)
     List<Notification> findAllByKindOrderByIsPinnedDescCreatedAtDescIdDesc(NotificationKind kind);
+
+    // 관리자 공지 표 노출 상태 조건 (statusName: ALL 전체, NoticeDisplayStatus 이름, 표시 설정 행이 없으면 모달 꺼짐)
+    String NOTICE_STATUS_CONDITION = " where n.kind = kr.suhsaechan.secbrief.member.constant.NotificationKind.NOTICE and ("
+            + ":statusName = 'ALL'"
+            + " or (:statusName = 'INBOX_ONLY' and (d.notificationId is null or d.isModalEnabled = false))"
+            + " or (:statusName = 'SCHEDULED' and d.isModalEnabled = true and d.displayStartsAt > :now)"
+            + " or (:statusName = 'ENDED' and d.isModalEnabled = true and d.displayEndsAt <= :now"
+            + " and (d.displayStartsAt is null or d.displayStartsAt <= :now))"
+            + " or (:statusName = 'SHOWING' and d.isModalEnabled = true and (d.displayStartsAt is null or d.displayStartsAt <= :now)"
+            + " and (d.displayEndsAt is null or d.displayEndsAt > :now)))";
+    String NOTICE_WITH_DISPLAY = " from Notification n left join NoticeDisplay d on d.notificationId = n.id";
+
+    /**
+     * 관리자 공지 표 한 쪽: 노출 상태 조건 > 고정 먼저 > 최신순
+     */
+    @Query(value = "select n" + NOTICE_WITH_DISPLAY + NOTICE_STATUS_CONDITION + LIST_ORDER,
+            countQuery = "select count(n)" + NOTICE_WITH_DISPLAY + NOTICE_STATUS_CONDITION)
+    Page<Notification> findNoticePage(@Param("statusName") String statusName, @Param("now") Instant now,
+                                      Pageable pageable);
+
+    // 관리자 필터 칩 건수
+    @Query("select count(n)" + NOTICE_WITH_DISPLAY + NOTICE_STATUS_CONDITION)
+    long countNotices(@Param("statusName") String statusName, @Param("now") Instant now);
 
     // 종류별 가장 최근 공통 기록 번호 (앱 알림 점: 본 번호보다 크면 새 알림, 기기 전용 기록은 뺌)
     Optional<Notification> findTopByKindAndPushDeviceIdIsNullOrderByIdDesc(NotificationKind kind);

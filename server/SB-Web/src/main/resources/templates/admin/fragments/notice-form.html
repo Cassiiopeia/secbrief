@@ -1,35 +1,166 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <!--
-  공지사항 입력 칸 (새 공지·고치기 공용): 제목, 본문(줄바꿈 그대로), 선택 링크, 맨 위 고정
-  fields(noticeForm, maximumTitleLength, maximumBodyLength)
+  공지 쓰기·고치기 입력 칸 (화면 모델 값을 그대로 읽음): 내용, 이미지, 버튼, 모달, (고치기) 다시 보여 주기
+  fields: noticeForm, notice(고치기만, 새 공지는 null), isImageStorageAvailable, appRouteChoices, 길이 상한 값들
+  미리보기·칸 전환은 /admin/js/admin-notice-editor.js 가 data-notice-* 속성으로 찾음
 -->
 <body>
 
-<th:block th:fragment="fields(noticeForm, maximumTitleLength, maximumBodyLength)">
-  <label class="flex flex-col gap-1">
-    <span class="text-sm font-medium">제목</span>
-    <input type="text" name="title" class="input w-full" required
-           th:value="${noticeForm.title}" th:attr="maxlength=${maximumTitleLength}"/>
-  </label>
-  <label class="flex flex-col gap-1">
-    <span class="text-sm font-medium">본문</span>
-    <textarea name="body" class="textarea min-h-40 w-full" required
-              th:attr="maxlength=${maximumBodyLength}" th:text="${noticeForm.body}"></textarea>
-    <span class="text-xs text-base-content/60"
-          th:text="|글자만 써요. 줄바꿈은 앱에서도 그대로 보여요 (최대 ${maximumBodyLength}자)|">글자만 써요</span>
-  </label>
-  <label class="flex flex-col gap-1">
-    <span class="text-sm font-medium">링크 <span class="font-normal text-base-content/50">(선택)</span></span>
-    <input type="url" name="linkUrl" class="input w-full" placeholder="https://"
-           th:value="${noticeForm.linkUrl}"/>
-    <span class="text-xs text-base-content/60">넣으면 앱 공지 아래에 바로 가기 버튼이 생겨요</span>
-  </label>
-  <label class="flex items-center gap-2">
-    <input type="checkbox" name="pinned" value="true" class="checkbox checkbox-sm"
-           th:checked="${noticeForm.isPinned()}"/>
-    <span class="text-sm">맨 위에 고정</span>
-  </label>
+<th:block th:fragment="fields">
+  <!-- 내용 -->
+  <fieldset class="flex flex-col gap-3">
+    <legend class="mb-2 text-base font-bold">내용</legend>
+    <label class="flex flex-col gap-1">
+      <span class="text-sm font-medium">제목</span>
+      <input type="text" name="title" class="input w-full" required data-notice-input="title"
+             th:value="${noticeForm.title}" th:attr="maxlength=${maximumTitleLength}"/>
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="text-sm font-medium">본문</span>
+      <textarea name="body" class="textarea min-h-40 w-full" required data-notice-input="body"
+                th:attr="maxlength=${maximumBodyLength}" th:text="${noticeForm.body}"></textarea>
+      <span class="text-xs text-base-content/60"
+            th:text="|글자만 써요. 줄바꿈은 앱에서도 그대로 보이고, 길면 모달 안에서 스크롤돼요 (최대 ${maximumBodyLength}자)|">글자만 써요</span>
+    </label>
+    <label class="flex items-center gap-2">
+      <input type="checkbox" name="isPinned" value="true" class="checkbox checkbox-sm" th:checked="${noticeForm.isPinned()}"/>
+      <span class="text-sm">알림함 맨 위에 고정</span>
+    </label>
+  </fieldset>
+
+  <div class="divider my-1"></div>
+
+  <!-- 이미지 -->
+  <fieldset class="flex flex-col gap-3">
+    <legend class="mb-2 text-base font-bold">이미지 <span class="text-sm font-normal text-base-content/50">(선택)</span></legend>
+    <th:block th:if="${!isImageStorageAvailable}">
+      <div role="alert" class="alert alert-warning alert-soft text-sm">
+        <i data-lucide="triangle-alert" class="size-4"></i>
+        <span>이미지 저장소가 설정되지 않아 지금은 이미지를 올릴 수 없어요. 글과 버튼은 그대로 올릴 수 있어요.</span>
+      </div>
+    </th:block>
+    <th:block th:if="${shouldPickImageAgain}">
+      <div role="alert" class="alert alert-info alert-soft text-sm">
+        <i data-lucide="image-plus" class="size-4"></i>
+        <span>고른 이미지는 다시 골라 주세요. 브라우저가 파일을 지워요.</span>
+      </div>
+    </th:block>
+    <th:block th:if="${notice != null and notice.hasImage()}">
+      <div class="flex items-center gap-3 rounded-box border border-base-300 p-3" data-notice-current-image>
+        <img class="h-20 w-32 flex-none rounded-box object-cover" th:src="${notice.imagePath}"
+             th:alt="${notice.imageAltText ?: '지금 공지 이미지'}" data-notice-current-image-element/>
+        <div class="flex min-w-0 flex-col gap-1 text-sm">
+          <span class="font-medium">지금 이미지</span>
+          <span class="admin-number text-xs text-base-content/60" th:text="|${notice.imageWidth} x ${notice.imageHeight}px · 새로 고르면 바뀌어요|">크기</span>
+          <label class="flex items-center gap-2">
+            <input type="checkbox" name="shouldRemoveImage" value="true" class="checkbox checkbox-sm checkbox-error"
+                   data-notice-input="removeImage" th:checked="${noticeForm.shouldRemoveImage()}"/>
+            <span>이미지 빼기</span>
+          </label>
+        </div>
+      </div>
+    </th:block>
+    <label class="flex flex-col gap-1">
+      <span class="text-sm font-medium" th:text="${notice != null and notice.hasImage()} ? '새 이미지로 바꾸기' : '이미지 고르기'">이미지 고르기</span>
+      <input type="file" name="image" class="file-input w-full" accept="image/jpeg,image/png,image/webp,image/gif"
+             data-notice-input="image" th:disabled="${!isImageStorageAvailable}"
+             th:attr="data-maximum-bytes=${maximumImageBytes}"/>
+      <span class="text-xs text-base-content/60">JPEG·PNG·WebP·GIF, 5MB 이하, 긴 변 300px 이상. 올리면 긴 변 1200px JPEG 로 줄여요 (투명한 곳은 흰색)</span>
+      <span class="text-xs text-error" data-notice-image-error hidden></span>
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="text-sm font-medium">이미지 설명 <span class="font-normal text-base-content/50">(화면 읽기용)</span></span>
+      <input type="text" name="imageAltText" class="input w-full" placeholder="예: 12월 1일 새벽 2시~4시 점검 시간표"
+             data-notice-input="imageAltText" th:value="${noticeForm.imageAltText}" th:attr="maxlength=${maximumImageAltTextLength}"/>
+    </label>
+  </fieldset>
+
+  <div class="divider my-1"></div>
+
+  <!-- 버튼 -->
+  <fieldset class="flex flex-col gap-3">
+    <legend class="mb-2 text-base font-bold">버튼 <span class="text-sm font-normal text-base-content/50">(선택)</span></legend>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium">누르면</span>
+        <select name="callToActionKind" class="select w-full" data-notice-input="callToActionKind">
+          <option value="NONE" th:selected="${noticeForm.callToActionKind == 'NONE'}">버튼 없음</option>
+          <option th:each="callToActionKind : ${@adminNoticeLabels.callToActionKinds()}" th:value="${callToActionKind.name()}"
+                  th:selected="${noticeForm.callToActionKind == callToActionKind.name()}"
+                  th:text="|${@adminNoticeLabels.callToActionKindOf(callToActionKind)} 열기|">앱 화면 열기</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-1" data-notice-call-to-action-field>
+        <span class="text-sm font-medium">버튼 글자</span>
+        <input type="text" name="callToActionLabel" class="input w-full" data-notice-input="callToActionLabel"
+               th:placeholder="${defaultCallToActionLabel}" th:value="${noticeForm.callToActionLabel}"
+               th:attr="maxlength=${maximumCallToActionLabelLength},data-default-label=${defaultCallToActionLabel}"/>
+      </label>
+    </div>
+    <label class="flex flex-col gap-1" data-notice-call-to-action-field>
+      <span class="text-sm font-medium" data-notice-target-label>대상</span>
+      <input type="text" name="callToActionTarget" class="input w-full" list="noticeAppRouteChoices"
+             data-notice-input="callToActionTarget" th:value="${noticeForm.callToActionTarget}"/>
+      <datalist id="noticeAppRouteChoices">
+        <option th:each="routeChoice : ${appRouteChoices}" th:value="${routeChoice.route()}" th:text="${routeChoice.label()}">/</option>
+      </datalist>
+      <span class="text-xs text-base-content/60" data-notice-target-help>
+        앱 화면: 목록에서 고르거나 /articles/번호, /notices/번호, /notifications?segment=NOTICE 처럼 넣어요. 웹 주소: https:// 로 시작해요
+      </span>
+    </label>
+  </fieldset>
+
+  <div class="divider my-1"></div>
+
+  <!-- 모달 -->
+  <fieldset class="flex flex-col gap-3">
+    <legend class="mb-2 text-base font-bold">앱 실행 시 모달</legend>
+    <label class="flex items-start gap-2 rounded-box border border-base-300 p-3">
+      <input type="checkbox" name="isModalEnabled" value="true" class="toggle toggle-primary toggle-sm mt-0.5"
+             data-notice-input="isModalEnabled" th:checked="${noticeForm.isModalEnabled()}"/>
+      <span class="flex flex-col">
+        <span class="text-sm font-medium">모달로 띄우기</span>
+        <span class="text-xs text-base-content/60">기간 동안 앱을 여는 모든 사용자에게 한 번씩 보여요. 여러 개면 우선순위가 높은 하나만 보이고, "일주일간 보지 않기"를 누른 기기는 7일 동안 건너뛰어요.</span>
+      </span>
+    </label>
+    <div class="grid gap-3 sm:grid-cols-2" data-notice-modal-field>
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium">노출 시작 <span class="font-normal text-base-content/50">(비우면 바로)</span></span>
+        <input type="datetime-local" name="displayStartsAt" class="input w-full" th:value="${noticeForm.displayStartsAt}"/>
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium">노출 끝 <span class="font-normal text-base-content/50">(비우면 계속)</span></span>
+        <input type="datetime-local" name="displayEndsAt" class="input w-full" th:value="${noticeForm.displayEndsAt}"/>
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium">우선순위</span>
+        <input type="number" name="priority" class="input w-full" step="1"
+               th:value="${noticeForm.priority}" th:attr="min=${minimumPriority},max=${maximumPriority}"/>
+        <span class="text-xs text-base-content/60" th:text="|${minimumPriority}~${maximumPriority}, 큰 값이 먼저 보여요|">0~100</span>
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium">대상</span>
+        <select name="targetPlatform" class="select w-full" data-notice-input="targetPlatform">
+          <option th:each="platform : ${@adminNoticeLabels.platforms()}" th:value="${platform.name()}"
+                  th:selected="${noticeForm.targetPlatform == platform.name()}"
+                  th:text="${@adminNoticeLabels.platformOf(platform)}">전체</option>
+        </select>
+        <span class="text-xs text-base-content/60">웹 미리보기는 "전체" 공지만 받아요</span>
+      </label>
+    </div>
+    <th:block th:if="${notice != null}">
+      <label class="flex items-start gap-2 rounded-box border border-base-300 p-3">
+        <input type="checkbox" name="shouldShowAgain" value="true" class="checkbox checkbox-sm checkbox-primary mt-0.5"
+               th:checked="${noticeForm.shouldShowAgain()}"/>
+        <span class="flex flex-col">
+          <span class="text-sm font-medium">고친 내용을 다시 보여 주기</span>
+          <span class="text-xs text-base-content/60"
+                th:text="|지금 ${notice.contentVersion}판이에요. 켜고 저장하면 ${notice.contentVersion + 1}판이 되어 보지 않기를 누른 사람에게도 다시 보여요. 오타만 고칠 때는 끄세요.|">판</span>
+        </span>
+      </label>
+    </th:block>
+  </fieldset>
 </th:block>
 
 </body>

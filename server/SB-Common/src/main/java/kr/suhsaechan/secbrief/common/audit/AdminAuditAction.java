@@ -25,6 +25,7 @@ public enum AdminAuditAction {
     NOTICE_UPDATE("공지사항 고치기", "NOTICE"),
     NOTICE_PIN("공지사항 고정 바꾸기", "NOTICE"),
     NOTICE_DELETE("공지사항 삭제", "NOTICE"),
+    NOTICE_IMAGE_CLEANUP("공지 이미지 정리", "NOTICE"),
     CATALOG_TAG_CREATE("분류 항목 추가", "CATALOG_TAG"),
     CATALOG_TAG_UPDATE("분류 항목 고치기", "CATALOG_TAG"),
     CATALOG_TAG_VISIBILITY("분류 항목 보이기·숨기기", "CATALOG_TAG"),

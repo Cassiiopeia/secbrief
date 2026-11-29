@@ -41,6 +41,18 @@ public enum ErrorCode {
     NOTICE_TITLE_LENGTH(HttpStatus.BAD_REQUEST, "제목은 1자에서 100자 사이로 써 주세요."),
     NOTICE_BODY_LENGTH(HttpStatus.BAD_REQUEST, "본문은 1자에서 5000자 사이로 써 주세요."),
     NOTICE_LINK_URL_INVALID(HttpStatus.BAD_REQUEST, "링크는 http 또는 https 로 시작하는 주소로 넣어 주세요."),
+    // 공지 모달·버튼·이미지 (#130)
+    NOTICE_DATE_TIME_INVALID(HttpStatus.BAD_REQUEST, "노출 시각을 날짜와 시각으로 넣어 주세요."),
+    NOTICE_DISPLAY_WINDOW_INVALID(HttpStatus.BAD_REQUEST, "노출 끝 시각은 시작 시각보다 뒤로 정해 주세요."),
+    NOTICE_PRIORITY_RANGE(HttpStatus.BAD_REQUEST, "우선순위는 0에서 100 사이 숫자로 정해 주세요."),
+    NOTICE_TARGET_PLATFORM_INVALID(HttpStatus.BAD_REQUEST, "대상은 전체, iOS, Android 중에서 골라 주세요."),
+    NOTICE_CTA_KIND_INVALID(HttpStatus.BAD_REQUEST, "버튼 종류는 없음, 앱 화면, 웹 주소 중에서 골라 주세요."),
+    NOTICE_CTA_LABEL_LENGTH(HttpStatus.BAD_REQUEST, "버튼 글자는 20자 안으로 써 주세요."),
+    NOTICE_CTA_APP_ROUTE_INVALID(HttpStatus.BAD_REQUEST, "앱 화면은 목록에 있는 경로로 넣어 주세요."),
+    NOTICE_IMAGE_ALT_TEXT_LENGTH(HttpStatus.BAD_REQUEST, "이미지 설명은 200자 안으로 써 주세요."),
+    NOTICE_IMAGE_TOO_LARGE(HttpStatus.BAD_REQUEST, "이미지는 5MB 이하로 올려 주세요."),
+    NOTICE_IMAGE_INVALID(HttpStatus.BAD_REQUEST, "JPEG, PNG, WebP, GIF 이미지로 올려 주세요. 긴 변이 300px 이상이어야 해요."),
+    NOTICE_IMAGE_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "이미지 저장소가 설정되지 않아 이미지를 올릴 수 없어요."),
 
     // 외부 연동 (보안 공지 출처, AI 제공자)
     EXTERNAL_API_ERROR(HttpStatus.BAD_GATEWAY, "외부 서비스 응답에 문제가 있어요."),

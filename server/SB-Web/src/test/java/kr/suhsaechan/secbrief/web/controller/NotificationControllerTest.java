@@ -12,6 +12,9 @@ import java.time.Instant;
 import java.util.List;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationDetailResponse;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationHighlightResponse;
+import kr.suhsaechan.secbrief.application.notification.notice.NoticeCallToActionResponse;
+import kr.suhsaechan.secbrief.application.notification.notice.NoticeImageResponse;
+import kr.suhsaechan.secbrief.member.constant.NoticeCallToActionKind;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationLatestResponse;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationPageResponse;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationQueryService;
@@ -88,7 +91,9 @@ class NotificationControllerTest {
         given(notificationQueryService.findNotification(999L)).willThrow(new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
         given(notificationQueryService.findNotification(3L)).willReturn(new NotificationDetailResponse(3L,
                 NotificationKind.NOTICE, null, List.of(), "서비스 점검 안내", "11월 30일 새벽에 점검해요.\n잠시 쉬어 가요.",
-                "https://secbrief.suhsaechan.kr", null, null, 0, true, CREATED_AT, CREATED_AT, null, List.of(), List.of(), null, null));
+                "https://secbrief.suhsaechan.kr", null, null, 0, true, CREATED_AT, CREATED_AT, null, List.of(), List.of(), null, null,
+                new NoticeImageResponse("/api/v1/notices/3/image?v=abc", 1200, 600, "점검 시간표"),
+                new NoticeCallToActionResponse(NoticeCallToActionKind.WEB_URL, "자세히 보기", "https://secbrief.suhsaechan.kr")));
 
         mockMvc.perform(get("/api/v1/notifications/3"))
                 .andExpect(status().isOk())
@@ -98,7 +103,11 @@ class NotificationControllerTest {
                 .andExpect(jsonPath("$.data.pushedAt").isEmpty())
                 .andExpect(jsonPath("$.data.articleSections").isEmpty())
                 .andExpect(jsonPath("$.data.articleGuides").isEmpty())
-                .andExpect(jsonPath("$.data.highlight").isEmpty());
+                .andExpect(jsonPath("$.data.highlight").isEmpty())
+                .andExpect(jsonPath("$.data.image.path").value("/api/v1/notices/3/image?v=abc"))
+                .andExpect(jsonPath("$.data.image.altText").value("점검 시간표"))
+                .andExpect(jsonPath("$.data.callToAction.kind").value("WEB_URL"))
+                .andExpect(jsonPath("$.data.callToAction.label").value("자세히 보기"));
         mockMvc.perform(get("/api/v1/notifications/999"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.errorCode").value("RESOURCE_NOT_FOUND"));

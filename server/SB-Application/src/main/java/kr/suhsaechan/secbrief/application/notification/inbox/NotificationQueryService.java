@@ -19,6 +19,9 @@ import kr.suhsaechan.secbrief.advisory.service.ResponseGuideQueryService;
 import kr.suhsaechan.secbrief.application.notification.MorningDigestPolicy;
 import kr.suhsaechan.secbrief.application.notification.UrgentAlertPolicy;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationDigestResponse.DigestFieldSectionResponse;
+import kr.suhsaechan.secbrief.application.notification.notice.NoticeCallToAction;
+import kr.suhsaechan.secbrief.application.notification.notice.NoticeCallToActionResponse;
+import kr.suhsaechan.secbrief.application.notification.notice.NoticeImageResponse;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.common.request.PageSizePolicy;
@@ -26,7 +29,9 @@ import kr.suhsaechan.secbrief.common.text.TextTruncation;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import kr.suhsaechan.secbrief.member.entity.Notification;
+import kr.suhsaechan.secbrief.member.entity.NoticeDisplay;
 import kr.suhsaechan.secbrief.member.entity.NotificationArticle;
+import kr.suhsaechan.secbrief.member.repository.NoticeDisplayRepository;
 import kr.suhsaechan.secbrief.member.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
@@ -34,7 +39,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 알림함 조회: 종류별 목록(커서 페이지, 공통 기록만), 종류별 최근 번호, 상세(종류별 기사 묶음 + 기사별 대응 안내 요약 + 아침 요약 묶음)
+ * 알림함 조회: 종류별 목록(커서 페이지, 공통 기록만), 종류별 최근 번호, 상세(종류별 기사 묶음 + 기사별 대응 안내 요약 + 아침 요약 묶음 + 공지 이미지·버튼)
  */
 @Service
 @RequiredArgsConstructor
@@ -52,6 +57,7 @@ public class NotificationQueryService {
     private final ArticleRepository articleRepository;
     private final ResponseGuideQueryService responseGuideQueryService;
     private final TagCatalogProvider tagCatalogProvider;
+    private final NoticeDisplayRepository noticeDisplayRepository;
 
     /**
      * 목록 1페이지: 커서 해석 > 한 건 더 조회 > 묶인 기사 조회 > 대표 기사 제목·목록용 요약 붙이기 > 다음 커서
@@ -96,6 +102,9 @@ public class NotificationQueryService {
         Map<Long, Article> articleById = findArticlesById(
                 notification.getArticles().stream().map(NotificationArticle::getArticleId).toList());
         NotificationSummaryResponse summary = toSummaryResponse(notification, articleById, tagCatalogProvider.getCatalog());
+        NoticeDisplay noticeDisplay = notification.isNotice()
+                ? noticeDisplayRepository.findById(notificationId).orElse(null)
+                : null;
         return new NotificationDetailResponse(summary.id(), summary.kind(), summary.alertCategory(),
                 summary.alertCategories(), summary.title(), notification.getBody(), notification.getLinkUrl(),
                 summary.leadArticleId(), summary.leadArticleTitle(), summary.articleCount(), summary.isPinned(),
@@ -103,7 +112,17 @@ public class NotificationQueryService {
                 toArticleSections(notification.getArticles(), articleById),
                 toArticleGuides(notification.getArticles(), articleById),
                 notification.getKind() == NotificationKind.DIGEST ? toDigest(notification, articleById) : null,
-                summary.highlight());
+                summary.highlight(), NoticeImageResponse.from(noticeDisplay), toNoticeCallToAction(notification, noticeDisplay));
+    }
+
+    // 공지 버튼: 표시 설정의 앱 화면·글자 + 링크 (행이 없는 공지는 링크만)
+    private static NoticeCallToActionResponse toNoticeCallToAction(Notification notification, NoticeDisplay noticeDisplay) {
+        if (!notification.isNotice()) {
+            return null;
+        }
+        return NoticeCallToActionResponse.from(NoticeCallToAction.fromStored(
+                noticeDisplay == null ? null : noticeDisplay.getCtaLabel(),
+                noticeDisplay == null ? null : noticeDisplay.getCtaAppRoute(), notification.getLinkUrl()));
     }
 
     // 아침 요약: 남은 기사 (요약 순서) > 꼭 볼 것(주요) + 분야별 묶음
