@@ -94,7 +94,7 @@ public class NotificationQueryService {
     }
 
     /**
-     * 상세: 없거나 보관 기간이 지나 지운 기록은 RESOURCE_NOT_FOUND
+     * 상세 (공지는 표시 설정의 이미지·버튼 포함): 없거나 보관 기간이 지나 지운 기록은 RESOURCE_NOT_FOUND
      */
     public NotificationDetailResponse findNotification(long notificationId) {
         Notification notification = notificationRepository.findById(notificationId)

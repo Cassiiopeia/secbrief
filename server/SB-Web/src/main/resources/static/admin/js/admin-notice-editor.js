@@ -1,7 +1,6 @@
 /*
- * 공지 쓰기·고치기 화면: 입력 > 미리보기(모달·공지 상세, 밝게·어둡게) 즉시 반영, 버튼·모달 칸 켜고 끄기,
- * 이미지 고르기 미리보기·크기 확인(5MB), 저장 확인 문구를 모달 설정에 맞춤
- * 템플릿: admin/notice-edit.html, admin/fragments/notice-form.html (data-notice-* 속성으로 찾음)
+ * 공지 쓰기·고치기 화면: 입력 > 미리보기(모달·상세, 밝게·어둡게) 반영, 칸 켜고 끄기, 이미지 미리보기·5MB 확인, 저장 확인 문구
+ * 템플릿 admin/notice-edit.html, fragments/notice-form.html 의 data-notice-* 속성으로 찾음
  */
 (function () {
     'use strict';

@@ -6,9 +6,8 @@ import java.util.UUID;
 import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
 
 /**
- * 공지 이미지 경로 단일 원본: 저장소 객체 키, 앱·관리자가 부르는 이미지 주소
- * 객체 키 notices/{yyyy}/{MM}/{uuid}.jpg (올린 때마다 새 키), 주소 /api/v1/notices/{번호}/image?v={uuid}
- * 올릴 때마다 v 가 바뀌어 오래 캐시해도 새 이미지가 보임
+ * 공지 이미지 경로 단일 원본: 객체 키 notices/{yyyy}/{MM}/{uuid}.jpg, 주소 /api/v1/notices/{번호}/image?v={uuid}
+ * 올릴 때마다 새 키·새 v (오래 캐시해도 새 이미지가 보임)
  */
 public final class NoticeImagePaths {
 

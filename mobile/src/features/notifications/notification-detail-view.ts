@@ -130,7 +130,7 @@ export function toAlertArticleEntryView(article: BriefingItem, guide: AppNotific
   };
 }
 
-/** 상세 > 공지사항 표시 내용 */
+/** 상세 > 공지사항 표시 내용 (이미지·버튼 포함, #130) */
 export function toNoticeDetailView(detail: AppNotificationDetail): NoticeDetailView {
   const isEdited = detail.updatedAt.getTime() - detail.createdAt.getTime() >= EDITED_MINIMUM_MILLISECONDS;
   return {

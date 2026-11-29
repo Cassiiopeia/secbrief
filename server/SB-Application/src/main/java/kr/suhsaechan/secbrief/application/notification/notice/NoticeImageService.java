@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class NoticeImageService {
 
-    // 올리는 원본 최대 크기 (5MB): spring.servlet.multipart.max-file-size 와 함께 바꿈
+    // 올리는 원본 최대 크기 (5MB, spring.servlet.multipart.max-file-size 보다 작게 둠)
     public static final int MAXIMUM_UPLOAD_BYTES = 5 * 1024 * 1024;
     // 저장본 긴 변 최대 크기 (픽셀): 모달 폭 390pt x 3배 화면
     static final int MAXIMUM_LONG_SIDE_PIXELS = 1200;

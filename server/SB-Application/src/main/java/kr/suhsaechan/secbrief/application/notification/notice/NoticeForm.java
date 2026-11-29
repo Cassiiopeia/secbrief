@@ -5,9 +5,8 @@ import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 
 /**
- * 관리자 공지 입력 (쓴 그대로, 틀려도 화면에 다시 채움): 글(제목·본문·고정), 버튼(종류·글자·대상), 모달(켜기·기간·우선순위·대상),
- * 이미지 설명, 고칠 때만 쓰는 2개(다시 보여 주기, 이미지 빼기)
- * 시각 칸은 서울 datetime-local 글자, 버튼 종류는 NONE·APP_ROUTE·WEB_URL
+ * 관리자 공지 입력 (쓴 그대로, 틀려도 다시 채움): 글, 버튼(NONE·APP_ROUTE·WEB_URL), 모달(켜기·서울 시각 기간·우선순위·대상), 이미지 설명
+ * 고칠 때만 쓰는 2개: 다시 보여 주기, 이미지 빼기
  */
 public record NoticeForm(String title, String body, Boolean isPinned,
                          String callToActionKind, String callToActionLabel, String callToActionTarget,

@@ -113,7 +113,7 @@ function toHighlight(value: unknown): AppNotificationHighlight | undefined {
   };
 }
 
-/** 상세 응답 > 알림함 상세 (기사 묶음은 모르는 종류·빈 묶음을 버림, 기사별 대응 안내는 읽을 수 있는 것만, 형식이 틀리면 undefined) */
+/** 상세 응답 > 알림함 상세 (기사 묶음은 모르는 종류·빈 묶음을 버림, 기사별 대응 안내는 읽을 수 있는 것만, 공지 이미지·버튼은 NOTICE 만, 형식이 틀리면 undefined) */
 export function toAppNotificationDetail(response: AppNotificationDetailApiResponse): AppNotificationDetail | undefined {
   const summary = toAppNotificationSummary(response);
   if (summary === undefined) return undefined;

@@ -33,9 +33,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 관리자 공지사항: 표 조회(노출 상태 필터 + 쪽), 올리기(이미지 > DB > 선택 푸시), 고치기(이미지 교체·빼기, 다시 보여 주기), 고정, 지우기
- * 이미지는 DB 보다 먼저 저장하고 DB 저장이 실패하면 지움, 밀려난 이미지는 커밋 뒤 정리 (실패분은 기록이 남음)
- * 고칠 때는 푸시를 다시 보내지 않음
+ * 관리자 공지사항: 표 조회(상태 필터·쪽), 올리기(이미지 > DB > 선택 푸시), 고치기(이미지 교체·빼기, 다시 보여 주기), 고정, 지우기
+ * 이미지는 DB 보다 먼저 저장 (DB 실패 시 지움), 밀려난 이미지는 커밋 뒤 정리, 고칠 때 푸시는 다시 보내지 않음
  */
 @Slf4j
 @Service

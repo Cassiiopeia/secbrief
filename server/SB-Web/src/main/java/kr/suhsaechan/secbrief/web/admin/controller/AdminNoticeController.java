@@ -183,11 +183,11 @@ public class AdminNoticeController {
 
     // 쓰기·고치기 화면: notice 가 null 이면 새 공지, noticeForm 이 null 이면 저장된 값으로 채움
     private String renderEditor(Model model, AdminNoticeRow notice, NoticeForm noticeForm, boolean shouldSendPush,
-                                boolean hadImageFile) {
+                                boolean hasPickedImageFile) {
         model.addAttribute("notice", notice);
         model.addAttribute("noticeForm", noticeForm == null ? notice.toForm() : noticeForm);
         model.addAttribute("shouldSendPush", shouldSendPush);
-        model.addAttribute("shouldPickImageAgain", hadImageFile);
+        model.addAttribute("shouldPickImageAgain", hasPickedImageFile);
         model.addAttribute("pushRecipientCount", adminNoticeService.countPushRecipients());
         model.addAttribute("isImageStorageAvailable", noticeImageService.isStorageAvailable());
         model.addAttribute("maximumTitleLength", NoticeForm.MAXIMUM_TITLE_LENGTH);
