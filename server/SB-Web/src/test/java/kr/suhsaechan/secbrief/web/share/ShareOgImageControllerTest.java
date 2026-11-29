@@ -44,14 +44,14 @@ class ShareOgImageControllerTest {
     void rendersArticleImageWithCacheHeadersAndEntityTag() throws Exception {
         givenArticle();
 
-        MvcResult result = mockMvc.perform(get("/a/1/og.png"))
+        MvcResult imageResponse = mockMvc.perform(get("/a/1/og.png"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "max-age=3600, public"))
                 .andExpect(header().exists(HttpHeaders.ETAG))
                 .andReturn();
 
-        assertOgImageSize(result.getResponse().getContentAsByteArray());
+        assertOgImageSize(imageResponse.getResponse().getContentAsByteArray());
     }
 
     @Test
@@ -67,13 +67,13 @@ class ShareOgImageControllerTest {
     void returnsDefaultImageWithNotFoundForUnknownArticle() throws Exception {
         given(articleSharePreviewQueryService.findSharePreview(404L)).willReturn(Optional.empty());
 
-        MvcResult result = mockMvc.perform(get("/a/404/og.png"))
+        MvcResult imageResponse = mockMvc.perform(get("/a/404/og.png"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "max-age=60, public"))
                 .andReturn();
 
-        assertOgImageSize(result.getResponse().getContentAsByteArray());
+        assertOgImageSize(imageResponse.getResponse().getContentAsByteArray());
     }
 
     @Test
@@ -85,13 +85,13 @@ class ShareOgImageControllerTest {
 
     @Test
     void servesDefaultImagePath() throws Exception {
-        MvcResult result = mockMvc.perform(get("/share/og-default.png"))
+        MvcResult imageResponse = mockMvc.perform(get("/share/og-default.png"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "max-age=86400, public"))
                 .andReturn();
 
-        assertOgImageSize(result.getResponse().getContentAsByteArray());
+        assertOgImageSize(imageResponse.getResponse().getContentAsByteArray());
     }
 
     private void givenArticle() {
