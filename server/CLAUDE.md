@@ -35,6 +35,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
   이전 구조 열(`summary`, `summary_key_points`, `summary_action_guide`)은 브리핑에서 옮긴 값을 함께 저장한다 (`ArticleBrief.toLegacySummary` 한 곳, 이전 앱 빌드용).
   상세 응답 `isSummaryPending` 은 `summary_status = PENDING` 일 때만 true 다 (입력 없음·실패·완료는 false, 앱은 true 일 때만 "준비 중" 카드, #87).
 - 제목 번역은 한글로만 쓴다 (`ArticleTitleAnalysisPrompt` 지시). 원문에 없는 한자가 섞이면(`ArticleTitleAnalysisPolicy.findHanjaNotInOriginal`) 그 건만 묶어 고쳐 쓰기를 1번 부르고(`TranslatedTitleRepairPrompt`, 호출 기록 `TITLE_TRANSLATION_REPAIR`), 그래도 남으면 번역을 버려 원문 제목으로 보인다 (#87).
+- 취약점 기록 제목(NVD `CVE-…: 설명`, GHSA `패키지: 결함`)은 번역하지 않고 제품 + 결함 종류만 45자 안팎으로 쓴다. CVE 번호(배지·확인된 정보에 있음)·경로·함수명은 빼고 버전은 원문에 있을 때만 (`ArticleTitleAnalysisPrompt.VULNERABILITY_RECORD_TITLE_RULES`, 고쳐 쓰기 지시도 같은 원본, #123). 이미 저장된 제목은 다시 쓰지 않는다.
 
 ## 외부 연동 설정 (환경변수 또는 운영 설정 파일)
 
