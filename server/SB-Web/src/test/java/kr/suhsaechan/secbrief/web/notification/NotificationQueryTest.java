@@ -22,6 +22,7 @@ import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationArticleGuideResponse;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationArticleSectionResponse;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationDetailResponse;
+import kr.suhsaechan.secbrief.application.notification.inbox.NotificationHighlightResponse;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationPageResponse;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationQueryService;
 import kr.suhsaechan.secbrief.application.notification.inbox.NotificationSummaryResponse;
@@ -39,7 +40,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * 알림함 조회 (DB): 커서로 끝까지(빠짐·겹침 없음), 공지는 고정 먼저, 대표 기사 제목, 상세의 종류별 묶음(지운 기사 뺌), 기사별 대응 안내 요약, 최근 번호
+ * 알림함 조회 (DB): 커서로 끝까지(빠짐·겹침 없음), 공지는 고정 먼저, 대표 기사 제목, 목록용 요약, 상세의 종류별 묶음(지운 기사 뺌), 기사별 대응 안내 요약, 최근 번호
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -159,6 +160,30 @@ class NotificationQueryTest extends PostgresContainerTestSupport {
         assertThat(emptyGuide.leadOfficialItem()).isNull();
     }
 
+    // 목록용 요약 (#124): 대표 기사 이름·한 줄 결론, 남은 기사 전체의 최고 CVSS·악용 중, 공지는 없음
+    @Test
+    void attachesHighlightComputedFromAlertedArticles() {
+        Article leadArticle = saveArticle("CVE-2026-8501: D-Link DIR-629 flaw", new BigDecimal("8.8"), false, "D-Link DIR-629");
+        leadArticle.getSummaryState().applyBrief(new ArticleBrief("D-Link 공유기 원격 명령 실행 취약점이 공개됐어요.",
+                "D-Link DIR-629 에 명령 주입 취약점이 있어요.", null, List.of(), List.of()));
+        articleRepository.save(leadArticle);
+        Article exploitedArticle = saveArticle("CVE-2026-8502: Example Router flaw", new BigDecimal("9.1"), true, null);
+        Notification alert = notificationRepository.save(Notification.createAlert(AlertCategory.CRITICAL_CVE,
+                "긴급 보안 소식 2건이 들어왔어요", "D-Link 외 1건", List.of(
+                        new NotificationArticle(0, leadArticle.getId(), AlertCategory.CRITICAL_CVE),
+                        new NotificationArticle(1, exploitedArticle.getId(), AlertCategory.KEV)), BASE_TIME));
+        saveNotice("서비스 점검 안내", false, BASE_TIME);
+
+        NotificationSummaryResponse summary = notificationQueryService.findNotifications(NotificationKind.ALERT, null, 10)
+                .items().get(0);
+
+        assertThat(summary.highlight()).isEqualTo(new NotificationHighlightResponse("D-Link DIR-629",
+                "D-Link 공유기 원격 명령 실행 취약점이 공개됐어요.", new BigDecimal("9.1"), true));
+        assertThat(notificationQueryService.findNotification(alert.getId()).highlight()).isEqualTo(summary.highlight());
+        assertThat(notificationQueryService.findNotifications(NotificationKind.NOTICE, null, 10).items().get(0).highlight())
+                .isNull();
+    }
+
     @Test
     void returnsNoGuidesForNotice() {
         Notification notice = saveNotice("서비스 점검 안내", false, BASE_TIME);
@@ -187,12 +212,16 @@ class NotificationQueryTest extends PostgresContainerTestSupport {
     }
 
     private Article saveArticle(String title) {
+        return saveArticle(title, new BigDecimal("9.8"), false, null);
+    }
+
+    private Article saveArticle(String title, BigDecimal cvssScore, boolean isKev, String subjectName) {
         Instant collectedAt = Instant.now();
         String cveId = title.substring(0, title.indexOf(':'));
         Article article = Article.create(nvdSource, new ArticleDraft(ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS,
-                title, "https://example.test/cve/" + cveId, "NVD", collectedAt, false, cveId, new BigDecimal("9.8"),
-                "3.1", false, false), collectedAt);
-        article.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.NOTABLE, null);
+                title, "https://example.test/cve/" + cveId, "NVD", collectedAt, false, cveId, cvssScore,
+                "3.1", isKev, false), collectedAt);
+        article.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.NOTABLE, subjectName);
         return articleRepository.save(article);
     }
 }

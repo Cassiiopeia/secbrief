@@ -7,7 +7,7 @@ import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 
 /**
- * 알림함 상세: 목록 1행 값 + 본문 전체, 링크(NOTICE), 종류별 기사 묶음(ALERT, 지워진 기사는 뺌), 기사별 대응 안내 요약(ALERT, #71)
+ * 알림함 상세: 목록 1행 값(목록용 요약 포함) + 본문 전체, 링크(NOTICE), 종류별 기사 묶음(ALERT, 지워진 기사는 뺌), 기사별 대응 안내 요약(ALERT, #71)
  */
 public record NotificationDetailResponse(
         Long id,
@@ -30,6 +30,8 @@ public record NotificationDetailResponse(
         // 알림 순서대로 앞 20건까지 (NOTICE 는 빈 목록, 이전 앱 빌드는 읽지 않음)
         List<NotificationArticleGuideResponse> articleGuides,
         // 아침 요약 (DIGEST 만, 그 밖은 null, #93)
-        NotificationDigestResponse digest
+        NotificationDigestResponse digest,
+        // 목록 1행과 같은 요약 (상세 머리, NOTICE 는 null, #124)
+        NotificationHighlightResponse highlight
 ) {
 }

@@ -34,6 +34,33 @@ public final class ArticleTitleAnalysisPrompt {
     public static final String KEYWORDS_FIELD = "keywords";
     public static final String FIELD_FIELD = "field";
 
+    // 취약점 기록 제목 규칙 (NVD "CVE-…: 설명", GHSA "패키지: 결함"): 제품 + 결함 종류만 짧게, CVE 번호·경로·함수명 제외 (#123)
+    // 제목 분석·번역 고쳐 쓰기 지시가 함께 씀
+    static final String VULNERABILITY_RECORD_TITLE_RULES = """
+            - Vulnerability record headlines (OVERSEAS) need a different translatedTitle.
+              A vulnerability record starts with a CVE ID and a colon (example: "CVE-2026-1234: A vulnerability was found in ..."),
+              or an advisory in the form "<package or product>: <flaw>" (example: "NATS Server: MQTT Protocol Injection ...").
+              They are long flaw descriptions, often cut off with "…". Do not translate them word by word.
+              Write a short Korean headline that names only the affected product and the weakness type:
+              - Product: copy the product name (and the vendor when written) exactly as in the original.
+              - Weakness type in plain Korean (examples: 명령 주입, SQL 인젝션, 인증 우회, 권한 상승, 원격 코드 실행,
+                경로 탐색, 임의 파일 업로드, 역직렬화, 서비스 거부). When only the effect is stated, name the effect briefly
+                (example: "can be called without authentication" > 인증 없이 호출). Only when neither is stated, write "<product> 취약점".
+              - Leave out the CVE ID: the app shows it elsewhere.
+              - Leave out file paths, URLs, function, method, parameter, endpoint and component names
+                (examples: /goform/telnet, dhcps4start, Document.update, quick_change_language).
+              - Keep a version only when it is written in the original, copied exactly. Leave it out when the headline gets long.
+              - Use only the complete part of a cut-off headline. Never end with "…" and never guess the missing words.
+                A product name cut off in the middle still counts: keep its complete words (example: "Acme Soft Pty L…" > "Acme Soft Pty").
+              - Aim for 45 characters or fewer (spaces included). Do not end with "발견", "존재" or "취약점 발견됨" filler.
+              Example: "CVE-2026-1111: A flaw has been found in Example AX10 up to 2.05. Affected is an unknown function of the file /goform/wan of the compon…"
+                > "Example AX10 2.05 이하 취약점"
+              Example: "CVE-2026-2222: SampleDesk before 4.1.0 contains an authentication bypass in its OAuth sign-in module, which resolves user ids from…"
+                > "SampleDesk 4.1.0 이전 버전 OAuth 인증 우회"
+              Example: "Sample Wiki: HQL injection in search allows unauthenticated database extraction including password hashes"
+                > "Sample Wiki HQL 인젝션으로 인증 없이 DB 유출"
+            """;
+
     public static final String SYSTEM_INSTRUCTION = """
             You classify, rank, tag and translate security news headlines for a Korean security briefing app.
             The user message is a JSON array. Each element has number, region and title.
@@ -57,12 +84,14 @@ public final class ArticleTitleAnalysisPrompt {
 
             translatedTitle:
             - If region is OVERSEAS, write a natural Korean headline with the same meaning.
-              Keep CVE IDs, version numbers, product names and company names exactly as written in the original.
+              Keep version numbers, product names and company names exactly as written in the original.
+              In news headlines, keep CVE IDs exactly as written too.
               Do not add any number, count, version or detail that is not in the original headline.
               Use only that element's own headline. Never mix in content from other elements.
               Write it in Hangul. Never use Chinese characters (Hanja): write "범위 밖 쓰기", not "범위 外 쓰기".
               Keep a Chinese character only when it appears in the original headline itself.
             - If region is DOMESTIC, set translatedTitle to null.
+            """ + VULNERABILITY_RECORD_TITLE_RULES + """
 
             importance (judge only from the headline, be strict: most headlines are routine):
             - headline: flaws being actively exploited or rated critical in products used almost everywhere
