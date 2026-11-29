@@ -13,9 +13,8 @@ import { ALERT_INTERESTS_QUERY_KEY, useAlertInterests } from './use-alert-intere
 const PERMISSION_NOTICE_QUERY_KEY = ['interest-permission-notice'] as const;
 
 /**
- * 관심 기술 1개 알림 받기 상태와 켜기·끄기 (#128 알림 받기 알약·시트·안내 카드 공통)
- * 상태는 관심 기술 캐시 한 곳 (관심 기술 화면·내 기술 칩과 같은 값). 누르면 바로 바꿔 보이고 > 서버 저장 > 실패하면 이전 값 + 에러 코드 알림 막대
- * 카탈로그에 없는 code 는 isAvailable false (그리지 않음)
+ * 관심 기술 1개 알림 받기 상태·켜기·끄기 (#128 알약·시트·안내 카드 공통, 상태는 관심 기술 캐시 한 곳)
+ * 누름 > 바로 바꿔 보임 > 서버 저장 > 실패면 이전 값 + 에러 코드 알림 막대. 카탈로그에 없는 code 는 isAvailable false
  */
 export function useInterestSubscription(tag: InterestTag | undefined) {
   const queryClient = useQueryClient();

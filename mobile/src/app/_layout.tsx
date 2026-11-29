@@ -21,7 +21,7 @@ const queryClient = new QueryClient({
 // 알림 받기 시트 표시 방식 (iOS·Android 시트, 웹은 겹친 화면)
 const INTEREST_TAG_SHEET_OPTIONS = { presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true } as const;
 
-/** 앱 최상위: 글꼴 불러오기 > 서버 상태 캐시 > 화면 스택 > 알림 시작 처리 > 분류 카탈로그 동기화 > 알림 막대(화면 맨 위) */
+/** 앱 최상위: 글꼴 불러오기 > 서버 상태 캐시 > 화면 스택(알림 받기 시트 포함) > 알림 시작 처리 > 분류 카탈로그 동기화 > 알림 막대(화면 맨 위) */
 export default function RootLayout() {
   const [areFontsLoaded, fontError] = useFonts({
     [sbFontFamily.sansRegular]: require('@/assets/fonts/Pretendard-Regular.ttf'),

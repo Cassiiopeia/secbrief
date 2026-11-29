@@ -9,8 +9,7 @@ import type { TagCatalogIndex } from '../catalog/tag-catalog-view';
 
 /**
  * 모아 보기 화면이 보여 줄 묶음: 제목 + 소식 필터 (+ 알림 받기를 붙일 관심 기술)
- * 묶음 키 8종: topic-<주제>, source-<출처 코드>, keyword-<키워드>, kisa-all (KISA 전체), urgent (긴급 소식),
- * field-<분야 code>, ecosystem-<생태계 code>, product-<제품 code> (#128, 이름은 카탈로그)
+ * 묶음 키 8종: topic-·source-·keyword-<값>, kisa-all, urgent, field-·ecosystem-·product-<카탈로그 code> (#128)
  */
 export interface BrowseTarget {
   title: string;

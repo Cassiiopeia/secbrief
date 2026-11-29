@@ -67,7 +67,7 @@ describe('saveSingleAlertInterest', () => {
     const serverInterests = { ...STORED_INTERESTS, fieldCodes: ['sample-field'] };
     server.savePushDeviceInterest.mockResolvedValue({ enabledAlertCategories: ['KEV'], interests: serverInterests });
 
-    const result = await saveSingleAlertInterest(FIELD_TAG, true);
+    const saveResult = await saveSingleAlertInterest(FIELD_TAG, true);
 
     expect(server.savePushDeviceInterest).toHaveBeenCalledWith({
       pushToken: 'ExponentPushToken[test]',
@@ -76,7 +76,7 @@ describe('saveSingleAlertInterest', () => {
       code: 'sample-field',
       isSubscribed: true,
     });
-    expect(result).toEqual({ interests: serverInterests, outcome: 'savedOnServer' });
+    expect(saveResult).toEqual({ interests: serverInterests, outcome: 'savedOnServer' });
     expect(interestStore.saveStoredAlertInterests).toHaveBeenCalledWith(serverInterests);
     expect(categoryStore.saveEnabledAlertCategories).toHaveBeenCalledWith(['KEV']);
   });
@@ -84,9 +84,9 @@ describe('saveSingleAlertInterest', () => {
   test('알림을 못 쓰는 기기(웹)는 기기에만 저장', async () => {
     device.getPushUnavailableReason.mockReturnValue('WEB');
 
-    const result = await saveSingleAlertInterest(FIELD_TAG, true);
+    const saveResult = await saveSingleAlertInterest(FIELD_TAG, true);
 
-    expect(result.outcome).toBe('deviceOnly');
+    expect(saveResult.outcome).toBe('deviceOnly');
     expect(server.savePushDeviceInterest).not.toHaveBeenCalled();
     expect(interestStore.saveStoredAlertInterests).toHaveBeenCalledWith({ ...STORED_INTERESTS, fieldCodes: ['sample-field'] });
   });
@@ -95,20 +95,20 @@ describe('saveSingleAlertInterest', () => {
     device.isPushPermissionGranted.mockResolvedValue(false);
     device.requestPushPermission.mockResolvedValue(false);
 
-    const result = await saveSingleAlertInterest(FIELD_TAG, true);
+    const saveResult = await saveSingleAlertInterest(FIELD_TAG, true);
 
     expect(device.requestPushPermission).toHaveBeenCalled();
-    expect(result.outcome).toBe('permissionDenied');
+    expect(saveResult.outcome).toBe('permissionDenied');
     expect(server.savePushDeviceInterest).not.toHaveBeenCalled();
   });
 
   test('끌 때는 권한을 묻지 않음', async () => {
     device.isPushPermissionGranted.mockResolvedValue(false);
 
-    const result = await saveSingleAlertInterest({ kind: 'PRODUCT', code: 'sample-product' }, false);
+    const saveResult = await saveSingleAlertInterest({ kind: 'PRODUCT', code: 'sample-product' }, false);
 
     expect(device.requestPushPermission).not.toHaveBeenCalled();
-    expect(result).toEqual({ interests: EMPTY_ALERT_INTERESTS, outcome: 'deviceOnly' });
+    expect(saveResult).toEqual({ interests: EMPTY_ALERT_INTERESTS, outcome: 'deviceOnly' });
   });
 
   test('서버 실패는 그대로 던지고 기기 저장은 건드리지 않음 (화면이 되돌림)', async () => {

@@ -47,8 +47,8 @@ export function ArticleFeedItem({
   const isCompact = presentation === 'compact';
   const productChip = hasProductChip ? toProductChip(rowView, catalogIndex) : undefined;
   const feedBadges = rowView.tagBadges.length > 0 ? toTaggedFeedBadges(rowView) : toFeedBadges(rowView.badges, isCompact, impliedKind && toKindLabel(impliedKind));
-  // 제품 칩이 있으면 같은 이름의 제품 배지는 빼서 두 번 보이지 않게
-  const badges = productChip === undefined ? feedBadges : feedBadges.filter((badge) => !(badge.tone === 'subject' && badge.label === productChip.label));
+  // 제품 칩이 있으면 회사·제품 배지는 빼서 같은 대상을 두 번 보이지 않게 (제목 속 이름 배지 포함)
+  const badges = productChip === undefined ? feedBadges : feedBadges.filter((badge) => badge.tone !== 'subject');
   const hashtags: SbArticleHashtags | undefined =
     rowView.hashtags.length === 0
       ? undefined

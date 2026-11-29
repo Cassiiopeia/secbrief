@@ -93,8 +93,7 @@ export interface SingleAlertInterestSaveResult {
 }
 
 /**
- * 관심 기술 1개 켜기·끄기 (#128 알림 받기 알약): 알림을 못 쓰는 기기 > 기기에만
- * > 켤 때 권한(없으면 요청, 거부면 기기에만) > 끌 때 권한이 없으면 기기에만 > 토큰 > 서버 PUT(1개만) > 서버가 돌려준 값을 기기에 저장
+ * 관심 기술 1개 켜기·끄기 (#128): 알림 못 쓰는 기기·권한 없음 > 기기에만 (켤 때만 권한 요청) > 토큰 > 서버 PUT 1개 > 서버 값을 기기에 저장
  * 서버 실패는 AppFailure 로 던지고 기기 저장은 건드리지 않음 (화면이 미리 바꾼 값을 되돌림)
  */
 export async function saveSingleAlertInterest(tag: InterestTag, isSubscribed: boolean): Promise<SingleAlertInterestSaveResult> {
