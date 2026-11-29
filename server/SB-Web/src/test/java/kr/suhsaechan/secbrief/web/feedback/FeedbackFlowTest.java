@@ -190,6 +190,8 @@ class FeedbackFlowTest extends PostgresContainerTestSupport {
                 .andExpect(content().string(containsString("req-feedback-0002")))
                 .andExpect(content().string(containsString("/articles/1134")))
                 .andExpect(content().string(containsString("Pixel 9")))
+                // 진단의 요청 id > 서버 로그 화면 바로 가기 (#150)
+                .andExpect(content().string(containsString("/admin/logs?tab=entries&amp;range=7d&amp;level=TRACE&amp;requestId=req-feedback-0002")))
                 // 글 카드가 처리 카드 높이로 늘어나지 않게 (#162)
                 .andExpect(content().string(containsString("grid items-start gap-6")));
         getAsAdmin("/admin/feedback/" + report.getId() + "/images/" + imageId)

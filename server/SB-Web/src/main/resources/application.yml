@@ -6,6 +6,10 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/secbrief}
     username: ${DATABASE_USERNAME:secbrief}
     password: ${DATABASE_PASSWORD:}
+    hikari:
+      # 연결 최대 10, 쉴 때 2개만 유지 (기본은 늘 10개: 블루그린 전환 중 두 컨테이너가 20개를 쥠, #150)
+      maximum-pool-size: 10
+      minimum-idle: 2
   jpa:
     open-in-view: false
     hibernate:
@@ -41,6 +45,10 @@ server:
     # 이보다 작은 응답은 압축 이득보다 비용이 큼 (1KB)
     min-response-size: 1KB
   tomcat:
+    threads:
+      # 요청 처리 스레드 최대 50 (기본 200: 운영 동시 요청이 적어 스레드 스택만 차지, #150)
+      max: 50
+      min-spare: 5
     # 이동 주소를 상대 경로로 보냄 (HTTPS 프록시 뒤에서 관리자 로그인 이동이 http:// 로 나가지 않게)
     use-relative-redirects: true
   servlet:
@@ -52,11 +60,6 @@ server:
         # 운영(HTTPS)은 true 로 (운영 설정 파일 또는 환경변수)
         secure: ${ADMIN_SESSION_COOKIE_SECURE:false}
 
-logging:
-  pattern:
-    # 요청 id (RequestIdFilter 가 MDC requestId 에 넣음, 요청 밖 로그는 빈 칸): 제보 진단의 요청 id 로 로그 찾기 (#149)
-    correlation: "[%X{requestId:-}] "
-
 management:
   endpoints:
     web:
@@ -64,6 +67,16 @@ management:
         include: health
 
 secbrief:
+  logging:
+    # 파일 로그 폴더 (운영: Dockerfile SECBRIEF_LOG_DIRECTORY=/mnt/logs/app, 호스트 볼륨이라 두 색 컨테이너가 서로의 로그를 읽음)
+    # 로컬·테스트는 모듈 build/logs (gradle clean 으로 지워짐). 로그 설정 원본은 logback-spring.xml
+    directory: ${SECBRIEF_LOG_DIRECTORY:build/logs}
+    # 인스턴스 이름 = 하위 폴더 (운영: 배포 워크플로가 blue·green 을 넣음)
+    instance: ${SECBRIEF_INSTANCE:local}
+    # 파일 1개 최대 크기, 보관 일수, 인스턴스당 전체 상한 (넘으면 오래된 것부터 지움)
+    file-max-size: 20MB
+    file-max-history-days: 30
+    file-total-size-cap: 300MB
   secret:
     # 설정 저장소 비밀값(관리자 화면에서 넣는 AI 키 목록) 암호화 마스터 키: 임의의 긴 문자열 (운영 설정 파일에서만 채움, 레포·로그에 넣지 않음)
     # 비어 있으면 서버는 뜨고 비밀 설정 저장만 거부함. 값을 바꾸면 이미 저장한 비밀값은 못 읽으니 다시 등록해야 함

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  서버 로그 설정 단일 원본: 콘솔(사람이 읽는 줄, docker logs) + 파일(JSON 한 줄, 관리자 로그 화면)
+  공통: 민감값 가림(%maskedMessage, %maskedException), 요청 id(MDC requestId), 같은 경고·오류 폭주 요약
+  파일: {secbrief.logging.directory}/{secbrief.logging.instance}/secbrief.log
+        > 날짜·크기로 secbrief.yyyy-MM-dd.N.log.gz 로 넘김, 인스턴스(blue·green)마다 폴더가 따로라 두 컨테이너가 같은 파일을 쓰지 않음
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <springProperty name="LOG_DIRECTORY" source="secbrief.logging.directory" defaultValue="build/logs"/>
+    <springProperty name="LOG_INSTANCE" source="secbrief.logging.instance" defaultValue="local"/>
+    <springProperty name="LOG_FILE_MAX_SIZE" source="secbrief.logging.file-max-size" defaultValue="20MB"/>
+    <springProperty name="LOG_FILE_MAX_HISTORY_DAYS" source="secbrief.logging.file-max-history-days" defaultValue="30"/>
+    <springProperty name="LOG_FILE_TOTAL_SIZE_CAP" source="secbrief.logging.file-total-size-cap" defaultValue="300MB"/>
+
+    <conversionRule conversionWord="maskedMessage" class="kr.suhsaechan.secbrief.common.logging.MaskedMessageConverter"/>
+    <conversionRule conversionWord="maskedException" class="kr.suhsaechan.secbrief.common.logging.MaskedThrowableConverter"/>
+
+    <!-- 같은 로거·메시지 틀의 WARN 이상: 60초마다 5건까지, 나머지는 요약 1줄 -->
+    <turboFilter class="kr.suhsaechan.secbrief.common.logging.RepeatedLogSuppressionFilter">
+        <allowedRepetitions>5</allowedRepetitions>
+        <windowSeconds>60</windowSeconds>
+    </turboFilter>
+
+    <!-- 콘솔: 2026-11-29T21:39:51.586+09:00  INFO [requestId] [thread] logger : message (스택은 40줄까지) -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5level [%X{requestId:-}] [%15.15thread] %-40.40logger{39} : %maskedMessage%n%maskedException{40}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIRECTORY}/${LOG_INSTANCE}/secbrief.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIRECTORY}/${LOG_INSTANCE}/secbrief.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>${LOG_FILE_MAX_SIZE}</maxFileSize>
+            <maxHistory>${LOG_FILE_MAX_HISTORY_DAYS}</maxHistory>
+            <totalSizeCap>${LOG_FILE_TOTAL_SIZE_CAP}</totalSizeCap>
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <charset>UTF-8</charset>
+            <layout class="kr.suhsaechan.secbrief.common.logging.JsonLineLogLayout">
+                <instance>${LOG_INSTANCE}</instance>
+            </layout>
+        </encoder>
+    </appender>
+
+    <!-- 파일 쓰기는 요청 스레드를 막지 않게 (대기열 80% 차면 INFO 이하부터 버림, 꽉 차도 막지 않음) -->
+    <appender name="ASYNC_FILE" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>2048</queueSize>
+        <neverBlock>true</neverBlock>
+        <appender-ref ref="FILE"/>
+    </appender>
+
+    <!-- 수준은 INFO 하나 (운영 실측 #150: 시끄러운 줄은 라이브러리가 아니라 수집 "변경 없음" 줄이라 코드에서 DEBUG 로 내림) -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ASYNC_FILE"/>
+    </root>
+</configuration>
