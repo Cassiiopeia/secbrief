@@ -30,7 +30,11 @@ public class AlertSettingsService {
         PushDeviceRegisterRequest sanitizedRequest = request.interests() == null
                 ? request
                 : request.withInterests(toKnownInterests(request.interests(), catalog));
-        PushDeviceResponse response = pushDeviceService.register(sanitizedRequest);
+        return toKnownInterestsResponse(pushDeviceService.register(sanitizedRequest), catalog);
+    }
+
+    /** 저장 결과 > 관심 기술을 카탈로그에 있는 code 만 남긴 결과 (글자순, 나머지 값 그대로) */
+    public static PushDeviceResponse toKnownInterestsResponse(PushDeviceResponse response, TagCatalog catalog) {
         InterestsResponse knownInterests = new InterestsResponse(
                 filterKnown(response.interests().productCodes(), CatalogTagKind.PRODUCT, catalog).stream().sorted().toList(),
                 filterKnown(response.interests().fieldCodes(), CatalogTagKind.FIELD, catalog).stream().sorted().toList(),

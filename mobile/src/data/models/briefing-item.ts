@@ -92,4 +92,6 @@ export interface ArticleFilter {
   collectedSince?: Date;
   /** true 면 긴급 소식만 (경보단계 화면의 이번 주 긴급 건수에서 들어옴) */
   isUrgent?: boolean;
+  /** true 면 CISA KEV 등재(악용 중) 소식만 (#128 모아 보기 빠른 거르기) */
+  isKev?: boolean;
 }

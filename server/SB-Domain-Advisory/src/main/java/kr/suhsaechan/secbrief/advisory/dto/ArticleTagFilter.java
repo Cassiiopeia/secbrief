@@ -5,11 +5,11 @@ import java.util.List;
 
 /**
  * 기사 목록 분류 조건 (#93, 값이 없으면 조건 없음): 출처 여러 곳, 분야 1개, 생태계 1개, 주요 여부,
- * 내 기술(제품·분야·생태계 중 하나라도 맞음), 이 시각 이후 수집 (오늘)
+ * 내 기술(제품·분야·생태계 중 하나라도 맞음), 이 시각 이후 수집 (오늘), KEV 등재만 (true 일 때만 조건, #128)
  */
 public record ArticleTagFilter(List<String> sourceCodes, String fieldCode, String ecosystemCode, Boolean isNotable,
                                List<String> interestProductCodes, List<String> interestFieldCodes,
-                               List<String> interestEcosystemCodes, Instant collectedSince) {
+                               List<String> interestEcosystemCodes, Instant collectedSince, boolean isKevOnly) {
 
     // 쉼표 목록 1개 최대 개수 (조회 조건이 지나치게 길어지지 않게)
     public static final int MAXIMUM_LIST_SIZE = 100;
@@ -22,7 +22,7 @@ public record ArticleTagFilter(List<String> sourceCodes, String fieldCode, Strin
     }
 
     public static ArticleTagFilter none() {
-        return new ArticleTagFilter(List.of(), null, null, null, List.of(), List.of(), List.of(), null);
+        return new ArticleTagFilter(List.of(), null, null, null, List.of(), List.of(), List.of(), null, false);
     }
 
     public boolean hasInterests() {

@@ -2,9 +2,9 @@ import { toArticleDateLabel, toMastheadDate } from '@/core/format/briefing-date-
 import type { BriefingItem } from '@/data/models/briefing-item';
 import { type TodayBriefing, isTodayBriefingEmpty } from '@/data/models/today-briefing';
 import type { TrendTopic } from '@/data/models/trend-topic';
-import type { SbCoverKind, SbShortcut } from '@/design';
+import type { SbCoverKind, SbShortcut, SbTopicCoverSelection } from '@/design';
 
-import { toArticleImageUrl, toTopicCoverKind } from '../articles/article-cover';
+import { toArticleImageUrl, toArticleTopicCover, toTopicCoverKind } from '../articles/article-cover';
 import {
   type ArticleRowView,
   EXPLOITED_BADGE_LABEL,
@@ -25,8 +25,10 @@ export interface TodayUrgentView {
   footerLabel: string;
   /** 번역 아이콘 읽기 도우미 문구 (번역 아니면 없음) */
   translatedMarkLabel?: string;
-  /** 대표 이미지 주소 (없으면 글만) */
+  /** 대표 이미지 주소 (없으면 주제 커버) */
   coverImageUrl?: string;
+  /** 이미지가 없을 때 그림 자리를 채울 주제 커버 (#125) */
+  topicCover: SbTopicCoverSelection;
   /** 누르면 열 기사 (상세 화면이 먼저 그릴 표시 내용) */
   article: ArticleRowView;
 }
@@ -113,6 +115,7 @@ function toUrgentView(item: BriefingItem, now: Date): TodayUrgentView {
     footerLabel: `${item.publisherName} · ${toArticleDateLabel(item.publishedAt, now)}`,
     translatedMarkLabel: toTranslatedMarkLabel(item),
     coverImageUrl: toArticleImageUrl(item),
+    topicCover: toArticleTopicCover(item),
     article: toArticleRowView(item, now),
   };
 }

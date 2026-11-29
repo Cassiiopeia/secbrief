@@ -135,4 +135,19 @@ public class PushDevice extends BaseEntity {
     public boolean hasNoAlertSubscription() {
         return enabledAlertCategories.isEmpty() && interests.isEmpty();
     }
+
+    /** 플랫폼만 교체 (켠 종류·관심 기술은 그대로, #128) */
+    public void updatePlatform(PushPlatform platform) {
+        this.platform = platform;
+    }
+
+    /** 관심 기술 1개 추가 (이미 있으면 그대로, 나머지 관심 기술 유지, #128) */
+    public void addInterest(PushDeviceInterest interest) {
+        this.interests.add(interest);
+    }
+
+    /** 관심 기술 1개 빼기 (없으면 그대로, 나머지 관심 기술 유지, #128) */
+    public void removeInterest(PushDeviceInterest interest) {
+        this.interests.remove(interest);
+    }
 }

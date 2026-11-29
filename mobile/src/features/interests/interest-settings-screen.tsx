@@ -1,5 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { AlertInterests } from '@/data/models/alert-interest';
@@ -21,7 +22,7 @@ import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
 import { goBackOrHome } from '../navigation/go-back-or-home';
 import { InterestPickerTabBody } from './interest-picker-tab-body';
 import { type InterestPickerTab, TAB_LABELS, toEstimateLine, toToggledInterests } from './interest-view-state';
-import { useAlertDigestSettings, useAlertInterests } from './use-alert-interests';
+import { ALERT_INTERESTS_QUERY_KEY, useAlertDigestSettings, useAlertInterests } from './use-alert-interests';
 import { useAlertEstimate, useAlertInterestSaver } from './use-alert-interest-settings';
 
 const TAB_OPTIONS: SbSegmentOption<InterestPickerTab>[] = (['product', 'field', 'ecosystem'] as const).map((tab) => ({
@@ -38,6 +39,7 @@ const closeInterestScreen = () => (router.canGoBack() ? router.back() : goBackOr
  */
 export function InterestSettingsScreen() {
   const { colors } = useSbTheme();
+  const queryClient = useQueryClient();
   const catalogIndex = useTagCatalogIndex();
   const storedInterests = useAlertInterests();
   const digest = useAlertDigestSettings();
@@ -46,6 +48,10 @@ export function InterestSettingsScreen() {
   const interests = draftInterests ?? storedInterests;
   const estimate = useAlertEstimate(interests, digest);
   const saver = useAlertInterestSaver(closeInterestScreen);
+  // 열 때 저장값을 다시 읽음 (목록 알약·시트에서 하나씩 켠 값과 같게, #128)
+  useEffect(() => {
+    void queryClient.invalidateQueries({ queryKey: ALERT_INTERESTS_QUERY_KEY });
+  }, [queryClient]);
 
   return (
     <SbScreen>
