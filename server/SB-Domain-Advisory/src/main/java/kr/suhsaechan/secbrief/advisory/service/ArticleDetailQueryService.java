@@ -37,10 +37,12 @@ public class ArticleDetailQueryService {
     private List<Article> findRelatedArticles(Article article) {
         List<Long> relatedArticleIds = articleRepository.findRelatedArticleIds(
                 article.getId(),
-                RelatedArticlePolicy.toCveIdPattern(article.getCveId(), article.getTitle()),
+                RelatedArticlePolicy.toCveIdList(article.getCveId(), article.getTitle()),
                 article.getAiAnalysisState().getSubjectName() == null ? "" : article.getAiAnalysisState().getSubjectName(),
-                article.getAiAnalysisState().getTopic().name(),
+                RelatedArticlePolicy.toTopicFillTopic(article.getAiAnalysisState().getTopic()),
                 clock.instant().minus(RelatedArticlePolicy.RELATED_ARTICLE_LOOKBACK),
+                RelatedArticlePolicy.GENERIC_KEYWORD_ARTICLE_RATIO,
+                RelatedArticlePolicy.GENERIC_KEYWORD_MINIMUM_ARTICLE_COUNT,
                 RelatedArticlePolicy.MAXIMUM_RELATED_ARTICLE_COUNT);
         if (relatedArticleIds.isEmpty()) {
             return List.of();

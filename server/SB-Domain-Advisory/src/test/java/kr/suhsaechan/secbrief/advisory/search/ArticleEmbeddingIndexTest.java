@@ -15,6 +15,8 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleEmbeddingRepository;
 import kr.suhsaechan.secbrief.advisory.repository.StoredEmbedding;
@@ -23,7 +25,7 @@ import org.springframework.data.domain.Limit;
 
 /**
  * 임베딩 메모리 캐시: 처음엔 전체 읽기, 확인 간격 안에는 DB 를 읽지 않음, 그 뒤 추가분만, 모델 변경·6시간 경과면 전체 다시
- * 유사도 높은 순·최소 유사도·건수 상한, 차원이 다른 벡터와 영벡터는 건너뜀
+ * 유사도 높은 순·최소 유사도·건수 상한, 차원이 다른 벡터와 영벡터는 건너뜀, 다른 요청이 최신화 중이면 기다리지 않음
  */
 class ArticleEmbeddingIndexTest {
 
@@ -117,6 +119,32 @@ class ArticleEmbeddingIndexTest {
         index.refreshIfStale("other-model");
 
         verify(repository, times(2)).findRecentEmbeddings(eq("other-model"), any(), any());
+    }
+
+    @Test
+    void searchesWithLoadedVectorsWhileAnotherRequestRefreshes() throws Exception {
+        givenRecentEmbeddings(stored(1L, 1f, 0f));
+        index.refreshIfStale(MODEL);
+        currentTime.set(NOW.plus(ArticleEmbeddingIndex.FULL_RELOAD_INTERVAL));
+        CountDownLatch reloadStarted = new CountDownLatch(1);
+        CountDownLatch releaseReload = new CountDownLatch(1);
+        when(repository.findRecentEmbeddings(eq(MODEL), any(), any())).thenAnswer(invocation -> {
+            reloadStarted.countDown();
+            releaseReload.await(5, TimeUnit.SECONDS);
+            return List.of(stored(1L, 1f, 0f));
+        });
+        Thread reloadingRequest = Thread.ofVirtual().start(() -> index.refreshIfStale(MODEL));
+        assertThat(reloadStarted.await(5, TimeUnit.SECONDS)).isTrue();
+
+        // 같은 모델이 올라와 있으면 다른 요청의 전체 읽기를 기다리지 않음 (#135)
+        long startedNanos = System.nanoTime();
+        index.refreshIfStale(MODEL);
+        long waitedMilliseconds = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos);
+
+        releaseReload.countDown();
+        reloadingRequest.join();
+        assertThat(waitedMilliseconds).isLessThan(1_000);
+        assertThat(index.findMostSimilarArticleIds(new float[] {1f, 0f}, 10, 0.5)).containsExactly(1L);
     }
 
     private void givenRecentEmbeddings(StoredEmbedding... storedEmbeddings) {
