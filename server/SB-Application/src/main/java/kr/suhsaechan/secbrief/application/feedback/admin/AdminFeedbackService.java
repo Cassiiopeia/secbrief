@@ -10,6 +10,7 @@ import kr.suhsaechan.secbrief.application.feedback.FeedbackImageProcessor;
 import kr.suhsaechan.secbrief.application.feedback.FeedbackSubmissionPolicy;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
+import kr.suhsaechan.secbrief.common.logging.RequestIdFormat;
 import kr.suhsaechan.secbrief.member.feedback.FeedbackCategory;
 import kr.suhsaechan.secbrief.member.feedback.FeedbackImage;
 import kr.suhsaechan.secbrief.member.feedback.FeedbackReport;
@@ -46,7 +47,7 @@ public class AdminFeedbackService {
         Map<String, String> categoryNameByCode = loadCategoryNameByCode();
         // 요청 id 는 진단 JSON 글자 안에서 찾음 (영숫자·- 만 남겨 LIKE 특수문자 차단)
         String requestIdPattern = search.requestId() == null ? null
-                : "%" + search.requestId().replaceAll("[^A-Za-z0-9-]", "") + "%";
+                : "%" + RequestIdFormat.toSearchableRequestIdText(search.requestId()) + "%";
         Page<AdminFeedbackRow> rowPage = feedbackReportRepository.search(search.status(), search.categoryCode(),
                         search.platform(), search.appVersion(), search.errorCode(), requestIdPattern,
                         PageRequest.of(search.pageIndex(), PAGE_SIZE))

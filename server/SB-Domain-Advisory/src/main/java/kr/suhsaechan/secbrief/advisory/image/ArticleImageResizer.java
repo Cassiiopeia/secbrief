@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.Semaphore;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
@@ -41,6 +42,11 @@ public class ArticleImageResizer {
     private static final String JPEG_FORMAT_NAME = "jpeg";
     // ImageReader.getFormatName 값 (소문자): 그 밖의 형식(BMP·TIFF 등)은 받지 않음
     private static final Set<String> SUPPORTED_FORMAT_NAMES = Set.of("jpeg", "jpg", "png", "gif", "webp");
+    // 동시에 줄이는 최대 장 수: 1장 디코드가 최대 약 23MB(긴 변 2400 x 4B), 공지 올리기가 몰려도 힙을 넘지 않게 (#150)
+    static final int MAXIMUM_CONCURRENT_RESIZE_COUNT = 2;
+
+    // 줄이기 자리 (먼저 온 순서)
+    private final Semaphore resizeSlots = new Semaphore(MAXIMUM_CONCURRENT_RESIZE_COUNT, true);
 
     public ArticleImageResizer() {
         // WebP 플러그인 등록 (클래스 로더가 여럿인 실행 jar 에서도 찾게 다시 훑음)
@@ -55,11 +61,16 @@ public class ArticleImageResizer {
     }
 
     /**
-     * 원본 바이트 > 긴 변 maximumLongSidePixels 이하 JPEG + 줄인 크기 (거부·실패는 EXTERNAL_API_ERROR)
+     * 원본 바이트 > 긴 변 maximumLongSidePixels 이하 JPEG + 줄인 크기 (동시 2장까지, 거부·실패는 EXTERNAL_API_ERROR)
      */
     public ResizedJpegImage resizeToJpeg(byte[] originalImageBytes, int maximumLongSidePixels) {
-        BufferedImage resizedImage = drawResizedOnWhite(decode(originalImageBytes, maximumLongSidePixels), maximumLongSidePixels);
-        return new ResizedJpegImage(encodeJpeg(resizedImage), resizedImage.getWidth(), resizedImage.getHeight());
+        resizeSlots.acquireUninterruptibly();
+        try {
+            BufferedImage resizedImage = drawResizedOnWhite(decode(originalImageBytes, maximumLongSidePixels), maximumLongSidePixels);
+            return new ResizedJpegImage(encodeJpeg(resizedImage), resizedImage.getWidth(), resizedImage.getHeight());
+        } finally {
+            resizeSlots.release();
+        }
     }
 
     /**
@@ -107,9 +118,9 @@ public class ArticleImageResizer {
             throw rejected("too small");
         }
 
-        // 목표의 2배 크기까지만 건너뛰며 읽음 (나머지 축소는 그릴 때 보간)
+        // 목표의 2배 이하가 되게 건너뛰며 읽음 (올림: 4799px > 1200px 목표면 2칸씩 > 2400px, 나머지 축소는 그릴 때 보간)
         ImageReadParam readParam = imageReader.getDefaultReadParam();
-        int subsamplingStep = Math.max(1, sourceLongSide / (maximumLongSidePixels * 2));
+        int subsamplingStep = Math.max(1, Math.ceilDiv(sourceLongSide, maximumLongSidePixels * 2));
         readParam.setSourceSubsampling(subsamplingStep, subsamplingStep, 0, 0);
         BufferedImage decodedImage = imageReader.read(0, readParam);
         if (decodedImage == null) {

@@ -121,7 +121,8 @@ public class ArticleCollectService {
             if (collectOutcome.isNotModified()) {
                 collectRunRecorder.finishSuccess(runId, source.getId(), clock.instant(), CollectRunCounts.notModified(),
                         collectOutcome.feedValidators());
-                log.info("[article collect] not modified {}", source.getCode());
+                // 변경 없음은 수집 기록(collect_run)에 남아 로그는 DEBUG (운영 로그의 2%, #150)
+                log.debug("[article collect] not modified {}", source.getCode());
                 return new CollectRunResult(CollectStatus.SUCCESS, 0, null);
             }
             SaveCounts saveCounts = saveAll(source, collectOutcome.articles(), startedAt,
@@ -129,8 +130,7 @@ public class ArticleCollectService {
 
             collectRunRecorder.finishSuccess(runId, source.getId(), clock.instant(),
                     saveCounts.toCollectRunCounts(CollectRunCounts.HTTP_STATUS_OK), collectOutcome.feedValidators());
-            log.info("[article collect] collected {} : new={}, merged={}",
-                    source.getCode(), saveCounts.createdCount(), saveCounts.mergedCount());
+            logCollected(source, saveCounts);
             return new CollectRunResult(CollectStatus.SUCCESS, saveCounts.createdCount(), null);
         } catch (RuntimeException exception) {
             return recordFailure(runId, source, exception);
@@ -257,6 +257,16 @@ public class ArticleCollectService {
     }
 
     // 실패 기록: CustomException 이면 그 코드, 아니면 EXTERNAL_API_ERROR (출처 마지막 수집 시각·캐시 검증값 유지)
+    // 새 글·합친 글이 없으면 DEBUG (운영 로그의 59%가 new=0, merged=0 이었음, #150)
+    private static void logCollected(Source source, SaveCounts saveCounts) {
+        if (saveCounts.createdCount() == 0 && saveCounts.mergedCount() == 0) {
+            log.debug("[article collect] collected {} : new=0, merged=0", source.getCode());
+            return;
+        }
+        log.info("[article collect] collected {} : new={}, merged={}",
+                source.getCode(), saveCounts.createdCount(), saveCounts.mergedCount());
+    }
+
     private CollectRunResult recordFailure(Long runId, Source source, RuntimeException exception) {
         ErrorCode errorCode = exception instanceof CustomException customException
                 ? customException.getErrorCode()

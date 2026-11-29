@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import kr.suhsaechan.secbrief.advisory.entity.CollectRun;
+import kr.suhsaechan.secbrief.advisory.entity.CollectRunCounts;
 import kr.suhsaechan.secbrief.advisory.collector.FeedValidators;
 import kr.suhsaechan.secbrief.advisory.constant.CollectStatus;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
@@ -54,7 +55,7 @@ class CollectRunRecorderTest extends PostgresContainerTestSupport {
     void successStoresFeedValidatorsAndCollectedAt() {
         Long runId = collectRunRecorder.start(sourceId, STARTED_AT);
 
-        collectRunRecorder.finishSuccess(runId, sourceId, FINISHED_AT, 3, FIRST_VALIDATORS);
+        collectRunRecorder.finishSuccess(runId, sourceId, FINISHED_AT, successCountsOf(3), FIRST_VALIDATORS);
 
         Source source = sourceRepository.findById(sourceId).orElseThrow();
         assertThat(source.getFeedEtag()).isEqualTo(FIRST_VALIDATORS.etag());
@@ -65,10 +66,10 @@ class CollectRunRecorderTest extends PostgresContainerTestSupport {
 
     @Test
     void failureKeepsStoredFeedValidators() {
-        collectRunRecorder.finishSuccess(collectRunRecorder.start(sourceId, STARTED_AT), sourceId, FINISHED_AT, 0, FIRST_VALIDATORS);
+        collectRunRecorder.finishSuccess(collectRunRecorder.start(sourceId, STARTED_AT), sourceId, FINISHED_AT, successCountsOf(0), FIRST_VALIDATORS);
 
         Long failedRunId = collectRunRecorder.start(sourceId, FINISHED_AT.plusSeconds(60));
-        collectRunRecorder.finishFailed(failedRunId, sourceId, FINISHED_AT.plusSeconds(65), "EXTERNAL_API_ERROR", "status=503");
+        collectRunRecorder.finishFailed(failedRunId, sourceId, FINISHED_AT.plusSeconds(65), "EXTERNAL_API_ERROR", "status=503", 503);
 
         Source source = sourceRepository.findById(sourceId).orElseThrow();
         assertThat(source.getLastStatus()).isEqualTo(CollectStatus.FAILED);
@@ -78,17 +79,17 @@ class CollectRunRecorderTest extends PostgresContainerTestSupport {
 
     @Test
     void successWithoutValidatorsClearsStoredOnes() {
-        collectRunRecorder.finishSuccess(collectRunRecorder.start(sourceId, STARTED_AT), sourceId, FINISHED_AT, 0, FIRST_VALIDATORS);
+        collectRunRecorder.finishSuccess(collectRunRecorder.start(sourceId, STARTED_AT), sourceId, FINISHED_AT, successCountsOf(0), FIRST_VALIDATORS);
 
         Long runId = collectRunRecorder.start(sourceId, FINISHED_AT.plusSeconds(60));
-        collectRunRecorder.finishSuccess(runId, sourceId, FINISHED_AT.plusSeconds(65), 0, FeedValidators.NONE);
+        collectRunRecorder.finishSuccess(runId, sourceId, FINISHED_AT.plusSeconds(65), successCountsOf(0), FeedValidators.NONE);
 
         assertThat(sourceRepository.findById(sourceId).orElseThrow().getFeedEtag()).isNull();
     }
 
     @Test
     void marksOnlyRunsStartedBeforeCutoffAsInterrupted() {
-        collectRunRecorder.finishSuccess(collectRunRecorder.start(sourceId, STARTED_AT), sourceId, FINISHED_AT, 0, FIRST_VALIDATORS);
+        collectRunRecorder.finishSuccess(collectRunRecorder.start(sourceId, STARTED_AT), sourceId, FINISHED_AT, successCountsOf(0), FIRST_VALIDATORS);
         Long leftoverRunId = collectRunRecorder.start(sourceId, FINISHED_AT.plusSeconds(60));
         Instant serverStartedAt = FINISHED_AT.plusSeconds(120);
         Long currentServerRunId = collectRunRecorder.start(sourceId, serverStartedAt.plusSeconds(30));
@@ -124,11 +125,16 @@ class CollectRunRecorderTest extends PostgresContainerTestSupport {
         collectRunRecorder.markUnfinishedAsInterrupted(FINISHED_AT, FINISHED_AT);
 
         // 배포 전환 중 이전 서버가 그 시도를 끝냄
-        collectRunRecorder.finishSuccess(runId, sourceId, FINISHED_AT.plusSeconds(5), 2, FIRST_VALIDATORS);
+        collectRunRecorder.finishSuccess(runId, sourceId, FINISHED_AT.plusSeconds(5), successCountsOf(2), FIRST_VALIDATORS);
 
         CollectRun finishedRun = collectRunRepository.findById(runId).orElseThrow();
         assertThat(finishedRun.getStatus()).isEqualTo(CollectStatus.SUCCESS);
         assertThat(finishedRun.getErrorCode()).isNull();
         assertThat(finishedRun.getErrorMessage()).isNull();
+    }
+
+    // 성공 기록 항목 수 (새 기사 수만 다르게, 응답 200)
+    private static CollectRunCounts successCountsOf(int createdCount) {
+        return new CollectRunCounts(createdCount, 0, 0, createdCount, 0, CollectRunCounts.HTTP_STATUS_OK);
     }
 }

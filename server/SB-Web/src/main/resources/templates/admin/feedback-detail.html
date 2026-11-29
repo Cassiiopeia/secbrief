@@ -131,12 +131,19 @@
     <section class="card border border-base-300 bg-base-100">
       <div class="card-body gap-3">
         <div th:replace="~{admin/fragments/admin-ui :: cardHeader(|요청 id ${#lists.size(diagnostics.requestIds)}개|,
-             '서버 로그의 [요청 id] 와 같아요. 복사해서 로그에서 찾으면 그 요청의 서버 쪽 기록이 나와요.')}"></div>
+             '서버 로그의 [요청 id] 와 같아요. 로그를 누르면 그 요청의 서버 쪽 기록만 보여 줘요.')}"></div>
+        <!--/* 요청 id 마다 복사 + 서버 로그 화면에서 그 요청 로그만 보기 (최근 7일, 전 수준, #150) */-->
         <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn btn-ghost btn-xs font-mono" th:each="requestId : ${diagnostics.requestIds}"
-                  th:attr="data-copy-text=${requestId}" th:title="|${requestId} 복사|">
-            <i data-lucide="copy" class="size-3"></i><span th:text="${requestId}">id</span>
-          </button>
+          <div class="join" th:each="requestId : ${diagnostics.requestIds}">
+            <button type="button" class="btn btn-ghost btn-xs join-item font-mono"
+                    th:attr="data-copy-text=${requestId}" th:title="|${requestId} 복사|">
+              <i data-lucide="copy" class="size-3"></i><span th:text="${requestId}">id</span>
+            </button>
+            <a class="btn btn-ghost btn-xs join-item" th:href="@{/admin/logs(tab='entries', range='7d', level='TRACE', requestId=${requestId})}"
+               th:title="|${requestId} 서버 로그 보기|">
+              <i data-lucide="logs" class="size-3"></i>로그
+            </a>
+          </div>
         </div>
         <th:block th:if="${#lists.isEmpty(diagnostics.requestIds)}">
           <p class="text-sm text-base-content/60">남은 API 호출이 없어요.</p>

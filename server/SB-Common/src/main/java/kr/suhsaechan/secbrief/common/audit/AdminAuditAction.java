@@ -47,7 +47,8 @@ public enum AdminAuditAction {
     HEALTH_RULE_UPDATE("이상 감지 기준 조정", "HEALTH_RULE"),
     OPERATOR_ALERT_DEVICE_REGISTER("운영자 알림 기기 등록", "OPERATOR_ALERT"),
     OPERATOR_ALERT_DEVICE_REMOVE("운영자 알림 기기 해제", "OPERATOR_ALERT"),
-    OPERATOR_ALERT_TEST_SEND("운영자 시험 알림", "OPERATOR_ALERT");
+    OPERATOR_ALERT_TEST_SEND("운영자 시험 알림", "OPERATOR_ALERT"),
+    LOG_DOWNLOAD("로그 내려받기", "LOG");
 
     private final String label;
     private final String targetType;

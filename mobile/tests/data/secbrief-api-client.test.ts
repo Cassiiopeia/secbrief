@@ -2,7 +2,7 @@
  * API 클라이언트: data 꺼내기, 쿼리 조립, 실패 코드 변환 5종 (fetch 가짜, 실제 통신 없음)
  */
 import { apiConfig } from '@/core/config/api-config';
-import { fetchApiData } from '@/data/sources/secbrief-api-client';
+import { fetchApiData, postApiWithoutBody } from '@/data/sources/secbrief-api-client';
 
 const fetchMock = jest.fn();
 
@@ -81,4 +81,18 @@ test('시간 제한을 넘기면 APP_TIMEOUT', async () => {
   const request = fetchApiData('/x');
   jest.advanceTimersByTime(apiConfig.requestTimeoutMilliseconds);
   await expect(request).rejects.toMatchObject({ errorCode: 'APP_TIMEOUT' });
+});
+
+test('본문 없는 POST (#147): 204 면 성공, 본문을 보내지 않음', async () => {
+  mockFetchTextOnce(204, '');
+  await expect(postApiWithoutBody('/api/v1/notifications/7/opens')).resolves.toBeUndefined();
+  const [requestUrl, requestInit] = fetchMock.mock.calls[0];
+  expect(requestUrl).toBe(`${apiConfig.baseUrl}/api/v1/notifications/7/opens`);
+  expect(requestInit).toMatchObject({ method: 'POST' });
+  expect(requestInit.body).toBeUndefined();
+});
+
+test('본문 없는 POST 실패: 오류 본문 없는 404 > HTTP_404', async () => {
+  mockFetchTextOnce(404, '');
+  await expect(postApiWithoutBody('/api/v1/notifications/7/opens')).rejects.toMatchObject({ errorCode: 'HTTP_404' });
 });

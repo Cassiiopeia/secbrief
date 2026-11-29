@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { AlertLevelDashboard } from '@/data/models/alert-level-dashboard';
 import { fetchAlertLevelDashboard } from '@/data/sources/alert-level-source';
+import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 
 /** React Query 캐시 키: 경보단계 화면과 홈 경보 띠가 같은 조회를 나눠 씀 */
 export const ALERT_LEVEL_DASHBOARD_QUERY_KEY = ['alert-level'] as const;
@@ -15,6 +16,7 @@ export function useAlertLevelDashboard<Selected = AlertLevelDashboard>(
     queryKey: ALERT_LEVEL_DASHBOARD_QUERY_KEY,
     queryFn: fetchAlertLevelDashboard,
     select,
+    staleTime: QUERY_STALE_MILLISECONDS.reference,
     retry: isRetryEnabled ? undefined : false,
   });
 }
