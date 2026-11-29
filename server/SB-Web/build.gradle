@@ -8,6 +8,7 @@ dependencies {
     api project(':SB-Common')
     api project(':SB-Domain-Member')
     api project(':SB-Domain-Advisory')
+    api project(':SB-Domain-Operation')
     api project(':SB-Application')
 
     // 관리자 페이지: 세션 폼 로그인, 서버 렌더링 화면 (버전은 Boot BOM)

@@ -1,0 +1,37 @@
+package kr.suhsaechan.secbrief.application.health;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.stereotype.Component;
+
+/**
+ * 감시 항목 목록 단일 지점: 등록된 HealthMonitor 빈 전체 (code 순), code > 감시 항목
+ */
+@Component
+public class HealthMonitorRegistry {
+
+    private final List<HealthMonitor> monitors;
+
+    public HealthMonitorRegistry(List<HealthMonitor> monitors) {
+        this.monitors = monitors.stream().sorted(Comparator.comparing(HealthMonitor::monitorCode)).toList();
+    }
+
+    public List<HealthMonitor> findAll() {
+        return monitors;
+    }
+
+    public Optional<HealthMonitor> find(String monitorCode) {
+        return monitors.stream().filter(monitor -> monitor.monitorCode().equals(monitorCode)).findFirst();
+    }
+
+    /** 대상 상세 화면 경로 (모르는 code·경로 없는 감시는 null) */
+    public String findTargetAdminPath(String monitorCode, String targetKey) {
+        return find(monitorCode).map(monitor -> monitor.findTargetAdminPath(targetKey)).orElse(null);
+    }
+
+    /** 화면 이름 (모르는 code 는 code 그대로: 다른 버전이 남긴 항목) */
+    public String labelOf(String monitorCode) {
+        return find(monitorCode).map(HealthMonitor::monitorLabel).orElse(monitorCode);
+    }
+}

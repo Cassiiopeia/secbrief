@@ -1,0 +1,129 @@
+package kr.suhsaechan.secbrief.application.operatoralert;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+import kr.suhsaechan.secbrief.application.health.HealthMonitorRegistry;
+import kr.suhsaechan.secbrief.common.audit.AdminAuditAction;
+import kr.suhsaechan.secbrief.common.audit.AdminAuditService;
+import kr.suhsaechan.secbrief.common.config.ConfigKey;
+import kr.suhsaechan.secbrief.common.config.SystemConfigService;
+import kr.suhsaechan.secbrief.common.exception.CustomException;
+import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
+import kr.suhsaechan.secbrief.common.text.TextTruncation;
+import kr.suhsaechan.secbrief.operation.health.HealthAlert;
+import kr.suhsaechan.secbrief.operation.health.HealthSeverity;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+/**
+ * 운영자 알림 보내기: 보낼 항목 모으기(새 감지·재알림·회복) > 한 시간 상한 확인 > 한 통으로 묶기 > 채널 전체 발송 > 기록
+ * 과다 알림 방지 3개: 같은 항목은 쿨다운마다 1번, 한 판정의 항목은 1통으로, 한 시간 상한 넘으면 다음 판정으로 미룸
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class OperatorAlertNotifier {
+
+    // 누르면 열 관리자 화면
+    public static final String OPEN_PATH = "/admin/health";
+    // 알림 내용에 싣는 줄 수 (넘으면 "외 N건"), 한 줄 글자 수
+    private static final int MAXIMUM_BODY_LINE_COUNT = 5;
+    private static final int MAXIMUM_LINE_LENGTH = 120;
+    private static final String TEST_TITLE = "시큐브리프 운영자 시험 알림";
+    private static final String TEST_BODY = "이 기기로 운영자 알림을 받을 수 있어요.";
+
+    private final OperatorAlertDispatchRecorder operatorAlertDispatchRecorder;
+    private final List<OperatorAlertChannel> operatorAlertChannels;
+    private final HealthMonitorRegistry healthMonitorRegistry;
+    private final SystemConfigService systemConfigService;
+    private final AdminAuditService adminAuditService;
+    private final Clock clock;
+
+    /** 판정 틱 끝에 부름 (설정에서 끄면 쉼: 항목은 다음에 켤 때 보냄) */
+    public void notifyDueAlerts(Instant now) {
+        if (!systemConfigService.getBoolean(ConfigKey.OPERATOR_ALERT_ENABLED)) {
+            return;
+        }
+        Duration cooldown = Duration.ofMinutes(systemConfigService.getInt(ConfigKey.OPERATOR_ALERT_COOLDOWN_MINUTES));
+        List<HealthAlert> dueAlerts = new ArrayList<>(operatorAlertDispatchRecorder.findDueAlerts(now, cooldown));
+        List<HealthAlert> recoveredAlerts = operatorAlertDispatchRecorder.findRecoveredAlerts();
+        if (dueAlerts.isEmpty() && recoveredAlerts.isEmpty()) {
+            return;
+        }
+        long hourlyLimit = systemConfigService.getInt(ConfigKey.OPERATOR_ALERT_HOURLY_LIMIT);
+        if (operatorAlertDispatchRecorder.countDispatchesInLastHour(now) >= hourlyLimit) {
+            log.info("[operator alert] deferred, hourly limit reached : limit={}, due={}, recovered={}",
+                    hourlyLimit, dueAlerts.size(), recoveredAlerts.size());
+            return;
+        }
+        dueAlerts.sort(Comparator.comparing((HealthAlert alert) -> alert.getSeverity() != HealthSeverity.CRITICAL)
+                .thenComparing(HealthAlert::getFirstSeenAt));
+        OperatorAlertMessage message = composeMessage(dueAlerts, recoveredAlerts);
+        OperatorAlertDeliveryResult deliveryResult = deliverToAllChannels(message);
+        operatorAlertDispatchRecorder.recordDispatch(now, message, deliveryResult,
+                dueAlerts.stream().map(HealthAlert::getId).toList(),
+                recoveredAlerts.stream().map(HealthAlert::getId).toList(), false);
+        log.info("[operator alert] dispatched : alerts={}, recovered={}, devices={}, success={}", dueAlerts.size(),
+                recoveredAlerts.size(), deliveryResult.recipientCount(), deliveryResult.successCount());
+    }
+
+    /** 시험 알림 (관리자 화면): 받는 기기가 없으면 OPERATOR_ALERT_NO_RECIPIENT */
+    public OperatorAlertDeliveryResult sendTestAlert(String adminUsername) {
+        OperatorAlertMessage message = new OperatorAlertMessage(TEST_TITLE, TEST_BODY, OPEN_PATH, 0);
+        OperatorAlertDeliveryResult deliveryResult = deliverToAllChannels(message);
+        if (deliveryResult.recipientCount() == 0) {
+            throw new CustomException(ErrorCode.OPERATOR_ALERT_NO_RECIPIENT);
+        }
+        operatorAlertDispatchRecorder.recordDispatch(clock.instant(), message, deliveryResult, List.of(), List.of(), true);
+        adminAuditService.record(adminUsername, AdminAuditAction.OPERATOR_ALERT_TEST_SEND, null,
+                "devices=" + deliveryResult.recipientCount() + ", success=" + deliveryResult.successCount());
+        return deliveryResult;
+    }
+
+    // 채널마다 발송 (한 채널 예외가 다른 채널을 막지 않음)
+    private OperatorAlertDeliveryResult deliverToAllChannels(OperatorAlertMessage message) {
+        OperatorAlertDeliveryResult totalResult = OperatorAlertDeliveryResult.NO_RECIPIENT;
+        for (OperatorAlertChannel channel : operatorAlertChannels) {
+            try {
+                totalResult = totalResult.plus(channel.deliver(message));
+            } catch (RuntimeException exception) {
+                log.warn("[operator alert] channel failed 500 : channel={}, cause={}", channel.channelCode(),
+                        exception.getClass().getSimpleName());
+            }
+        }
+        return totalResult;
+    }
+
+    /**
+     * 묶음 1통: 제목 "운영 이상 N건 · 회복 M건", 내용은 심각한 것부터 "대상 · 감시 항목: 요약" 5줄 + 외 N건
+     */
+    OperatorAlertMessage composeMessage(List<HealthAlert> dueAlerts, List<HealthAlert> recoveredAlerts) {
+        List<String> lines = new ArrayList<>();
+        dueAlerts.forEach(alert -> lines.add((alert.getSeverity() == HealthSeverity.CRITICAL ? "[심각] " : "")
+                + alert.getTargetLabel() + " · " + healthMonitorRegistry.labelOf(alert.getMonitorCode()) + ": "
+                + alert.getSummary()));
+        recoveredAlerts.forEach(alert -> lines.add(alert.getTargetLabel() + " · "
+                + healthMonitorRegistry.labelOf(alert.getMonitorCode()) + ": 회복했어요"));
+        List<String> shownLines = lines.stream().limit(MAXIMUM_BODY_LINE_COUNT)
+                .map(line -> TextTruncation.truncateKeepingSurrogatePairs(line, MAXIMUM_LINE_LENGTH))
+                .collect(Collectors.toCollection(ArrayList::new));
+        if (lines.size() > MAXIMUM_BODY_LINE_COUNT) {
+            shownLines.add("외 " + (lines.size() - MAXIMUM_BODY_LINE_COUNT) + "건");
+        }
+        return new OperatorAlertMessage(toTitle(dueAlerts.size(), recoveredAlerts.size()), String.join("\n", shownLines),
+                OPEN_PATH, dueAlerts.size() + recoveredAlerts.size());
+    }
+
+    private static String toTitle(int dueCount, int recoveredCount) {
+        if (dueCount == 0) {
+            return "운영 회복 " + recoveredCount + "건";
+        }
+        return "운영 이상 " + dueCount + "건" + (recoveredCount > 0 ? " · 회복 " + recoveredCount + "건" : "");
+    }
+}

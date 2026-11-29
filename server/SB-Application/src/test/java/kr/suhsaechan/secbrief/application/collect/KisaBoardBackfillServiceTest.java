@@ -69,7 +69,7 @@ class KisaBoardBackfillServiceTest {
             return null;
         }).when(transactionTemplate).executeWithoutResult(any());
         when(articleCollectService.saveCollectedArticles(any(), any(), any()))
-                .thenReturn(new ArticleCollectService.SaveCounts(1, 0));
+                .thenReturn(new ArticleCollectService.SaveCounts(1, 0, 0, 1, 0));
     }
 
     @Test

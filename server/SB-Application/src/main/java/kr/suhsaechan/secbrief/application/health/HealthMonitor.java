@@ -1,0 +1,29 @@
+package kr.suhsaechan.secbrief.application.health;
+
+import java.util.List;
+import kr.suhsaechan.secbrief.common.config.ConfigKey;
+
+/**
+ * 감시 항목 1종 (#167): 대상마다 지금 이상인지 판정해 결과 목록을 돌려줌
+ * 상태 저장·쿨다운·운영자 알림·관리자 처리는 공통 틀(HealthCheckRunner)이 맡음. 새 감시는 이 인터페이스의 빈 하나로 더함
+ * 결과에 없는 대상은 정상으로 봄 (감시를 끈 대상·꺼진 출처의 항목은 회복 처리됨)
+ */
+public interface HealthMonitor {
+
+    /** 바뀌지 않는 code (health_alert.monitor_code, 48자 이내 UPPER_SNAKE) */
+    String monitorCode();
+
+    /** 화면·알림 이름 (예: 출처 멈춤) */
+    String monitorLabel();
+
+    /** 대상별로 바꿀 수 있는 기준값의 기본값 설정 (값 규칙·범위·설명도 이 설정을 따름) */
+    ConfigKey thresholdConfigKey();
+
+    /** 지금 판정: 감시를 끈 대상은 결과에서 빼고, 기준값은 context.thresholdOf 로 읽음 */
+    List<HealthCheckResult> check(HealthCheckContext context);
+
+    /** 대상의 관리자 상세 화면 경로 (없으면 null: 목록에 링크 없음) */
+    default String findTargetAdminPath(String targetKey) {
+        return null;
+    }
+}

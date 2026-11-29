@@ -41,7 +41,13 @@ public enum AdminAuditAction {
     CATALOG_PROPOSAL_MERGE("분류 후보 합치기", "CATALOG_PROPOSAL"),
     CATALOG_PROPOSAL_IGNORE("분류 후보 무시", "CATALOG_PROPOSAL"),
     CATALOG_PROPOSAL_COLLECT("제품 후보 모으기", "CATALOG_PROPOSAL"),
-    ARTICLE_TOPIC_REANALYZE("일반 주제 AI 다시 판단", "ARTICLE");
+    ARTICLE_TOPIC_REANALYZE("일반 주제 AI 다시 판단", "ARTICLE"),
+    HEALTH_ALERT_ACKNOWLEDGE("이상 감지 확인", "HEALTH_ALERT"),
+    HEALTH_ALERT_IGNORE("이상 감지 무시", "HEALTH_ALERT"),
+    HEALTH_RULE_UPDATE("이상 감지 기준 조정", "HEALTH_RULE"),
+    OPERATOR_ALERT_DEVICE_REGISTER("운영자 알림 기기 등록", "OPERATOR_ALERT"),
+    OPERATOR_ALERT_DEVICE_REMOVE("운영자 알림 기기 해제", "OPERATOR_ALERT"),
+    OPERATOR_ALERT_TEST_SEND("운영자 시험 알림", "OPERATOR_ALERT");
 
     private final String label;
     private final String targetType;

@@ -12,7 +12,8 @@ public enum ConfigGroup {
     AI_PROVIDER("AI 제공자 · 키"),
     AI_PROCESSING("AI 처리량"),
     AI_COST("AI 비용"),
-    ALERT("알림");
+    ALERT("알림"),
+    HEALTH("이상 감지 · 운영자 알림");
 
     private final String label;
 }
