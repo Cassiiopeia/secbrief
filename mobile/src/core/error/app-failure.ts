@@ -40,7 +40,7 @@ export const QUERY_RETRY_DELAY_MILLISECONDS = 1_000;
 // 다시 부르지 않는 실패 2개: 찾지 못함(다시 불러도 같음), 시간 초과(이미 요청 제한 시간만큼 기다림)
 const NOT_RETRIED_ERROR_CODES: readonly string[] = [RESOURCE_NOT_FOUND_ERROR_CODE, TIMEOUT_ERROR_CODE];
 
-/** 조회 재시도 여부: 찾지 못함·시간 초과는 곧바로 실패, 그 밖은 1번까지 (앱 전체 기본값, app/_layout) */
+/** 조회 재시도 여부: 찾지 못함·시간 초과는 곧바로 실패, 그 밖은 1번까지 (앱 전체 기본값, features/query/query-cache-policy) */
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   return !NOT_RETRIED_ERROR_CODES.includes(toAppFailure(error).errorCode) && failureCount < MAXIMUM_QUERY_RETRY_COUNT;
 }

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { fetchTrendingKeywords } from '@/data/sources/keyword-source';
+import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 
 // 많이 나온 키워드 조회 범위: 최근 7일, 20개
 const TRENDING_KEYWORD_DAYS = 7;
@@ -11,6 +12,7 @@ export function useTrendingKeywords() {
   return useQuery({
     queryKey: ['keywords', 'trending', TRENDING_KEYWORD_DAYS, TRENDING_KEYWORD_SIZE],
     queryFn: () => fetchTrendingKeywords(TRENDING_KEYWORD_DAYS, TRENDING_KEYWORD_SIZE),
+    staleTime: QUERY_STALE_MILLISECONDS.reference,
     retry: false,
   });
 }

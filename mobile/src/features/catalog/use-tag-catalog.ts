@@ -6,6 +6,7 @@ import { EMPTY_TAG_CATALOG, type TagCatalog } from '@/data/models/catalog-tag';
 import { readStoredTagCatalog, refreshTagCatalog } from '@/data/sources/catalog-tag-source';
 
 import { type TagCatalogIndex, toTagCatalogIndex } from './tag-catalog-view';
+import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 import { replaceTopicCatalog } from './topic-catalog';
 
 // React Query 캐시 키: 서버 분류 태그 카탈로그
@@ -25,7 +26,7 @@ async function loadTagCatalog(): Promise<TagCatalog> {
  * 주제 이름 조회(topic-catalog)도 같은 값으로 채움: 주제 목록을 그리는 화면은 이 훅을 불러 카탈로그가 오면 다시 그림
  */
 export function useTagCatalogIndex(): TagCatalogIndex {
-  const catalogQuery = useQuery({ queryKey: TAG_CATALOG_QUERY_KEY, queryFn: loadTagCatalog, staleTime: Infinity });
+  const catalogQuery = useQuery({ queryKey: TAG_CATALOG_QUERY_KEY, queryFn: loadTagCatalog, staleTime: QUERY_STALE_MILLISECONDS.manual });
   const catalog = catalogQuery.data ?? EMPTY_TAG_CATALOG;
   return useMemo(() => {
     const catalogIndex = toTagCatalogIndex(catalog);
