@@ -14,7 +14,8 @@ import {
   toTopicLabel,
   toTranslatedMarkLabel,
 } from '../articles/article-row-view';
-import { BROWSABLE_TOPICS, toTopicBrowseKey } from '../browse/browse-target';
+import { toTopicBrowseKey } from '../browse/browse-target';
+import { toBrowsableTopics } from '../catalog/topic-catalog';
 import { toTrendTopicView } from '../trend/trend-view-state';
 import { selectTodayHeadlines } from './today-headline-selection';
 
@@ -120,14 +121,17 @@ function toUrgentView(item: BriefingItem, now: Date): TodayUrgentView {
   };
 }
 
-/** 주제 바로가기 8개 (일반 제외): 주제 이름 + 주제 대표 커버 그림 */
+/** 주제 바로가기 (카탈로그 주제, 일반 제외): 주제 이름 + 주제 대표 커버 그림 */
 export function toTopicShortcuts(): SbShortcut[] {
-  return BROWSABLE_TOPICS.map((topic) => ({
-    key: toTopicBrowseKey(topic),
-    label: toTopicLabel(topic),
-    coverKind: toTopicCoverKind(topic),
-    accessibilityLabel: `${toTopicLabel(topic)} 소식 모아 보기`,
-  }));
+  return toBrowsableTopics().map((topic) => {
+    const topicLabel = toTopicLabel(topic) ?? '';
+    return {
+      key: toTopicBrowseKey(topic),
+      label: topicLabel,
+      coverKind: toTopicCoverKind(topic),
+      accessibilityLabel: `${topicLabel} 소식 모아 보기`,
+    };
+  });
 }
 
 function toUrgentCapsLabel(item: BriefingItem): string {

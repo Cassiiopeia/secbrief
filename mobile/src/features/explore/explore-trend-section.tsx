@@ -19,7 +19,9 @@ import {
 
 import { toTopicCoverKind } from '../articles/article-cover';
 import { toTopicLabel } from '../articles/article-labels';
-import { BROWSABLE_TOPICS, toBrowseHref, toTopicBrowseKey } from '../browse/browse-target';
+import { toBrowseHref, toTopicBrowseKey } from '../browse/browse-target';
+import { isBrowsableTopic } from '../catalog/topic-catalog';
+import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
 import { toTrendShareRatio, toTrendTopicView } from '../trend/trend-view-state';
 import type { useWeeklyTrend } from '../trend/use-weekly-trend';
 import { type WeeklyTrendRanking, toWeeklyTrendRanking } from '../trend/weekly-trend-ranking';
@@ -32,12 +34,14 @@ const TOPIC_NAME_SEPARATOR = ' · ';
 
 // 주제 누름 > 그 주제 모아 보기 (일반은 모아 보기가 없어 누름 없음)
 function toTopicPressHandler(topic: BriefingTopic): (() => void) | undefined {
-  if (!BROWSABLE_TOPICS.includes(topic)) return undefined;
+  if (!isBrowsableTopic(topic)) return undefined;
   return () => router.push(toBrowseHref(toTopicBrowseKey(topic)));
 }
 
 /** 탐색 탭 주제별 주간 동향: 구역 제목(주 시작일) > 순위 (로딩 뼈대 / 오류·다시 시도 / 0건 안내 포함) */
 export function ExploreTrendSection({ weeklyTrendQuery }: { weeklyTrendQuery: ReturnType<typeof useWeeklyTrend> }) {
+  // 주제 이름은 카탈로그: 받으면 다시 그림
+  useTagCatalogIndex();
   if (weeklyTrendQuery.isPending) {
     return (
       <View>
@@ -71,7 +75,10 @@ export function ExploreTrendSection({ weeklyTrendQuery }: { weeklyTrendQuery: Re
 /** 순위: 1위 주제 타일 > 나머지 주제 막대 (1위 대비, 지난주 대비 증감) > 0건 주제 한 줄 > 그 밖의 소식(일반) 한 줄 */
 function ExploreTrendRanking({ ranking }: { ranking: WeeklyTrendRanking }) {
   const { topTopic, otherTopics, quietTopics, generalTopic } = ranking;
-  const quietTopicNames = quietTopics.map((topic) => toTopicLabel(topic.topic)).join(TOPIC_NAME_SEPARATOR);
+  const quietTopicNames = quietTopics
+    .map((topic) => toTopicLabel(topic.topic))
+    .filter((topicName): topicName is string => topicName !== undefined)
+    .join(TOPIC_NAME_SEPARATOR);
   return (
     <View>
       {topTopic === undefined ? (

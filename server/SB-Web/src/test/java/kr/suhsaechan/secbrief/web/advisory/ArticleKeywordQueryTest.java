@@ -11,7 +11,6 @@ import kr.suhsaechan.secbrief.advisory.ai.ArticleTitleAnalysis;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.dto.ArticlePageResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchCondition;
@@ -68,10 +67,10 @@ class ArticleKeywordQueryTest extends PostgresContainerTestSupport {
 
     @Test
     void storesAcceptedKeywordsAndReturnsThemInResponse() {
-        Article article = articleTestWriter.saveNews(now.minus(Duration.ofHours(1)), ArticleTopic.GENERAL);
+        Article article = articleTestWriter.saveNews(now.minus(Duration.ofHours(1)), "GENERAL");
 
         // 제목은 "테스트 기사 N": 제목에 없는 숫자열(2026)과 # 는 걸러짐, 대소문자만 다른 중복은 하나만
-        articleAiResultRecorder.recordSuccess(article.getId(), new ArticleTitleAnalysis(ArticleTopic.RANSOMWARE, null,
+        articleAiResultRecorder.recordSuccess(article.getId(), new ArticleTitleAnalysis("RANSOMWARE", null,
                 ArticleImportance.NOTABLE, null, List.of("#랜섬웨어", "Linux", "linux", "2026 보고서", " 개인정보 유출 ")));
 
         assertThat(findItems(null)).singleElement()
@@ -83,7 +82,7 @@ class ArticleKeywordQueryTest extends PostgresContainerTestSupport {
     void replacesKeywordsOnNextSuccessAndClearsThemOnFailure() {
         Long articleId = saveNewsWithKeywords(Duration.ofHours(1), "랜섬웨어", "병원").getId();
 
-        articleAiResultRecorder.recordSuccess(articleId, new ArticleTitleAnalysis(ArticleTopic.RANSOMWARE, null,
+        articleAiResultRecorder.recordSuccess(articleId, new ArticleTitleAnalysis("RANSOMWARE", null,
                 ArticleImportance.ROUTINE, null, List.of("병원", "제로데이")));
         assertThat(findItems(null).get(0).keywords()).containsExactly("병원", "제로데이");
 
@@ -94,7 +93,7 @@ class ArticleKeywordQueryTest extends PostgresContainerTestSupport {
 
     @Test
     void articleWithoutAiResultHasEmptyKeywords() {
-        articleTestWriter.saveNews(now.minus(Duration.ofHours(1)), ArticleTopic.GENERAL);
+        articleTestWriter.saveNews(now.minus(Duration.ofHours(1)), "GENERAL");
 
         assertThat(findItems(null).get(0).keywords()).isEmpty();
     }
@@ -120,9 +119,9 @@ class ArticleKeywordQueryTest extends PostgresContainerTestSupport {
         }
         saveNewsWithKeywords(Duration.ofMinutes(30), "피싱");
         Article vulnerability = articleTestWriter.saveArticle(now.minus(Duration.ofMinutes(10)),
-                ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, ArticleTopic.GENERAL, false);
+                ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, "GENERAL", false);
         articleAiResultRecorder.recordSuccess(vulnerability.getId(), new ArticleTitleAnalysis(
-                ArticleTopic.VULNERABILITY, null, ArticleImportance.ROUTINE, null, List.of("랜섬웨어")));
+                "VULNERABILITY", null, ArticleImportance.ROUTINE, null, List.of("랜섬웨어")));
 
         ArticlePageResponse firstPage = articleQueryService.findArticles(new ArticleSearchCondition(
                 ArticleKind.NEWS, null, null, null, null, "랜섬웨어", null, 2));
@@ -181,9 +180,9 @@ class ArticleKeywordQueryTest extends PostgresContainerTestSupport {
         // 출처 3곳의 기사 20건, 기사마다 키워드 2개
         for (int minutesAgo = 1; minutesAgo <= 20; minutesAgo++) {
             Article article = articleTestWriter.saveArticle(now.minus(Duration.ofMinutes(minutesAgo)),
-                    ArticleKind.values()[minutesAgo % 3], ArticleRegion.OVERSEAS, ArticleTopic.GENERAL, false);
+                    ArticleKind.values()[minutesAgo % 3], ArticleRegion.OVERSEAS, "GENERAL", false);
             articleAiResultRecorder.recordSuccess(article.getId(), new ArticleTitleAnalysis(
-                    ArticleTopic.GENERAL, null, ArticleImportance.ROUTINE, null, List.of("랜섬웨어", "키워드" + (minutesAgo % 2 == 0 ? "가" : "나"))));
+                    "GENERAL", null, ArticleImportance.ROUTINE, null, List.of("랜섬웨어", "키워드" + (minutesAgo % 2 == 0 ? "가" : "나"))));
         }
         Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         statistics.setStatisticsEnabled(true);
@@ -200,9 +199,9 @@ class ArticleKeywordQueryTest extends PostgresContainerTestSupport {
     }
 
     private Article saveNewsWithKeywords(Duration publishedBefore, String... keywords) {
-        Article article = articleTestWriter.saveNews(now.minus(publishedBefore), ArticleTopic.GENERAL);
+        Article article = articleTestWriter.saveNews(now.minus(publishedBefore), "GENERAL");
         articleAiResultRecorder.recordSuccess(article.getId(), new ArticleTitleAnalysis(
-                ArticleTopic.GENERAL, null, ArticleImportance.ROUTINE, null, List.of(keywords)));
+                "GENERAL", null, ArticleImportance.ROUTINE, null, List.of(keywords)));
         return article;
     }
 

@@ -8,7 +8,6 @@ import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
@@ -36,7 +35,7 @@ class ArticleEmbeddingTextTest {
 
     @Test
     void joinsTranslatedTitleOriginalTitleAndKeywords() {
-        article.applyAiAnalysis(ArticleTopic.RANSOMWARE, "랜섬웨어 조직, 병원 공격", ArticleImportance.NOTABLE, null);
+        article.applyAiAnalysis("RANSOMWARE", "랜섬웨어 조직, 병원 공격", ArticleImportance.NOTABLE, null);
         article.replaceKeywords(List.of("병원", "랜섬웨어"));
 
         assertThat(ArticleEmbeddingText.from(article))

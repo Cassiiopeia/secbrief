@@ -75,7 +75,13 @@ public enum ErrorCode {
     CATALOG_TAG_CODE_INVALID(HttpStatus.BAD_REQUEST, "코드는 영어 소문자·숫자·- 로 64자 안에서 정해 주세요."),
     CATALOG_TAG_CODE_DUPLICATED(HttpStatus.BAD_REQUEST, "같은 종류에 같은 코드가 이미 있어요."),
     CATALOG_TAG_NAME_INVALID(HttpStatus.BAD_REQUEST, "이름은 1자에서 80자, 짧은 이름은 1자에서 40자 사이로 써 주세요."),
-    CATALOG_TAG_REFERENCE_INVALID(HttpStatus.BAD_REQUEST, "묶음·분야는 있는 코드로 골라 주세요.");
+    CATALOG_TAG_REFERENCE_INVALID(HttpStatus.BAD_REQUEST, "묶음·분야는 있는 코드로 골라 주세요."),
+    CATALOG_TOPIC_CODE_INVALID(HttpStatus.BAD_REQUEST, "주제 코드는 영어 대문자·숫자·_ 로 32자 안에서 정해 주세요."),
+    CATALOG_TOPIC_DESCRIPTION_TOO_LONG(HttpStatus.BAD_REQUEST, "AI 설명은 300자 안으로 써 주세요."),
+    CATALOG_TOPIC_GENERAL_REQUIRED(HttpStatus.BAD_REQUEST, "일반 주제는 숨길 수 없어요. 맞는 주제가 없을 때 쓰는 기본값이에요."),
+    CATALOG_PROPOSAL_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 후보예요. 화면을 새로 고쳐 주세요."),
+    CATALOG_PROPOSAL_ALREADY_RESOLVED(HttpStatus.CONFLICT, "이미 처리한 후보예요. 화면을 새로 고쳐 주세요."),
+    CATALOG_PROPOSAL_TARGET_INVALID(HttpStatus.BAD_REQUEST, "합칠 항목을 같은 종류의 목록에서 골라 주세요.");
 
     private final HttpStatus status;
     private final String message;

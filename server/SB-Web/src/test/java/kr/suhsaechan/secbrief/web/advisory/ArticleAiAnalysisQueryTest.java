@@ -6,7 +6,6 @@ import java.time.Duration;
 import java.time.Instant;
 import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.advisory.repository.NewArticleTagRow;
@@ -46,8 +45,8 @@ class ArticleAiAnalysisQueryTest extends PostgresContainerTestSupport {
 
     @Test
     void newArticleTagRowsCarrySubjectName() {
-        Article article = articleTestWriter.saveNews(now.minus(Duration.ofHours(1)), ArticleTopic.GENERAL);
-        article.applyAiAnalysis(ArticleTopic.VULNERABILITY, "번역 제목", ArticleImportance.ROUTINE, "Ivanti");
+        Article article = articleTestWriter.saveNews(now.minus(Duration.ofHours(1)), "GENERAL");
+        article.applyAiAnalysis("VULNERABILITY", "번역 제목", ArticleImportance.ROUTINE, "Ivanti");
         articleRepository.save(article);
 
         assertThat(articleRepository.findNewArticleTagRows(now.minus(Duration.ofDays(1))))
@@ -56,10 +55,10 @@ class ArticleAiAnalysisQueryTest extends PostgresContainerTestSupport {
 
     @Test
     void storesAiAnalysisInSameColumnsAndQueuesByStatus() {
-        Article done = articleTestWriter.saveNews(now.minus(Duration.ofHours(1)), ArticleTopic.GENERAL);
-        done.applyAiAnalysis(ArticleTopic.PRIVACY, "번역 제목", ArticleImportance.NOTABLE, "Example");
+        Article done = articleTestWriter.saveNews(now.minus(Duration.ofHours(1)), "GENERAL");
+        done.applyAiAnalysis("PRIVACY", "번역 제목", ArticleImportance.NOTABLE, "Example");
         articleRepository.save(done);
-        Article failedOnce = articleTestWriter.saveNews(now.minus(Duration.ofHours(2)), ArticleTopic.GENERAL);
+        Article failedOnce = articleTestWriter.saveNews(now.minus(Duration.ofHours(2)), "GENERAL");
         failedOnce.recordAiFailure();
         articleRepository.save(failedOnce);
 

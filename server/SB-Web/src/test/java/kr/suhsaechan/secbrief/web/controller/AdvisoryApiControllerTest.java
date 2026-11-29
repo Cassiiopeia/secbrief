@@ -18,7 +18,6 @@ import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.CollectStatus;
 import kr.suhsaechan.secbrief.advisory.dto.ArticlePageResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
@@ -96,7 +95,7 @@ class AdvisoryApiControllerTest {
 
     @Test
     void returnsPendingArticleWithOriginalTitle() throws Exception {
-        ArticleResponse pending = new ArticleResponse(2L, ArticleKind.NEWS, ArticleRegion.OVERSEAS, ArticleTopic.GENERAL,
+        ArticleResponse pending = new ArticleResponse(2L, ArticleKind.NEWS, ArticleRegion.OVERSEAS, "GENERAL",
                 "Example breach report", null, "https://example.test/news/2", "The Hacker News",
                 Instant.parse("2026-11-23T00:00:00Z"), false, null, null, null, false, false, null,
                 ArticleImportance.ROUTINE, null, "THE_HACKER_NEWS", List.of(), null, null, null, null, null, false);
@@ -128,7 +127,7 @@ class AdvisoryApiControllerTest {
         ArgumentCaptor<ArticleSearchCondition> captor = ArgumentCaptor.forClass(ArticleSearchCondition.class);
         verify(articleQueryService).findArticles(captor.capture());
         assertThat(captor.getValue()).isEqualTo(new ArticleSearchCondition(
-                ArticleKind.NEWS, ArticleRegion.DOMESTIC, ArticleTopic.SUPPLY_CHAIN,
+                ArticleKind.NEWS, ArticleRegion.DOMESTIC, "SUPPLY_CHAIN",
                 ArticleImportance.NOTABLE, "KISA_REPORT", "랜섬웨어", "abc", 5));
     }
 
@@ -212,7 +211,7 @@ class AdvisoryApiControllerTest {
     @Test
     void returnsWeeklyTrendTopicsAsEnumNames() throws Exception {
         given(weeklyTrendQueryService.findWeeklyTrend()).willReturn(new WeeklyTrendResponse(LocalDate.parse("2026-11-23"),
-                List.of(new TrendTopicResponse(ArticleTopic.SUPPLY_CHAIN, 3, 0, null))));
+                List.of(new TrendTopicResponse("SUPPLY_CHAIN", 3, 0, null))));
 
         mockMvc.perform(get("/api/v1/trends/weekly"))
                 .andExpect(status().isOk())
@@ -233,7 +232,7 @@ class AdvisoryApiControllerTest {
     }
 
     private static ArticleResponse createNvdKevArticleResponse() {
-        return new ArticleResponse(1L, ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, ArticleTopic.REMOTE_ACCESS,
+        return new ArticleResponse(1L, ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, "REMOTE_ACCESS",
                 "CVE-2026-1111: Example remote code execution", "CVE-2026-1111: 원격 코드 실행 예시",
                 "https://nvd.nist.gov/vuln/detail/CVE-2026-1111", "NVD", Instant.parse("2026-11-23T00:00:00Z"), false,
                 "CVE-2026-1111", new BigDecimal("9.8"), "3.1", true, true, ArticleResponse.toImagePath(1L),

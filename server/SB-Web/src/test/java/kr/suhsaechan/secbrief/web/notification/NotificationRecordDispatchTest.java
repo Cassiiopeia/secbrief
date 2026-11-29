@@ -22,7 +22,6 @@ import kr.suhsaechan.secbrief.advisory.classification.ArticleClassificationServi
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
@@ -310,7 +309,7 @@ class NotificationRecordDispatchTest extends PostgresContainerTestSupport {
         Article article = Article.create(source, new ArticleDraft(ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS,
                 cveId + ": Example flaw", "https://example.test/cve/" + cveId, source.getDisplayName(), collectedAt,
                 false, cveId, isKev ? null : new BigDecimal("9.8"), isKev ? null : "3.1", isKev, true), collectedAt);
-        article.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.NOTABLE, null);
+        article.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.NOTABLE, null);
         articleClassificationService.classify(article);
         return articleRepository.save(article);
     }

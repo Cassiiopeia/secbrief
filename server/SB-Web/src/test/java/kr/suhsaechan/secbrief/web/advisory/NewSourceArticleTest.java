@@ -9,7 +9,6 @@ import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
@@ -106,7 +105,7 @@ class NewSourceArticleTest extends PostgresContainerTestSupport {
     void oldArticlesOfFirstCollectDoNotCountAsTodayOrHeadline() {
         // 첫 수집이 가져온 과거 글: 게시일 기준이라 오늘·이번 주 건수와 주요 소식에 잡히지 않고, 최신 목록에서는 새 글 뒤
         Article oldRelease = saveAdvisory(SourceCode.NODEJS_SECURITY, "Security releases available", Duration.ofDays(20));
-        oldRelease.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.HEADLINE, null);
+        oldRelease.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.HEADLINE, null);
         articleRepository.save(oldRelease);
         Article freshNotice = saveAdvisory(SourceCode.KISA, "MS 11월 보안 업데이트 권고", Duration.ZERO);
 

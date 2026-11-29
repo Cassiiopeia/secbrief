@@ -5,7 +5,9 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import kr.suhsaechan.secbrief.advisory.catalog.proposal.ProductProposalTargetRow;
 import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ImageStatus;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import org.springframework.data.domain.Limit;
@@ -187,4 +189,42 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
                                                              @Param("vendorNoticeSourceCode") String vendorNoticeSourceCode,
                                                              @Param("isViewedVendorNotice") boolean isViewedVendorNotice,
                                                              @Param("maximumCount") int maximumCount);
+
+    // 제품 후보 모으기 대상: 뉴스 밖, 분류 마침, 제품 미연결, 제목 속 이름 있음
+    @Query("select new kr.suhsaechan.secbrief.advisory.catalog.proposal.ProductProposalTargetRow(a.id, a.source.code, "
+            + "a.aiAnalysisState.subjectName) from Article a where a.kind <> :newsKind "
+            + "and a.classificationState.classifiedAt is not null and a.classificationState.productCode is null "
+            + "and a.aiAnalysisState.subjectName is not null order by a.id")
+    List<ProductProposalTargetRow> findProductProposalTargets(@Param("newsKind") ArticleKind newsKind);
+
+    // 주제 후보 승인·합치기: 아직 일반 주제인 기사만 새 주제로 (그 사이 다시 판단돼 다른 주제가 된 기사는 그대로)
+    @Modifying
+    @Query("update Article a set a.aiAnalysisState.topic = :topic where a.id in :articleIds "
+            + "and a.aiAnalysisState.topic = :generalTopic")
+    int changeGeneralTopic(@Param("articleIds") Collection<Long> articleIds, @Param("topic") String topic,
+                           @Param("generalTopic") String generalTopic);
+
+    // 분야 후보 승인·합치기: AI 분야를 그 code 로 + 다시 분류 대기 (분류 틱이 규칙 > AI 분야 순으로 다시 정함)
+    @Modifying
+    @Query("update Article a set a.classificationState.aiFieldCode = :aiFieldCode, a.classificationState.classifiedAt = null "
+            + "where a.id in :articleIds")
+    int requestReclassificationWithAiField(@Param("articleIds") Collection<Long> articleIds,
+                                           @Param("aiFieldCode") String aiFieldCode);
+
+    // 제품 후보 승인·합치기: 다시 분류 대기 (새 낱말로 제품을 다시 찾음)
+    @Modifying
+    @Query("update Article a set a.classificationState.classifiedAt = null where a.id in :articleIds")
+    int requestReclassification(@Param("articleIds") Collection<Long> articleIds);
+
+    // 주제 다시 판단 대상: 게시일 since 이후 + 그 주제 + AI 마침, 최신순
+    @Query("select a.id from Article a where a.publishedAt >= :since and a.aiAnalysisState.topic = :topic "
+            + "and a.aiAnalysisState.status = :doneStatus order by a.publishedAt desc, a.id desc")
+    List<Long> findAiReanalysisTargetIds(@Param("since") Instant since, @Param("topic") String topic,
+                                         @Param("doneStatus") AiStatus doneStatus, Limit limit);
+
+    // AI 다시 판단 대기로 (결과는 유지, 시도 0회, 분류도 다시): 알림 처리 시각은 그대로라 다시 알리지 않음
+    @Modifying
+    @Query("update Article a set a.aiAnalysisState.status = :pendingStatus, a.aiAnalysisState.attemptCount = 0, "
+            + "a.classificationState.classifiedAt = null where a.id in :articleIds")
+    int requestAiReanalysis(@Param("articleIds") Collection<Long> articleIds, @Param("pendingStatus") AiStatus pendingStatus);
 }

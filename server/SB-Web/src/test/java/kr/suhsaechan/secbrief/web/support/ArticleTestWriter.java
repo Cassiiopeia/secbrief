@@ -5,7 +5,6 @@ import java.time.Instant;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
@@ -29,14 +28,14 @@ public class ArticleTestWriter {
         this.sourceRepository = sourceRepository;
     }
 
-    public Article saveArticle(Instant publishedAt, ArticleKind kind, ArticleRegion region, ArticleTopic topic, boolean isUrgent) {
+    public Article saveArticle(Instant publishedAt, ArticleKind kind, ArticleRegion region, String topic, boolean isUrgent) {
         savedCount++;
         Source source = sourceRepository.findByCode(toSourceCode(kind, region)).orElseThrow();
         Article article = Article.create(source, new ArticleDraft(kind, region, "테스트 기사 " + savedCount,
                 "https://example.test/articles/" + System.nanoTime() + "-" + savedCount, source.getDisplayName(),
                 publishedAt, false, null, isUrgent ? new BigDecimal("9.8") : null, isUrgent ? "3.1" : null,
                 false, isUrgent), publishedAt);
-        if (topic != ArticleTopic.GENERAL) {
+        if (topic != "GENERAL") {
             article.applyAiAnalysis(topic, null, ArticleImportance.ROUTINE, null);
         }
         return articleRepository.save(article);
@@ -53,7 +52,7 @@ public class ArticleTestWriter {
                 publishedAt, false, null, null, null, false, isUrgent), publishedAt));
     }
 
-    public Article saveNews(Instant publishedAt, ArticleTopic topic) {
+    public Article saveNews(Instant publishedAt, String topic) {
         return saveArticle(publishedAt, ArticleKind.NEWS, ArticleRegion.DOMESTIC, topic, false);
     }
 

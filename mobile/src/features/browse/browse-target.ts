@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 
-import type { ArticleFilter, BriefingTopic } from '@/data/models/briefing-item';
+import { type ArticleFilter, type BriefingTopic, GENERAL_TOPIC } from '@/data/models/briefing-item';
 
 import { toTopicLabel } from '../articles/article-labels';
 import { toSourceLabel } from '../articles/source-labels';
@@ -23,18 +23,6 @@ export const URGENT_BROWSE_KEY = 'urgent';
 const URGENT_TITLE = '긴급 소식';
 const HASH_SIGN = '#';
 
-// 모아 볼 수 있는 주제 8종 (일반 제외), 바로가기 표시 순서
-export const BROWSABLE_TOPICS: BriefingTopic[] = [
-  'vulnerability',
-  'ransomware',
-  'privacy',
-  'remoteAccess',
-  'database',
-  'supplyChain',
-  'policy',
-  'event',
-];
-
 export const toTopicBrowseKey = (topic: BriefingTopic): string => `${TOPIC_KEY_PREFIX}${topic}`;
 export const toSourceBrowseKey = (sourceCode: string): string => `${SOURCE_KEY_PREFIX}${sourceCode}`;
 export const toKeywordBrowseKey = (keyword: string): string => `${KEYWORD_KEY_PREFIX}${keyword}`;
@@ -44,15 +32,16 @@ export function toBrowseHref(browseKey: string): Href {
   return `/browse/${encodeURIComponent(browseKey)}`;
 }
 
-/** 묶음 키 > 제목과 필터. 모르는 키(없는 주제, 모르는 출처, 빈 키워드)는 없음 */
+/** 묶음 키 > 제목과 필터. 모르는 키(일반·빈 주제, 모르는 출처, 빈 키워드)는 없음 */
 export function toBrowseTarget(browseKey: string): BrowseTarget | undefined {
   if (browseKey === KISA_ALL_BROWSE_KEY) {
     return { title: KISA_ALL_TITLE, filter: { kind: 'advisory', region: 'domestic' } };
   }
   if (browseKey === URGENT_BROWSE_KEY) return { title: URGENT_TITLE, filter: { isUrgent: true } };
   if (browseKey.startsWith(TOPIC_KEY_PREFIX)) {
-    const topic = BROWSABLE_TOPICS.find((candidate) => candidate === browseKey.slice(TOPIC_KEY_PREFIX.length));
-    return topic === undefined ? undefined : { title: toTopicLabel(topic), filter: { topic } };
+    // 주제 이름은 카탈로그 (아직 못 받았으면 빈 제목, 받은 뒤 그림), 일반·빈 값은 모아 보기 없음
+    const topic = browseKey.slice(TOPIC_KEY_PREFIX.length).trim();
+    return topic === '' || topic === GENERAL_TOPIC ? undefined : { title: toTopicLabel(topic) ?? '', filter: { topic } };
   }
   if (browseKey.startsWith(SOURCE_KEY_PREFIX)) {
     const sourceCode = browseKey.slice(SOURCE_KEY_PREFIX.length);

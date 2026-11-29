@@ -9,7 +9,6 @@ import java.time.Instant;
 import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
@@ -221,7 +220,7 @@ class NotificationQueryTest extends PostgresContainerTestSupport {
         Article article = Article.create(nvdSource, new ArticleDraft(ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS,
                 title, "https://example.test/cve/" + cveId, "NVD", collectedAt, false, cveId, cvssScore,
                 "3.1", isKev, false), collectedAt);
-        article.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.NOTABLE, subjectName);
+        article.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.NOTABLE, subjectName);
         return articleRepository.save(article);
     }
 }

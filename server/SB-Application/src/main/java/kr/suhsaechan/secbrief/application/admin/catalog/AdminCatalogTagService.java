@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 분류 태그 관리 (관리자 화면): 종류별 목록, 추가, 고치기(code·종류는 그대로), 보이기·숨기기, 기사 전체 다시 분류
+ * 분류 태그 관리 (관리자 화면): 종류별 목록, 추가, 고치기(code·종류는 그대로), 보이기·숨기기, 낱말 더하기, 기사 전체 다시 분류
  * 바꾸면 스냅샷을 바로 버려 분류·API·관심 판정에 다음 조회부터 반영 (배포 없음)
  */
 @Service
@@ -46,7 +46,8 @@ public class AdminCatalogTagService {
     @Transactional
     public CatalogTag create(CatalogTagKind kind, String code, CatalogTagContent content) {
         String normalizedCode = code == null ? "" : code.strip();
-        if (!CODE_PATTERN.matcher(normalizedCode).matches()) {
+        // 주제는 catalog_topic (AdminCatalogTopicService)
+        if (!kind.isStoredInCatalogTag() || !CODE_PATTERN.matcher(normalizedCode).matches()) {
             throw new CustomException(ErrorCode.CATALOG_TAG_CODE_INVALID);
         }
         if (catalogTagRepository.findByKindAndCode(kind, normalizedCode).isPresent()) {
@@ -72,6 +73,16 @@ public class AdminCatalogTagService {
     public CatalogTag changeVisible(long catalogTagId, boolean isVisible) {
         CatalogTag catalogTag = findById(catalogTagId);
         catalogTag.changeVisible(isVisible);
+        tagCatalogProvider.invalidate();
+        return catalogTag;
+    }
+
+    /** 분류 낱말 더하기 (후보 합치기): 그 종류에 없는 code 면 합칠 대상 오류 */
+    @Transactional
+    public CatalogTag addMatchTerm(CatalogTagKind kind, String code, String term) {
+        CatalogTag catalogTag = catalogTagRepository.findByKindAndCode(kind, code)
+                .orElseThrow(() -> new CustomException(ErrorCode.CATALOG_PROPOSAL_TARGET_INVALID));
+        catalogTag.addMatchTerm(term);
         tagCatalogProvider.invalidate();
         return catalogTag;
     }

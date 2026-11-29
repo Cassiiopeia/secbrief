@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { SbFilterChips, type SbFilterChipOption, SbInlineNotice, SbMasthead, SbScreen } from '@/design';
@@ -7,13 +8,14 @@ import { ArticleInfiniteList } from '../articles/article-infinite-list';
 import { toTopicLabel } from '../articles/article-labels';
 import { useImportanceFilteredArticles } from '../articles/use-importance-filtered-articles';
 import { usePullRefresh } from '../articles/use-pull-refresh';
+import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
 import { useTabMastheadActions } from '../notifications/use-tab-masthead-actions';
 import {
-  NEWS_CHIP_TOPICS,
   type NewsCategory,
   type NewsRouteParams,
   type NewsTopicFilter,
   hasTopicChips,
+  toNewsChipTopics,
   toNewsFeedQuery,
   toNewsRouteParams,
   toNewsSelection,
@@ -27,10 +29,18 @@ const CATEGORY_OPTIONS: SbFilterChipOption<NewsCategory>[] = [
   { value: 'overseas', label: '해외' },
   { value: 'event', label: '행사' },
 ];
-const TOPIC_OPTIONS: SbFilterChipOption<NewsTopicFilter>[] = [
-  { value: 'all', label: '모든 주제' },
-  ...NEWS_CHIP_TOPICS.map((topic) => ({ value: topic, label: toTopicLabel(topic) })),
-];
+const ALL_TOPICS_OPTION: SbFilterChipOption<NewsTopicFilter> = { value: 'all', label: '모든 주제' };
+
+/** 주제 칩 (카탈로그 주제, 이름을 아는 것만) */
+function toTopicOptions(): SbFilterChipOption<NewsTopicFilter>[] {
+  return [
+    ALL_TOPICS_OPTION,
+    ...toNewsChipTopics().flatMap((topic) => {
+      const topicLabel = toTopicLabel(topic);
+      return topicLabel === undefined ? [] : [{ value: topic, label: topicLabel }];
+    }),
+  ];
+}
 
 /**
  * 소식 탭: 머리 > 카테고리 칩 > 주제 칩 > 맨 위 대표 기사(큰 카드) + 중요도별 카드·행 무한 목록. 기본은 AI 가 고른 주요만
@@ -38,6 +48,9 @@ const TOPIC_OPTIONS: SbFilterChipOption<NewsTopicFilter>[] = [
  */
 export function NewsScreen() {
   const mastheadActions = useTabMastheadActions();
+  // 카탈로그가 오면 주제 칩을 다시 그림
+  const catalogIndex = useTagCatalogIndex();
+  const topicOptions = useMemo(() => (catalogIndex.topics.length > 0 ? toTopicOptions() : [ALL_TOPICS_OPTION]), [catalogIndex]);
   const selection = toNewsSelection(useLocalSearchParams<NewsRouteParams>());
   const { category, topicFilter } = selection;
   const { baseFilter, importanceView } = toNewsFeedQuery(category, topicFilter);
@@ -64,7 +77,7 @@ export function NewsScreen() {
           <View>
             <SbMasthead titleLines={MASTHEAD_TITLE_LINES} actions={mastheadActions} />
             <SbFilterChips options={CATEGORY_OPTIONS} selectedValue={category} onSelected={onCategorySelected} />
-            {hasTopicChips(category) && <SbFilterChips options={TOPIC_OPTIONS} selectedValue={topicFilter} onSelected={onTopicSelected} tone="quiet" />}
+            {hasTopicChips(category) && <SbFilterChips options={topicOptions} selectedValue={topicFilter} onSelected={onTopicSelected} tone="quiet" />}
             {isShowingAllInstead && <SbInlineNotice message="AI 가 고른 주요 소식이 아직 없어서 전체 소식을 보여 드려요." />}
           </View>
         }

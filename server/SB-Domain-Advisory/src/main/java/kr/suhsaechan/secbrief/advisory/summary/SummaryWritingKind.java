@@ -1,7 +1,7 @@
 package kr.suhsaechan.secbrief.advisory.summary;
 
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleTopicCode;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -31,8 +31,8 @@ public enum SummaryWritingKind {
     /**
      * 글 종류 판정 순서: 행사 주제 > KISA 출처 > GitHub 권고 출처 > 기사 종류 (취약점, 공지, 그 밖은 기사)
      */
-    public static SummaryWritingKind of(String sourceCode, ArticleKind articleKind, ArticleTopic topic) {
-        if (topic == ArticleTopic.EVENT) {
+    public static SummaryWritingKind of(String sourceCode, ArticleKind articleKind, String topic) {
+        if (ArticleTopicCode.EVENT.equals(topic)) {
             return EVENT_NOTICE;
         }
         if (SourceCode.isKisa(sourceCode)) {

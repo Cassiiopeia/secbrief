@@ -10,7 +10,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
@@ -56,6 +55,7 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     @BeforeEach
     void clearAdminListTables() {
         jdbcTemplate.update("delete from notification");
+        jdbcTemplate.update("delete from catalog_proposal");
         jdbcTemplate.update("delete from ai_call_log");
         jdbcTemplate.update("delete from push_device");
         jdbcTemplate.update("delete from system_config_history where config_key = ?", HISTORY_CONFIG_KEY);
@@ -68,8 +68,9 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         jdbcTemplate.update("update source set is_enabled = ?, last_status = ? where code = ?",
                 originalFailingSourceState.get("is_enabled"), originalFailingSourceState.get("last_status"), FAILING_SOURCE_CODE);
         jdbcTemplate.update("delete from collect_run where error_code = 'RENDER_TEST_FAILURE'");
-        // 다른 테스트 클래스가 보는 표는 비워 둠 (알림 기록·기기)
+        // 다른 테스트 클래스가 보는 표는 비워 둠 (알림 기록·기기·분류 후보)
         jdbcTemplate.update("delete from notification");
+        jdbcTemplate.update("delete from catalog_proposal");
         jdbcTemplate.update("delete from push_device");
     }
 
@@ -104,14 +105,22 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin/alerts").andExpect(content().string(containsString("렌더 확인 긴급 알림")))
                 .andExpect(content().string(containsString("방해 금지로 보류 중")));
         getAsAdmin("/admin/ai-calls").andExpect(content().string(containsString("render-model")));
+        getAsAdmin("/admin/classification?tab=proposals").andExpect(content().string(containsString("렌더 확인 주제")))
+                .andExpect(content().string(containsString("렌더 확인 제품")));
         getAsAdmin("/admin/settings/" + HISTORY_CONFIG_KEY + "/history").andExpect(content().string(containsString("렌더 확인 이유")));
     }
 
     // 목록 화면마다 1행 이상: 공지, 긴급 알림(보냄·보류), AI 호출(성공·실패), 알림 기기, 설정 이력, 수집 실패 출처, 요약 실패 기사
     private long seedRows() {
         // @Import 로 테스트 컨텍스트를 하나 더 만들지 않게 직접 생성 (DB 연결 수 한도)
-        Article article = new ArticleTestWriter(articleRepository, sourceRepository).saveNews(Instant.now(), ArticleTopic.GENERAL);
+        Article article = new ArticleTestWriter(articleRepository, sourceRepository).saveNews(Instant.now(), "GENERAL");
         jdbcTemplate.update("update article set summary_status = 'FAILED' where id = ?", article.getId());
+        // 분류 후보: 대기 1개(근거 기사 1건) + 무시 1개
+        jdbcTemplate.update("insert into catalog_proposal (kind, normalized_name, display_name, source, status, first_seen_at, last_seen_at) "
+                + "values ('TOPIC', '렌더확인주제', '렌더 확인 주제', 'AI', 'PENDING', now(), now()), "
+                + "('PRODUCT', '렌더확인제품', '렌더 확인 제품', 'SUBJECT', 'IGNORED', now(), now())");
+        jdbcTemplate.update("insert into catalog_proposal_article (proposal_id, article_id, linked_at) "
+                + "select id, ?, now() from catalog_proposal", article.getId());
         jdbcTemplate.update("insert into notification (kind, title, body, link_url, is_pinned, pushed_at) "
                 + "values ('NOTICE', '렌더 확인 공지', '줄 1\n줄 2', 'https://example.test', true, now())");
         jdbcTemplate.update("insert into notification (kind, alert_category, title, body, pushed_at) "
@@ -139,7 +148,9 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     private static List<String> listPagePaths(Long noticeId) {
         List<String> pagePaths = new ArrayList<>(List.of("/admin", "/admin/sources", "/admin/notices", "/admin/alerts",
                 "/admin/settings", "/admin/settings/" + HISTORY_CONFIG_KEY + "/history", "/admin/ai-keys", "/admin/ai-calls",
-                "/admin/audit", "/admin/password", "/admin/catalog-tags", "/admin/catalog-tags?kind=PRODUCT"));
+                "/admin/audit", "/admin/password", "/admin/catalog-tags", "/admin/catalog-tags?kind=PRODUCT",
+                "/admin/classification", "/admin/classification?tab=proposals", "/admin/classification?tab=proposals&kind=PRODUCT",
+                "/admin/classification?tab=topics"));
         if (noticeId != null) {
             pagePaths.add("/admin/notices/" + noticeId + "/edit");
         }

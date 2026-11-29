@@ -39,7 +39,7 @@ public class ArticleDetailQueryService {
                 article.getId(),
                 RelatedArticlePolicy.toCveIdPattern(article.getCveId(), article.getTitle()),
                 article.getAiAnalysisState().getSubjectName() == null ? "" : article.getAiAnalysisState().getSubjectName(),
-                article.getAiAnalysisState().getTopic().name(),
+                article.getAiAnalysisState().getTopic(),
                 clock.instant().minus(RelatedArticlePolicy.RELATED_ARTICLE_LOOKBACK),
                 RelatedArticlePolicy.MAXIMUM_RELATED_ARTICLE_COUNT);
         if (relatedArticleIds.isEmpty()) {

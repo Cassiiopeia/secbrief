@@ -21,7 +21,6 @@ import java.util.Objects;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SummaryStatus;
 import kr.suhsaechan.secbrief.advisory.classification.ArticleClassification;
 import kr.suhsaechan.secbrief.advisory.fact.SourceFact;
@@ -219,7 +218,7 @@ public class Article extends BaseEntity {
     }
 
     /** AI 결과 반영: 주제 + 검증 통과한 번역·회사·제품 이름(없으면 null) + 중요도(규칙 하한보다 낮으면 하한) > DONE */
-    public void applyAiAnalysis(ArticleTopic topic, String acceptedTranslatedTitle,
+    public void applyAiAnalysis(String topic, String acceptedTranslatedTitle,
                                 ArticleImportance aiImportance, String acceptedSubjectName) {
         aiAnalysisState.apply(topic, acceptedTranslatedTitle, acceptedSubjectName);
         this.importance = ArticleImportance.higherOf(aiImportance, toImportanceFloor());
