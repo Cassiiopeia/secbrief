@@ -28,6 +28,7 @@ import kr.suhsaechan.secbrief.application.notification.UrgentAlertDispatchResult
 import kr.suhsaechan.secbrief.application.notification.UrgentAlertDispatchService;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.PushPlatform;
+import kr.suhsaechan.secbrief.member.dto.InterestsRequest;
 import kr.suhsaechan.secbrief.member.dto.PushDeviceRegisterRequest;
 import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.entity.PushTicket;
@@ -286,8 +287,10 @@ class UrgentAlertDispatchTest extends PostgresContainerTestSupport {
                 .containsExactlyInAnyOrder("ticket-waiting", "ticket-too-recent");
     }
 
+    // 지금 앱과 같은 요청 (관심 기술 값을 보냄: 세 종류를 모두 골라도 그대로 저장, #124)
     private List<AlertCategory> register(String pushToken, Set<AlertCategory> enabledAlertCategories) {
-        return pushDeviceService.register(new PushDeviceRegisterRequest(pushToken, PushPlatform.ANDROID, enabledAlertCategories))
+        return pushDeviceService.register(new PushDeviceRegisterRequest(pushToken, PushPlatform.ANDROID, enabledAlertCategories,
+                        null, new InterestsRequest(Set.of(), Set.of(), Set.of()), null))
                 .enabledAlertCategories();
     }
 
