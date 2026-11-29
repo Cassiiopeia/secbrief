@@ -7,7 +7,8 @@ import type { SbBadgeContent } from '@/design';
 import { type ArticleRowView, toArticleRowView } from '../articles/article-row-view';
 import { RESPONSE_GUIDE_SECTION_TEXTS } from '../response-guide/response-guide-texts';
 import { type ResponseGuideRowView, toResponseGuideRowView } from '../response-guide/response-guide-view';
-import { ALERT_CATEGORY_TEXTS } from './alert-category-texts';
+import { ALERT_CATEGORY_TEXTS, type NotificationKindIcon } from './alert-category-texts';
+import { toNotificationHeadlineView } from './notification-headline-view';
 
 /**
  * 긴급 알림 상세 구역 (화면은 kind 로 그릴 것을 고름)
@@ -42,10 +43,15 @@ export interface AlertArticleEntryView {
   hasResponseGuideCard: boolean;
 }
 
-/** 긴급 알림 상세 표시 내용: 머리(배지·제목·시각·요약 한 줄) + 구역들 */
+/** 긴급 알림 상세 표시 내용: 머리(종류 아이콘·제목·지표 배지·시각·한 줄 결론, 알림함 행과 같은 값 #124) + 구역들 */
 export interface AlertDetailView {
+  icon: NotificationKindIcon;
+  /** 지표 배지: 종류, 악용 중, 최고 CVSS */
   badges: SbBadgeContent[];
+  /** 대표 제품·회사 (+ 외 N건), 없으면 서버 제목 */
   title: string;
+  /** 한 줄 결론 > 대표 기사 제목 (없으면 빈 글자) */
+  headlineDetail: string;
   /** 예: 2026.11.27 00:51 · 3시간 전 */
   timeLabel: string;
   /** 머리 아래 한 줄 (여러 건을 묶은 알림만) */
@@ -66,7 +72,7 @@ export interface NoticeDetailView {
 // 수정 표시를 붙이는 최소 차이 (작성 직후 고친 것은 수정으로 보지 않음: 10분)
 const EDITED_MINIMUM_MILLISECONDS = 10 * 60 * 1000;
 
-/** 상세 > 긴급 알림 표시 내용: 종류별 구역(왜 알렸는지) > 기사마다 대응 안내 (기사가 없는 종류는 구역을 만들지 않음) */
+/** 상세 > 긴급 알림 표시 내용: 머리(알림함 행과 같은 값) > 종류별 구역(왜 알렸는지) > 기사마다 대응 안내 (기사가 없는 종류는 구역을 만들지 않음) */
 export function toAlertDetailView(detail: AppNotificationDetail, now: Date): AlertDetailView {
   const guideByArticleId = new Map(detail.articleGuides.map((guide) => [guide.articleId, guide]));
   const blocks: AlertDetailBlock[] = detail.articleSections.map((section) => ({
@@ -78,12 +84,12 @@ export function toAlertDetailView(detail: AppNotificationDetail, now: Date): Ale
     entries: section.articles.map((article) => toAlertArticleEntryView(article, guideByArticleId.get(article.id), now)),
   }));
   const articleCount = blocks.reduce((count, block) => count + block.entries.length, 0);
+  const headline = toNotificationHeadlineView(detail);
   return {
-    badges: detail.alertCategories.map((category) => ({
-      label: ALERT_CATEGORY_TEXTS[category].badgeLabel,
-      tone: ALERT_CATEGORY_TEXTS[category].badgeTone,
-    })),
-    title: detail.title,
+    icon: headline.icon,
+    badges: headline.indicatorBadges,
+    title: headline.title,
+    headlineDetail: headline.detail,
     timeLabel: toDateTimeLabel(detail.createdAt, now),
     summaryLine: articleCount > 1 ? `긴급 소식 ${articleCount}건을 종류별로 모았어요.` : undefined,
     blocks,

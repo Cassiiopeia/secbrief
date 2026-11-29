@@ -2,10 +2,21 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { AppNotificationDetail } from '@/data/models/app-notification';
-import { SbDisclosureRow, SbEntrance, SbReveal, SbSectionHeader, SbStatTile, SbText, sbSpacing, useSbTheme } from '@/design';
+import {
+  SbDisclosureRow,
+  SbEntrance,
+  SbKindIconTile,
+  SbReveal,
+  SbSectionHeader,
+  SbStatTile,
+  SbText,
+  sbSpacing,
+  useSbTheme,
+} from '@/design';
 
 import { ArticleFeedItem } from '../articles/article-feed-item';
 import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
+import { NOTIFICATION_KIND_ICONS } from './alert-category-texts';
 import { toDigestDetailView } from './digest-detail-view';
 
 // 등장 순번: 머리 > 꼭 볼 것 > 분야별
@@ -14,7 +25,7 @@ const NOTABLE_ORDER = 1;
 const FIELD_ORDER = 2;
 
 /**
- * 아침 요약 상세 (#93 시안 C③): 제목 > 타일 2개(담긴 소식, 분야 수) > 꼭 볼 것(주요 카드) > 분야별 묶음 (눌러서 펼침, 한 줄 행)
+ * 아침 요약 상세 (#93 시안 C③): 종류 아이콘 + 제목 (#124) > 타일 2개(담긴 소식, 분야 수) > 꼭 볼 것(주요 카드) > 분야별 묶음 (눌러서 펼침, 한 줄 행)
  * 분야 이름은 서버 카탈로그 그대로
  */
 export function DigestDetailContent({ detail }: { detail: AppNotificationDetail }) {
@@ -28,10 +39,13 @@ export function DigestDetailContent({ detail }: { detail: AppNotificationDetail 
   return (
     <>
       <SbEntrance order={HEADING_ORDER}>
-        <View style={styles.heading} accessibilityRole="header">
-          <SbText variant="detailTitle" color={colors.label}>
-            {detail.title}
-          </SbText>
+        <View style={styles.heading}>
+          <SbKindIconTile iconName={NOTIFICATION_KIND_ICONS.DIGEST.iconName} tone={NOTIFICATION_KIND_ICONS.DIGEST.tone} />
+          <View style={styles.headingTitle} accessibilityRole="header">
+            <SbText variant="detailTitle" color={colors.label}>
+              {detail.title}
+            </SbText>
+          </View>
         </View>
         <View style={styles.tiles}>
           <SbStatTile label="관심 소식" value={{ text: detailView.articleCountLabel }} detail="이번 요약에 담겼어요" tone="feature" />
@@ -80,7 +94,15 @@ export function DigestDetailContent({ detail }: { detail: AppNotificationDetail 
 }
 
 const styles = StyleSheet.create({
-  heading: { paddingHorizontal: sbSpacing.pageHorizontal, paddingTop: sbSpacing.small, paddingBottom: sbSpacing.compact },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: sbSpacing.compact,
+    paddingHorizontal: sbSpacing.pageHorizontal,
+    paddingTop: sbSpacing.small,
+    paddingBottom: sbSpacing.compact,
+  },
+  headingTitle: { flex: 1 },
   tiles: { flexDirection: 'row', gap: sbSpacing.tileGap, paddingHorizontal: sbSpacing.tileHorizontal },
   cards: { gap: sbSpacing.small },
 });

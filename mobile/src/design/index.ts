@@ -65,3 +65,6 @@ export * from './components/sb-disclosure-row';
 export * from './components/sb-one-line-row';
 export * from './components/sb-pick-chips';
 export * from './components/sb-prompt-card';
+
+// 알림함 개편 (#124): 알림 종류 아이콘 타일
+export * from './components/sb-kind-icon-tile';

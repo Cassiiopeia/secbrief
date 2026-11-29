@@ -34,6 +34,9 @@ export const sbSize = {
   levelGaugeBar: 8,
   levelGaugeCurrentBar: 14,
   levelGaugeCompactBar: 6,
+  /** 알림 종류 아이콘 타일 (알림함 행·알림 상세 머리, #124): 타일 한 변 / 안 아이콘 */
+  kindIconTile: 40,
+  kindIcon: 22,
 } as const;
 
 /** 비율(0~1) > 너비 % 로 바꿀 때 곱하는 값 (비율 막대) */

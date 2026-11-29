@@ -5,6 +5,7 @@ import {
   type AppNotificationArticleSection,
   type AppNotificationDetail,
   type AppNotificationDigest,
+  type AppNotificationHighlight,
   type AppNotificationKind,
   type AppNotificationPage,
   type AppNotificationSummary,
@@ -29,6 +30,8 @@ export interface AppNotificationSummaryApiResponse {
   createdAt?: unknown;
   updatedAt?: unknown;
   pushedAt?: unknown;
+  /** 목록용 요약 (#124). 이 필드가 생기기 전 서버는 아예 안 줌 */
+  highlight?: unknown;
 }
 
 export interface AppNotificationDetailApiResponse extends AppNotificationSummaryApiResponse {
@@ -89,6 +92,20 @@ export function toAppNotificationSummary(response: unknown): AppNotificationSumm
     createdAt,
     updatedAt: toDate(summaryResponse.updatedAt) ?? createdAt,
     pushedAt: toDate(summaryResponse.pushedAt),
+    highlight: toHighlight(summaryResponse.highlight),
+  };
+}
+
+// 목록용 요약 (객체가 아니면 없음, 칸마다 형식이 틀리면 그 칸만 없음)
+function toHighlight(value: unknown): AppNotificationHighlight | undefined {
+  if (!isObject(value)) return undefined;
+  const highlight = value as Record<string, unknown>;
+  const maximumCvssScore = highlight.maximumCvssScore;
+  return {
+    leadSubjectName: toNonBlankText(highlight.leadSubjectName),
+    leadOneLine: toNonBlankText(highlight.leadOneLine),
+    maximumCvssScore: typeof maximumCvssScore === 'number' && Number.isFinite(maximumCvssScore) ? maximumCvssScore : undefined,
+    hasExploitedArticle: highlight.hasExploitedArticle === true,
   };
 }
 

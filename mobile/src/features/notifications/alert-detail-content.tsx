@@ -7,6 +7,7 @@ import {
   SbEmptyState,
   SbEntrance,
   SbFilledButton,
+  SbKindIconTile,
   SbNoticeMark,
   SbNumberedList,
   SbSectionHeader,
@@ -29,7 +30,7 @@ const FIRST_BLOCK_ORDER = 1;
 const ALERT_GUIDE_CARD_TITLE = '대응 안내';
 
 /**
- * 긴급 알림 상세 본문: 머리(배지 > 제목 > 보낸 시각 > 요약 한 줄) > 구역들
+ * 긴급 알림 상세 본문: 머리(종류 아이콘 + 제목 > 지표 배지 > 보낸 시각 > 한 줄 결론 > 묶음 안내) > 구역들
  * 구역 = 왜 알렸는지(종류별 이유) > 알린 기사마다 기사 행(누르면 기사 상세) + 대응 안내 카드
  */
 export function AlertDetailContent({ detail }: { detail: AppNotificationDetail }) {
@@ -39,15 +40,23 @@ export function AlertDetailContent({ detail }: { detail: AppNotificationDetail }
     <>
       <SbEntrance order={HEADING_ORDER}>
         <View style={styles.heading}>
-          <SbBadgeRow badges={detailView.badges} />
-          <View accessibilityRole="header">
-            <SbText variant="detailTitle" color={colors.label}>
-              {detailView.title}
-            </SbText>
+          <View style={styles.headingTitleLine}>
+            <SbKindIconTile iconName={detailView.icon.iconName} tone={detailView.icon.tone} />
+            <View style={styles.headingTitle} accessibilityRole="header">
+              <SbText variant="detailTitle" color={colors.label}>
+                {detailView.title}
+              </SbText>
+            </View>
           </View>
+          <SbBadgeRow badges={detailView.badges} />
           <SbText variant="timeLabel" color={colors.tertiaryLabel}>
             {detailView.timeLabel}
           </SbText>
+          {detailView.headlineDetail.length > 0 && (
+            <SbText variant="body" color={colors.label}>
+              {detailView.headlineDetail}
+            </SbText>
+          )}
           {detailView.summaryLine !== undefined && (
             <SbText variant="body" color={colors.secondaryLabel}>
               {detailView.summaryLine}
@@ -138,6 +147,8 @@ function AlertArticleEntry({ entry }: { entry: AlertArticleEntryView }) {
 
 const styles = StyleSheet.create({
   heading: { gap: sbSpacing.small, paddingHorizontal: sbSpacing.pageHorizontal, paddingTop: sbSpacing.small },
+  headingTitleLine: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.compact },
+  headingTitle: { flex: 1 },
   entry: { gap: sbSpacing.extraSmall },
   guidePart: { gap: sbSpacing.small },
   guidePartHeader: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.small },
