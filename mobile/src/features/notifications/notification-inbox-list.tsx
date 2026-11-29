@@ -8,6 +8,7 @@ import { SbListEntrance, SbSectionHeader, SbVirtualList, createSbRefreshControl,
 import { usePullRefresh } from '../articles/use-pull-refresh';
 import { toNoticeDetailRoute, toNotificationDetailRoute } from '../navigation/app-routes';
 import { NotificationInboxListFooter, NotificationInboxListState } from './notification-inbox-list-states';
+import { reportNotificationOpenedOnce } from './notification-open-reporter';
 import { NotificationInboxRow } from './notification-inbox-row';
 import { type NotificationInboxRowView, toNotificationInboxListItems, toNotificationInboxSections } from './notification-inbox-view';
 import { useInboxRowViews } from './use-inbox-row-views';
@@ -30,8 +31,9 @@ export function NotificationInboxList({ kind }: { kind: InboxNotificationKind })
   const { rowViews, now, isBaselineReady } = useInboxRowViews(kind, summaries);
   const listItems = toNotificationInboxListItems(toNotificationInboxSections(kind, summaries, rowViews, now));
 
-  // 알림 열기: 상세로 이동
+  // 알림 열기: 누름 수 보고(응답 안 기다림, #147) > 상세로 이동
   const openNotification = (rowView: NotificationInboxRowView) => {
+    reportNotificationOpenedOnce(rowView.id);
     router.push(kind === 'NOTICE' ? toNoticeDetailRoute(String(rowView.id)) : toNotificationDetailRoute(String(rowView.id)));
   };
 

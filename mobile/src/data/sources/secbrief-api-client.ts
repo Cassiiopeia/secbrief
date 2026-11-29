@@ -43,6 +43,12 @@ export async function postApiData<T>(path: string, requestBody: unknown): Promis
   });
 }
 
+/** 서버 기록 요청 (POST, 본문·응답 본문 없음, 204 등 2xx 면 성공): 실패는 AppFailure */
+export async function postApiWithoutBody(path: string): Promise<void> {
+  const response = await sendRequest(toRequestUrl(path), { method: 'POST', headers: { Accept: 'application/json' } });
+  if (!response.ok) throw toServerFailure(response.status, await readJsonBody(response));
+}
+
 /** 바뀐 경우만 받는 조회 결과: 바뀌지 않음(304) 또는 새 값 + 새 ETag */
 export type ApiDataIfChanged<T> = { isNotModified: true } | { isNotModified: false; responseData: T; entityTag?: string };
 
