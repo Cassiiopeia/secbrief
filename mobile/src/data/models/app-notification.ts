@@ -11,6 +11,17 @@ export type AppNotificationKind = (typeof APP_NOTIFICATION_KINDS)[number];
 export const INBOX_NOTIFICATION_KINDS = ['ALERT', 'NOTICE'] as const satisfies readonly AppNotificationKind[];
 export type InboxNotificationKind = (typeof INBOX_NOTIFICATION_KINDS)[number];
 
+/**
+ * 목록용 요약 (#124, 긴급 알림·아침 요약만): 대표 제품·회사 이름, 대표 기사 한 줄 결론, 최고 CVSS, 악용 중 포함
+ * 서버가 기사에서 계산한 값 그대로 (이전 서버는 없음)
+ */
+export interface AppNotificationHighlight {
+  leadSubjectName?: string;
+  leadOneLine?: string;
+  maximumCvssScore?: number;
+  hasExploitedArticle: boolean;
+}
+
 /** 알림함 목록 한 줄 */
 export interface AppNotificationSummary {
   id: number;
@@ -32,6 +43,8 @@ export interface AppNotificationSummary {
   updatedAt: Date;
   /** 푸시를 보낸 시각 (방해 금지 시간으로 미뤄진 동안·푸시 없이 올린 공지는 없음) */
   pushedAt?: Date;
+  /** 목록용 요약 (공지사항·이전 서버는 없음) */
+  highlight?: AppNotificationHighlight;
 }
 
 /** 알림 종류 하나에 든 기사 묶음 (상세 화면 구역 1개) */

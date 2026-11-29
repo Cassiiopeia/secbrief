@@ -3,19 +3,23 @@ import { toDayGroupLabel, toLocalDayKey } from '@/core/format/notification-date-
 import type { AppNotificationKind, AppNotificationSummary, InboxNotificationKind } from '@/data/models/app-notification';
 import type { SbBadgeContent } from '@/design';
 
-import { ALERT_CATEGORY_TEXTS } from './alert-category-texts';
+import type { NotificationKindIcon } from './alert-category-texts';
+import { toNotificationHeadlineView } from './notification-headline-view';
 import { type AppNotificationNewnessBaseline, isNotificationNew } from './notification-read-state';
 
-/** 알림함 한 줄 표시 내용 (긴급 알림·공지사항 공통 틀) */
+/** 알림함 한 줄 표시 내용 (긴급 알림·공지사항 공통 틀, #124 종류 아이콘 > 제목 > 설명 > 지표) */
 export interface NotificationInboxRowView {
   id: number;
   kind: AppNotificationKind;
-  /** 알림 종류 배지 (공지사항은 없음) */
+  /** 종류 아이콘 타일 */
+  icon: NotificationKindIcon;
+  /** 지표 배지: 종류, 악용 중, 최고 CVSS (공지사항은 없음) */
   badges: SbBadgeContent[];
   /** 공지사항 고정 표시 */
   isPinned: boolean;
+  /** 긴급 알림: 대표 제품·회사 (+ 외 N건), 없으면 서버 제목 */
   title: string;
-  /** 긴급 알림: 대표 기사 제목 (+ 외 N건), 공지사항: 본문 앞부분 */
+  /** 긴급 알림: 한 줄 결론 > 대표 기사 제목, 공지사항: 본문 앞부분 */
   detail: string;
   /** 오늘 묶음 상대 표기(3시간 전), 그 밖 시각(22:51), 공지사항 날짜(2026.11.27) */
   timeLabel: string;
@@ -41,28 +45,25 @@ export function toNotificationInboxRowView(
   now: Date,
 ): NotificationInboxRowView {
   const isNew = isNotificationNew(summary, baseline, now);
-  const badges = summary.alertCategories.map((category) => ({
-    label: ALERT_CATEGORY_TEXTS[category].badgeLabel,
-    tone: ALERT_CATEGORY_TEXTS[category].badgeTone,
-  }));
-  const detail = summary.kind === 'ALERT' ? toAlertDetail(summary) : summary.body;
+  const headline = toNotificationHeadlineView(summary);
   const timeLabel = summary.kind === 'ALERT' ? toAlertTimeLabel(summary.createdAt, now) : toAbsoluteDate(summary.createdAt);
   const isPinned = summary.kind === 'NOTICE' && summary.isPinned;
   return {
     id: summary.id,
     kind: summary.kind,
-    badges,
+    icon: headline.icon,
+    badges: headline.indicatorBadges,
     isPinned,
-    title: summary.title,
-    detail,
+    title: headline.title,
+    detail: headline.detail,
     timeLabel,
     isNew,
     accessibilityLabel: [
       isNew ? NEW_ACCESSIBILITY_PREFIX : undefined,
       isPinned ? PINNED_ACCESSIBILITY_TEXT : undefined,
-      ...badges.map((badge) => badge.label),
-      summary.title,
-      detail,
+      headline.title,
+      ...headline.indicatorBadges.map((badge) => badge.label),
+      headline.detail,
       timeLabel,
     ]
       .filter((part) => part !== undefined && part.length > 0)
@@ -90,12 +91,6 @@ export function toNotificationInboxSections(
     else sections.push({ key, title: toDayGroupLabel(summary.createdAt, now), data: [rowViews[index]] });
   });
   return sections;
-}
-
-// 대표 기사 제목 (+ 외 N건), 기사 제목이 없으면 푸시 본문
-function toAlertDetail(summary: AppNotificationSummary): string {
-  if (summary.leadArticleTitle === undefined) return summary.body;
-  return summary.articleCount > 1 ? `${summary.leadArticleTitle} 외 ${summary.articleCount - 1}건` : summary.leadArticleTitle;
 }
 
 // 같은 날은 상대 표기, 그 전은 시각 (날짜는 묶음 이름에 있음)
