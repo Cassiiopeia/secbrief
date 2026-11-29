@@ -28,7 +28,8 @@ public enum AdminAuditAction {
     CATALOG_TAG_CREATE("분류 항목 추가", "CATALOG_TAG"),
     CATALOG_TAG_UPDATE("분류 항목 고치기", "CATALOG_TAG"),
     CATALOG_TAG_VISIBILITY("분류 항목 보이기·숨기기", "CATALOG_TAG"),
-    CATALOG_RECLASSIFY("기사 전체 다시 분류", "CATALOG_TAG");
+    CATALOG_RECLASSIFY("기사 전체 다시 분류", "CATALOG_TAG"),
+    LOG_DOWNLOAD("로그 내려받기", "LOG");
 
     private final String label;
     private final String targetType;

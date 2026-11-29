@@ -51,6 +51,8 @@ env:
   # 컨테이너 로그 로테이션: NAS 기본 db 드라이버는 크기 제한 불가 > json-file 고정
   CONTAINER_LOG_MAX_SIZE: "20m"      # 파일당 최대 크기
   CONTAINER_LOG_MAX_FILE: "5"        # 보관 파일 수 (컨테이너당 최대 100MB)
+  # 컨테이너 메모리 상한: 힙 384MB(server/Dockerfile JAVA_OPTS) + 비힙 여유. 전환 중 두 색이 함께 떠도 2GB 이내 (#150)
+  CONTAINER_MEMORY_LIMIT: "1g"
 
 # 배포가 겹치면 두 실행이 같은 색 슬롯을 지운다 — 한 번에 하나만
 concurrency:
@@ -190,6 +192,7 @@ jobs:
           VOLUME_CONTAINER_PATH: ${{ env.VOLUME_CONTAINER_PATH }}
           CONTAINER_LOG_MAX_SIZE: ${{ env.CONTAINER_LOG_MAX_SIZE }}
           CONTAINER_LOG_MAX_FILE: ${{ env.CONTAINER_LOG_MAX_FILE }}
+          CONTAINER_MEMORY_LIMIT: ${{ env.CONTAINER_MEMORY_LIMIT }}
           RUNTIME_CONFIG_CONTAINER_PATH: ${{ env.RUNTIME_CONFIG_CONTAINER_PATH }}
           APPLICATION_PROD_YML_BASE64: ${{ env.APPLICATION_PROD_YML_BASE64 }}
           SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
@@ -200,7 +203,7 @@ jobs:
           port: 2022
           command_timeout: 600s
           timeout: 60s
-          envs: PROJECT_NAME,IMAGE,SERVICE_DOMAIN,SPRING_PROFILE,CONTAINER_INTERNAL_PORT,TRAEFIK_NETWORK,TRAEFIK_ENTRYPOINT,TRAEFIK_INTERNAL_PORT,HEALTHCHECK_PATH,HEALTHCHECK_MAX_RETRIES,HEALTHCHECK_RETRY_INTERVAL,IN_FLIGHT_WAIT,VOLUME_HOST_PATH,VOLUME_CONTAINER_PATH,CONTAINER_LOG_MAX_SIZE,CONTAINER_LOG_MAX_FILE,RUNTIME_CONFIG_CONTAINER_PATH,APPLICATION_PROD_YML_BASE64,SERVER_PASSWORD
+          envs: PROJECT_NAME,IMAGE,SERVICE_DOMAIN,SPRING_PROFILE,CONTAINER_INTERNAL_PORT,TRAEFIK_NETWORK,TRAEFIK_ENTRYPOINT,TRAEFIK_INTERNAL_PORT,HEALTHCHECK_PATH,HEALTHCHECK_MAX_RETRIES,HEALTHCHECK_RETRY_INTERVAL,IN_FLIGHT_WAIT,VOLUME_HOST_PATH,VOLUME_CONTAINER_PATH,CONTAINER_LOG_MAX_SIZE,CONTAINER_LOG_MAX_FILE,CONTAINER_MEMORY_LIMIT,RUNTIME_CONFIG_CONTAINER_PATH,APPLICATION_PROD_YML_BASE64,SERVER_PASSWORD
           # 새 색 컨테이너를 띄워 Traefik 경유 헬스체크가 통과한 뒤에만 구 색을 내린다 — 실패하면 구 색이 계속 서비스한다.
           script: |
             set -e
@@ -259,6 +262,8 @@ jobs:
               --log-driver json-file \
               --log-opt "max-size=${CONTAINER_LOG_MAX_SIZE}" \
               --log-opt "max-file=${CONTAINER_LOG_MAX_FILE}" \
+              --memory "${CONTAINER_MEMORY_LIMIT}" \
+              --memory-swap "${CONTAINER_MEMORY_LIMIT}" \
               --health-cmd "${HEALTH_CMD}" \
               --health-interval 5s \
               --health-timeout 3s \
@@ -278,6 +283,7 @@ jobs:
               --label "traefik.http.middlewares.${ROUTER}-https.redirectscheme.permanent=true" \
               -e TZ=Asia/Seoul \
               -e "SPRING_PROFILES_ACTIVE=${SPRING_PROFILE}" \
+              -e "SECBRIEF_INSTANCE=${NEW}" \
               -v /etc/localtime:/etc/localtime:ro \
               -v "${VOLUME_HOST_PATH}:${VOLUME_CONTAINER_PATH}" \
               -v "${CONFIG_HOST_DIR}:${RUNTIME_CONFIG_CONTAINER_PATH}:ro" \

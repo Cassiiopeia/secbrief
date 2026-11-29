@@ -15,8 +15,16 @@ public class AdminDateTimeFormatter {
     private static final String EMPTY_TEXT = "-";
     private static final DateTimeFormatter DATE_TIME_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(SeoulCalendar.SEOUL);
+    // 로그 화면용 초·밀리초까지 (같은 분 안 순서 구분)
+    private static final DateTimeFormatter DATE_TIME_MILLISECONDS_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS").withZone(SeoulCalendar.SEOUL);
 
     public String format(Instant instant) {
         return instant == null ? EMPTY_TEXT : DATE_TIME_FORMATTER.format(instant);
+    }
+
+    /** 시각 > 서울 yyyy-MM-dd HH:mm:ss.SSS (없으면 -) */
+    public String formatWithMilliseconds(Instant instant) {
+        return instant == null ? EMPTY_TEXT : DATE_TIME_MILLISECONDS_FORMATTER.format(instant);
     }
 }
