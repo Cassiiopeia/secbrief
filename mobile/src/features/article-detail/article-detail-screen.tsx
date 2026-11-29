@@ -99,7 +99,7 @@ export function ArticleDetailScreen() {
     </SbScreen>
   );
 
-  /** 브리프 구역: 로딩 뼈대(넘겨받은 머리가 없으면 머리 자리까지) / 오류(에러 코드, 원문 보기는 아래 줄에 계속) / 브리프 */
+  /** 브리프 구역: 로딩 뼈대(넘겨받은 머리가 없으면 머리 자리까지) / 찾지 못함(돌아가기·홈으로) / 오류(에러 코드, 원문 보기는 아래 줄에 계속) / 브리프 */
   function renderBrief() {
     if (detailQuery.isPending) return <SbLoadingSkeleton variant={article === undefined ? 'articleDetail' : 'briefCards'} />;
     if (detailQuery.isError) {

@@ -9,7 +9,7 @@ import { type AffectedTargetView, type ArticleBriefingView, BRIEFING_SECTION_TIT
 
 /**
  * AI 브리핑 카드 (기사 상세): 보라 띠의 한 줄 결론(AI 표시 1회) > 무슨 일이에요 > 왜 중요해요 > 영향을 받는 대상 > 이렇게 대응해요
- * 카드 안 글은 모두 AI 가 쓴 것. 값이 없는 구역은 숨기고, 대응이 없으면 원문 안내 한 줄
+ * 카드 안 글은 모두 AI 가 쓴 것. 값이 없는 구역(대응 포함)은 숨김
  */
 export function ArticleBriefingCard({ briefing }: { briefing: ArticleBriefingView }) {
   const { colors } = useSbTheme();

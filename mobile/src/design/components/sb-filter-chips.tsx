@@ -30,7 +30,7 @@ interface SbFilterChipsProps<Value extends string> {
 // 칩 보이는 높이 (누름 상자는 SbPressable 이 44 로 넓힘, #141)
 const FILTER_CHIP_HEIGHT = 36;
 
-/** 필터 칩 한 줄: 선택 칩은 강조색 바탕 + 강조색 위 글자 (넘치면 옆으로 넘겨 봄) */
+/** 필터 칩 묶음: 한 줄(넘치면 옆으로 넘겨 봄) 또는 줄바꿈 격자(시트 안). 선택 칩은 강조색 바탕 + 강조색 위 글자 */
 export function SbFilterChips<Value extends string>({ options, selectedValue, onSelected, tone = 'accent', layout = 'scroll', longPress }: SbFilterChipsProps<Value>) {
   const onChipPressed = (value: Value) => {
     if (value !== selectedValue) playSbHaptic('selection');

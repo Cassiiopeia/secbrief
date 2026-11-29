@@ -41,8 +41,7 @@ const BUTTON_BORDER_WIDTH = 1;
 
 /**
  * 거르기 막대 한 줄 (#138 시안 B): (거르기 버튼 > 시트) + (고른 조건 칩, 누르면 지움) | 주 칩(하나 고름)
- * 고른 조건은 버튼 바로 뒤 (옆으로 넘기지 않아도 보이게)
- * 칩 여러 줄을 한 줄로 줄여 첫 화면에 목록을 더 보여 줌. 넘치면 옆으로 넘겨 봄
+ * 고른 조건은 버튼 바로 뒤 (넘기지 않아도 보임). 칩 여러 줄을 한 줄로 줄여 첫 화면에 목록을 더 보여 줌
  */
 export function SbFilterBar<Value extends string>({ filterButton, options, selectedValue, onSelected, activeFilters = [] }: SbFilterBarProps<Value>) {
   const { colors } = useSbTheme();
