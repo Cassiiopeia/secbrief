@@ -97,7 +97,7 @@ class SearchMissReviewFlowTest extends PostgresContainerTestSupport {
         Map<String, Object> reviewItemRow = jdbcTemplate.queryForMap(
                 "select id, status, evidence_count from review_item where kind_code = 'SEARCH_MISS' and target_key = '웹로직'");
         assertThat(reviewItemRow).containsEntry("status", "PENDING").containsEntry("evidence_count", 3);
-        long itemId = ((Number) item.get("id")).longValue();
+        long itemId = ((Number) reviewItemRow.get("id")).longValue();
 
         ReviewProcessOutcome outcome = reviewQueueService.process(itemId, "add-alias",
                 new ReviewActionInput(Map.of("aliasTarget", "PRODUCT:" + ALIAS_TARGET_PRODUCT_CODE)), ADMIN_USERNAME);
