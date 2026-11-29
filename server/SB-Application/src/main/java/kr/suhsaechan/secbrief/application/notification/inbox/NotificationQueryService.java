@@ -54,7 +54,7 @@ public class NotificationQueryService {
     private final TagCatalogProvider tagCatalogProvider;
 
     /**
-     * 목록 1페이지: 커서 해석 > 한 건 더 조회 > 대표 기사 제목 붙이기 > 다음 커서
+     * 목록 1페이지: 커서 해석 > 한 건 더 조회 > 묶인 기사 조회 > 대표 기사 제목·목록용 요약 붙이기 > 다음 커서
      * pageSize: 없거나 범위 밖이면 기본·상한으로 맞춤
      */
     public NotificationPageResponse findNotifications(NotificationKind kind, String cursor, Integer pageSize) {
@@ -65,8 +65,13 @@ public class NotificationQueryService {
 
         boolean hasNextPage = notifications.size() > fetchSize;
         List<Notification> pageNotifications = hasNextPage ? notifications.subList(0, fetchSize) : notifications;
-        Map<Long, Article> leadArticleById = findArticlesById(pageNotifications.stream()
-                .map(NotificationQueryService::toLeadArticleId).filter(Objects::nonNull).toList());
+        // 목록용 요약(최고 CVSS·악용 중)이 묶인 기사 전체를 봐서 페이지 기사를 한 번에 조회
+        Map<Long, Article> articleById = findArticlesById(pageNotifications.stream()
+                .flatMap(notification -> notification.getArticles().stream())
+                .map(NotificationArticle::getArticleId)
+                .distinct()
+                .toList());
+        TagCatalog catalog = tagCatalogProvider.getCatalog();
         String nextCursor = null;
         if (hasNextPage) {
             Notification lastNotification = pageNotifications.get(pageNotifications.size() - 1);
@@ -74,7 +79,7 @@ public class NotificationQueryService {
                     lastNotification.getId());
         }
         return new NotificationPageResponse(pageNotifications.stream()
-                .map(notification -> toSummaryResponse(notification, leadArticleById))
+                .map(notification -> toSummaryResponse(notification, articleById, catalog))
                 .toList(), nextCursor);
     }
 
@@ -90,14 +95,15 @@ public class NotificationQueryService {
                 .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
         Map<Long, Article> articleById = findArticlesById(
                 notification.getArticles().stream().map(NotificationArticle::getArticleId).toList());
-        NotificationSummaryResponse summary = toSummaryResponse(notification, articleById);
+        NotificationSummaryResponse summary = toSummaryResponse(notification, articleById, tagCatalogProvider.getCatalog());
         return new NotificationDetailResponse(summary.id(), summary.kind(), summary.alertCategory(),
                 summary.alertCategories(), summary.title(), notification.getBody(), notification.getLinkUrl(),
                 summary.leadArticleId(), summary.leadArticleTitle(), summary.articleCount(), summary.isPinned(),
                 summary.createdAt(), summary.updatedAt(), summary.pushedAt(),
                 toArticleSections(notification.getArticles(), articleById),
                 toArticleGuides(notification.getArticles(), articleById),
-                notification.getKind() == NotificationKind.DIGEST ? toDigest(notification, articleById) : null);
+                notification.getKind() == NotificationKind.DIGEST ? toDigest(notification, articleById) : null,
+                summary.highlight());
     }
 
     // 아침 요약: 남은 기사 (요약 순서) > 꼭 볼 것(주요) + 분야별 묶음
@@ -187,7 +193,7 @@ public class NotificationQueryService {
     }
 
     private static NotificationSummaryResponse toSummaryResponse(Notification notification,
-                                                                 Map<Long, Article> articleById) {
+                                                                 Map<Long, Article> articleById, TagCatalog catalog) {
         Long leadArticleId = toLeadArticleId(notification);
         Article leadArticle = leadArticleId == null ? null : articleById.get(leadArticleId);
         List<AlertCategory> alertCategories = notification.getArticles().stream()
@@ -198,7 +204,20 @@ public class NotificationQueryService {
                 notification.getAlertCategory(), alertCategories, notification.getTitle(), toListBody(notification),
                 leadArticleId, leadArticle == null ? null : UrgentAlertPolicy.toDisplayTitle(leadArticle),
                 notification.getArticles().size(), notification.isPinned(), notification.getCreatedAt(),
-                notification.getUpdatedAt(), notification.getPushedAt());
+                notification.getUpdatedAt(), notification.getPushedAt(), toHighlight(notification, leadArticle, articleById, catalog));
+    }
+
+    // 목록용 요약: 공지는 없음, 긴급 알림·아침 요약은 남은 기사로 계산 (#124)
+    private static NotificationHighlightResponse toHighlight(Notification notification, Article leadArticle,
+                                                             Map<Long, Article> articleById, TagCatalog catalog) {
+        if (notification.isNotice()) {
+            return null;
+        }
+        List<Article> articles = notification.getArticles().stream()
+                .map(notificationArticle -> articleById.get(notificationArticle.getArticleId()))
+                .filter(Objects::nonNull)
+                .toList();
+        return NotificationHighlightResponse.of(leadArticle, articles, catalog);
     }
 
     private static Long toLeadArticleId(Notification notification) {

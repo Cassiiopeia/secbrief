@@ -7,7 +7,7 @@ import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 
 /**
- * 알림함 목록 1행: 종류, 대표 알림 종류·묶인 종류(ALERT), 제목, 본문(공지는 앞부분), 대표 기사 번호·제목, 기사 수, 고정, 시각
+ * 알림함 목록 1행: 종류, 대표 알림 종류·묶인 종류(ALERT), 제목, 본문(공지는 앞부분), 대표 기사 번호·제목, 기사 수, 고정, 시각, 목록용 요약
  */
 public record NotificationSummaryResponse(
         Long id,
@@ -25,6 +25,8 @@ public record NotificationSummaryResponse(
         @JsonProperty("isPinned") boolean isPinned,
         Instant createdAt,
         Instant updatedAt,
-        Instant pushedAt
+        Instant pushedAt,
+        // 목록용 요약: 대표 제품·한 줄 결론·최고 CVSS·악용 중 (ALERT·DIGEST, NOTICE 는 null, #124)
+        NotificationHighlightResponse highlight
 ) {
 }

@@ -30,6 +30,8 @@ public record NotificationDetailResponse(
         // 알림 순서대로 앞 20건까지 (NOTICE 는 빈 목록, 이전 앱 빌드는 읽지 않음)
         List<NotificationArticleGuideResponse> articleGuides,
         // 아침 요약 (DIGEST 만, 그 밖은 null, #93)
-        NotificationDigestResponse digest
+        NotificationDigestResponse digest,
+        // 목록 1행과 같은 요약 (상세 머리, NOTICE 는 null, #124)
+        NotificationHighlightResponse highlight
 ) {
 }
