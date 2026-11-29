@@ -47,6 +47,10 @@ interface ArticleInfiniteListProps {
   maximumVisibleCount?: number;
   /** 목록 끝 (예: N건 더 보기 버튼) */
   listFooter?: ReactElement;
+  /** 안 읽은 소식 제목 앞 점 (모아 보기, #128) */
+  hasUnreadDots?: boolean;
+  /** 카탈로그 제품 칩 (누르면 제품 화면, #128) */
+  hasProductChips?: boolean;
 }
 
 // 다음 페이지를 불러오는 동안 목록 끝에 보이는 뼈대 행 수
@@ -72,6 +76,8 @@ export function ArticleInfiniteList({
   isOneLineOnly = false,
   maximumVisibleCount,
   listFooter,
+  hasUnreadDots = false,
+  hasProductChips = false,
 }: ArticleInfiniteListProps) {
   const { colors } = useSbTheme();
   const now = new Date();
@@ -104,6 +110,8 @@ export function ArticleInfiniteList({
                   )
             }
             impliedKind={impliedKind}
+            hasUnreadDot={hasUnreadDots}
+            hasProductChip={hasProductChips}
           />
         </SbListEntrance>
       )}

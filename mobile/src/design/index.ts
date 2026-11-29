@@ -45,6 +45,7 @@ export * from './components/sb-tab-page-scaffold';
 export * from './components/sb-text';
 export * from './components/sb-time-picker-row';
 export * from './components/sb-timeline';
+export { type SbTopicCoverKind, type SbTopicCoverSelection } from './components/sb-topic-cover-sources';
 export * from './components/sb-unread-dot';
 export * from './components/sb-urgent-tile';
 export * from './theme/use-is-motion-reduced';
@@ -72,3 +73,6 @@ export * from './components/sb-kind-icon-tile';
 // 공지 모달 (#130): 가운데 대화상자, 비율 고정 내용 이미지
 export * from './components/sb-content-image';
 export * from './components/sb-dialog';
+
+// 보고 있는 자리에서 알림 받기 (#128): 알림 받기 알약
+export * from './components/sb-subscribe-pill';

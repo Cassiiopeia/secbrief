@@ -28,6 +28,7 @@ export async function fetchArticlePage(filter: ArticleFilter, cursor?: string): 
     interestEcosystemCodes: toCommaList(filter.interestCodes?.ecosystemCodes),
     collectedSince: filter.collectedSince?.toISOString(),
     isUrgent: filter.isUrgent ? 'true' : undefined,
+    isKev: filter.isKev ? 'true' : undefined,
     cursor,
   });
   return toArticlePage(response);

@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.stereotype.Component;
 
 /**
- * 공유 페이지 이동 주소 모음: 앱 열기(스킴·Android intent), 스토어 2곳, 앱 아이콘
+ * 공유 페이지 이동 주소 모음: 앱 열기(스킴·Android intent), 스토어 2곳, 미리보기 그림, 개인정보처리방침·이용약관
  * 값 원본은 ShareLinkProperties (application.yml secbrief.share-link)
  */
 @Component
@@ -18,6 +18,7 @@ public class SharePageLinks {
     private static final String APP_STORE_URL_FORMAT = "https://apps.apple.com/kr/app/id%s";
     private static final String PLAY_STORE_URL_FORMAT = "https://play.google.com/store/apps/details?id=%s";
     // Android 크롬: 앱이 있으면 열고, 없으면 browser_fallback_url(Play 스토어)로 이동
+    // 형식 원본: https://developer.chrome.com/docs/android/intents (fallback 값은 URL 인코딩)
     private static final String ANDROID_INTENT_URL_FORMAT = "intent://%s#Intent;scheme=%s;package=%s;S.browser_fallback_url=%s;end";
 
     private final ShareLinkProperties shareLinkProperties;
@@ -61,9 +62,22 @@ public class SharePageLinks {
         return shareLinkProperties.ios().appStoreId();
     }
 
-    /** 앱 아이콘 공개 절대 주소 (og:image 기본값) */
-    public String getAppIconUrl() {
-        return shareLinkProperties.toPublicUrl(SharePaths.APP_ICON);
+    /** 기사 > 링크 미리보기 그림 공개 절대 주소 (/a/{id}/og.png) */
+    public String toArticleOgImageUrl(Long articleId) {
+        return toArticlePageUrl(articleId) + SharePaths.ARTICLE_OG_IMAGE_SUFFIX;
+    }
+
+    /** 기사 없는 링크 미리보기 그림 공개 절대 주소 */
+    public String getDefaultOgImageUrl() {
+        return shareLinkProperties.toPublicUrl(SharePaths.DEFAULT_OG_IMAGE);
+    }
+
+    public String getPrivacyPolicyUrl() {
+        return shareLinkProperties.privacyPolicyUrl();
+    }
+
+    public String getTermsUrl() {
+        return shareLinkProperties.termsUrl();
     }
 
     private String toAppUrl(String appPath) {

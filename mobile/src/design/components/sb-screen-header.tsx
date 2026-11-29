@@ -12,10 +12,12 @@ interface SbScreenHeaderProps {
   backAccessibilityLabel: string;
   onBackPress: () => void;
   children?: ReactNode;
+  /** 오른쪽 끝에 붙는 것 (예: 알림 받기 알약, #128) */
+  trailing?: ReactNode;
 }
 
-/** 탭 밖 화면 머리: 뒤로 버튼 + 제목 (또는 검색 입력창) */
-export function SbScreenHeader({ title, backAccessibilityLabel, onBackPress, children }: SbScreenHeaderProps) {
+/** 탭 밖 화면 머리: 뒤로 버튼 + 제목 (또는 검색 입력창) + (오른쪽 요소) */
+export function SbScreenHeader({ title, backAccessibilityLabel, onBackPress, children, trailing }: SbScreenHeaderProps) {
   const { colors } = useSbTheme();
   return (
     <View style={styles.header}>
@@ -27,6 +29,7 @@ export function SbScreenHeader({ title, backAccessibilityLabel, onBackPress, chi
           </SbText>
         )}
       </View>
+      {trailing}
     </View>
   );
 }
