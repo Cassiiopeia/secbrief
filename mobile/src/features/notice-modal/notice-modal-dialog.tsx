@@ -111,5 +111,6 @@ const createStyles = (colors: SbColors) =>
     },
     secondaryActions: { flexDirection: 'row', gap: sbSpacing.small },
     stackedActions: { flexDirection: 'column' },
-    secondaryAction: { flexGrow: 1, flexBasis: 0 },
+    // 글자 너비만큼 자리 + 남는 폭 나눔 (보지 않기 글자가 잘리지 않게)
+    secondaryAction: { flexGrow: 1, flexShrink: 1 },
   });

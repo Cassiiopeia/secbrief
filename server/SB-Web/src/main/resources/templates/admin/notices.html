@@ -87,7 +87,7 @@
                 <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${statusTone}, ${statusLabel})}"></span>
                 <th:block th:if="${noticeRow.isModalEnabled()}">
                   <span class="admin-number whitespace-nowrap text-xs text-base-content/60"
-                        th:text="|${@adminDateTimeFormatter.format(noticeRow.displayStartsAt)} ~ ${@adminDateTimeFormatter.format(noticeRow.displayEndsAt)}|">기간</span>
+                        th:text="${@adminNoticeLabels.periodOf(noticeRow.displayStartsAt, noticeRow.displayEndsAt)}">기간</span>
                   <span class="whitespace-nowrap text-xs text-base-content/60"
                         th:text="|${@adminNoticeLabels.platformOf(noticeRow.targetPlatform)} · 우선순위 ${noticeRow.priority} · ${noticeRow.contentVersion}판|">대상</span>
                 </th:block>

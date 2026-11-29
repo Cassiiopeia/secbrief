@@ -1,18 +1,23 @@
 package kr.suhsaechan.secbrief.web.admin.support;
 
+import java.time.Instant;
 import java.util.List;
 import kr.suhsaechan.secbrief.application.notification.notice.AdminNoticeService;
 import kr.suhsaechan.secbrief.member.constant.NoticeCallToActionKind;
 import kr.suhsaechan.secbrief.member.constant.NoticeDisplayStatus;
 import kr.suhsaechan.secbrief.member.constant.NoticeTargetPlatform;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * 템플릿용 공지 이름·배지 색: ${@adminNoticeLabels.statusOf(상태)}, statusToneOf, filterOf(필터 값), platformOf, callToActionKindOf
+ * 템플릿용 공지 이름·배지 색: ${@adminNoticeLabels.statusOf(상태)}, statusToneOf, filterOf(필터 값), platformOf, callToActionKindOf, periodOf
  * 필터 순서: 전체 > 노출 중 > 예약 > 끝남 > 알림함만
  */
 @Component("adminNoticeLabels")
+@RequiredArgsConstructor
 public class AdminNoticeLabels {
+
+    private final AdminDateTimeFormatter adminDateTimeFormatter;
 
     // 표 위 필터 칩 순서 (ALL + NoticeDisplayStatus 이름)
     public static final List<String> FILTER_STATUS_NAMES = List.of(AdminNoticeService.ALL_STATUS_NAME,
@@ -47,6 +52,15 @@ public class AdminNoticeLabels {
         return AdminNoticeService.ALL_STATUS_NAME.equals(statusName)
                 ? "전체"
                 : statusOf(NoticeDisplayStatus.valueOf(statusName));
+    }
+
+    /**
+     * 노출 기간 글자: 시작 없음 > 바로, 끝 없음 > 계속 (예: 바로 ~ 2026-12-08 09:00)
+     */
+    public String periodOf(Instant displayStartsAt, Instant displayEndsAt) {
+        String startText = displayStartsAt == null ? "바로" : adminDateTimeFormatter.format(displayStartsAt);
+        String endText = displayEndsAt == null ? "계속" : adminDateTimeFormatter.format(displayEndsAt);
+        return startText + " ~ " + endText;
     }
 
     public List<NoticeTargetPlatform> platforms() {
