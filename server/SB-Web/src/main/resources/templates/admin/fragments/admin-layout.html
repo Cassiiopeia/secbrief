@@ -4,8 +4,8 @@
   쓰는 쪽:
     <html th:replace="~{admin/fragments/admin-layout :: page('제목', 'menu-key', ~{::content})}">
     <main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6"> ... </main>
-  menu-key 17개: dashboard, alert-level, sources, briefings, source-changes, catalog-tags, classification, interests, notices, alerts, share-links,
-    feedback, settings, ai-keys, ai-calls, audit, password
+  menu-key 18개: dashboard, alert-level, logs, sources, briefings, source-changes, catalog-tags, interests, classification, notices, alerts,
+    share-links, feedback, settings, ai-keys, ai-calls, audit, password
   리다이렉트 뒤 토스트: flashMessage(성공), flashError(실패 문구 + 에러 코드) 모델·flash 속성
 -->
 <html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
@@ -67,6 +67,7 @@
         <li class="menu-title">현황</li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'dashboard', '/admin', 'layout-dashboard', '대시보드')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'alert-level', '/admin/alert-level', 'siren', '경보 관제판')}"></li>
+        <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'logs', '/admin/logs', 'logs', '서버 로그')}"></li>
         <li class="menu-title">수집</li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'sources', '/admin/sources', 'rss', '출처 관리')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'briefings', '/admin/briefings', 'file-text', 'AI 브리핑')}"></li>

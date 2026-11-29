@@ -1,6 +1,6 @@
 /**
  * 서버 <-> 앱 값 계약: 서버 Java 원본(enum·상수)을 글자로 읽어 앱 상수와 비교
- * 대상 10개: 알림 종류, 알림함 종류, 원문 변경 종류(#153), 대응 모아보기 구역·묶인 이유, 분류 태그 종류, 관심 소식 받는 방식, 출처 코드, 푸시 data 값, 방해 금지 기본값, 경보단계 값(단계·방향·해외 지표)
+ * 대상 11개: 알림 종류, 알림함 종류, 원문 변경 종류(#153), 대응 모아보기 구역·묶인 이유, 분류 태그 종류, 관심 소식 받는 방식, 출처 코드, 푸시 data 값, 방해 금지 기본값, 경보단계 값(단계·방향·해외 지표), 기사 이미지 사본 폭
  * 분류 태그 값(분야·생태계·제품)은 서버 DB 라 여기서 비교하지 않음 (API 모양은 api-shape-contract.test)
  */
 import * as fs from 'fs';
@@ -28,6 +28,7 @@ import { NOTICE_CALL_TO_ACTION_KINDS, NOTICE_MODAL_EVENTS } from '@/data/models/
 import { APP_ROUTES } from '@/features/navigation/app-routes';
 import { NOTICE_SCREEN_ROUTES } from '@/features/notice-modal/notice-call-to-action-target';
 import { DEFAULT_QUIET_HOURS } from '@/data/models/quiet-hours';
+import { ARTICLE_IMAGE_NARROWED_WIDTHS_PIXELS } from '@/core/config/article-image-width';
 import { RESPONSE_GUIDE_MATCH_REASONS, RESPONSE_GUIDE_SECTIONS } from '@/data/models/response-guide';
 
 const SERVER_ROOT = path.join(__dirname, '../../../server');
@@ -159,4 +160,10 @@ test('경보단계 값: 서버 CyberCrisisLevel·AlertLevelChangeDirection·Inte
   );
   const serverIndicators = readEnumNamesWithArguments(`${ADVISORY_PACKAGE}/indicator/InternationalAlertIndicator.java`);
   expect(serverIndicators.map((name) => INTERNATIONAL_INDICATOR_CODE_BY_API_NAME[name])).toEqual([...INTERNATIONAL_INDICATOR_CODES]);
+});
+
+test('기사 이미지 사본 폭: 서버 ArticleImageWidthPolicy.NARROWED_WIDTHS_PIXELS <-> 앱 ARTICLE_IMAGE_NARROWED_WIDTHS_PIXELS (#152)', () => {
+  const widthListText = /NARROWED_WIDTHS_PIXELS = List\.of\(([^)]*)\)/.exec(readServerSource(`${ADVISORY_PACKAGE}/image/ArticleImageWidthPolicy.java`))?.[1];
+  expect(widthListText).toBeDefined();
+  expect([...ARTICLE_IMAGE_NARROWED_WIDTHS_PIXELS]).toEqual(widthListText!.split(',').map((width) => Number(width.trim())));
 });

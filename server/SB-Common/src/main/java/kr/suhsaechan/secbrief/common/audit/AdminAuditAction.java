@@ -41,7 +41,8 @@ public enum AdminAuditAction {
     CATALOG_PROPOSAL_MERGE("분류 후보 합치기", "CATALOG_PROPOSAL"),
     CATALOG_PROPOSAL_IGNORE("분류 후보 무시", "CATALOG_PROPOSAL"),
     CATALOG_PROPOSAL_COLLECT("제품 후보 모으기", "CATALOG_PROPOSAL"),
-    ARTICLE_TOPIC_REANALYZE("일반 주제 AI 다시 판단", "ARTICLE");
+    ARTICLE_TOPIC_REANALYZE("일반 주제 AI 다시 판단", "ARTICLE"),
+    LOG_DOWNLOAD("로그 내려받기", "LOG");
 
     private final String label;
     private final String targetType;

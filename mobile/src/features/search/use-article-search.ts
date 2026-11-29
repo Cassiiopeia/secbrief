@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { fetchArticleSearch } from '@/data/sources/article-search-source';
+import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 
 // 검색 결과 건수 (상위 N건, 다음 페이지 없음)
 const SEARCH_RESULT_SIZE = 30;
@@ -11,6 +12,7 @@ export function useArticleSearch(searchQuery: string | undefined) {
     queryKey: ['articles', 'search', searchQuery],
     queryFn: () => fetchArticleSearch(searchQuery ?? '', SEARCH_RESULT_SIZE),
     enabled: searchQuery !== undefined,
+    staleTime: QUERY_STALE_MILLISECONDS.detail,
     placeholderData: keepPreviousData,
   });
 }

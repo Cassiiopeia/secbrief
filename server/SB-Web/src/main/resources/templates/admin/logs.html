@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('서버 로그', 'logs', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div th:replace="~{admin/fragments/admin-ui :: pageHeader('서버 로그',
+       '서버가 남긴 로그를 기간·수준·로거·요청 id·검색어로 걸러 보고 내려받아요. 토큰·키·이메일은 가린 채로만 보여요.')}"></div>
+
+  <!--/* 탭 2개: 로그 보기, 오류 묶음 (같은 거르기를 들고 감) */-->
+  <div role="tablist" class="tabs tabs-box w-fit">
+    <a role="tab" class="tab" th:classappend="${!isErrorsTab} ? 'tab-active'" th:href="@{${entriesTabHref}}"
+       th:attr="aria-selected=${!isErrorsTab}">로그 보기</a>
+    <a role="tab" class="tab" th:classappend="${isErrorsTab} ? 'tab-active'" th:href="@{${errorsTabHref}}"
+       th:attr="aria-selected=${isErrorsTab}">오류 묶음</a>
+  </div>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body gap-4 p-4">
+      <!--/* 거르기: 기간은 빠른 기간(range) 또는 직접 입력(from·to, 서울 시각) */-->
+      <form method="get" th:action="@{${logsPath}}" class="flex flex-wrap items-end gap-2" id="adminLogFilterForm">
+        <input type="hidden" name="tab" th:value="${tabValue}"/>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">빠른 기간</span>
+          <select name="range" class="select select-sm w-28">
+            <option th:each="quickRange : ${quickRanges}" th:value="${quickRange.parameterValue}" th:text="${quickRange.label}"
+                    th:selected="${quickRange.parameterValue == filter.range()}">1시간</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">시작 (비우면 빠른 기간)</span>
+          <input type="datetime-local" name="from" class="input input-sm w-48" th:value="${filter.fromText()}"/>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">끝 (비우면 지금)</span>
+          <input type="datetime-local" name="to" class="input input-sm w-48" th:value="${filter.toText()}"/>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">최소 수준</span>
+          <select name="level" class="select select-sm w-28">
+            <option th:each="severity : ${severities}" th:value="${severity.name()}" th:text="${severity.name()}"
+                    th:selected="${severity == filter.minimumSeverity()}">INFO</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">인스턴스</span>
+          <select name="instance" class="select select-sm w-32">
+            <option value="">전체</option>
+            <option th:each="instanceName : ${instanceNames}" th:value="${instanceName}"
+                    th:text="${instanceName == currentInstance} ? |${instanceName} (지금)| : ${instanceName}"
+                    th:selected="${instanceName == filter.instance()}">blue</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">로거</span>
+          <input type="text" name="logger" class="input input-sm w-40" placeholder="예: ArticleCollect"
+                 th:value="${filter.loggerKeyword()}"/>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">요청 id</span>
+          <input type="text" name="requestId" class="input input-sm w-48 font-mono" th:value="${filter.requestId()}"/>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">검색어 (메시지·스택)</span>
+          <input type="search" name="keyword" class="input input-sm w-48" th:value="${filter.keyword()}"/>
+        </label>
+        <button type="submit" class="btn btn-primary btn-sm">보기</button>
+        <a class="btn btn-ghost btn-sm" th:href="@{${logsPath}(tab=${tabValue})}">거르기 지우기</a>
+      </form>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 pt-3">
+        <span class="text-sm text-base-content/60"
+              th:text="|${@adminDateTimeFormatter.format(searchedFrom)} ~ ${@adminDateTimeFormatter.format(searchedTo)} · 지금 서버 ${currentInstance}|">기간</span>
+        <div class="flex flex-wrap gap-2">
+          <a class="btn btn-outline btn-sm gap-1" th:href="@{${downloadLogHref}}">
+            <i data-lucide="download" class="size-4"></i>.log 내려받기
+          </a>
+          <a class="btn btn-outline btn-sm gap-1" th:href="@{${downloadGzipHref}}">
+            <i data-lucide="file-archive" class="size-4"></i>.gz 내려받기
+          </a>
+        </div>
+      </div>
+      <p class="text-xs text-base-content/50"
+         th:text="|내려받기는 거른 범위를 그대로 담아요 (최대 ${#numbers.formatInteger(maximumDownloadEntryCount, 1, 'COMMA')}건, 최대 7일). 내려받은 기록은 관리자 기록에 남아요.|">안내</p>
+    </div>
+  </section>
+
+  <!--/* 로그 보기: 최신순 PAGE_SIZE 건 + 이전 기록 더 보기 */-->
+  <section class="card border border-base-300 bg-base-100" th:unless="${isErrorsTab}">
+    <div class="card-body gap-3 p-0 pb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('로그', |최신순 최대 ${pageSize}건|)}"></div>
+        <span class="text-sm text-base-content/60"
+              th:text="|읽은 줄 ${#numbers.formatInteger(searchResult.scannedLineCount(), 1, 'COMMA')}|">읽은 줄</span>
+      </div>
+      <div class="px-4" th:if="${searchResult.isScanLimitReached() or searchResult.isRangeClamped()}">
+        <div role="alert" class="alert alert-warning alert-soft text-sm">
+          <i data-lucide="triangle-alert" class="size-5"></i>
+          <span th:if="${searchResult.isRangeClamped()}">기간이 7일을 넘어서 끝에서 7일까지만 봤어요.</span>
+          <span th:if="${searchResult.isScanLimitReached()}">읽을 수 있는 줄 수 상한에 닿았어요. 기간을 줄이거나 거르기를 더해 주세요.</span>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th>시각</th>
+            <th>수준</th>
+            <th>인스턴스</th>
+            <th>로거</th>
+            <th>메시지</th>
+            <th>요청 id</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="entry : ${searchResult.entries()}" class="align-top">
+            <td class="admin-stack-primary admin-number whitespace-nowrap"
+                th:text="${@adminDateTimeFormatter.formatWithMilliseconds(entry.timestamp())}">-</td>
+            <td data-label="수준">
+              <span th:replace="~{admin/fragments/admin-ui :: toneBadge(
+                  ${entry.severity().name() == 'ERROR'} ? 'error' : (${entry.severity().name() == 'WARN'} ? 'warning' : 'ghost'),
+                  ${entry.severity().name()})}"></span>
+            </td>
+            <td data-label="인스턴스" th:text="${entry.instance()} ?: '-'">blue</td>
+            <td data-label="로거" class="max-w-56 break-all text-sm" th:title="${entry.logger()}" th:text="${entry.shortLogger()}">로거</td>
+            <!--/* 긴 경로·URL·내부 클래스 로거 이름도 칸 안에서 줄바꿈 (표 너비가 화면 밖으로 밀리지 않게, #159) */-->
+            <td data-label="메시지" class="min-w-80 max-w-2xl text-sm">
+              <span class="break-all font-mono" th:text="${entry.message()}">메시지</span>
+              <details th:if="${entry.exception() != null}" class="mt-1">
+                <summary class="cursor-pointer text-xs text-error" th:text="${entry.errorType()} ?: '스택 추적'">스택 추적</summary>
+                <pre class="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded bg-base-200 p-2 text-xs" th:text="${entry.exception()}">스택</pre>
+              </details>
+            </td>
+            <td data-label="요청 id" class="text-xs">
+              <a th:if="${entry.requestId() != null}" class="link link-hover font-mono"
+                 th:href="@{${logsPath}(tab='entries', range='7d', level='TRACE', requestId=${entry.requestId()})}"
+                 th:text="${entry.requestId()}" title="이 요청 로그만 보기">id</a>
+              <span th:unless="${entry.requestId() != null}">-</span>
+            </td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(searchResult.entries())}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, '조건에 맞는 로그가 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+      <div class="px-4" th:if="${olderEntriesHref != null}">
+        <a class="btn btn-sm" th:href="@{${olderEntriesHref}}">이전 기록 더 보기</a>
+      </div>
+    </div>
+  </section>
+
+  <!--/* 오류 묶음: 같은 수준·로거·예외·숫자 뺀 메시지끼리, 건수 많은 순 */-->
+  <section class="card border border-base-300 bg-base-100" th:if="${isErrorsTab}">
+    <div class="card-body gap-3 p-0 pb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('오류 묶음', '같은 오류를 한 줄로 모아 건수와 처음·마지막 시각을 보여 줘요')}"></div>
+        <span class="text-sm text-base-content/60"
+              th:text="|${#numbers.formatInteger(errorSummary.totalEntryCount(), 1, 'COMMA')}건 · 읽은 줄 ${#numbers.formatInteger(errorSummary.scannedLineCount(), 1, 'COMMA')}|">건수</span>
+      </div>
+      <div class="px-4" th:if="${errorSummary.isScanLimitReached() or errorSummary.isRangeClamped() or errorSummary.ungroupedEntryCount() > 0}">
+        <div role="alert" class="alert alert-warning alert-soft text-sm">
+          <i data-lucide="triangle-alert" class="size-5"></i>
+          <span th:if="${errorSummary.isRangeClamped()}">기간이 7일을 넘어서 끝에서 7일까지만 봤어요.</span>
+          <span th:if="${errorSummary.isScanLimitReached()}">읽을 수 있는 줄 수 상한에 닿았어요. 기간을 줄여 주세요.</span>
+          <span th:if="${errorSummary.ungroupedEntryCount() > 0}"
+                th:text="|묶음이 너무 많아 ${errorSummary.ungroupedEntryCount()}건은 건수만 셌어요.|">묶음 상한</span>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th class="text-right">건수</th>
+            <th>수준</th>
+            <th>로거</th>
+            <th>메시지 틀 · 최근 메시지</th>
+            <th>처음 · 마지막</th>
+            <th>인스턴스</th>
+            <th>최근 요청 id</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="group : ${errorSummary.groups()}" class="align-top">
+            <td class="admin-stack-primary admin-number text-right" th:text="${#numbers.formatInteger(group.count(), 1, 'COMMA')}">0</td>
+            <td data-label="수준">
+              <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${group.severity().name() == 'ERROR'} ? 'error' : 'warning', ${group.severity().name()})}"></span>
+            </td>
+            <td data-label="로거" class="max-w-56 break-all text-sm" th:title="${group.logger()}">
+              <a class="link link-hover"
+                 th:href="@{${logsPath}(tab='entries', range=${filter.range()}, level=${group.severity().name()}, logger=${group.logger()})}"
+                 th:text="${group.shortLogger()}">로거</a>
+              <div class="text-xs text-error" th:if="${group.errorType() != null}" th:text="${group.errorType()}">예외</div>
+            </td>
+            <td data-label="메시지" class="min-w-80 max-w-xl text-sm">
+              <div class="break-all font-mono" th:text="${group.messagePattern()}">틀</div>
+              <div class="mt-1 break-all text-xs text-base-content/60" th:text="${group.lastMessage()}">최근</div>
+            </td>
+            <td data-label="처음 · 마지막" class="admin-number whitespace-nowrap text-xs">
+              <div th:text="${@adminDateTimeFormatter.format(group.firstSeenAt())}">처음</div>
+              <div th:text="${@adminDateTimeFormatter.format(group.lastSeenAt())}">마지막</div>
+            </td>
+            <td data-label="인스턴스" class="text-sm" th:text="${#strings.setJoin(group.instances(), ', ')}">blue</td>
+            <td data-label="최근 요청 id" class="text-xs">
+              <a th:if="${group.lastRequestId() != null}" class="link link-hover font-mono"
+                 th:href="@{${logsPath}(tab='entries', range='7d', level='TRACE', requestId=${group.lastRequestId()})}"
+                 th:text="${group.lastRequestId()}">id</a>
+              <span th:unless="${group.lastRequestId() != null}">-</span>
+            </td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(errorSummary.groups())}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(7, '이 기간에는 경고·오류가 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

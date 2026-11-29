@@ -11,7 +11,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.zip.CRC32;
 import javax.imageio.ImageIO;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
@@ -81,6 +86,30 @@ class ArticleImageResizerTest {
         assertThat(resizedImage.getWidth()).isEqualTo(240);
         assertThat(resizedImage.getHeight()).isEqualTo(160);
         assertColorNear(resizedImage.getRGB(120, 80), OPAQUE_RED);
+    }
+
+    /** 목표 2배를 조금 넘는 큰 그림(4799px > 1200px)도 정확히 목표 크기, 동시 4장도 모두 끝남 (줄이기 자리 2개, #150) */
+    @Test
+    void shrinksJustOverTwiceTargetImagesConcurrently() throws Exception {
+        // JPEG 는 알파 없는 RGB 로만 씀
+        BufferedImage largeRgbImage = new BufferedImage(4799, 3000, BufferedImage.TYPE_INT_RGB);
+        largeRgbImage.createGraphics().drawImage(createImage(4799, 3000, OPAQUE_RED), 0, 0, null);
+        byte[] largeJpegBytes = encode(largeRgbImage, "jpeg");
+        ExecutorService executor = Executors.newFixedThreadPool(4);
+        try {
+            List<Future<ArticleImageResizer.ResizedJpegImage>> resizedFutures = new ArrayList<>();
+            for (int index = 0; index < 4; index++) {
+                resizedFutures.add(executor.submit(() -> resizer.resizeToJpeg(largeJpegBytes, 1200)));
+            }
+            for (Future<ArticleImageResizer.ResizedJpegImage> resizedFuture : resizedFutures) {
+                ArticleImageResizer.ResizedJpegImage resizedImage = resizedFuture.get();
+                assertThat(resizedImage.width()).isEqualTo(1200);
+                assertThat(resizedImage.height()).isEqualTo(750);
+                assertColorNear(decode(resizedImage.jpegBytes()).getRGB(600, 375), OPAQUE_RED);
+            }
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     @Test
