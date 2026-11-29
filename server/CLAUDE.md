@@ -106,6 +106,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `GET /api/v1/notifications/{id}` (NOTICE) | `image`, `callToAction` 추가. 웹 주소 버튼은 `linkUrl` 에도 같은 값 (이전 앱 빌드의 "자세히 보기") |
 
 - 버튼: 앱 화면(`notice_display.cta_app_route`, 규칙 `NoticeAppRoutePolicy`: 화면 9개 = 앱 `APP_ROUTES` + `/articles/{번호}`·`/notices/{번호}` + 쿼리) 또는 웹 주소(`notification.link_url`, http·https). 글자를 비우면 응답은 "자세히 보기".
+- 노출 시작(`display_starts_at`)은 공개 시점이다: 그 전에는 모달뿐 아니라 알림함 목록·최근 번호(`/latest`)·상세도 숨긴다 (상세는 RESOURCE_NOT_FOUND, 모달을 켜지 않아도 같음). 비우면 바로. 예약 공지는 푸시를 함께 보낼 수 없다 (`NOTICE_PUSH_SCHEDULED`). 목록 순서는 올린 시각 그대로다.
 - 내용 판(`content_version`): 관리자가 고칠 때 "다시 보여 주기"를 켜면 +1. 앱 "일주일간 보지 않기"는 번호+판 기준이라 다시 보인다.
 - 이미지: 관리자 업로드 > 5MB·내용 판정(JPEG·PNG·WebP·GIF) > 긴 변 1200px JPEG(메타데이터 제거, 투명은 흰색) > 긴 변 300px 미만 거부 > MinIO `notices/yyyy/MM/{uuid}.jpg`. DB 저장보다 먼저 올리고 DB 가 실패하면 지운다.
 - 밀려난 이미지(공지 삭제·교체·빼기)는 같은 트랜잭션에 `notice_image_orphan` 으로 남기고 커밋 뒤 저장소에서 지운다. 실패하면 행이 남아 `/admin/notices` 의 "남은 이미지 정리"로 다시 지운다.
