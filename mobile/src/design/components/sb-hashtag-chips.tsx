@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { type SbColors, sbMaximumLines, sbRadius, sbSpacing } from '../tokens';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
 
@@ -24,9 +24,6 @@ interface SbHashtagChipsProps {
 const HASH_SIGN = '#';
 const SMALL_CHIP_HEIGHT = 26;
 const LARGE_CHIP_HEIGHT = 36;
-// 작은 칩의 터치 영역을 최소 터치 높이까지 넓힘
-const SMALL_CHIP_HIT_SLOP_VERTICAL = (sbSize.minimumTouchTarget - SMALL_CHIP_HEIGHT) / 2;
-const SMALL_CHIP_HIT_SLOP = { top: SMALL_CHIP_HIT_SLOP_VERTICAL, bottom: SMALL_CHIP_HIT_SLOP_VERTICAL };
 
 /** 해시태그 칩 묶음: #키워드 (+건수). 누르면 그 키워드 소식 목록. 칩이 없으면 아무것도 그리지 않음 */
 export function SbHashtagChips({ hashtags, size = 'small', toAccessibilityLabel, onHashtagPress }: SbHashtagChipsProps) {
@@ -40,7 +37,6 @@ export function SbHashtagChips({ hashtags, size = 'small', toAccessibilityLabel,
         <SbPressable
           key={hashtag.keyword}
           accessibilityLabel={toAccessibilityLabel(hashtag)}
-          hitSlop={isLarge ? undefined : SMALL_CHIP_HIT_SLOP}
           onPress={() => onHashtagPress(hashtag.keyword)}>
           <View style={[styles.chip, isLarge && styles.largeChip]}>
             <SbText variant={isLarge ? 'button' : 'caption'} color={colors.label} numberOfLines={sbMaximumLines.singleLine}>

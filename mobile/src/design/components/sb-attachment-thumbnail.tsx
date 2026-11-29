@@ -22,7 +22,7 @@ export function SbAttachmentThumbnail({ imageUri, accessibilityLabel, removeAcce
     <View style={styles.thumbnail}>
       <Image source={{ uri: imageUri }} style={styles.image} contentFit="cover" accessibilityLabel={accessibilityLabel} />
       <View style={styles.removeCorner}>
-        <SbPressable accessibilityLabel={removeAccessibilityLabel} onPress={onRemove} feedback="dim" hitSlop={REMOVE_HIT_SLOP}>
+        <SbPressable accessibilityLabel={removeAccessibilityLabel} onPress={onRemove} feedback="dim">
           <View style={styles.removeButton}>
             <MaterialIcons name="close" size={sbSize.attachmentRemoveIcon} color={colors.background} />
           </View>
@@ -48,9 +48,6 @@ export function SbAttachmentAddTile({ label, accessibilityLabel, onPress }: { la
   );
 }
 
-// 지우기 버튼 터치 영역 넓히기 (보이는 크기는 작게)
-const REMOVE_HIT_SLOP = { top: sbSpacing.compact, right: sbSpacing.compact, bottom: sbSpacing.compact, left: sbSpacing.compact };
-
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
     thumbnail: {
@@ -61,8 +58,9 @@ const createStyles = (colors: SbColors) =>
       backgroundColor: colors.surfaceRaised,
     },
     image: { width: '100%', height: '100%' },
-    removeCorner: { position: 'absolute', top: sbSpacing.extraSmall, right: sbSpacing.extraSmall },
-    removeButton: { padding: sbSpacing.hairline, borderRadius: sbRadius.pill, backgroundColor: colors.label },
+    // 누름 상자(44, SbPressable)를 모서리에 붙이고 작은 버튼은 그 가운데 (hitSlop 대신, #141)
+    removeCorner: { position: 'absolute', top: 0, right: 0 },
+    removeButton: { alignSelf: 'center', padding: sbSpacing.hairline, borderRadius: sbRadius.pill, backgroundColor: colors.label },
     addTile: {
       alignItems: 'center',
       justifyContent: 'center',

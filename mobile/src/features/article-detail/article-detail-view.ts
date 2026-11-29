@@ -32,7 +32,7 @@ export interface ArticleDetailView {
   isSummaryMissing: boolean;
   /** 요약이 없고 서버가 대기 중이라고 함: 요약 카드 자리에 준비 중 안내 (입력 없음·실패는 카드 숨김) */
   isSummaryPending: boolean;
-  /** 서버가 준 값 그대로 (앱에서 만들거나 고치지 않음) */
+  /** 서버가 준 값 그대로 (앱에서 만들거나 고치지 않음). 머리 CVSS 게이지와 같은 값 줄은 뺌 */
   facts: SbFact[];
   /** 대응 모아보기 구역 (공식 대응 > 확인된 취약점 정보 > 관련 기사, 없으면 빈 배열) */
   responseGuideSections: ResponseGuideSectionView[];
@@ -63,7 +63,7 @@ export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDe
     aiNoticeLabel: detail.isAiSummarized ? AI_SUMMARY_NOTICE_LABEL : undefined,
     isSummaryMissing,
     isSummaryPending: isSummaryMissing && detail.brief === undefined && detail.isSummaryPending,
-    facts: detail.facts.filter((fact) => fact.label.trim() !== '' && fact.value.trim() !== ''),
+    facts: toShownFacts(detail.facts, detail.article.cvssScore !== undefined),
     responseGuideSections,
     relatedArticles,
     moreArticlesLink:
@@ -139,4 +139,14 @@ export function toArticleShareContent(article: ArticleRowView, platformOs: strin
   const sharedArticleUrl = toSharedArticleUrl(article.id);
   const shareMessage = oneLine !== undefined && oneLine.trim() !== '' ? oneLine.trim() : article.title;
   return platformOs === 'ios' ? { message: shareMessage, url: sharedArticleUrl } : { message: `${shareMessage}\n${sharedArticleUrl}` };
+}
+
+// 머리 CVSS 게이지가 이미 보여 주는 확인된 정보 줄 이름 (서버 SourceFactLabel.CVSS_SCORE·CVSS_VERSION, 벡터는 게이지에 없어 남김)
+const CVSS_FACT_LABELS_SHOWN_IN_HEADER = ['CVSS 점수', 'CVSS 버전'];
+
+/** 확인된 정보 > 보일 줄: 빈 이름·값 제외, 머리에 CVSS 게이지가 있으면 점수·버전 줄 제외 (같은 값 두 번 방지, #139) */
+export function toShownFacts(facts: SbFact[], isCvssShownInHeader: boolean): SbFact[] {
+  return facts
+    .filter((fact) => fact.label.trim() !== '' && fact.value.trim() !== '')
+    .filter((fact) => !isCvssShownInHeader || !CVSS_FACT_LABELS_SHOWN_IN_HEADER.includes(fact.label.trim()));
 }

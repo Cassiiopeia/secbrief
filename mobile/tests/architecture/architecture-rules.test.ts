@@ -6,6 +6,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import { sbDarkColors, sbLightColors } from '../../src/design/tokens/sb-colors';
+import { sbSize } from '../../src/design/tokens/sb-size';
 
 const SOURCE_ROOT = path.join(__dirname, '../../src');
 const BRAND_COLORS_PATH = path.join(__dirname, '../../../brand/brand-colors.json');
@@ -322,7 +323,7 @@ const SEEDED_CATALOG_LITERAL_EXCEPTIONS: Record<string, string> = {
   'app/(tabs)/_layout.tsx > 취약점': '탭 이름 (화면 구역)',
   'features/vulnerability/vulnerability-screen.tsx > 취약점': '탭 머리 이름 (화면 구역)',
   'features/articles/article-labels.ts > 취약점': '기사 종류(kind) 이름: 주제와 다른 분류',
-  'features/news/news-screen.tsx > 행사': '소식 탭 카테고리 칩 (종류를 가리지 않는 묶음)',
+  'features/news/news-filter-bar.tsx > 행사': '소식 탭 카테고리 칩 (종류를 가리지 않는 묶음)',
 };
 
 describe('분류 태그·주제는 서버 카탈로그가 단일 원본 (#93, #144)', () => {
@@ -369,5 +370,94 @@ describe('브랜드 색 단일 원본', () => {
       (plugin: unknown) => Array.isArray(plugin) && plugin[0] === 'expo-notifications',
     )[1];
     expect(notificationOptions.color).toBe(brandColors.feature.light);
+  });
+});
+
+// 접근성 기준 최소 터치 크기 (iOS HIG 44pt)
+const MINIMUM_TOUCH_POINTS = 44;
+const PRESSABLE_FILE = path.join('design', 'components', 'sb-pressable.tsx');
+
+describe('터치 영역 44pt 보장 (#141)', () => {
+  test('최소 터치 크기 토큰이 44 이상이다', () => {
+    expect(sbSize.minimumTouchTarget).toBeGreaterThanOrEqual(MINIMUM_TOUCH_POINTS);
+  });
+
+  test('SbPressable 누름 상자는 최소 터치 크기를 가로·세로로 가진다', () => {
+    const pressableSource = readSource(PRESSABLE_FILE);
+    expect(pressableSource).toMatch(/minHeight: sbSize\.minimumTouchTarget/);
+    expect(pressableSource).toMatch(/minWidth: sbSize\.minimumTouchTarget/);
+    expect(pressableSource).toMatch(/style=\{\[styles\.minimumTouchArea/);
+  });
+
+  test('누를 수 있는 것은 모두 SbPressable 을 거친다 (Pressable·Touchable·버튼 직접 사용 없음)', () => {
+    const violations = listSourceFiles('')
+      .filter((file) => file !== PRESSABLE_FILE)
+      .filter((file) => /import\s*\{[^}]*\b(Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|Button)\b[^}]*\}\s*from 'react-native'/.test(readSource(file)));
+    expect(violations).toEqual([]);
+  });
+
+  test('hitSlop 으로 터치 영역을 넓히지 않는다 (이웃 칩과 겹침: 누름 상자 자체가 44)', () => {
+    expect(listSourceFiles('').filter((file) => /hitSlop\s*[=:]/.test(readSource(file)))).toEqual([]);
+  });
+
+  test('스위치(31pt)는 행 전체를 누르는 SbPressable 안에 둔다', () => {
+    const switchFiles = listSourceFiles('').filter((file) => /<Switch[\s>]/.test(readSource(file)));
+    expect(switchFiles.length).toBeGreaterThan(0);
+    expect(switchFiles.filter((file) => !/<SbPressable/.test(readSource(file)))).toEqual([]);
+  });
+
+  test('보이는 높이 상수가 44 보다 작은 부품은 SbPressable 안에 그린다 (칩·알약 높이 상수 이름 규칙)', () => {
+    // 칩·알약처럼 작게 보이는 것은 이름이 ..._HEIGHT 인 상수로 높이를 정함 > 그 파일은 SbPressable 로 감싸야 함
+    const smallVisualFiles = listSourceFiles(path.join('design', 'components')).filter((file) => {
+      const heights = [...readSource(file).matchAll(/const [A-Z_]*CHIP_HEIGHT = (\d+)/g)].map((match) => Number(match[1]));
+      return heights.some((height) => height < MINIMUM_TOUCH_POINTS);
+    });
+    const violations = smallVisualFiles.filter((file) => !/<SbPressable/.test(readSource(file)));
+    expect(violations).toEqual([]);
+  });
+});
+
+// 목록 카드 부품: 소식 한 건을 목록에 그리는 디자인 부품 (#137)
+const ARTICLE_LIST_CARD_FILES = ['sb-article-row.tsx', 'sb-headline-card.tsx'].map((fileName) => path.join('design', 'components', fileName));
+
+describe('기사 카드 위계 (#137)', () => {
+  test.each(ARTICLE_LIST_CARD_FILES)('%s: 해시태그·배지 줄 없이 머리 줄 하나 (상태 배지 1개 + 분류 · 출처 · 시간)', (file) => {
+    const cardSource = readSource(file);
+    expect(cardSource).not.toMatch(/SbHashtagChips|SbBadgeRow/);
+    expect(cardSource).toMatch(/<SbArticleKicker /);
+  });
+
+  test('머리 줄의 상태 배지는 한 개 자리 (배열 아님)', () => {
+    expect(readSource(path.join('design', 'components', 'sb-article-kicker.tsx'))).toMatch(/statusBadge\?: SbBadgeContent;/);
+  });
+});
+
+// 거르기 영역 파일: 소식·취약점 탭 (#138)
+const FILTER_AREA_FILES = ['features/news/news-screen.tsx', 'features/news/news-filter-bar.tsx', 'features/vulnerability/vulnerability-filter-bar.tsx'];
+
+describe('거르기 영역 한 줄 (#138)', () => {
+  test.each(FILTER_AREA_FILES)('%s: 세그먼트 줄 없이, 칩 줄은 거르기 막대 하나 + 나머지 칩은 시트 안 격자', (file) => {
+    const source = readSource(file);
+    expect(source).not.toMatch(/<SbSegmentedControl/);
+    expect((source.match(/<SbFilterBar/g) ?? []).length).toBeLessThanOrEqual(1);
+    // 시트 밖 한 줄 칩(옆으로 넘김)은 막대만: 따로 쓰는 SbFilterChips 는 모두 격자(layout="wrap")
+    const chipElements = source.split('<SbFilterChips').slice(1).map((rest) => rest.slice(0, rest.indexOf('/>')));
+    expect(chipElements.filter((chipElement) => !chipElement.includes('layout="wrap"'))).toEqual([]);
+  });
+});
+
+describe('찾지 못함은 오류 화면과 다르다 (#139)', () => {
+  test('찾지 못함 화면은 다시 시도 없이 돌아가기·홈으로 + 에러 코드', () => {
+    const notFoundSource = readSource(path.join('features', 'navigation', 'not-found-state.tsx'));
+    expect(notFoundSource).not.toMatch(/onRetry|SbErrorState/);
+    expect(notFoundSource).toMatch(/errorCode=\{errorCode\}/);
+  });
+
+  test('찾지 못함 코드를 고르는 화면은 NotFoundState 를 쓴다 (알림 상세는 알림함 보기 전용 화면)', () => {
+    const NOT_FOUND_SCREEN_EXCEPTIONS = ['features/notifications/notification-detail-screen.tsx'];
+    const violations = listSourceFiles('features')
+      .filter((file) => file.endsWith('.tsx') && !NOT_FOUND_SCREEN_EXCEPTIONS.includes(file) && file !== path.join('features', 'navigation', 'not-found-state.tsx'))
+      .filter((file) => /RESOURCE_NOT_FOUND_ERROR_CODE/.test(readSource(file)) && !/<NotFoundState /.test(readSource(file)));
+    expect(violations).toEqual([]);
   });
 });

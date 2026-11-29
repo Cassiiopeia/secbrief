@@ -1,10 +1,10 @@
 import { toCompactDateLabel } from '@/core/format/briefing-date-formatter';
-import type { ArticleImportance, BriefingItem } from '@/data/models/briefing-item';
-import type { SbArticleSecondaryLine, SbBadgeContent, SbCvssGaugeValue, SbHashtag, SbTopicCoverSelection } from '@/design';
+import { type ArticleImportance, type BriefingItem, GENERAL_TOPIC } from '@/data/models/briefing-item';
+import type { SbArticleKickerContent, SbArticleSecondaryLine, SbBadgeContent, SbCvssGaugeValue, SbHashtag, SbTopicCoverSelection } from '@/design';
 
-import { type TagCatalogIndex, toTagBadges } from '../catalog/tag-catalog-view';
+import type { TagCatalogIndex } from '../catalog/tag-catalog-view';
 import { toCardHashtags } from '../keywords/keyword-view-state';
-import { toArticleBadges, toCvssGaugeValue } from './article-badges';
+import { toArticleBadges, toArticleStatusBadge, toCvssGaugeValue } from './article-badges';
 import { toArticleImageUrl, toArticleTopicCover } from './article-cover';
 import {
   toCompactMetaLabel,
@@ -13,6 +13,7 @@ import {
   toKindLabel,
   toMetaLabel,
   toOneLineAccessibilityLabel,
+  toTopicLabel,
   toTranslatedMarkLabel,
 } from './article-labels';
 
@@ -29,20 +30,20 @@ export interface ArticleRowView {
   secondaryLine?: SbArticleSecondaryLine;
   /** 게시자 · 절대 날짜 · 상대 표기 (읽기 도우미용 전체 표기) */
   metaLabel: string;
-  /** 게시자 · 짧은 날짜 (목록에 보이는 줄) */
+  /** 게시자 · 짧은 날짜 (머리 줄 뒤쪽, 행사 목록) */
   compactMetaLabel: string;
+  /** 카드·행 제목 위 머리 줄 (#137): 상태 배지 0~1개 + 분류 · 게시자 · 짧은 날짜 */
+  kicker: SbArticleKickerContent;
   /** 번역 항목의 번역 아이콘 읽기 도우미 문구 (번역 아니면 없음: 아이콘 없음) */
   translatedMarkLabel?: string;
-  /** 배지 전체 (목록은 toFeedBadges 로 골라 보여 줌) */
+  /** 배지 전체 (상세 머리, 목록은 머리 줄 상태 배지 1개만) */
   badges: SbBadgeContent[];
-  /** 분류 태그 배지 (#93, 카탈로그를 준 목록만: 취약점 탭). 비면 기존 배지 */
-  tagBadges: SbBadgeContent[];
   /** 한 줄 행 앞 굵은 이름 (패키지 > 카탈로그 제품 > 제목 속 이름) */
   leadingName?: string;
   /** 한 줄 행 오른쪽 (생태계·분야 짧은 이름 · 짧은 날짜) */
   oneLineTrailingLabel: string;
   cvss?: SbCvssGaugeValue;
-  /** 카드에 보일 해시태그 (최대 3개) */
+  /** 상세에 보일 해시태그 (최대 3개, 목록 카드에는 없음 #137) */
   hashtags: SbHashtag[];
   /** 대표 이미지 절대 주소 (행 썸네일·큰 카드·상세 머리 공통). 없으면 그림 없이 글로, 제목 전체 */
   imageUrl?: string;
@@ -63,7 +64,7 @@ export interface ArticleRowView {
   productCode?: string;
 }
 
-/** 소식 > 표시 내용: 제목(번역 우선) > 원문 제목 > 제목 아래 줄 > 메타 > 배지(카탈로그를 주면 분류 태그도) > CVSS > 해시태그 > 대표 이미지 > 큰 카드 주제 커버 */
+/** 소식 > 표시 내용: 제목(번역 우선) > 원문 제목 > 제목 아래 줄 > 메타 > 머리 줄(상태 배지·분류) > 배지 > CVSS > 해시태그 > 대표 이미지 > 큰 카드 주제 커버 */
 export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: TagCatalogIndex): ArticleRowView {
   const metaLabel = toMetaLabel(item, now);
   const cvssLabel = toCvssLabel(item);
@@ -75,9 +76,12 @@ export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: T
     secondaryLine: toArticleSecondaryLine(item.oneLine, originalTitle),
     metaLabel,
     compactMetaLabel: toCompactMetaLabel(item, now),
+    kicker: {
+      statusBadge: toArticleStatusBadge(item, catalogIndex?.findTag('PRODUCT', item.productCode)),
+      label: toKickerLabel(toArticleCategoryLabel(item, catalogIndex), toCompactMetaLabel(item, now)),
+    },
     translatedMarkLabel: toTranslatedMarkLabel(item),
     badges: toArticleBadges(item),
-    tagBadges: catalogIndex === undefined ? [] : toTagBadges(item, catalogIndex, toCvssGaugeValue(item) !== undefined),
     leadingName: item.packageName ?? (catalogIndex?.findTag('PRODUCT', item.productCode)?.shortName ?? item.subjectName),
     oneLineTrailingLabel: [
       catalogIndex?.findTag('ECOSYSTEM', item.ecosystemCode)?.shortName ?? catalogIndex?.findTag('FIELD', item.fieldCode)?.shortName,
@@ -107,4 +111,24 @@ export function toArticleSecondaryLine(oneLine: string | undefined, originalTitl
   if (oneLine !== undefined) return { text: oneLine, tone: 'summary' };
   if (originalTitle !== undefined) return { text: originalTitle, tone: 'reference' };
   return undefined;
+}
+
+// 머리 줄 조각 구분
+const KICKER_SEPARATOR = ' · ';
+
+/**
+ * 소식 > 분류 이름 1개 (머리 줄 맨 앞, #137): 생태계 > 분야 > 주제(일반 제외) > 회사·제품 > 없음
+ * 주체·분야·해시태그가 같은 대상을 세 번 말하지 않게 하나만 고름. 카탈로그 제품이면 회사·제품은 제품 칩 몫이라 뺌
+ */
+export function toArticleCategoryLabel(item: BriefingItem, catalogIndex?: TagCatalogIndex): string | undefined {
+  const ecosystemName = catalogIndex?.findTag('ECOSYSTEM', item.ecosystemCode)?.shortName;
+  const fieldName = catalogIndex?.findTag('FIELD', item.fieldCode)?.shortName;
+  const topicName = item.topic === GENERAL_TOPIC ? undefined : toTopicLabel(item.topic);
+  const isCatalogProduct = catalogIndex?.findTag('PRODUCT', item.productCode) !== undefined;
+  return ecosystemName ?? fieldName ?? topicName ?? (isCatalogProduct ? undefined : item.subjectName);
+}
+
+/** 분류 + 게시자 · 짧은 날짜 > 머리 줄 글 (분류가 없으면 게시자부터) */
+function toKickerLabel(categoryLabel: string | undefined, dateMetaLabel: string): string {
+  return categoryLabel === undefined ? dateMetaLabel : `${categoryLabel}${KICKER_SEPARATOR}${dateMetaLabel}`;
 }
