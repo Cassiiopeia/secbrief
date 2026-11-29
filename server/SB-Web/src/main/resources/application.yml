@@ -27,6 +27,9 @@ spring:
       # 여기 값을 넘으면 CSRF 토큰을 읽기 전에 요청이 버려져 403 이라, 판정 상한보다 넉넉히 둠
       max-file-size: 20MB
       max-request-size: 25MB
+      # 제보 사진 (#149): 장당 5MB 판정은 FeedbackSubmissionPolicy 가 FEEDBACK_IMAGE_TOO_LARGE 로 거부
+      # 컨트롤러 인자를 읽을 때 풀기: 위 상한을 넘는 요청도 전역 예외 처리(표준 에러 응답 FEEDBACK_UPLOAD_TOO_LARGE)로 가게
+      resolve-lazily: true
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -248,6 +251,21 @@ secbrief:
     batches-per-tick: 10
     # 기동 후 첫 틱까지 대기 (45초)
     initial-delay-milliseconds: 45000
+  feedback:
+    # 제보 보관 정리 켜기 (보관 일수 지난 제보·사진 삭제, #149)
+    retention-enabled: true
+    # 제보 보관 일수 (180일)
+    retention-days: 180
+    # 보관 정리 틱 (6시간)
+    retention-tick-milliseconds: 21600000
+    # 기동 후 첫 정리까지 대기 (15분)
+    retention-initial-delay-milliseconds: 900000
+    # 속도 제한: 기기당 1시간 5건, 기기당 하루 20건, 전체 1시간 300건 (넘으면 429 FEEDBACK_RATE_LIMITED)
+    per-device-hourly-limit: 5
+    per-device-daily-limit: 20
+    global-hourly-limit: 300
+    # 사진 저장본 긴 변 최대 크기 (픽셀, 글자가 읽히는 크기)
+    image-long-side-pixels: 1600
   notification:
     # 알림함 보관 정리 켜기 (30일 지난 긴급 알림 기록 삭제, 공지사항은 지우지 않음)
     retention-enabled: true

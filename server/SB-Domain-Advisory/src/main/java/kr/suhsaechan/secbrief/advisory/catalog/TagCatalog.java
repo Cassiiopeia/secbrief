@@ -10,7 +10,7 @@ import java.util.Optional;
 import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
 
 /**
- * 분류 태그 스냅샷 (보이는 항목만, 읽기 전용): 종류별 목록, code 찾기, 내용 판(version)
+ * 분류 태그 스냅샷 (보이는 항목만, 읽기 전용): 종류별 목록, code 찾기, 이름으로 찾기, 내용 판(version)
  * 판은 항목 값 전체의 해시 앞 12자 (바뀌면 앱이 다시 받음)
  */
 public final class TagCatalog {
@@ -63,6 +63,11 @@ public final class TagCatalog {
         return find(kind, code).isPresent();
     }
 
+    /** 이름 > 그 이름을 가진 항목 (code·이름·짧은 이름·강한 낱말 비교, 순서 앞선 것 먼저) */
+    public Optional<CatalogEntry> findByName(CatalogTagKind kind, String name) {
+        return findAllByKind(kind).stream().filter(entry -> entry.isNamedAs(name)).findFirst();
+    }
+
     /** 이름 표시: 짧은 이름 (모르는 code 면 비어 있음) */
     public Optional<String> findShortName(CatalogTagKind kind, String code) {
         return find(kind, code).map(CatalogEntry::shortName);
@@ -80,7 +85,8 @@ public final class TagCatalog {
             content.append(entry.kind()).append('|').append(entry.code()).append('|').append(entry.name())
                     .append('|').append(entry.shortName()).append('|').append(entry.groupCode())
                     .append('|').append(entry.fieldCode()).append('|').append(entry.isWidelyUsed())
-                    .append('|').append(entry.displayOrder()).append('|').append(entry.matchTerms()).append('\n');
+                    .append('|').append(entry.displayOrder()).append('|').append(entry.matchTerms())
+                    .append('|').append(entry.aiDescription()).append('\n');
         }
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(content.toString().getBytes(StandardCharsets.UTF_8));

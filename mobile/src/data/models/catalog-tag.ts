@@ -1,8 +1,8 @@
 /**
- * 분류 태그 카탈로그 (#93): 기술 분야·생태계·제품 묶음·제품. 값은 서버 DB 가 단일 원본이라 앱에 목록을 두지 않음
+ * 분류 태그 카탈로그 (#93): 기술 분야·생태계·제품 묶음·제품·주제(#144). 값은 서버 DB 가 단일 원본이라 앱에 목록을 두지 않음
  * kind 값 이름만 서버 CatalogTagKind 와 같음 (서버 <-> 앱 계약 테스트)
  */
-export const CATALOG_TAG_KINDS = ['FIELD', 'ECOSYSTEM', 'PRODUCT_GROUP', 'PRODUCT'] as const;
+export const CATALOG_TAG_KINDS = ['FIELD', 'ECOSYSTEM', 'PRODUCT_GROUP', 'PRODUCT', 'TOPIC'] as const;
 export type CatalogTagKind = (typeof CATALOG_TAG_KINDS)[number];
 
 /** 카탈로그 항목 1개 (code 는 바뀌지 않음, 이름은 바뀔 수 있음) */

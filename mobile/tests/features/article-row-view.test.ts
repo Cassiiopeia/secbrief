@@ -5,6 +5,10 @@ import { apiConfig } from '@/core/config/api-config';
 import { toArticleRowView, toArticleSecondaryLine, toCvssSeverityTone, toTopicLabel } from '@/features/articles/article-row-view';
 
 import { NOW, kisaItem, nvdItem, overseasNewsItem } from './briefing-item-fixtures';
+import { loadSeedTopicCatalog } from '../support/seed-topic-catalog';
+
+// 주제 이름·목록은 서버 카탈로그 (시드 주제를 받은 상태)
+beforeAll(loadSeedTopicCatalog);
 
 test('KEV 등재 항목도 메타는 게시자 이름만 (등재는 악용 중 배지로)', () => {
   const view = toArticleRowView({ ...nvdItem, isKev: true }, NOW);

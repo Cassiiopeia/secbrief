@@ -8,7 +8,6 @@ import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.policy.ArticleDraft;
@@ -30,9 +29,9 @@ class ArticleAiStateTest {
 
     @Test
     void appliesAnalysisAndMarksDone() {
-        article.applyAiAnalysis(ArticleTopic.RANSOMWARE, "번역", ArticleImportance.ROUTINE, null);
+        article.applyAiAnalysis("RANSOMWARE", "번역", ArticleImportance.ROUTINE, null);
 
-        assertThat(article.getAiAnalysisState().getTopic()).isEqualTo(ArticleTopic.RANSOMWARE);
+        assertThat(article.getAiAnalysisState().getTopic()).isEqualTo("RANSOMWARE");
         assertThat(article.getAiAnalysisState().getTranslatedTitle()).isEqualTo("번역");
         assertThat(article.getAiAnalysisState().getStatus()).isEqualTo(AiStatus.DONE);
     }
@@ -44,7 +43,7 @@ class ArticleAiStateTest {
 
         assertThat(article.getAiAnalysisState().getStatus()).isEqualTo(AiStatus.PENDING);
         assertThat(article.getAiAnalysisState().getAttemptCount()).isEqualTo(2);
-        assertThat(article.getAiAnalysisState().getTopic()).isEqualTo(ArticleTopic.GENERAL);
+        assertThat(article.getAiAnalysisState().getTopic()).isEqualTo("GENERAL");
     }
 
     @Test

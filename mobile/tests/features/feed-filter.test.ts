@@ -22,6 +22,10 @@ import {
 } from '@/features/vulnerability/vulnerability-feed-selection';
 
 import { NOW, kisaItem, nvdItem } from './briefing-item-fixtures';
+import { loadSeedTopicCatalog } from '../support/seed-topic-catalog';
+
+// 주제 이름·목록은 서버 카탈로그 (시드 주제를 받은 상태)
+beforeAll(loadSeedTopicCatalog);
 
 describe('소식 탭', () => {
   test('주요만은 뉴스 + 주요 보기, 국내·해외는 지역, 주제 칩은 주제', () => {

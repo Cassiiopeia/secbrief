@@ -8,7 +8,6 @@ import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchCondition;
@@ -78,7 +77,7 @@ class ArticleImportanceQueryTest extends PostgresContainerTestSupport {
         saveNews(now.minus(Duration.ofHours(1)), ArticleImportance.HEADLINE);
         saveNews(now.minus(Duration.ofHours(2)), ArticleImportance.NOTABLE);
         saveNews(now.minus(Duration.ofHours(3)), ArticleImportance.ROUTINE);
-        articleTestWriter.saveArticle(now, ArticleKind.ADVISORY, ArticleRegion.DOMESTIC, ArticleTopic.GENERAL, false);
+        articleTestWriter.saveArticle(now, ArticleKind.ADVISORY, ArticleRegion.DOMESTIC, "GENERAL", false);
 
         assertThat(findItems(ArticleImportance.NOTABLE, null)).extracting(ArticleResponse::importance)
                 .containsExactly(ArticleImportance.HEADLINE, ArticleImportance.NOTABLE);
@@ -93,8 +92,8 @@ class ArticleImportanceQueryTest extends PostgresContainerTestSupport {
     }
 
     private Article saveNews(Instant publishedAt, ArticleImportance importance) {
-        Article article = articleTestWriter.saveNews(publishedAt, ArticleTopic.GENERAL);
-        article.applyAiAnalysis(ArticleTopic.GENERAL, null, importance, null);
+        Article article = articleTestWriter.saveNews(publishedAt, "GENERAL");
+        article.applyAiAnalysis("GENERAL", null, importance, null);
         return articleRepository.save(article);
     }
 }

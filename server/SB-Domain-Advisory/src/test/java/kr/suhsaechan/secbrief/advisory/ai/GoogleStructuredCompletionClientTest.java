@@ -241,7 +241,7 @@ class GoogleStructuredCompletionClientTest {
     @Test
     void worksInsideTitleAnalysisFlow() {
         server.respond(200, toInteraction("completed",
-                "{\"results\":[{\"number\":1,\"topic\":\"remoteAccess\",\"translatedTitle\":\"Example VPN 심각한 결함\"}]}", 50, 30, 0));
+                "{\"results\":[{\"number\":1,\"topic\":\"REMOTE_ACCESS\",\"translatedTitle\":\"Example VPN 심각한 결함\"}]}", 50, 30, 0));
         ArticleTitleAnalyzer analyzer = new StructuredOutputArticleTitleAnalyzer(createClient(server.baseUrl() + "/"));
 
         assertThat(analyzer.analyzeBatch(TITLE_REQUESTS)).hasSize(1).allMatch(ArticleTitleAnalysisOutcome::isSuccessful);

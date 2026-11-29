@@ -2,7 +2,7 @@
   "expo": {
     "name": "시큐브리프",
     "slug": "secbrief",
-    "version": "0.10.1",
+    "version": "0.11.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "secbrief",
@@ -26,7 +26,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "kr.suhsaechan.secbrief",
-      "versionCode": 23,
+      "versionCode": 24,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -60,6 +60,14 @@
           "dark": {
             "backgroundColor": "#131313"
           }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "의견 보내기에 붙일 사진을 고를 때 사진 보관함을 열어요.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       [

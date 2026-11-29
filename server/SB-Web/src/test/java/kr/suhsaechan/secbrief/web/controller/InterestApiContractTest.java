@@ -24,7 +24,6 @@ import kr.suhsaechan.secbrief.advisory.classification.ArticleClassificationServi
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
@@ -197,7 +196,7 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
         Article article = Article.create(source, new ArticleDraft(ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, title,
                 "https://example.test/" + System.nanoTime(), source.getDisplayName(), collectedAt, false, null, score, "3.1",
                 false, score.compareTo(new BigDecimal("9.0")) >= 0, null, null, sourceFacts), collectedAt);
-        article.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, importance, null);
+        article.applyAiAnalysis("VULNERABILITY", null, importance, null);
         articleClassificationService.classify(article);
         return articleRepository.save(article);
     }

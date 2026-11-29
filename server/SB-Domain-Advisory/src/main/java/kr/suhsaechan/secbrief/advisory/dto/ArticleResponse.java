@@ -7,7 +7,6 @@ import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.ImageStatus;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 
@@ -19,7 +18,8 @@ public record ArticleResponse(
         Long id,
         ArticleKind kind,
         ArticleRegion region,
-        ArticleTopic topic,
+        // 주제 code (catalog_topic, 예: VULNERABILITY)
+        String topic,
         String title,
         String translatedTitle,
         String originalUrl,

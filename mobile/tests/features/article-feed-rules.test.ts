@@ -11,6 +11,10 @@ import { toBrowseHref, toBrowseTarget, toKeywordBrowseKey, toSourceBrowseKey, to
 import { toEventTimelineGroups } from '@/features/explore/event-timeline';
 
 import { NOW, kevOnlyItem, kisaItem, nvdItem, overseasNewsItem } from './briefing-item-fixtures';
+import { loadSeedTopicCatalog } from '../support/seed-topic-catalog';
+
+// 주제 이름·목록은 서버 카탈로그 (시드 주제를 받은 상태)
+beforeAll(loadSeedTopicCatalog);
 
 describe('필터 재확인', () => {
   test('중요도 하한: notable 이면 notable·headline 만', () => {

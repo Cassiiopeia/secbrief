@@ -26,8 +26,13 @@ public final class ArticleClassifier {
     private ArticleClassifier() {
     }
 
+    /** 분야·제품을 붙이는 출처인지 (KISA 경보단계·보고서 아님) */
+    public static boolean isClassifiedSource(String sourceCode) {
+        return !UNCLASSIFIED_SOURCE_CODES.contains(sourceCode);
+    }
+
     public static ArticleClassification classify(ArticleClassificationInput input, TagCatalog catalog) {
-        if (UNCLASSIFIED_SOURCE_CODES.contains(input.sourceCode())) {
+        if (!isClassifiedSource(input.sourceCode())) {
             return ArticleClassification.notClassified();
         }
         Optional<CatalogEntry> product = findBestMatch(catalog.findAllByKind(CatalogTagKind.PRODUCT), input.lowerCaseTexts(),

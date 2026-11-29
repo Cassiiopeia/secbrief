@@ -19,7 +19,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
-import kr.suhsaechan.secbrief.web.filter.RequestIdFilter;
+import kr.suhsaechan.secbrief.common.logging.RequestIdFormat;
 import kr.suhsaechan.secbrief.web.support.AdminTestAccounts;
 import kr.suhsaechan.secbrief.web.support.PostgresContainerTestSupport;
 import org.junit.jupiter.api.AfterEach;
@@ -73,9 +73,9 @@ class AdminLogPageTest extends PostgresContainerTestSupport {
 
     @Test
     void requiresAdminLoginAndReturnsRequestIdHeader() throws Exception {
-        mockMvc.perform(get("/admin/logs").header(RequestIdFilter.REQUEST_ID_HEADER, "qa-request-1"))
+        mockMvc.perform(get("/admin/logs").header(RequestIdFormat.REQUEST_ID_HEADER, "qa-request-1"))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/admin/login"))
-                .andExpect(header().string(RequestIdFilter.REQUEST_ID_HEADER, "qa-request-1"));
+                .andExpect(header().string(RequestIdFormat.REQUEST_ID_HEADER, "qa-request-1"));
     }
 
     @Test
@@ -112,6 +112,26 @@ class AdminLogPageTest extends PostgresContainerTestSupport {
         assertThat(downloadText).contains("[page-test] [page-req-1]").contains("token=***").doesNotContain("leakedvalue9");
         assertThat(jdbcTemplate.queryForObject("select count(*) from admin_audit_log where admin_username = ? "
                 + "and action = 'LOG_DOWNLOAD' and target_id = ?", Long.class, adminUsername, TEST_INSTANCE)).isEqualTo(1);
+    }
+
+    /** 앱 제보 진단의 요청 id 로 실제 요청의 서버 로그(필터 접근 로그)를 로그 화면에서 찾음 (#149, #150) */
+    @Test
+    void findsServerLogsOfRequestIdFromFeedbackDiagnostics() throws Exception {
+        String appRequestId = "a1b2c3d4-feedback-" + System.nanoTime();
+        mockMvc.perform(get("/api/v1/articles/987654321").header(RequestIdFormat.REQUEST_ID_HEADER, appRequestId))
+                .andExpect(status().isNotFound())
+                .andExpect(header().string(RequestIdFormat.REQUEST_ID_HEADER, appRequestId));
+
+        // 파일 쓰기는 비동기 (AsyncAppender): 줄이 보일 때까지 최대 5초
+        String logsPage = "";
+        for (int attempt = 0; attempt < 50 && !logsPage.contains("[http] 404"); attempt++) {
+            Thread.sleep(100);
+            logsPage = mockMvc.perform(get("/admin/logs").param("range", "1h").param("level", "TRACE")
+                            .param("requestId", appRequestId).with(user(adminUsername).roles("ADMIN")))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        }
+        // 예외 경고 줄은 다른 테스트의 404 와 묶여 요약될 수 있어 접근 로그 줄(INFO)로 확인
+        assertThat(logsPage).contains("[http] 404 GET /api/v1/articles/987654321").contains(appRequestId);
     }
 
     private static String toJsonLine(Instant timestamp, String level, String requestId, String message) {

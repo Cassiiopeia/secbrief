@@ -4,39 +4,40 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.concurrent.atomic.AtomicReference;
 import kr.suhsaechan.secbrief.common.logging.LogMdcKeys;
+import kr.suhsaechan.secbrief.common.logging.RequestIdFormat;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
-import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
- * 요청 id 필터: 형식 맞는 헤더 값은 그대로, 없거나 위조 위험 값은 새 id > MDC·응답 헤더, 끝나면 MDC 비움
+ * 요청 id 필터: 앱이 보낸 id 를 MDC·응답 헤더에 그대로, 모양이 틀리면 새 id, 요청이 끝나면 MDC 정리
  */
 class RequestIdFilterTest {
 
     private final RequestIdFilter requestIdFilter = new RequestIdFilter();
 
     @Test
-    void keepsValidHeaderValueInMdcAndResponse() throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/articles");
-        request.addHeader(RequestIdFilter.REQUEST_ID_HEADER, "app-1234.abc_DEF");
+    void keepsValidRequestIdInMdcAndResponseHeader() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/today");
+        request.addHeader(RequestIdFormat.REQUEST_ID_HEADER, "a1b2c3d4-e5f6-4789-9abc-def012345678");
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicReference<String> requestIdInChain = new AtomicReference<>();
 
         requestIdFilter.doFilter(request, response,
-                new MockFilterChain(new jakarta.servlet.http.HttpServlet() {
-                }, (servletRequest, servletResponse, chain) -> requestIdInChain.set(MDC.get(LogMdcKeys.REQUEST_ID))));
+                (chainRequest, chainResponse) -> requestIdInChain.set(MDC.get(LogMdcKeys.REQUEST_ID)));
 
-        assertThat(requestIdInChain.get()).isEqualTo("app-1234.abc_DEF");
-        assertThat(response.getHeader(RequestIdFilter.REQUEST_ID_HEADER)).isEqualTo("app-1234.abc_DEF");
+        assertThat(requestIdInChain.get()).isEqualTo("a1b2c3d4-e5f6-4789-9abc-def012345678");
+        assertThat(response.getHeader(RequestIdFormat.REQUEST_ID_HEADER)).isEqualTo("a1b2c3d4-e5f6-4789-9abc-def012345678");
         assertThat(MDC.get(LogMdcKeys.REQUEST_ID)).isNull();
     }
 
     @Test
-    void replacesMissingOrUnsafeValuesWithNewId() {
-        assertThat(RequestIdFilter.toRequestId(null)).matches("[0-9a-f-]{36}");
-        assertThat(RequestIdFilter.toRequestId("bad\nline")).matches("[0-9a-f-]{36}");
-        assertThat(RequestIdFilter.toRequestId("x".repeat(65))).matches("[0-9a-f-]{36}");
+    void replacesMissingOrOddRequestId() {
+        assertThat(RequestIdFilter.toRequestId(null)).hasSize(36);
+        // 로그 줄을 흐트러뜨리는 값(줄바꿈·공백·너무 김·너무 짧음)은 버림
+        assertThat(RequestIdFilter.toRequestId("abc\n[fake] log")).isNotEqualTo("abc\n[fake] log").hasSize(36);
+        assertThat(RequestIdFilter.toRequestId("x".repeat(65))).hasSize(36);
+        assertThat(RequestIdFilter.toRequestId("short")).hasSize(36);
     }
 }
