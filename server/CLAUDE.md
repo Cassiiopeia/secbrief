@@ -88,6 +88,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | 기사 분류 (백필·다시 분류·AI 대기 초과) | `classification.enabled`(`CLASSIFICATION_ENABLED`), `classification.tick-milliseconds`, `classification.batches-per-tick`, `classification.initial-delay-milliseconds` | 켜짐, 1분, 10번(x200건), 45초 |
 | KISA 지난 글 채우기 | `collect.kisa-backfill-tick-milliseconds`, `collect.kisa-backfill-initial-delay-milliseconds` | 6시간, 3분 (`collect.enabled=false` 면 함께 꺼짐) |
 | KISA 새 글 본문을 요약 입력으로 (#57) | `collect.kisa-page-text-enabled` | 켜짐 (`false` 면 KISA 글은 요약 입력 없이 저장) |
+| 원문 변경 추적 (NVD 수정분 대조, EPSS, #153) | `source-change.enabled`, `source-change.tick-milliseconds`, `source-change.initial-delay-milliseconds`, `source-change.epss-tick-milliseconds`, `source-change.epss-initial-delay-milliseconds`, `source-change.epss-base-url` | 켜짐, 2시간, 4분, 1시간(12시간에 1번), 6분, `https://api.first.org/data/v1/epss` |
 | 경보단계 (해외 지표 읽기, 지난 경보단계 글 긴급 해제) | `alert-level.enabled`, `alert-level.tick-milliseconds`, `alert-level.initial-delay-milliseconds` | 켜짐, 1시간, 20초 |
 
 ## 알림함 · 공지사항 · 방해 금지 시간 (#70)
@@ -168,8 +169,25 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 기기별 앱 열기 (`ShareVisitor`, User-Agent 낱말 판별 `InAppBrowser`): Android 는 `intent://articles/{id}#Intent;scheme=secbrief;package=...;S.browser_fallback_url=<Play>;end` 자동 시도, iOS 앱 안 브라우저(카카오톡·인스타그램·페이스북·라인·네이버)는 `secbrief://articles/{id}` 자동 시도 후 1.5초 뒤 화면이 보이면 App Store 버튼 강조(스토어 자동 이동 없음), iOS Safari 는 자동 시도 없음(유니버설 링크·스마트 앱 배너 담당), 데스크톱은 앱 열기 버튼 대신 휴대폰 안내. 자동 시도는 기사·탭마다 1번(sessionStorage).
 - 버튼 누름 기록: 앱에서 열기 `OPEN_APP`, 스토어 `STORE` 를 `navigator.sendBeacon(SharePaths.SHARE_EVENTS + '?type=...')` 로 보냄. 받는 쪽(#129)이 없거나 실패해도 화면 동작은 그대로.
 - 기사 본문은 싣지 않는다 (한 줄 결론만). 템플릿은 `templates/share/`, 색 값을 직접 쓰지 않는다 (`ShareTemplateRuleTest`). 미리보기 그림에 기사 대표 이미지를 쓰지 않는다 (대비·제3자 사진 재배포).
-- 빌드 때 레포 원본에서 복사한다 (`SB-Web/build.gradle` processResources): `brand/brand-colors.json` > `share/brand-colors.json`, `mobile/assets/images/icon.png` > `static/share/app-icon.png`, `mobile/assets/fonts/Pretendard-{Bold,Medium}.ttf`·`Pretendard-OFL.txt` > `share/fonts/` (운영 이미지 temurin alpine 에 한글 글꼴 없음, OFL 1.1 라이선스 함께). 사본을 커밋하지 않는다.
+- 빌드 때 레포 원본에서 복사한다 (`SB-Web/build.gradle` processResources): `brand/brand-colors.json` > `share/brand-colors.json`, `mobile/assets/images/icon.png` > `static/share/app-icon.png`, `brand/fonts/source/Pretendard-{Bold,Medium}.ttf`·`Pretendard-OFL.txt`(원본, 앱은 서브셋) > `share/fonts/` (운영 이미지 temurin alpine 에 한글 글꼴 없음, OFL 1.1 라이선스 함께). 사본을 커밋하지 않는다.
 - Play 서명 키를 바꾸거나 업로드 키를 재설정하면 지문 목록도 바꾼다 (Play Console > 앱 무결성 > 앱 서명).
+
+## 원문 변경 추적 (#153)
+
+설계: [docs/superpowers/specs/2026-11-29-source-change-tracking-design.md](../docs/superpowers/specs/2026-11-29-source-change-tracking-design.md)
+
+- NVD 변경 추적 틱(`NvdChangeTrackService`, AI 없음): 직전 성공 범위 끝 - 1시간 ~ 지금을 마지막 수정일(`lastModStartDate`)로, 성공 기록이 없거나 120일 넘었으면 가장 오래된 NVD 기사 게시일 - 1일 ~ 지금을 게시일로 읽는다. 요청 간격은 수집기와 같은 `NvdRequestThrottle` 빈 하나.
+- 대상은 링크 원본이 NVD 인 기사만 (`NvdRecordChangePolicy`): 사실 값 6개(CVSS 점수·버전·벡터, 심각도, CWE, 영향 제품)는 NVD 값으로 바꾸고 빠진 라벨은 기존 유지, 점수가 없으면 기존 점수 유지, 점수가 내려가도 긴급 표시는 그대로. 이력은 `article_change` (사실 값이 없던 예전 행의 첫 채우기는 `is_backfill`, 화면에 안 보임).
+- 브리핑은 요약 입력(정규화한 NVD 설명)이 바뀔 때만 다시 쓴다: 해시(`SummaryInputHash`, 공백 정리 SHA-256)가 같으면 건너뜀, 해시 없는 예전 행은 같은 규칙으로 만든 제목 비교. 브리핑이 있으면 지우지 않고 `summary_refresh_requested_at` 만 (상태 DONE 유지), 마지막 변경 6시간 뒤 · 하루 `SUMMARY_REFRESH_DAILY_LIMIT`(기본 20) · 요약 하루 상한 안에서 새 기사 요약 다음에, 실패하면 1번으로 끝.
+- Rejected: `withdrawn_at` + 알림 처리 표시, 목록·검색·홈에서 뺌, 상세는 열림 (`isWithdrawn`).
+- 게시 뒤 9.0 이상이 된 CVE (30일 안 게시)는 수집 저장 경로(`ArticleCollectService.saveCollectedArticles`)로 새 기사. 새 알림 경로는 없다 (KEV 등재·새 기사의 기존 규칙만).
+- EPSS: 12시간에 1번, CVE 있는 기사(철회 제외) 100건씩 FIRST API, 원문 값 그대로 `epss_*` 열.
+- 관리자: `/admin/source-changes`, AI 브리핑 화면 "원문 변경 다시 쓰기 대기", 대시보드 확인할 일(NVD 추적 실패·6시간 넘게 성공 없음). 실행 기록은 `source_change_check`.
+
+| 응답 | 추가 필드 |
+|---|---|
+| 기사 (`ArticleResponse`) | `sourceChangedAt`, `isWithdrawn` |
+| 상세 (`GET /api/v1/articles/{id}`) | `changes[{kind, label, previousValue, currentValue, detectedAt}]`(최근 10건), `isBriefRefreshPending`, `epss{score, percentile, scoredOn, sourceUrl}` |
 
 ## 대응 모아보기 (#71)
 

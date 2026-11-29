@@ -42,7 +42,7 @@ public enum AdminAuditAction {
     CATALOG_PROPOSAL_IGNORE("분류 후보 무시", "CATALOG_PROPOSAL"),
     CATALOG_PROPOSAL_COLLECT("제품 후보 모으기", "CATALOG_PROPOSAL"),
     ARTICLE_TOPIC_REANALYZE("일반 주제 AI 다시 판단", "ARTICLE"),
-    REVIEW_ITEM_RESOLVE("검토 후보 처리", "REVIEW_ITEM"),
+    LOG_DOWNLOAD("로그 내려받기", "LOG"),
     REVIEW_ITEM_IGNORE("검토 후보 무시", "REVIEW_ITEM"),
     SEARCH_QUERY_ALIAS_ADD("검색어 별칭 추가", "REVIEW_ITEM"),
     SEARCH_QUERY_PRODUCT_ADD("검색어로 제품 추가", "REVIEW_ITEM");

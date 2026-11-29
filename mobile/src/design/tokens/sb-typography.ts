@@ -1,17 +1,17 @@
 import type { TextStyle } from 'react-native';
 
 /**
- * 글꼴 이름: 굵기마다 파일이 달라 이름도 따로 둔다 (Android 는 fontWeight 로 굵기를 못 고름)
- * src/app/_layout.tsx 의 글꼴 불러오기와 이름이 같아야 함
+ * 글꼴 이름 (굵기마다 따로, Android 는 fontWeight 로 굵기를 못 고름) = 파일 이름 = PostScript 이름 (app.json expo-font·sb-font-sources.web.ts 와 같은 목록)
+ * SecBriefSans·Mono = Pretendard·D2Coding 서브셋 (OFL 예약 이름이라 이름만 바꿈, brand/generate_font_subsets.py, #133)
  */
 export const sbFontFamily = {
-  sansRegular: 'Pretendard-Regular',
-  sansMedium: 'Pretendard-Medium',
-  sansSemiBold: 'Pretendard-SemiBold',
-  sansBold: 'Pretendard-Bold',
-  sansExtraBold: 'Pretendard-ExtraBold',
-  monoRegular: 'D2Coding-Regular',
-  monoBold: 'D2Coding-Bold',
+  sansRegular: 'SecBriefSans-Regular',
+  sansMedium: 'SecBriefSans-Medium',
+  sansSemiBold: 'SecBriefSans-SemiBold',
+  sansBold: 'SecBriefSans-Bold',
+  sansExtraBold: 'SecBriefSans-ExtraBold',
+  monoRegular: 'SecBriefMono-Regular',
+  monoBold: 'SecBriefMono-Bold',
 } as const;
 
 /**
@@ -49,7 +49,11 @@ export const sbTypography = {
   /** 타일 안 보조 설명: 12 / 500 */
   caption: { fontFamily: sbFontFamily.sansMedium, fontSize: 12, lineHeight: 17 },
   button: { fontFamily: sbFontFamily.sansBold, fontSize: 14, lineHeight: 17 },
-  /** 대문자 고정폭 라벨 (긴급 / CVSS 9.8): 10.5 / 700 / 0.12em */
+  /** 소식 머리 줄 (분류 · 출처 · 시간, #137): 12 / 500. 한글이 섞여 고정폭·자간 없이 */
+  kicker: { fontFamily: sbFontFamily.sansMedium, fontSize: 12, lineHeight: 17 },
+  /** 배지 글자 (악용 중, 긴급, 분류): 11 / 700. 한글 낱자가 벌어지지 않게 자간 없음 (#137) */
+  badgeLabel: { fontFamily: sbFontFamily.sansBold, fontSize: 11, lineHeight: 16 },
+  /** 대문자 고정폭 라벨 (CVSS 9.8, 에러 코드): 10.5 / 700 / 0.12em */
   capsLabel: { fontFamily: sbFontFamily.monoBold, fontSize: 10.5, lineHeight: 16, letterSpacing: 1.26 },
   /** 스트림 시간 라벨 (09:12 · KISA): 10.5 / 400 / 0.08em */
   timeLabel: { fontFamily: sbFontFamily.monoRegular, fontSize: 10.5, lineHeight: 16, letterSpacing: 0.84 },
@@ -66,7 +70,7 @@ export type SbTextVariant = keyof typeof sbTypography;
 export const sbMaximumFontScale = { text: 1.6, compact: 1.25 } as const;
 
 // 자리가 고정돼 크게 키우면 깨지는 글자 토큰
-const COMPACT_SCALE_VARIANTS: SbTextVariant[] = ['masthead', 'capsLabel', 'timeLabel', 'tabLabel', 'tabLabelSelected', 'statValue', 'gaugeValue'];
+const COMPACT_SCALE_VARIANTS: SbTextVariant[] = ['masthead', 'capsLabel', 'badgeLabel', 'timeLabel', 'tabLabel', 'tabLabelSelected', 'statValue', 'gaugeValue'];
 
 /** 글자 토큰 > 확대 한도 */
 export function toSbMaximumFontScale(variant: SbTextVariant): number {

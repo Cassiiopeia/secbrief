@@ -22,7 +22,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 /**
- * 기사 조회 조건: 종류·지역·주제·최소 중요도·출처·키워드·분류(#93) 필터, 검색어 포함, 커서 이전, 긴급, 게시일 이후 + 최신순·중요도순 정렬
+ * 기사 조회 조건: 철회 제외(항상), 종류·지역·주제·최소 중요도·출처·키워드·분류(#93) 필터, 검색어 포함, 커서 이전, 긴급, 게시일 이후 + 최신순·중요도순 정렬
  */
 public final class ArticleSpecifications {
 
@@ -47,6 +47,8 @@ public final class ArticleSpecifications {
      */
     public static Specification<Article> toSearchSpecification(ArticleSearchCondition condition, ArticleCursor cursor) {
         List<Specification<Article>> specifications = new ArrayList<>();
+        // 원문에서 철회된 기사는 목록·검색에서 뺌 (#153, 상세는 열림)
+        specifications.add(isNotWithdrawn());
         if (condition.kind() != null) {
             specifications.add(hasKind(condition.kind()));
         }
@@ -191,6 +193,11 @@ public final class ArticleSpecifications {
                 builder.and(
                         builder.equal(root.get("publishedAt"), cursor.publishedAt()),
                         builder.lessThan(root.get("id"), cursor.id())));
+    }
+
+    /** 원문에서 철회되지 않은 기사 (#153) */
+    public static Specification<Article> isNotWithdrawn() {
+        return (root, query, builder) -> builder.isNull(root.get("sourceChangeState").get("withdrawnAt"));
     }
 
     public static Specification<Article> isUrgent() {

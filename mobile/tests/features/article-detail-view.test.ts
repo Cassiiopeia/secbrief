@@ -3,7 +3,7 @@
  */
 import type { ArticleBrief, ArticleDetail } from '@/data/models/article-detail';
 import { BRIEFING_SECTION_TITLES, toArticleBriefingView } from '@/features/article-detail/article-briefing-view';
-import { toArticleDetailView } from '@/features/article-detail/article-detail-view';
+import { toArticleDetailView, toShownFacts } from '@/features/article-detail/article-detail-view';
 
 import { NOW, kisaItem, nvdItem } from './briefing-item-fixtures';
 
@@ -16,7 +16,7 @@ const fullBrief: ArticleBrief = {
 };
 const newsBrief: ArticleBrief = { oneLine: '예시 기관이 보안 점검 안내서를 냈어요', whatHappened: '안내서가 공개됐어요.', affectedTargets: [], actions: [] };
 
-const baseDetail: ArticleDetail = { article: nvdItem, keyPoints: [], isAiSummarized: false, isSummaryPending: false, facts: [], relatedItems: [], responseGuideSections: [] };
+const baseDetail: ArticleDetail = { article: nvdItem, keyPoints: [], isAiSummarized: false, isSummaryPending: false, facts: [], relatedItems: [], responseGuideSections: [], sourceChanges: [], isBriefRefreshPending: false };
 
 describe('브리핑 표시 내용 (보일 구역 고르기)', () => {
   test('값이 다 있으면 구역 5개가 모두 보인다', () => {
@@ -27,16 +27,15 @@ describe('브리핑 표시 내용 (보일 구역 고르기)', () => {
       whatHappened: fullBrief.whatHappened,
       whyItMatters: fullBrief.whyItMatters,
       actions: fullBrief.actions,
-      emptyActionMessage: undefined,
     });
     expect(briefing.affectedTargets).toHaveLength(2);
   });
-  test('왜 중요·영향 대상이 없으면 그 구역 값이 없고, 대응이 없으면 원문 안내 한 줄', () => {
+  test('왜 중요·영향 대상·대응이 없으면 그 구역 값이 비어 구역째 숨김 (없어요 문구 반복 없음, #139)', () => {
     const briefing = toArticleBriefingView(newsBrief);
     expect(briefing.whyItMatters).toBeUndefined();
     expect(briefing.affectedTargets).toEqual([]);
     expect(briefing.actions).toEqual([]);
-    expect(briefing.emptyActionMessage).toBe('원문에 따로 안내된 대응이 없어요. 자세한 내용은 아래 원문 보기에서 확인해 주세요.');
+    expect(briefing).not.toHaveProperty('emptyActionMessage');
   });
   test('영향 대상은 받은 값 그대로, 읽기 도우미 문구는 대상과 조건을 이어서', () => {
     expect(toArticleBriefingView(fullBrief).affectedTargets).toEqual([
@@ -76,5 +75,21 @@ describe('상세 표시 내용 (브리핑 / 이전 방식 / 준비 중)', () => 
     expect(toArticleDetailView({ ...baseDetail, isSummaryPending: true }, NOW).isSummaryPending).toBe(true);
     expect(toArticleDetailView({ ...baseDetail, isSummaryPending: true, summary: '이전 요약', isAiSummarized: true }, NOW).isSummaryPending).toBe(false);
     expect(toArticleDetailView({ ...baseDetail, isSummaryPending: true, brief: fullBrief }, NOW).isSummaryPending).toBe(false);
+  });
+});
+
+describe('확인된 정보 줄 (#139)', () => {
+  const facts = [
+    { label: 'CVSS 점수', value: '9.8' },
+    { label: 'CVSS 버전', value: '3.1' },
+    { label: 'CVSS 벡터', value: 'AV:N/AC:L' },
+    { label: '영향 버전', value: '1.0 ~ 1.2' },
+    { label: ' ', value: '빈 이름' },
+  ];
+  test('머리에 CVSS 게이지가 있으면 점수·버전 줄을 빼고 벡터는 남김', () => {
+    expect(toShownFacts(facts, true).map((fact) => fact.label)).toEqual(['CVSS 벡터', '영향 버전']);
+  });
+  test('게이지가 없으면 CVSS 줄도 그대로 (빈 줄만 뺌)', () => {
+    expect(toShownFacts(facts, false).map((fact) => fact.label)).toEqual(['CVSS 점수', 'CVSS 버전', 'CVSS 벡터', '영향 버전']);
   });
 });

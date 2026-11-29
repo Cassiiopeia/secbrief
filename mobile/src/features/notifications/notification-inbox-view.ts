@@ -27,7 +27,7 @@ export interface NotificationInboxRowView {
   accessibilityLabel: string;
 }
 
-/** 날짜 묶음 한 개 (SectionList 구역) */
+/** 날짜 묶음 한 개 (목록에서 머리 칸 + 알림 칸들) */
 export interface NotificationInboxSection {
   key: string;
   /** 묶음 이름 (공지사항은 묶지 않아 없음) */
@@ -91,6 +91,19 @@ export function toNotificationInboxSections(
     else sections.push({ key, title: toDayGroupLabel(summary.createdAt, now), data: [rowViews[index]] });
   });
   return sections;
+}
+
+/** 알림함 목록 한 칸 2종: 날짜 머리, 알림 한 줄 (indexInSection: 묶음 안 순번, 등장 순서용) */
+export type NotificationInboxListItem =
+  | { type: 'header'; key: string; title: string }
+  | { type: 'row'; key: string; rowView: NotificationInboxRowView; indexInSection: number };
+
+/** 구역 > 한 줄 목록 (#142 긴 목록 재활용): 이름 있는 구역만 머리 칸 > 그 구역 알림 칸들 */
+export function toNotificationInboxListItems(sections: NotificationInboxSection[]): NotificationInboxListItem[] {
+  return sections.flatMap((section) => [
+    ...(section.title === undefined ? [] : [{ type: 'header' as const, key: `header-${section.key}`, title: section.title }]),
+    ...section.data.map((rowView, indexInSection) => ({ type: 'row' as const, key: `row-${rowView.id}`, rowView, indexInSection })),
+  ]);
 }
 
 // 같은 날은 상대 표기, 그 전은 시각 (날짜는 묶음 이름에 있음)

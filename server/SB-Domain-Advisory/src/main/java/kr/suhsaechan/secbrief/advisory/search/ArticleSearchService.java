@@ -213,7 +213,10 @@ public class ArticleSearchService {
     private static ArticleSearchResponse toResponse(List<Article> articles, ArticleSearchMode searchMode, String searchText) {
         log.info("[article search] searched : mode={}, queryLength={}, results={}",
                 searchMode, searchText.length(), articles.size());
-        return new ArticleSearchResponse(articles.stream().map(ArticleResponse::from).toList(), searchMode);
+        // 원문에서 철회된 기사는 검색 결과에서 뺌 (#153, 글자·의미 검색 공통)
+        return new ArticleSearchResponse(articles.stream()
+                .filter(article -> !article.getSourceChangeState().isWithdrawn())
+                .map(ArticleResponse::from).toList(), searchMode);
     }
 
     private record QueryEmbeddingKey(String embeddingModel, String searchText) {

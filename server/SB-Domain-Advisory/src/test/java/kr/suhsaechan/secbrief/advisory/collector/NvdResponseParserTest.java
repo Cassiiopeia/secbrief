@@ -138,4 +138,32 @@ class NvdResponseParserTest {
     private static InputStream toInputStream(String json) {
         return new ByteArrayInputStream(json.getBytes(UTF_8));
     }
+
+    @Test
+    void parsesEveryRecordIncludingNonCriticalAndRejectedForChangeTracking() {
+        String response = """
+                {"resultsPerPage":3,"startIndex":0,"totalResults":3,"vulnerabilities":[
+                  {"cve":{"id":"CVE-2026-0101","published":"2026-11-24T10:00:00.000","lastModified":"2026-11-25T08:30:00.000",
+                    "vulnStatus":"Analyzed","descriptions":[{"lang":"en","value":"Low score issue."}],
+                    "metrics":{"cvssMetricV31":[{"type":"Primary","cvssData":{"baseScore":5.3,"vectorString":"CVSS:3.1/AV:N","baseSeverity":"MEDIUM"}}]},
+                    "weaknesses":[{"description":[{"value":"CWE-79"}]}]}},
+                  {"cve":{"id":"CVE-2026-0102","published":"2026-11-24T10:00:00.000","lastModified":"2026-11-26T00:00:00.000",
+                    "vulnStatus":"Rejected","descriptions":[{"lang":"en","value":"Rejected reason: duplicate."}],"metrics":{}}},
+                  {"cve":{"id":"CVE-2026-0103","published":"2026-11-24T10:00:00.000","vulnStatus":"Received",
+                    "descriptions":[{"lang":"en","value":"No score yet."}],"metrics":{}}}]}""";
+
+        NvdRecordPage page = NvdResponseParser.parseRecords(new ByteArrayInputStream(response.getBytes(UTF_8)));
+
+        assertThat(page.records()).extracting(NvdCveRecord::cveId, NvdCveRecord::cvssScore, NvdCveRecord::isRejected)
+                .containsExactly(tuple("CVE-2026-0101", new BigDecimal("5.3"), false),
+                        tuple("CVE-2026-0102", null, true),
+                        tuple("CVE-2026-0103", null, false));
+        assertThat(page.records().get(0).lastModifiedAt()).isEqualTo(Instant.parse("2026-11-25T08:30:00Z"));
+        assertThat(page.records().get(0).sourceFacts()).extracting(SourceFact::value).contains("5.3", "MEDIUM", "CWE-79");
+        // 점수가 없으면 점수 사실 값도 없음 (지어내지 않음), 수정일이 없으면 null
+        assertThat(page.records().get(2).sourceFacts()).isEmpty();
+        assertThat(page.records().get(2).lastModifiedAt()).isNull();
+        // 수집은 9.0 이상만이라 이 페이지에서 기사 없음
+        assertThat(NvdResponseParser.parse(new ByteArrayInputStream(response.getBytes(UTF_8))).articles()).isEmpty();
+    }
 }

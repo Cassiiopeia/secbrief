@@ -14,7 +14,7 @@ import type {
   AppNotificationPage,
   LatestAppNotificationIds,
 } from '../models/app-notification';
-import { fetchApiData } from './secbrief-api-client';
+import { fetchApiData, postApiWithoutBody } from './secbrief-api-client';
 
 /** 알림함 한 페이지 조회: GET /api/v1/notifications?kind= (cursor 는 다음 페이지 위치) */
 export async function fetchAppNotificationPage(kind: AppNotificationKind, cursor?: string): Promise<AppNotificationPage> {
@@ -35,4 +35,9 @@ export async function fetchAppNotificationDetail(notificationId: string): Promis
   const detail = toAppNotificationDetail(response);
   if (detail === undefined) throw new AppFailure(INVALID_RESPONSE_ERROR_CODE, '서버 응답을 읽지 못했어요.');
   return detail;
+}
+
+/** 알림 누름 기록: POST /api/v1/notifications/{id}/opens (본문 없음, 서버 204, #129) */
+export async function sendNotificationOpen(notificationId: number): Promise<void> {
+  await postApiWithoutBody(`/api/v1/notifications/${encodeURIComponent(String(notificationId))}/opens`);
 }

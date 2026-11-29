@@ -57,10 +57,20 @@
                |오늘 푸시가 ${#numbers.formatInteger(signals.todayPushFailureCount, 1, 'COMMA')}건 전달되지 않았어요.|,
                '/admin/alerts', '발송 결과 보기')}"></li>
         </th:block>
+        <th:block th:if="${signals.isSourceChangeTrackingFailing()}">
+          <li th:replace="~{admin/fragments/admin-ui :: attentionItem('warning', 'file-diff',
+               '원문 변경 추적(NVD)이 실패했거나 6시간 넘게 성공하지 못했어요. 앱은 마지막에 반영한 값을 보여 줘요.',
+               '/admin/source-changes', '추적 기록 보기')}"></li>
+        </th:block>
         <th:block th:if="${signals.newFeedbackCount > 0}">
           <li th:replace="~{admin/fragments/admin-ui :: attentionItem('warning', 'message-square-warning',
                |새 제보가 ${#numbers.formatInteger(signals.newFeedbackCount, 1, 'COMMA')}건 있어요. 확인하면 상태를 바꿔 주세요.|,
                '/admin/feedback?status=NEW', '새 제보 보기')}"></li>
+        </th:block>
+        <th:block th:if="${signals.recentServerErrorCount > 0}">
+          <li th:replace="~{admin/fragments/admin-ui :: attentionItem('error', 'logs',
+               |최근 24시간 서버 오류 로그가 ${#numbers.formatInteger(signals.recentServerErrorCount, 1, 'COMMA')}건 있어요.|,
+               '/admin/logs?tab=errors&level=ERROR', '오류 묶음 보기')}"></li>
         </th:block>
         <th:block th:if="${signals.recommendedReviewCount > 0}">
           <li th:replace="~{admin/fragments/admin-ui :: attentionItem('warning', 'list-checks',
