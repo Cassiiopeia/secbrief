@@ -87,7 +87,9 @@ export function ArticleDetailScreen() {
               <SbIconButton
                 iconName="ios-share"
                 accessibilityLabel="공유하기"
-                onPress={() => void Share.share(toArticleShareContent(article, Platform.OS)).catch(() => undefined)}
+                onPress={() =>
+                  void Share.share(toArticleShareContent(article, Platform.OS, detailQuery.data?.brief?.oneLine)).catch(() => undefined)
+                }
               />
             </>
           }

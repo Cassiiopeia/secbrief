@@ -24,6 +24,14 @@ describe('공유 주소와 공유 내용', () => {
   test('Android 는 url 칸이 없어 제목 다음 줄에 공유 주소', () => {
     expect(toArticleShareContent(article, 'android')).toEqual({ message: `${nvdItem.title}\n${expectedSharedUrl}` });
   });
+  test('한 줄 결론이 있으면 제목 대신 한 줄 결론을 글로 (#126)', () => {
+    const oneLine = '예시 장비에서 인증 없이 명령을 실행할 수 있어요.';
+    expect(toArticleShareContent(article, 'ios', oneLine)).toEqual({ message: oneLine, url: expectedSharedUrl });
+    expect(toArticleShareContent(article, 'android', oneLine)).toEqual({ message: `${oneLine}\n${expectedSharedUrl}` });
+  });
+  test('한 줄 결론이 비어 있으면 제목을 글로', () => {
+    expect(toArticleShareContent(article, 'ios', '  ')).toEqual({ message: nvdItem.title, url: expectedSharedUrl });
+  });
   test('공유 내용에 원문 링크를 넣지 않는다 (원문은 링크 복사로)', () => {
     for (const platformOs of ['ios', 'android']) {
       expect(JSON.stringify(toArticleShareContent(article, platformOs))).not.toContain(nvdItem.originalUrl);
