@@ -146,8 +146,9 @@
               <a class="link link-hover break-words font-medium" th:href="@{/admin/briefings/{articleId}(articleId=${changeRow.articleId})}"
                  th:text="${changeRow.articleTitle != null} ? ${changeRow.articleTitle} : |기사 ${changeRow.articleId}|">제목</a>
             </td>
-            <td data-label="종류" th:text="${changeRow.kindLabel}">CVSS 점수</td>
-            <td class="max-w-xs break-all text-sm text-base-content/70" data-label="이전"
+            <!--/* 종류·이전은 짧은 값이라 줄바꿈 없이 (CVSS 점/수, 10./0 방지), 넓어진 만큼 기사 칸이 줄어듦 */-->
+            <td class="min-w-20 whitespace-nowrap" data-label="종류" th:text="${changeRow.kindLabel}">CVSS 점수</td>
+            <td class="min-w-12 whitespace-nowrap text-sm text-base-content/70" data-label="이전"
                 th:text="${changeRow.previousValue != null} ? ${changeRow.previousValue} : '-'">-</td>
             <td class="max-w-xs break-all text-sm" data-label="지금"
                 th:text="${changeRow.currentValue != null} ? ${changeRow.currentValue} : '-'">-</td>
