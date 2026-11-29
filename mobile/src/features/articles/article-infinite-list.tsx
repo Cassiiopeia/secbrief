@@ -1,6 +1,6 @@
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import { FlatList, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { toAppFailure } from '@/core/error/app-failure';
 import type { ArticlePage } from '@/data/models/article-page';
@@ -11,6 +11,7 @@ import {
   SbListEntrance,
   SbLoadingSkeleton,
   type SbLoadingSkeletonVariant,
+  SbVirtualList,
   createSbRefreshControl,
   sbSpacing,
   useSbTheme,
@@ -18,8 +19,8 @@ import {
 
 import type { TagCatalogIndex } from '../catalog/tag-catalog-view';
 import { ArticleFeedItem } from './article-feed-item';
-import { type ArticleListPurpose, toArticleFeedPresentation } from './article-feed-layout';
-import { toArticleRowView } from './article-row-view';
+import { type ArticleFeedPresentation, type ArticleListPurpose, toArticleFeedPresentation } from './article-feed-layout';
+import { type ArticleRowView, toArticleRowView } from './article-row-view';
 
 interface ArticleInfiniteListProps {
   articlePagesQuery: UseInfiniteQueryResult<InfiniteData<ArticlePage>>;
@@ -56,6 +57,12 @@ interface ArticleInfiniteListProps {
 // 다음 페이지를 불러오는 동안 목록 끝에 보이는 뼈대 행 수
 const NEXT_PAGE_SKELETON_ROW_COUNT = 2;
 
+/** 목록 한 칸: 소식 + 보일 모양 (모양이 재활용 칸 종류) */
+interface ArticleListCell {
+  rowView: ArticleRowView;
+  presentation: ArticleFeedPresentation | 'oneLine';
+}
+
 /**
  * 소식 무한 목록: 머리 > 소식들 (피드는 중요도에 따라 큰 카드·중간 카드·조밀한 행, 찾는 목록은 조밀한 행. 끝에 닿으면 다음 페이지) > 상태(로딩·오류·빈 상태)
  * 오류는 목록 자리에만 보여 머리 쪽 묶음은 그대로 남음
@@ -85,6 +92,15 @@ export function ArticleInfiniteList({
     .flatMap((page) => page.items)
     .map((item) => toArticleRowView(item, now, catalogIndex));
   const rowViews = maximumVisibleCount === undefined ? allRowViews : allRowViews.slice(0, maximumVisibleCount);
+  const cells: ArticleListCell[] = rowViews.map((rowView, rowIndex) => ({
+    rowView,
+    presentation: isOneLineOnly
+      ? 'oneLine'
+      : toArticleFeedPresentation(
+          { importance: rowView.importance, publishedAt: rowView.publishedAt, listPurpose, isLead: hasLeadCard && rowIndex === 0 },
+          now,
+        ),
+  }));
 
   const onEndReached = () => {
     // 이미 불러오는 중이거나 앞 N건만 보이는 동안은 다시 부르지 않음
@@ -94,21 +110,17 @@ export function ArticleInfiniteList({
   };
 
   return (
-    <FlatList
-      data={rowViews}
-      keyExtractor={(rowView) => rowView.id}
-      renderItem={({ item: rowView, index: rowIndex }) => (
+    <SbVirtualList
+      data={cells}
+      keyExtractor={(cell) => cell.rowView.id}
+      getItemType={(cell) => cell.presentation}
+      // 칸 밖 값이 바뀌면 보이는 칸을 다시 그림
+      extraData={{ impliedKind, hasUnreadDots, hasProductChips }}
+      renderItem={({ item: cell, index: rowIndex }) => (
         <SbListEntrance itemIndex={rowIndex}>
           <ArticleFeedItem
-            rowView={rowView}
-            presentation={
-              isOneLineOnly
-                ? 'oneLine'
-                : toArticleFeedPresentation(
-                    { importance: rowView.importance, publishedAt: rowView.publishedAt, listPurpose, isLead: hasLeadCard && rowIndex === 0 },
-                    now,
-                  )
-            }
+            rowView={cell.rowView}
+            presentation={cell.presentation}
             impliedKind={impliedKind}
             hasUnreadDot={hasUnreadDots}
             hasProductChip={hasProductChips}

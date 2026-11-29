@@ -8,6 +8,7 @@ import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
 import { saveSingleAlertInterest } from '../notifications/push-registration-service';
 import { toInterestTagName, toSubscriptionFailedMessage, toSubscriptionSavedMessage } from './interest-subscription-texts';
 import { ALERT_INTERESTS_QUERY_KEY, useAlertInterests } from './use-alert-interests';
+import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 
 // React Query 캐시 키: 권한 없이 켠 관심 기술이 있어 기기 설정 안내를 보일지 (앱이 켜져 있는 동안만)
 const PERMISSION_NOTICE_QUERY_KEY = ['interest-permission-notice'] as const;
@@ -59,7 +60,7 @@ export function useInterestSubscription(tag: InterestTag | undefined) {
 /** 권한 없이 켠 뒤 기기 설정 안내 (e-2): 보일지 + 닫기 (설정 열기를 누르면 닫음) */
 export function useInterestPermissionNotice() {
   const queryClient = useQueryClient();
-  const noticeQuery = useQuery({ queryKey: PERMISSION_NOTICE_QUERY_KEY, queryFn: () => false, staleTime: Infinity });
+  const noticeQuery = useQuery({ queryKey: PERMISSION_NOTICE_QUERY_KEY, queryFn: () => false, staleTime: QUERY_STALE_MILLISECONDS.manual });
   return {
     isVisible: noticeQuery.data === true,
     dismiss: () => queryClient.setQueryData(PERMISSION_NOTICE_QUERY_KEY, false),
