@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageCounter;
+import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageGroup;
 import kr.suhsaechan.secbrief.member.entity.HeldPush;
 import kr.suhsaechan.secbrief.member.entity.PushTicket;
 import kr.suhsaechan.secbrief.member.push.PushSendOutcome;
@@ -18,7 +20,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 푸시 발송 결과 기록 공통 (긴급 알림·공지·방해 금지 모음): 티켓 저장, 무효 기기 삭제, 보류 저장, 알림함 발송 시각
+ * 푸시 발송 결과 기록 공통 (긴급 알림·공지·방해 금지 모음·아침 요약): 티켓 저장, 무효 기기 삭제, 보류 저장, 알림함 발송 시각, 일별 발송 건수
  * 호출부 트랜잭션에 합류 (없으면 메서드마다 새로)
  */
 @Component
@@ -30,6 +32,8 @@ public class PushDeliveryRecorder {
     private final HeldPushRepository heldPushRepository;
     private final NotificationRepository notificationRepository;
     private final PushDeviceService pushDeviceService;
+    // 관리자 알림 기록 화면의 일별 발송 결과 (기기 1대 = 1건, 메모리에 더하고 주기 저장)
+    private final ApiUsageCounter apiUsageCounter;
 
     /**
      * 발송 결과 반영: 접수된 건 티켓 저장 > 무효 토큰 기기 삭제
@@ -37,6 +41,7 @@ public class PushDeliveryRecorder {
      */
     @Transactional
     public void recordOutcomes(List<PushSendOutcome> outcomes, Map<String, Long> deviceIdByPushToken, Instant sentAt) {
+        countOutcomes(outcomes);
         pushTicketRepository.saveAll(outcomes.stream()
                 .filter(outcome -> outcome.status() == PushSendStatus.ACCEPTED)
                 .map(outcome -> PushTicket.create(
@@ -62,6 +67,7 @@ public class PushDeliveryRecorder {
      */
     @Transactional
     public void holdDeliveries(List<PushDelivery> heldDeliveries, Instant heldAt) {
+        heldDeliveries.forEach(heldDelivery -> apiUsageCounter.increment(ApiUsageGroup.PUSH_HELD));
         heldPushRepository.saveAll(heldDeliveries.stream()
                 .map(heldDelivery -> HeldPush.create(heldDelivery.pushDevice(),
                         heldDelivery.pushContent().notificationId(), heldDelivery.pushContent().notificationKind(),
@@ -87,6 +93,17 @@ public class PushDeliveryRecorder {
         recordOutcomes(outcomes, deviceIdByPushToken, sentAt);
         heldPushRepository.deleteAllByIdInBatch(sentHeldPushes.stream().map(HeldPush::getId).toList());
         markPushed(sentHeldPushes.stream().map(HeldPush::getNotificationId).distinct().toList(), sentAt);
+    }
+
+    // 발송 결과 > 일별 건수 (접수 / 무효 기기 / 실패)
+    private void countOutcomes(List<PushSendOutcome> outcomes) {
+        for (PushSendOutcome outcome : outcomes) {
+            apiUsageCounter.increment(switch (outcome.status()) {
+                case ACCEPTED -> ApiUsageGroup.PUSH_ACCEPTED;
+                case DEVICE_NOT_REGISTERED -> ApiUsageGroup.PUSH_DEVICE_UNREGISTERED;
+                case FAILED -> ApiUsageGroup.PUSH_FAILED;
+            });
+        }
     }
 
     public static int countByStatus(List<PushSendOutcome> outcomes, PushSendStatus status) {

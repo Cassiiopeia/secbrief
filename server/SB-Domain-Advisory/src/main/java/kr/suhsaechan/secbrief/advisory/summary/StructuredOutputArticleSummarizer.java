@@ -35,23 +35,24 @@ public class StructuredOutputArticleSummarizer implements ArticleSummarizer {
 
     @Override
     public ArticleSummaryOutcome summarize(ArticleSummaryRequest request) {
-        return requestSummary(ArticleSummaryPrompt.toSystemInstruction(request.writingKind()),
+        return requestSummary(AiCallType.SUMMARY, ArticleSummaryPrompt.toSystemInstruction(request.writingKind()),
                 ArticleSummaryPrompt.toUserMessage(request));
     }
 
     @Override
     public ArticleSummaryOutcome repair(ArticleSummaryRequest request, ArticleBrief rejectedDraft,
                                         List<SummaryProblem> problems) {
-        return requestSummary(ArticleSummaryPrompt.toRepairSystemInstruction(request.writingKind()),
+        return requestSummary(AiCallType.SUMMARY_REPAIR, ArticleSummaryPrompt.toRepairSystemInstruction(request.writingKind()),
                 ArticleSummaryPrompt.toRepairUserMessage(request, rejectedDraft, problems));
     }
 
-    private ArticleSummaryOutcome requestSummary(String systemInstruction, String userMessage) {
+    // callType: 작성 SUMMARY, 고쳐 쓰기 SUMMARY_REPAIR (호출 기록에서 고쳐 쓰기 비율을 셈)
+    private ArticleSummaryOutcome requestSummary(AiCallType callType, String systemInstruction, String userMessage) {
         if (!isAvailable()) {
             throw new CustomException(ErrorCode.AI_API_ERROR, "provider not configured");
         }
         StructuredCompletion completion = structuredCompletionClient.requestCompletion(new StructuredCompletionRequest(
-                AiCallType.SUMMARY,
+                callType,
                 systemInstruction,
                 userMessage,
                 ArticleSummaryPrompt.toOutputJsonSchema(),
