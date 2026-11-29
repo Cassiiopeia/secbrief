@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('알림 기록 상세', 'alerts', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6" th:with="alertRow=${detail.row}">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('알림 기록 상세',
+         '이 알림에 묶인 기사와 받은 기기·누름 수예요. 공통 알림은 받은 기기 수를 따로 남기지 않아 발송 결과 표의 날짜별 수로 봐요.')}"></div>
+    <a class="btn btn-sm" th:href="@{/admin/alerts}"><i data-lucide="arrow-left" class="size-4"></i>알림 기록으로</a>
+  </div>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body gap-3 p-4 lg:p-5"
+         th:with="categoryLabel=${alertRow.alertCategory == null} ? '아침 요약' : ${@adminAlertCategoryLabels.of(alertRow.alertCategory)},
+                  categoryTone=${alertRow.alertCategory == null} ? 'info' : ${@adminAlertCategoryLabels.toneOf(alertRow.alertCategory)}">
+      <div class="flex flex-wrap items-center gap-2">
+        <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${categoryTone}, ${categoryLabel})}"></span>
+        <span th:replace="~{admin/fragments/admin-ui :: toneBadge('ghost', ${alertRow.isDeviceSpecific()} ? '기기 1대 전용' : '알림을 켠 기기 공통')}"></span>
+        <th:block th:if="${alertRow.pushedAt == null}">
+          <span th:replace="~{admin/fragments/admin-ui :: toneBadge('warning', '방해 금지로 보류 중')}"></span>
+        </th:block>
+      </div>
+      <h2 class="text-lg font-bold break-words" th:text="${alertRow.title}">제목</h2>
+      <p class="whitespace-pre-line break-words text-sm text-base-content/70" th:text="${alertRow.body}">본문</p>
+      <dl class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        <div>
+          <dt class="text-base-content/60">기록 시각</dt>
+          <dd class="admin-number" th:text="${@adminDateTimeFormatter.format(alertRow.createdAt)}">-</dd>
+        </div>
+        <div>
+          <dt class="text-base-content/60">푸시 보낸 시각</dt>
+          <dd class="admin-number" th:text="${@adminDateTimeFormatter.format(alertRow.pushedAt)}">-</dd>
+        </div>
+        <div>
+          <dt class="text-base-content/60">지금 보류 중인 기기</dt>
+          <dd class="admin-number" th:text="|${#numbers.formatInteger(alertRow.heldDeviceCount, 1, 'COMMA')}대|">0대</dd>
+        </div>
+        <div>
+          <dt class="text-base-content/60">누름</dt>
+          <dd class="admin-number" th:text="|${#numbers.formatInteger(alertRow.openCount, 1, 'COMMA')}회|">0회</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="alertArticleTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="alertArticleTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader(|묶인 기사 ${detail.articleRows.size()}건|, '알린 순서예요. 누르면 브리핑 미리보기로 가요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th class="text-right">순서</th>
+            <th>기사</th>
+            <th>출처</th>
+            <th>알림 종류</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="articleRow : ${detail.articleRows}">
+            <td class="admin-number text-right" data-label="순서" th:text="${articleRow.displayPosition}">1</td>
+            <td class="admin-stack-primary max-w-lg">
+              <a class="link link-hover break-words" th:href="@{/admin/briefings/{articleId}(articleId=${articleRow.articleId})}"
+                 th:text="${articleRow.title}">제목</a>
+            </td>
+            <td class="whitespace-nowrap" data-label="출처" th:text="${articleRow.sourceName}">출처</td>
+            <td data-label="알림 종류" th:with="articleCategoryLabel=${@adminAlertCategoryLabels.of(articleRow.alertCategory)},
+                         articleCategoryTone=${@adminAlertCategoryLabels.toneOf(articleRow.alertCategory)}">
+              <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${articleCategoryTone}, ${articleCategoryLabel})}"></span>
+            </td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(detail.articleRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(4, '묶인 기사가 없어요. 기사가 지워졌을 수 있어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

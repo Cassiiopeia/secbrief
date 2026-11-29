@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('브리핑 미리보기', 'briefings', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6" th:with="brief=${preview.brief}">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('브리핑 미리보기',
+         '앱 상세와 같은 값이에요. 영향 버전·조치 버전은 원문 사실 값에서만 보여 줘요.')}"></div>
+    <a class="btn btn-sm" th:href="@{/admin/briefings}"><i data-lucide="arrow-left" class="size-4"></i>AI 브리핑으로</a>
+  </div>
+
+  <!--/* 기사 정보 */-->
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body gap-3 p-4 lg:p-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${preview.status.tone}, ${preview.status.label})}"></span>
+        <span class="text-sm text-base-content/60" th:text="${preview.sourceName}">출처</span>
+        <span class="admin-number text-sm text-base-content/60"
+              th:text="|게시 ${@adminDateTimeFormatter.format(preview.publishedAt)} · 수집 ${@adminDateTimeFormatter.format(preview.collectedAt)}|">시각</span>
+      </div>
+      <h2 class="text-lg font-bold break-words" th:text="${preview.translatedTitle != null} ? ${preview.translatedTitle} : ${preview.title}">제목</h2>
+      <p class="text-sm break-words text-base-content/60" th:if="${preview.translatedTitle != null}" th:text="|원문 제목: ${preview.title}|">원문 제목</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <a class="btn btn-sm" th:href="${preview.originalUrl}" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="external-link" class="size-4"></i>원문 보기
+        </a>
+        <!--/* 다시 요약: 실패·입력 없음일 때만 (보이는 요약을 지우지 않음) */-->
+        <form method="post" th:if="${preview.canResummarize()}"
+              th:action="@{/admin/briefings/{articleId}/resummarize(articleId=${preview.articleId})}"
+              data-confirm-title="다시 요약할까요?" data-confirm-label="다시 요약"
+              data-confirm-message="원문에서 요약할 글을 다시 받아 요약 대기에 넣어요. AI 호출은 다음 요약 작업이 하루 예산·하루 호출 상한 안에서 해요.">
+          <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="refresh-cw" class="size-4"></i>다시 요약</button>
+        </form>
+      </div>
+      <!--/* 실패 사유·시도 횟수 */-->
+      <div role="alert" class="alert alert-error alert-soft" th:if="${preview.failureReason != null}">
+        <i data-lucide="file-warning" class="size-5"></i>
+        <span class="break-words" th:text="|시도 ${preview.attemptCount}번 · 마지막 실패 사유: ${preview.failureReason}|">사유</span>
+      </div>
+    </div>
+  </section>
+
+  <!--/* 브리핑 (앱 상세와 같은 순서) */-->
+  <section class="card border border-base-300 bg-base-100" th:if="${brief != null}" aria-labelledby="briefTitle">
+    <div class="card-body gap-4 p-4 lg:p-5">
+      <h2 id="briefTitle" class="text-base font-bold">브리핑</h2>
+      <p class="text-lg font-semibold break-words" th:text="${brief.oneLine}">한 줄 결론</p>
+      <div>
+        <h3 class="text-sm font-semibold text-base-content/60">무슨 일</h3>
+        <p class="break-words" th:text="${brief.whatHappened}">무슨 일</p>
+      </div>
+      <div th:if="${brief.whyItMatters != null}">
+        <h3 class="text-sm font-semibold text-base-content/60">왜 중요</h3>
+        <p class="break-words" th:text="${brief.whyItMatters}">왜 중요</p>
+      </div>
+      <div th:if="${!#lists.isEmpty(brief.affected)}">
+        <h3 class="text-sm font-semibold text-base-content/60">영향 대상</h3>
+        <ul class="list-disc space-y-1 pl-5">
+          <li class="break-words" th:each="affectedTarget : ${brief.affected}" th:text="${affectedTarget.toLegacyKeyPoint()}">대상</li>
+        </ul>
+      </div>
+      <div th:if="${!#lists.isEmpty(brief.actions)}">
+        <h3 class="text-sm font-semibold text-base-content/60">대응</h3>
+        <ul class="list-disc space-y-1 pl-5">
+          <li class="break-words" th:each="action : ${brief.actions}" th:text="${action}">대응</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!--/* 브리핑이 없을 때: 이전 구조 요약 또는 빈 안내 */-->
+  <section class="card border border-base-300 bg-base-100" th:if="${brief == null}" aria-labelledby="legacyTitle">
+    <div class="card-body gap-3 p-4 lg:p-5">
+      <h2 id="legacyTitle" class="text-base font-bold">요약</h2>
+      <th:block th:if="${preview.legacySummary != null}">
+        <p class="break-words" th:text="${preview.legacySummary}">이전 구조 요약</p>
+        <ul class="list-disc space-y-1 pl-5" th:if="${!#lists.isEmpty(preview.legacyKeyPoints)}">
+          <li class="break-words" th:each="keyPoint : ${preview.legacyKeyPoints}" th:text="${keyPoint}">핵심 정리</li>
+        </ul>
+      </th:block>
+      <th:block th:if="${preview.legacySummary == null}">
+        <div th:replace="~{admin/fragments/admin-ui :: emptyState('아직 보여 줄 요약이 없어요. 앱은 제목·사실 값·원문 링크로 보여 줘요.')}"></div>
+      </th:block>
+    </div>
+  </section>
+
+  <!--/* 원문 사실 값 (AI 를 거치지 않은 값) */-->
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="factTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="factTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('원문 사실 값', '원문 데이터에 있는 값 그대로예요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th>항목</th>
+            <th>값</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="sourceFact : ${preview.sourceFacts}">
+            <td class="admin-stack-primary whitespace-nowrap font-medium" th:text="${sourceFact.label}">항목</td>
+            <td class="break-all" data-label="값" th:text="${sourceFact.value}">값</td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(preview.sourceFacts)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(2, '원문에 사실 값이 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

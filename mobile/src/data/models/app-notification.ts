@@ -1,5 +1,6 @@
 import type { AlertCategory } from './alert-category';
 import type { BriefingItem } from './briefing-item';
+import type { NoticeCallToAction, NoticeImage } from './notice-modal';
 import type { ResponseGuideItem } from './response-guide';
 
 /**
@@ -81,6 +82,9 @@ export interface AppNotificationDigest {
 /** 알림함 상세: 목록 한 줄 + 전체 본문 + 링크(공지사항) + 종류별 기사 묶음·기사별 대응 안내(긴급 알림) + 아침 요약(DIGEST) */
 export interface AppNotificationDetail extends AppNotificationSummary {
   linkUrl?: string;
+  /** 공지 이미지·버튼 (NOTICE 만, #130). 이전 서버는 없음 > 버튼은 linkUrl 로 */
+  image?: NoticeImage;
+  callToAction?: NoticeCallToAction;
   articleSections: AppNotificationArticleSection[];
   /** 알린 순서대로 앞 20건까지 (공지사항·이전 서버는 빈 배열) */
   articleGuides: AppNotificationArticleGuide[];

@@ -136,3 +136,16 @@ test('공백만 있는 글은 없는 값으로 보고 앞뒤 빈칸은 정리 (�
   expect(detail?.linkUrl).toBe('https://secbrief.suhsaechan.kr/notice');
   expect(detail?.articleGuides[0].actions).toEqual(['패치해요', '점검해요']);
 });
+
+test('공지 상세: 이미지·버튼 (#130), 공지가 아닌 글은 무시', () => {
+  const noticeResponse = {
+    id: 9, kind: 'NOTICE', alertCategories: [], title: '점검', body: '본문', articleCount: 0, isPinned: false,
+    createdAt: '2026-11-29T00:00:00Z', updatedAt: '2026-11-29T00:00:00Z',
+    image: { path: '/api/v1/notices/9/image?v=a', width: 800, height: 400, altText: '시간표' },
+    callToAction: { kind: 'APP_ROUTE', label: '경보 보기', target: '/alert-level' },
+  };
+  const detail = toAppNotificationDetail(noticeResponse);
+  expect(detail?.image).toEqual({ path: '/api/v1/notices/9/image?v=a', width: 800, height: 400, altText: '시간표' });
+  expect(detail?.callToAction?.target).toBe('/alert-level');
+  expect(toAppNotificationDetail({ ...noticeResponse, kind: 'ALERT' })?.image).toBeUndefined();
+});
