@@ -52,6 +52,7 @@ public enum ErrorCode {
     NOTICE_IMAGE_ALT_TEXT_LENGTH(HttpStatus.BAD_REQUEST, "이미지 설명은 200자 안으로 써 주세요."),
     NOTICE_IMAGE_TOO_LARGE(HttpStatus.BAD_REQUEST, "이미지는 5MB 이하로 올려 주세요."),
     NOTICE_IMAGE_INVALID(HttpStatus.BAD_REQUEST, "JPEG, PNG, WebP, GIF 이미지로 올려 주세요. 긴 변이 300px 이상이어야 해요."),
+    NOTICE_PUSH_SCHEDULED(HttpStatus.BAD_REQUEST, "예약 공지는 푸시를 함께 보낼 수 없어요. 노출 시작을 비우거나 푸시를 꺼 주세요."),
     NOTICE_IMAGE_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "이미지 저장소가 설정되지 않아 이미지를 올릴 수 없어요."),
 
     // 외부 연동 (보안 공지 출처, AI 제공자)

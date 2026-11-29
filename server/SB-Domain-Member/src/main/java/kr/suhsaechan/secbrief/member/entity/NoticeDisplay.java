@@ -126,19 +126,26 @@ public class NoticeDisplay {
         this.contentVersion++;
     }
 
+    /**
+     * 노출 시작 전인지 (앱 알림함·상세·모달 모두 이 시각부터 보임, 비우면 바로)
+     */
+    public boolean isScheduledAt(Instant now) {
+        return displayStartsAt != null && now.isBefore(displayStartsAt);
+    }
+
     public boolean hasImage() {
         return imageObjectKey != null;
     }
 
     /**
-     * 지금 노출 상태: 모달 꺼짐 > 알림함만, 시작 전 > 예약, 끝 지남 > 끝남, 그 밖 > 노출 중
+     * 지금 노출 상태: 시작 전 > 예약 (모달과 무관, 알림함에서도 숨김), 모달 꺼짐 > 알림함만, 끝 지남 > 끝남, 그 밖 > 노출 중
      */
     public NoticeDisplayStatus toDisplayStatus(Instant now) {
+        if (isScheduledAt(now)) {
+            return NoticeDisplayStatus.SCHEDULED;
+        }
         if (!isModalEnabled) {
             return NoticeDisplayStatus.INBOX_ONLY;
-        }
-        if (displayStartsAt != null && now.isBefore(displayStartsAt)) {
-            return NoticeDisplayStatus.SCHEDULED;
         }
         if (displayEndsAt != null && !now.isBefore(displayEndsAt)) {
             return NoticeDisplayStatus.ENDED;

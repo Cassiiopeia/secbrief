@@ -30,6 +30,18 @@ class NoticeDisplayStatusTest {
 
         display.changeModal(true, null, null, 10, NoticeTargetPlatform.ALL);
         assertThat(display.toDisplayStatus(ENDS_AT)).isEqualTo(NoticeDisplayStatus.SHOWING);
+        assertThat(display.isScheduledAt(STARTS_AT)).isFalse();
+    }
+
+    @Test
+    void scheduledStartHidesNoticeEvenWithoutModal() {
+        NoticeDisplay display = NoticeDisplay.defaultsFor(2L);
+        display.changeModal(false, STARTS_AT, null, 0, NoticeTargetPlatform.ALL);
+
+        assertThat(display.isScheduledAt(STARTS_AT.minusMillis(1))).isTrue();
+        assertThat(display.toDisplayStatus(STARTS_AT.minusMillis(1))).isEqualTo(NoticeDisplayStatus.SCHEDULED);
+        assertThat(display.isScheduledAt(STARTS_AT)).isFalse();
+        assertThat(display.toDisplayStatus(STARTS_AT)).isEqualTo(NoticeDisplayStatus.INBOX_ONLY);
     }
 
     @Test

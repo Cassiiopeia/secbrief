@@ -2,7 +2,6 @@ package kr.suhsaechan.secbrief.member.repository;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import kr.suhsaechan.secbrief.member.entity.Notification;
 import org.springframework.data.domain.Limit;
@@ -18,28 +17,34 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     // 목록 정렬: 고정 먼저 > 최신순 > 번호 (ALERT 는 고정이 없어 최신순)
     String LIST_ORDER = " order by n.isPinned desc, n.createdAt desc, n.id desc";
 
+    // 앱에 보일 공통 기록: 기기 전용 기록 빼기 + 노출 시작 전인 예약 공지 빼기 (공지 표시 설정의 시작 시각, #130)
+    String SHARED_VISIBLE_CONDITION = " n.kind = :kind and n.pushDeviceId is null and n.id not in "
+            + "(select d.notificationId from NoticeDisplay d where d.displayStartsAt > :now)";
+
     // 목록 첫 페이지
-    @Query("select n from Notification n where n.kind = :kind and n.pushDeviceId is null" + LIST_ORDER)
-    List<Notification> findFirstPage(@Param("kind") NotificationKind kind, Limit limit);
+    @Query("select n from Notification n where" + SHARED_VISIBLE_CONDITION + LIST_ORDER)
+    List<Notification> findFirstPage(@Param("kind") NotificationKind kind, @Param("now") Instant now, Limit limit);
 
     // 목록 다음 페이지: 커서(고정 여부, 만든 시각, 번호) 뒤 (고정 구간이 끝나면 고정 아닌 구간 처음부터)
-    @Query("select n from Notification n where n.kind = :kind and n.pushDeviceId is null and ("
+    @Query("select n from Notification n where" + SHARED_VISIBLE_CONDITION + " and ("
             + "(:isCursorPinned = true and (n.isPinned = false or (n.isPinned = true and "
             + "(n.createdAt < :createdAt or (n.createdAt = :createdAt and n.id < :id)))))"
             + " or (:isCursorPinned = false and n.isPinned = false and "
             + "(n.createdAt < :createdAt or (n.createdAt = :createdAt and n.id < :id))))"
             + LIST_ORDER)
     List<Notification> findPageAfter(@Param("kind") NotificationKind kind, @Param("isCursorPinned") boolean isCursorPinned,
-                                     @Param("createdAt") Instant createdAt, @Param("id") long id, Limit limit);
+                                     @Param("createdAt") Instant createdAt, @Param("id") long id,
+                                     @Param("now") Instant now, Limit limit);
 
     // 관리자 공지 표: 전체 (고정 먼저 > 최신순)
     List<Notification> findAllByKindOrderByIsPinnedDescCreatedAtDescIdDesc(NotificationKind kind);
 
-    // 관리자 공지 표 노출 상태 조건 (statusName: ALL 전체, NoticeDisplayStatus 이름, 표시 설정 행이 없으면 모달 꺼짐)
+    // 관리자 공지 표 노출 상태 조건 (statusName: ALL 전체, NoticeDisplayStatus 이름, 표시 설정 행이 없으면 모달 꺼짐, 시작 전이면 모달과 무관하게 예약)
     String NOTICE_STATUS_CONDITION = " where n.kind = kr.suhsaechan.secbrief.member.constant.NotificationKind.NOTICE and ("
             + ":statusName = 'ALL'"
-            + " or (:statusName = 'INBOX_ONLY' and (d.notificationId is null or d.isModalEnabled = false))"
-            + " or (:statusName = 'SCHEDULED' and d.isModalEnabled = true and d.displayStartsAt > :now)"
+            + " or (:statusName = 'INBOX_ONLY' and (d.notificationId is null or (d.isModalEnabled = false"
+            + " and (d.displayStartsAt is null or d.displayStartsAt <= :now))))"
+            + " or (:statusName = 'SCHEDULED' and d.displayStartsAt > :now)"
             + " or (:statusName = 'ENDED' and d.isModalEnabled = true and d.displayEndsAt <= :now"
             + " and (d.displayStartsAt is null or d.displayStartsAt <= :now))"
             + " or (:statusName = 'SHOWING' and d.isModalEnabled = true and (d.displayStartsAt is null or d.displayStartsAt <= :now)"
@@ -58,8 +63,9 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query("select count(n)" + NOTICE_WITH_DISPLAY + NOTICE_STATUS_CONDITION)
     long countNotices(@Param("statusName") String statusName, @Param("now") Instant now);
 
-    // 종류별 가장 최근 공통 기록 번호 (앱 알림 점: 본 번호보다 크면 새 알림, 기기 전용 기록은 뺌)
-    Optional<Notification> findTopByKindAndPushDeviceIdIsNullOrderByIdDesc(NotificationKind kind);
+    // 종류별 가장 최근 공통 기록 (앱 알림 점: 본 번호보다 크면 새 알림, 기기 전용 기록·예약 공지는 뺌)
+    @Query("select n from Notification n where" + SHARED_VISIBLE_CONDITION + " order by n.id desc")
+    List<Notification> findLatestVisible(@Param("kind") NotificationKind kind, @Param("now") Instant now, Limit limit);
 
     // 기간 안 공통 기록 (묶인 기사까지, 알림 추정)
     @Query("select distinct n from Notification n left join fetch n.articles "

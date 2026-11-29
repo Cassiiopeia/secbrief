@@ -41,12 +41,13 @@
             th:attr="data-confirm-title=${notice == null} ? '공지사항을 올릴까요?' : '공지사항을 고칠까요?',
                      data-confirm-label=${notice == null} ? '올리기' : '저장',
                      data-confirm-message=${notice == null} ? '앱 알림함에 바로 보여요. 푸시는 보내지 않아요.' : '앱 알림함과 모달의 공지가 바로 바뀌어요.',
-                     data-confirm-message-base=${notice == null} ? '앱 알림함에 바로 보여요. 푸시는 보내지 않아요.' : '앱 알림함과 모달의 공지가 바로 바뀌어요.'">
+                     data-confirm-message-base=${notice == null} ? '앱 알림함에 바로 보여요. 푸시는 보내지 않아요.' : '앱 알림함과 모달의 공지가 바로 바뀌어요.',
+                     data-confirm-message-scheduled=${notice == null} ? '예약 공지예요. {start}부터 앱 알림함에 보여요. 그 전에는 앱 어디에도 보이지 않아요.' : '예약 공지예요. {start}부터 앱 알림함과 모달에 보여요. 그 전에는 앱 어디에도 보이지 않아요.'">
         <th:block th:replace="~{admin/fragments/notice-form :: fields}"></th:block>
 
         <th:block th:if="${notice == null}">
           <div class="divider my-1"></div>
-          <label class="flex items-start gap-2 rounded-box border border-base-300 p-3">
+          <label class="flex items-start gap-2 rounded-box border border-base-300 p-3" data-notice-push-field>
             <input type="checkbox" name="sendPush" value="true" class="checkbox checkbox-sm checkbox-primary mt-0.5"
                    th:checked="${shouldSendPush}"
                    th:attr="data-confirm-message-when-checked=|앱 알림함에 바로 보이고, 알림을 켠 기기 ${pushRecipientCount}대에 푸시를 보내요. 방해 금지 시간인 기기는 끝난 뒤에 받아요.|"/>

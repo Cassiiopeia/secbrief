@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.application.notification.inbox;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -39,7 +41,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 알림함 조회: 종류별 목록(커서 페이지, 공통 기록만), 종류별 최근 번호, 상세(종류별 기사 묶음 + 기사별 대응 안내 요약 + 아침 요약 묶음 + 공지 이미지·버튼)
+ * 알림함 조회: 종류별 목록(커서 페이지, 공통 기록만, 예약 공지 뺌), 종류별 최근 번호, 상세(종류별 기사 묶음 + 기사별 대응 안내 요약 + 아침 요약 묶음 + 공지 이미지·버튼)
  */
 @Service
 @RequiredArgsConstructor
@@ -58,6 +60,7 @@ public class NotificationQueryService {
     private final ResponseGuideQueryService responseGuideQueryService;
     private final TagCatalogProvider tagCatalogProvider;
     private final NoticeDisplayRepository noticeDisplayRepository;
+    private final Clock clock;
 
     /**
      * 목록 1페이지: 커서 해석 > 한 건 더 조회 > 묶인 기사 조회 > 대표 기사 제목·목록용 요약 붙이기 > 다음 커서
@@ -66,7 +69,7 @@ public class NotificationQueryService {
     public NotificationPageResponse findNotifications(NotificationKind kind, String cursor, Integer pageSize) {
         int fetchSize = toPageSize(pageSize);
         List<Notification> notifications = cursor == null || cursor.isBlank()
-                ? notificationRepository.findFirstPage(kind, Limit.of(fetchSize + 1))
+                ? notificationRepository.findFirstPage(kind, clock.instant(), Limit.of(fetchSize + 1))
                 : findPageAfter(kind, NotificationCursor.decode(cursor), fetchSize + 1);
 
         boolean hasNextPage = notifications.size() > fetchSize;
@@ -94,7 +97,7 @@ public class NotificationQueryService {
     }
 
     /**
-     * 상세 (공지는 표시 설정의 이미지·버튼 포함): 없거나 보관 기간이 지나 지운 기록은 RESOURCE_NOT_FOUND
+     * 상세 (공지는 표시 설정의 이미지·버튼 포함): 없거나 보관 기간이 지나 지운 기록, 노출 시작 전인 예약 공지는 RESOURCE_NOT_FOUND
      */
     public NotificationDetailResponse findNotification(long notificationId) {
         Notification notification = notificationRepository.findById(notificationId)
@@ -105,6 +108,10 @@ public class NotificationQueryService {
         NoticeDisplay noticeDisplay = notification.isNotice()
                 ? noticeDisplayRepository.findById(notificationId).orElse(null)
                 : null;
+        // 노출 시작 전인 예약 공지는 없는 것처럼 (알림·링크로 먼저 들어와도 내용이 새지 않게)
+        if (noticeDisplay != null && noticeDisplay.isScheduledAt(clock.instant())) {
+            throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
         return new NotificationDetailResponse(summary.id(), summary.kind(), summary.alertCategory(),
                 summary.alertCategories(), summary.title(), notification.getBody(), notification.getLinkUrl(),
                 summary.leadArticleId(), summary.leadArticleTitle(), summary.articleCount(), summary.isPinned(),
@@ -144,12 +151,13 @@ public class NotificationQueryService {
     }
 
     private List<Notification> findPageAfter(NotificationKind kind, NotificationCursor cursor, int limit) {
-        return notificationRepository.findPageAfter(kind, cursor.isPinned(), cursor.createdAt(), cursor.id(),
+        return notificationRepository.findPageAfter(kind, cursor.isPinned(), cursor.createdAt(), cursor.id(), clock.instant(),
                 Limit.of(limit));
     }
 
     private Long findLatestId(NotificationKind kind) {
-        return notificationRepository.findTopByKindAndPushDeviceIdIsNullOrderByIdDesc(kind).map(Notification::getId).orElse(null);
+        return notificationRepository.findLatestVisible(kind, clock.instant(), Limit.of(1)).stream()
+                .findFirst().map(Notification::getId).orElse(null);
     }
 
     private Map<Long, Article> findArticlesById(Collection<Long> articleIds) {

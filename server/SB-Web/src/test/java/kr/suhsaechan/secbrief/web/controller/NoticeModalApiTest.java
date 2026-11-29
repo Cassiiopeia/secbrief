@@ -37,7 +37,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * 공지 모달 공개 API (DB, #130): 노출 기간·대상 플랫폼·우선순위 순, 응답 모양 계약(contract/notice-*.json), 이미지 캐시, 모달 집계
+ * 공지 모달 공개 API (DB, #130): 노출 기간·대상 플랫폼·우선순위 순, 예약 공지 숨김(알림함 목록·최근 번호·상세), 응답 모양 계약, 이미지 캐시, 모달 집계
  * 관리자 공지 테스트와 같은 가짜 빈 (컨텍스트 1개 공유)
  */
 @SpringBootTest
@@ -150,6 +150,37 @@ class NoticeModalApiTest extends PostgresContainerTestSupport {
                 .content("{}")).andExpect(status().isBadRequest());
         mockMvc.perform(post("/api/v1/notices/999999/modal-events").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"event\":\"SHOWN\"}")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void hidesScheduledNoticeFromInboxListLatestIdAndDetailUntilStart() throws Exception {
+        Notification visibleNotice = notificationRepository.save(Notification.createNotice("지금 공지", "본문", null, false, now));
+        Notification scheduledNotice = notificationRepository.save(Notification.createNotice("예약 공지", "본문", null, false, now));
+        NoticeDisplay scheduledDisplay = NoticeDisplay.defaultsFor(scheduledNotice.getId());
+        // 모달을 켜지 않아도 노출 시작이 기준
+        scheduledDisplay.changeModal(false, now.plus(1, ChronoUnit.HOURS), null, 0, NoticeTargetPlatform.ALL);
+        noticeDisplayRepository.save(scheduledDisplay);
+
+        assertThat(listInboxNoticeIds()).containsExactly(visibleNotice.getId());
+        mockMvc.perform(get("/api/v1/notifications/latest"))
+                .andExpect(jsonPath("$.data.latestNoticeId").value(visibleNotice.getId()));
+        mockMvc.perform(get("/api/v1/notifications/" + scheduledNotice.getId()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.errorCode").value("RESOURCE_NOT_FOUND"));
+
+        // 시작 시각이 지나면 (여기서는 시작을 과거로 옮김) 목록·최근 번호·상세 모두 보임
+        scheduledDisplay.changeModal(false, now.minusSeconds(1), null, 0, NoticeTargetPlatform.ALL);
+        noticeDisplayRepository.save(scheduledDisplay);
+        assertThat(listInboxNoticeIds()).containsExactlyInAnyOrder(visibleNotice.getId(), scheduledNotice.getId());
+        mockMvc.perform(get("/api/v1/notifications/latest"))
+                .andExpect(jsonPath("$.data.latestNoticeId").value(scheduledNotice.getId()));
+        mockMvc.perform(get("/api/v1/notifications/" + scheduledNotice.getId())).andExpect(status().isOk());
+    }
+
+    private List<Long> listInboxNoticeIds() throws Exception {
+        List<Long> ids = new ArrayList<>();
+        getData("/api/v1/notifications?kind=NOTICE").path("items").forEach(item -> ids.add(item.path("id").asLong()));
+        return ids;
     }
 
     private long saveModalNotice(String title, int priority, NoticeTargetPlatform targetPlatform, Instant startsAt,

@@ -102,18 +102,36 @@
 
             const isModalEnabled = input('isModalEnabled').checked;
             const platformLabel = PLATFORM_LABEL_BY_NAME[input('targetPlatform').value] || PLATFORM_LABEL_BY_NAME.ALL;
-            preview.querySelector('[data-notice-preview-summary]').textContent = isModalEnabled
+            const scheduledPrefix = isScheduledStart() ? '예약: ' + input('displayStartsAt').value.replace('T', ' ') + '부터 보여요. ' : '';
+            preview.querySelector('[data-notice-preview-summary]').textContent = scheduledPrefix + (isModalEnabled
                 ? '모달 켜짐: 노출 기간 동안 앱을 여는 ' + platformLabel + '에게 보여요.'
-                : '모달 꺼짐: 앱 알림함의 공지사항 칸에만 보여요.';
+                : '모달 꺼짐: 앱 알림함의 공지사항 칸에만 보여요.');
             updateConfirmMessage(isModalEnabled, platformLabel);
         }
 
-        // 저장 확인 문구: 기본 문구 + 모달이 켜졌으면 누가 보는지
+        // 노출 시작이 지금보다 뒤인지 (예약: 앱 알림함·상세·모달 모두 그때부터)
+        function isScheduledStart() {
+            const startsAtText = input('displayStartsAt').value;
+            return startsAtText !== '' && new Date(startsAtText).getTime() > Date.now();
+        }
+
+        // 저장 확인 문구: 예약이면 예약 안내, 아니면 기본 문구 + 모달이 켜졌으면 누가 보는지
         function updateConfirmMessage(isModalEnabled, platformLabel) {
-            const baseMessage = form.dataset.confirmMessageBase || '';
+            const isScheduled = isScheduledStart();
+            const baseMessage = isScheduled
+                ? (form.dataset.confirmMessageScheduled || '').replace('{start}', input('displayStartsAt').value.replace('T', ' '))
+                : (form.dataset.confirmMessageBase || '');
             form.dataset.confirmMessage = isModalEnabled
                 ? baseMessage + '\n모달을 켰어요: 노출 기간 동안 앱을 여는 ' + platformLabel + '에게 띄워요.'
                 : baseMessage;
+            // 예약 공지는 푸시를 함께 보내지 않음 (서버도 거부: 열면 아직 볼 수 없는 공지)
+            const pushField = form.querySelector('[data-notice-push-field]');
+            if (pushField) {
+                const pushInput = pushField.querySelector('input[name="sendPush"]');
+                pushInput.disabled = isScheduled;
+                if (isScheduled) pushInput.checked = false;
+                pushField.classList.toggle('opacity-50', isScheduled);
+            }
         }
 
         function selectPreviewMode(mode) {

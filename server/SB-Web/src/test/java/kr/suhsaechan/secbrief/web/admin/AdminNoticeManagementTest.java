@@ -16,11 +16,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import kr.suhsaechan.secbrief.advisory.image.ArticleImageStorage;
+import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
 import kr.suhsaechan.secbrief.common.audit.AdminAuditAction;
 import kr.suhsaechan.secbrief.common.audit.AdminAuditLogRepository;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
@@ -60,7 +62,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * 공지사항 관리 (DB): 올리기(푸시 없이 / 푸시도: 깨어 있는 기기는 발송, 방해 금지 기기는 보류), 입력 검증(쓴 내용 유지),
- * 고치기·고정·삭제 + 감사 기록, 모달·이미지(교체·빼기·삭제 정리·지우기 실패 기록), 화면(빈 표·행·필터·쓰기·고치기) (발송기·저장소는 가짜, #130)
+ * 고치기·고정·삭제 + 감사 기록, 예약 공지(푸시 거부·예약 상태), 모달·이미지(교체·빼기·삭제 정리·지우기 실패 기록), 화면(빈 표·행·필터·쓰기·고치기) (발송기·저장소는 가짜, #130)
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -330,6 +332,25 @@ class AdminNoticeManagementTest extends PostgresContainerTestSupport {
                         .param("body", "본문").param("isModalEnabled", "true"))
                 .andExpect(redirectedUrl(NOTICES_PATH));
         assertThat(noticeDisplayRepository.findById(oldServerNotice.getId()).orElseThrow().isModalEnabled()).isTrue();
+    }
+
+    @Test
+    void rejectsPushForScheduledNoticeAndCountsItAsScheduled() throws Exception {
+        String startsAt = LocalDateTime.now(SeoulCalendar.SEOUL).plusDays(1)
+                .withSecond(0).withNano(0).toString();
+        mockMvc.perform(noticeRequest(multipart(NOTICES_PATH)).param("title", "예약 공지").param("body", "본문")
+                        .param("displayStartsAt", startsAt).param("sendPush", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("NOTICE_PUSH_SCHEDULED")));
+        verify(pushSender, never()).send(anyList());
+        assertThat(notificationRepository.count()).isZero();
+
+        // 푸시 없이 올리면 예약 (모달을 켜지 않아도)
+        mockMvc.perform(noticeRequest(multipart(NOTICES_PATH)).param("title", "예약 공지").param("body", "본문")
+                        .param("displayStartsAt", startsAt))
+                .andExpect(redirectedUrl(NOTICES_PATH));
+        getAsAdmin(NOTICES_PATH + "?status=SCHEDULED").andExpect(content().string(containsString("예약 공지")));
+        getAsAdmin(NOTICES_PATH + "?status=INBOX_ONLY").andExpect(content().string(containsString("이 상태의 공지가 없어요")));
     }
 
     private ResultActions updateNotice(long noticeId, boolean shouldShowAgain, MockMultipartFile image) throws Exception {

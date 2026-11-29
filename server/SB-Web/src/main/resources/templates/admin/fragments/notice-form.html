@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <!--
-  공지 쓰기·고치기 입력 칸 (화면 모델 값을 그대로 읽음): 내용, 이미지, 버튼, 모달, (고치기) 다시 보여 주기
+  공지 쓰기·고치기 입력 칸 (화면 모델 값을 그대로 읽음): 내용, 이미지, 버튼, 공개 시작, 모달, (고치기) 다시 보여 주기
   fields: noticeForm, notice(고치기만, 새 공지는 null), isImageStorageAvailable, appRouteChoices, 길이 상한 값들
   미리보기·칸 전환은 /admin/js/admin-notice-editor.js 가 data-notice-* 속성으로 찾음
 -->
@@ -115,6 +115,19 @@
 
   <div class="divider my-1"></div>
 
+  <!-- 공개 시점: 알림함·상세·모달 공통 -->
+  <fieldset class="flex flex-col gap-3">
+    <legend class="mb-2 text-base font-bold">공개 시작</legend>
+    <label class="flex flex-col gap-1 sm:max-w-sm">
+      <span class="text-sm font-medium">노출 시작 <span class="font-normal text-base-content/50">(비우면 바로)</span></span>
+      <input type="datetime-local" name="displayStartsAt" class="input w-full" data-notice-input="displayStartsAt"
+             th:value="${noticeForm.displayStartsAt}"/>
+      <span class="text-xs text-base-content/60">이 시각 전에는 앱 알림함·공지 상세·모달 어디에도 보이지 않아요 (예약). 예약 공지는 푸시를 함께 보낼 수 없어요.</span>
+    </label>
+  </fieldset>
+
+  <div class="divider my-1"></div>
+
   <!-- 모달 -->
   <fieldset class="flex flex-col gap-3">
     <legend class="mb-2 text-base font-bold">앱 실행 시 모달</legend>
@@ -123,16 +136,12 @@
              data-notice-input="isModalEnabled" th:checked="${noticeForm.isModalEnabled()}"/>
       <span class="flex flex-col">
         <span class="text-sm font-medium">모달로 띄우기</span>
-        <span class="text-xs text-base-content/60">기간 동안 앱을 여는 모든 사용자에게 한 번씩 보여요. 여러 개면 우선순위가 높은 하나만 보이고, "일주일간 보지 않기"를 누른 기기는 7일 동안 건너뛰어요.</span>
+        <span class="text-xs text-base-content/60">노출 시작부터 모달 끝까지 앱을 여는 모든 사용자에게 한 번씩 보여요. 여러 개면 우선순위가 높은 하나만 보이고, "일주일간 보지 않기"를 누른 기기는 7일 동안 건너뛰어요.</span>
       </span>
     </label>
-    <div class="grid gap-3 sm:grid-cols-2" data-notice-modal-field>
+    <div class="grid gap-3 sm:grid-cols-3" data-notice-modal-field>
       <label class="flex flex-col gap-1">
-        <span class="text-sm font-medium">노출 시작 <span class="font-normal text-base-content/50">(비우면 바로)</span></span>
-        <input type="datetime-local" name="displayStartsAt" class="input w-full" th:value="${noticeForm.displayStartsAt}"/>
-      </label>
-      <label class="flex flex-col gap-1">
-        <span class="text-sm font-medium">노출 끝 <span class="font-normal text-base-content/50">(비우면 계속)</span></span>
+        <span class="text-sm font-medium">모달 끝 <span class="font-normal text-base-content/50">(비우면 계속)</span></span>
         <input type="datetime-local" name="displayEndsAt" class="input w-full" th:value="${noticeForm.displayEndsAt}"/>
       </label>
       <label class="flex flex-col gap-1">

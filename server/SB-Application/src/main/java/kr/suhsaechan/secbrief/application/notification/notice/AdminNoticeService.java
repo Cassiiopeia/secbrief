@@ -14,6 +14,7 @@ import kr.suhsaechan.secbrief.application.notification.PushDeliveryPlan;
 import kr.suhsaechan.secbrief.application.notification.PushDeliveryRecorder;
 import kr.suhsaechan.secbrief.application.notification.notice.NoticeForm.ValidatedNotice;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
+import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.common.text.TextTruncation;
 import kr.suhsaechan.secbrief.member.constant.NoticeDisplayStatus;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
@@ -92,10 +93,15 @@ public class AdminNoticeService {
     }
 
     /**
-     * 올리기: 검증 > (선택) 이미지 저장 > DB 저장 (실패하면 이미지 지움) > (선택) 푸시 발송
+     * 올리기: 검증(예약 공지 + 푸시 거부) > (선택) 이미지 저장 > DB 저장 (실패하면 이미지 지움) > (선택) 푸시 발송
      */
     public NoticePublishResult publish(NoticeForm form, NoticeImageUpload imageUpload, boolean shouldSendPush) {
         ValidatedNotice validatedNotice = form.toValidated();
+        Instant displayStartsAt = validatedNotice.modalSchedule().displayStartsAt();
+        // 예약 공지는 시작 전까지 상세가 없음: 푸시를 누르면 찾을 수 없다는 화면이 됨
+        if (shouldSendPush && displayStartsAt != null && displayStartsAt.isAfter(clock.instant())) {
+            throw new CustomException(ErrorCode.NOTICE_PUSH_SCHEDULED);
+        }
         StoredNoticeImage storedImage = storeIfUploaded(imageUpload);
         Notification notice;
         try {
