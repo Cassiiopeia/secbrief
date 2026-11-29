@@ -103,3 +103,8 @@
 .drawer:not(.admin-drawer-animating) > .drawer-side > * {
     transition: none;
 }
+
+/* 검토 큐 처리 메뉴가 열리면 표 감싸개의 가로 스크롤 영역이 메뉴를 자르지 않게 (#168) */
+.admin-review-table:has(details[open]) {
+    overflow: visible;
+}

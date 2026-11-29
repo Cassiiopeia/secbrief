@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page(${kindSummary.name}, 'reviews', ~{::content})}">
+<body>
+
+<!--/* 검토 종류 1개 공통 목록 (#168, 전용 화면이 없는 종류): 대기 표 + 처리한 표 + 처리 기록 */-->
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader(${kindSummary.name}, ${kindSummary.description})}"></div>
+    <a class="btn btn-sm" th:href="@{/admin/reviews}"><i data-lucide="arrow-left" class="size-4"></i>검토할 일</a>
+  </div>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body p-0 py-4">
+      <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('대기 중인 후보',
+           |${kindSummary.evidenceLabel} ${kindSummary.recommendEvidenceCount}${kindSummary.evidenceUnit} 이상이면 추천이에요.|)}"></div></div>
+      <div th:replace="~{admin/fragments/review-queue :: pendingTable(${pendingItems}, '후보', false, ${kindSummary.evidenceLabel}, '예시',
+           '대기 중인 후보가 없어요', ${returnPath})}"></div>
+    </div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body p-0 py-4">
+      <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('최근 처리한 후보', '최근 30개')}"></div></div>
+      <div th:replace="~{admin/fragments/review-queue :: resolvedTable(${resolvedItems}, '후보', ${kindSummary.evidenceLabel}, '아직 처리한 후보가 없어요')}"></div>
+    </div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body p-0 py-4">
+      <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('처리 기록', '최근 30건')}"></div></div>
+      <div th:replace="~{admin/fragments/review-queue :: actionLogTable(${actionLogs})}"></div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

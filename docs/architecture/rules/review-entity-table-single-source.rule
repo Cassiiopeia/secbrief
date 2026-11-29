@@ -1,0 +1,4 @@
+description=후보·큐 엔티티는 공통 검토 큐 ReviewItem 만 (자기 저장소를 만들지 않음, #168)
+paths=server/SB-Common/src/main/java/,server/SB-Domain-Member/src/main/java/,server/SB-Domain-Advisory/src/main/java/,server/SB-Application/src/main/java/,server/SB-Web/src/main/java/,server/SB-Tool/src/main/java/
+extensions=.java
+pattern=@Table\(\s*name\s*=\s*"(?!review_)\w*(proposal|candidate|_queue)\w*"
