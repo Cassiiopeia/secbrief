@@ -6,6 +6,8 @@ import { useIsMotionReduced } from '../theme/use-is-motion-reduced';
 import { useSbStyles } from '../theme/use-sb-theme';
 import { type SbColors, sbMotion } from '../tokens';
 import { toSbShownArticleImageUrl } from './sb-article-image-layout';
+import { SbTopicCover } from './sb-topic-cover';
+import type { SbTopicCoverSelection } from './sb-topic-cover-sources';
 
 /** 소식 대표 이미지 상태: 보일 주소(없거나 실패면 없음) + 실패 알림 */
 export interface SbArticleImageState {
@@ -25,7 +27,7 @@ export function useSbArticleImageState(imageUrl: string | undefined): SbArticleI
 interface SbArticleImageProps {
   /** 소식 대표 이미지 주소 (실제 이미지만, 대신 보일 그림 없음) */
   imageUrl: string;
-  /** 불러오기 실패 (부모가 그림 자리를 치우고 글만 있는 배치로) */
+  /** 불러오기 실패 (부모가 그림 자리를 치우거나 주제 커버로 바꿈) */
   onImageFailed: () => void;
 }
 
@@ -46,6 +48,18 @@ export function SbArticleImage({ imageUrl, onImageFailed }: SbArticleImageProps)
       onError={onImageFailed}
     />
   );
+}
+
+interface SbArticleCoverProps {
+  /** 소식 대표 이미지 주소 (없거나 못 불러오면 주제 커버) */
+  imageUrl?: string;
+  topicCover: SbTopicCoverSelection;
+}
+
+/** 큰 카드 그림 자리 (#125): 실제 이미지 > (없음·불러오기 실패) 주제 커버. 부모 크기를 가득 채움 */
+export function SbArticleCover({ imageUrl, topicCover }: SbArticleCoverProps) {
+  const { shownImageUrl, onImageFailed } = useSbArticleImageState(imageUrl);
+  return shownImageUrl === undefined ? <SbTopicCover {...topicCover} /> : <SbArticleImage imageUrl={shownImageUrl} onImageFailed={onImageFailed} />;
 }
 
 const createStyles = (colors: SbColors) =>
