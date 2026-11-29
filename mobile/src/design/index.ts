@@ -45,6 +45,7 @@ export * from './components/sb-tab-page-scaffold';
 export * from './components/sb-text';
 export * from './components/sb-time-picker-row';
 export * from './components/sb-timeline';
+export { type SbTopicCoverKind, type SbTopicCoverSelection } from './components/sb-topic-cover-sources';
 export * from './components/sb-unread-dot';
 export * from './components/sb-urgent-tile';
 export * from './theme/use-is-motion-reduced';
