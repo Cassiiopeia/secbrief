@@ -4,7 +4,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// 기기 저장소 키 8개 (값은 JSON, 관심 기술·받는 방식은 기기 등록 때 서버에도 보냄)
+// 기기 저장소 키 9개 (값은 JSON, 관심 기술·받는 방식은 기기 등록 때 서버에도 보냄)
 export const DEVICE_STORAGE_KEYS = {
   // 방해 금지 시간 (예: {"isEnabled":true,"startTime":"22:00","endTime":"08:00","timeZone":"Asia/Seoul"})
   quietHours: 'secbrief.quietHours',
@@ -22,6 +22,8 @@ export const DEVICE_STORAGE_KEYS = {
   alertDigest: 'secbrief.alertDigest',
   // 관심 기술 처음 안내를 닫았는지 (true 면 다시 안 보임)
   interestPromptDismissed: 'secbrief.interestPromptDismissed',
+  // 공지 모달 "일주일간 보지 않기" ("번호:판" > 다시 보일 시각, 예: {"41:2":"2026-12-06T09:00:00.000Z"}, #130)
+  noticeModalSnoozes: 'secbrief.noticeModalSnoozes',
 } as const;
 
 export type DeviceStorageKey = (typeof DEVICE_STORAGE_KEYS)[keyof typeof DEVICE_STORAGE_KEYS];

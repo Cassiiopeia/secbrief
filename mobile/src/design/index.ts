@@ -68,3 +68,7 @@ export * from './components/sb-prompt-card';
 
 // 알림함 개편 (#124): 알림 종류 아이콘 타일
 export * from './components/sb-kind-icon-tile';
+
+// 공지 모달 (#130): 가운데 대화상자, 비율 고정 내용 이미지
+export * from './components/sb-content-image';
+export * from './components/sb-dialog';

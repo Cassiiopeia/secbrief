@@ -1,3 +1,4 @@
+import { toApiAbsoluteUrl } from '@/core/config/api-config';
 import { toAbsoluteDate, toDateTimeLabel } from '@/core/format/briefing-date-formatter';
 import type { AlertCategory } from '@/data/models/alert-category';
 import type { AppNotificationArticleGuide, AppNotificationDetail } from '@/data/models/app-notification';
@@ -9,6 +10,8 @@ import { RESPONSE_GUIDE_SECTION_TEXTS } from '../response-guide/response-guide-t
 import { type ResponseGuideRowView, toResponseGuideRowView } from '../response-guide/response-guide-view';
 import { ALERT_CATEGORY_TEXTS, type NotificationKindIcon } from './alert-category-texts';
 import { toNotificationHeadlineView } from './notification-headline-view';
+import { type NoticeCallToActionTarget, toNoticeCallToActionTarget } from '../notice-modal/notice-call-to-action-target';
+import { NOTICE_MODAL_TEXTS } from '../notice-modal/notice-modal-texts';
 
 /**
  * 긴급 알림 상세 구역 (화면은 kind 로 그릴 것을 고름)
@@ -66,7 +69,10 @@ export interface NoticeDetailView {
   dateLabel: string;
   isPinned: boolean;
   body: string;
-  linkUrl?: string;
+  /** 공지 이미지 (#130): 절대 주소, 가로/세로, 화면 읽기 설명 */
+  image?: { url: string; aspectRatio: number; accessibilityLabel: string };
+  /** 공지 버튼 (#130): 글자 + 열 곳 (이전 서버는 linkUrl > "자세히 보기"), 모르는 경로면 없음 */
+  callToAction?: { label: string; target: NoticeCallToActionTarget };
 }
 
 // 수정 표시를 붙이는 최소 차이 (작성 직후 고친 것은 수정으로 보지 않음: 10분)
@@ -132,6 +138,23 @@ export function toNoticeDetailView(detail: AppNotificationDetail): NoticeDetailV
     dateLabel: isEdited ? `${toAbsoluteDate(detail.createdAt)} · ${toAbsoluteDate(detail.updatedAt)} 수정` : toAbsoluteDate(detail.createdAt),
     isPinned: detail.isPinned,
     body: detail.body,
-    linkUrl: detail.linkUrl,
+    image:
+      detail.image === undefined
+        ? undefined
+        : {
+            url: toApiAbsoluteUrl(detail.image.path),
+            aspectRatio: detail.image.width / detail.image.height,
+            accessibilityLabel: detail.image.altText ?? NOTICE_MODAL_TEXTS.imageFallbackAccessibilityLabel,
+          },
+    callToAction: toNoticeDetailCallToAction(detail),
   };
+}
+
+// 버튼: 서버 버튼(알려진 경로·주소만) > 이전 서버의 링크
+function toNoticeDetailCallToAction(detail: AppNotificationDetail): NoticeDetailView['callToAction'] {
+  const target = toNoticeCallToActionTarget(detail.callToAction);
+  if (detail.callToAction !== undefined) return target === undefined ? undefined : { label: detail.callToAction.label, target };
+  return detail.linkUrl === undefined
+    ? undefined
+    : { label: NOTICE_MODAL_TEXTS.legacyLinkLabel, target: { kind: 'webUrl', url: detail.linkUrl } };
 }
