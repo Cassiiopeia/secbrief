@@ -4,8 +4,8 @@
   쓰는 쪽:
     <html th:replace="~{admin/fragments/admin-layout :: page('제목', 'menu-key', ~{::content})}">
     <main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6"> ... </main>
-  menu-key 15개: dashboard, alert-level, sources, briefings, catalog-tags, interests, notices, alerts, share-links,
-    settings, ai-keys, ai-calls, audit, password
+  menu-key 16개: dashboard, alert-level, sources, briefings, catalog-tags, interests, notices, alerts, share-links,
+    feedback, settings, ai-keys, ai-calls, audit, password
   리다이렉트 뒤 토스트: flashMessage(성공), flashError(실패 문구 + 에러 코드) 모델·flash 속성
 -->
 <html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
@@ -77,6 +77,8 @@
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'notices', '/admin/notices', 'megaphone', '공지사항')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'alerts', '/admin/alerts', 'bell-ring', '알림 기록')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'share-links', '/admin/share-links', 'share-2', '공유 링크')}"></li>
+        <li class="menu-title">사용자</li>
+        <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'feedback', '/admin/feedback', 'message-square-warning', '의견·제보')}"></li>
         <li class="menu-title">설정</li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'settings', '/admin/settings', 'sliders-horizontal', '설정')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'ai-keys', '/admin/ai-keys', 'key-round', 'AI 키')}"></li>
