@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('의견·제보', 'feedback', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('의견·제보',
+         '앱 더보기와 오류 화면에서 보낸 의견·버그 제보예요. 진단 정보와 요청 id 로 재현하고, 확인하면 상태를 바꿔 주세요. 180일 지나면 사진과 함께 지워져요.')}"></div>
+    <a class="btn btn-sm" th:href="@{/admin/feedback/categories}"><i data-lucide="tags" class="size-4"></i>제보 종류</a>
+  </div>
+
+  <!--/* 상태 탭: 전체 + 상태 4개 (개수), 다른 거르기는 그대로 */-->
+  <nav class="tabs tabs-box w-fit flex-wrap" aria-label="제보 상태">
+    <a class="tab gap-2" th:href="@{${statusTabPathWithoutStatus}}"
+       th:classappend="${search.status == null} ? 'tab-active'" th:attr="aria-current=${search.status == null} ? 'page'">
+      전체 <span class="admin-number text-xs" th:text="${#numbers.formatInteger(listPage.totalCount, 1, 'COMMA')}">0</span>
+    </a>
+    <a class="tab gap-2" th:each="status : ${statuses}"
+       th:href="@{${statusTabPathWithoutStatus}(status=${status.name()})}"
+       th:classappend="${search.status == status} ? 'tab-active'" th:attr="aria-current=${search.status == status} ? 'page'">
+      <span th:text="${status.label}">새로 옴</span>
+      <span class="admin-number text-xs" th:text="${#numbers.formatInteger(listPage.countByStatus.get(status), 1, 'COMMA')}">0</span>
+    </a>
+  </nav>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body gap-4 p-0 pb-4">
+      <!--/* 거르기: 주소 쿼리로 남아 쪽을 넘겨도 유지. 요청 id 는 서버 로그의 [요청 id] 를 붙여 넣으면 그 요청이 담긴 제보 */-->
+      <form method="get" th:action="@{/admin/feedback}" class="flex flex-wrap items-end gap-2 px-4 pt-4">
+        <input type="hidden" name="status" th:if="${search.status != null}" th:value="${search.status.name()}"/>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">종류</span>
+          <select name="category" class="select select-sm w-36">
+            <option value="">전체</option>
+            <option th:each="category : ${listPage.categories}" th:value="${category.code}" th:text="${category.name}"
+                    th:selected="${category.code == search.categoryCode}">종류</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">플랫폼</span>
+          <select name="platform" class="select select-sm w-32">
+            <option value="">전체</option>
+            <option value="IOS" th:selected="${search.platform == 'IOS'}">iOS</option>
+            <option value="ANDROID" th:selected="${search.platform == 'ANDROID'}">Android</option>
+            <option value="WEB" th:selected="${search.platform == 'WEB'}">웹</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">앱 버전</span>
+          <select name="appVersion" class="select select-sm w-32">
+            <option value="">전체</option>
+            <option th:each="appVersion : ${listPage.appVersions}" th:value="${appVersion}" th:text="${appVersion}"
+                    th:selected="${appVersion == search.appVersion}">0.0.0</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">에러 코드</span>
+          <input type="text" name="errorCode" class="input input-sm w-44" maxlength="64" placeholder="예: APP_NETWORK"
+                 th:value="${search.errorCode}"/>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-base-content/60">요청 id</span>
+          <input type="text" name="requestId" class="input input-sm w-64" maxlength="64" placeholder="서버 로그의 요청 id"
+                 th:value="${search.requestId}"/>
+        </label>
+        <button type="submit" class="btn btn-primary btn-sm">보기</button>
+        <a class="btn btn-ghost btn-sm" th:href="@{/admin/feedback}">거르기 지우기</a>
+      </form>
+
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th>내용</th>
+            <th>종류</th>
+            <th>상태</th>
+            <th>앱·기기</th>
+            <th>에러 코드</th>
+            <th>첨부</th>
+            <th>받은 시각</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="feedbackRow : ${feedbackRows}" class="hover:bg-base-200">
+            <td class="admin-stack-primary max-w-md">
+              <a class="link link-hover font-medium break-words" th:href="@{/admin/feedback/{feedbackId}(feedbackId=${feedbackRow.id})}"
+                 th:text="|#${feedbackRow.id} ${feedbackRow.messagePreview}|">#1 내용</a>
+            </td>
+            <td class="whitespace-nowrap" data-label="종류" th:text="${feedbackRow.categoryName}">버그 제보</td>
+            <td data-label="상태">
+              <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${feedbackRow.status.tone}, ${feedbackRow.status.label})}"></span>
+            </td>
+            <td class="text-sm" data-label="앱·기기">
+              <div class="whitespace-nowrap" th:text="|${feedbackRow.platform} · 앱 ${feedbackRow.appVersion}|">IOS · 앱 0.10.1</div>
+              <div class="text-xs text-base-content/60" th:text="|${feedbackRow.deviceModel ?: '모델 없음'} · OS ${feedbackRow.osVersion ?: '-'}|">모델</div>
+            </td>
+            <td class="font-mono text-xs" data-label="에러 코드" th:text="${feedbackRow.errorCode} ?: '-'">-</td>
+            <td class="whitespace-nowrap text-sm" data-label="첨부">
+              <span th:text="|사진 ${feedbackRow.imageCount}|">사진 0</span>
+              <span class="text-base-content/60" th:text="${feedbackRow.hasDiagnostics()} ? ' · 진단 있음' : ' · 진단 없음'">· 진단</span>
+            </td>
+            <td class="admin-number whitespace-nowrap text-sm" data-label="받은 시각"
+                th:text="${@adminDateTimeFormatter.format(feedbackRow.createdAt)}">-</td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(feedbackRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(7, '조건에 맞는 제보가 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+      <div class="px-4">
+        <nav th:replace="~{admin/fragments/admin-ui :: pagination(${pagination}, ${paginationBasePath})}"></nav>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

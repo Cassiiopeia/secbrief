@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('제보 종류', 'feedback', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('제보 종류',
+         '앱 의견 보내기 화면의 종류 칩이에요. 켜진 종류만 순서대로 보여 주고, 바꾸면 앱이 다음에 열 때 반영돼요. 코드는 바꿀 수 없어요.')}"></div>
+    <a class="btn btn-sm" th:href="@{/admin/feedback}"><i data-lucide="arrow-left" class="size-4"></i>의견·제보</a>
+  </div>
+
+  <section class="card max-w-3xl border border-base-300 bg-base-100">
+    <form method="post" th:action="@{/admin/feedback/categories}" class="card-body gap-3">
+      <div th:replace="~{admin/fragments/admin-ui :: cardHeader('종류 추가', '버그 제보 종류는 앱이 진단 정보 함께 보내기를 강조해요.')}"></div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="flex flex-col gap-1">
+          <span class="text-sm font-medium">코드</span>
+          <input type="text" name="code" class="input w-full font-mono" maxlength="32" required placeholder="예: content-error"/>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-sm font-medium">이름</span>
+          <input type="text" name="name" class="input w-full" required th:attr="maxlength=${maximumNameLength}" placeholder="예: 내용 오류"/>
+        </label>
+        <label class="flex flex-col gap-1 sm:col-span-2">
+          <span class="text-sm font-medium">설명</span>
+          <input type="text" name="description" class="input w-full" th:attr="maxlength=${maximumDescriptionLength}"
+                 placeholder="예: 소식 내용이나 버전이 원문과 달라요"/>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-sm font-medium">순서 (작을수록 앞)</span>
+          <input type="number" name="sortOrder" class="input w-full" value="40"/>
+        </label>
+        <label class="flex items-center gap-2 self-end pb-2">
+          <input type="checkbox" name="bugReport" value="true" class="checkbox checkbox-sm checkbox-primary"/>
+          <span class="text-sm">버그 제보 종류</span>
+        </label>
+      </div>
+      <div class="card-actions justify-end">
+        <button type="submit" class="btn btn-primary">추가</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader(|종류 ${#lists.size(categories)}개|, '행마다 고친 뒤 저장을 눌러 주세요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr><th>코드</th><th>이름·설명</th><th>순서</th><th>켜짐</th><th>버그 제보</th><th class="text-right">작업</th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="category : ${categories}">
+            <td class="admin-stack-primary whitespace-nowrap font-mono text-sm">
+              <span th:text="${category.code}">bug</span>
+              <th:block th:if="${category.isDefault()}">
+                <span th:replace="~{admin/fragments/admin-ui :: toneBadge('info', '기본')}"></span>
+              </th:block>
+            </td>
+            <td data-label="이름·설명">
+              <div class="flex flex-col gap-1">
+                <input type="text" name="name" class="input input-sm w-full min-w-48" th:value="${category.name}"
+                       th:attr="form=|category-${category.id}|,maxlength=${maximumNameLength},aria-label=|${category.code} 이름|"/>
+                <input type="text" name="description" class="input input-sm w-full min-w-48" th:value="${category.description}"
+                       th:attr="form=|category-${category.id}|,maxlength=${maximumDescriptionLength},aria-label=|${category.code} 설명|"/>
+              </div>
+            </td>
+            <td data-label="순서">
+              <input type="number" name="sortOrder" class="input input-sm w-20" th:value="${category.sortOrder}"
+                     th:attr="form=|category-${category.id}|,aria-label=|${category.code} 순서|"/>
+            </td>
+            <td data-label="켜짐">
+              <input type="checkbox" name="enabled" value="true" class="toggle toggle-sm toggle-primary"
+                     th:checked="${category.isEnabled()}" th:attr="form=|category-${category.id}|,aria-label=|${category.code} 켜짐|"/>
+            </td>
+            <td data-label="버그 제보">
+              <input type="checkbox" name="bugReport" value="true" class="checkbox checkbox-sm"
+                     th:checked="${category.isBugReport()}" th:attr="form=|category-${category.id}|,aria-label=|${category.code} 버그 제보|"/>
+            </td>
+            <td data-label="작업">
+              <form method="post" class="flex justify-end" th:id="|category-${category.id}|"
+                    th:action="@{/admin/feedback/categories/{categoryId}(categoryId=${category.id})}">
+                <button type="submit" class="btn btn-ghost btn-sm">저장</button>
+              </form>
+            </td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(categories)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, '아직 종류가 없어요. 위에서 추가해 주세요.')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

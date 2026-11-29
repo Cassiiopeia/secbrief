@@ -18,6 +18,7 @@ import {
 } from '@/design';
 
 import { openOriginalArticle } from '../articles/open-original-article';
+import { openFeedbackScreen } from '../feedback/feedback-launch';
 import { usePullRefresh } from '../articles/use-pull-refresh';
 import { DigestSettingsSection, InterestEntrySection } from '../interests/interest-settings-section';
 import { APP_ROUTES } from '../navigation/app-routes';
@@ -43,7 +44,7 @@ async function openContactMail() {
   await openOriginalArticle(supportLinks.supportPageUrl);
 }
 
-/** 더보기 탭: 알림(알림함, 관심 기술, 종류, 아침 요약, 방해 금지 시간) > 문의 > 약관 > 출처(마지막 갱신) > 앱 정보. 출처 조회 실패는 그 구역에만. 당겨서 출처 새로고침 */
+/** 더보기 탭: 알림(알림함, 관심 기술, 종류, 아침 요약, 방해 금지 시간) > 문의(의견 보내기) > 약관 > 출처(마지막 갱신) > 앱 정보. 출처 조회 실패는 그 구역에만. 당겨서 출처 새로고침 */
 export function SettingsScreen() {
   const mastheadActions = useTabMastheadActions();
   const { colors } = useSbTheme();
@@ -80,11 +81,18 @@ export function SettingsScreen() {
   );
 }
 
-/** 문의 구역: 메일로 문의, 지원 페이지 */
+/** 문의 구역: 앱 안 의견 보내기(#149), 메일로 문의, 지원 페이지 */
 function SettingsContactSection() {
   return (
     <>
       <SbSectionHeader title="문의" />
+      <SbListRow
+        title="의견 보내기·버그 제보"
+        detail="사진과 진단 정보를 함께 보낼 수 있어요"
+        trailingIconName="chevron-right"
+        accessibilityLabel="의견 보내기·버그 제보 열기, 사진과 진단 정보를 함께 보낼 수 있어요"
+        onPress={openFeedbackScreen}
+      />
       <SbListRow
         title="메일로 문의하기"
         detail={supportLinks.contactEmail}
