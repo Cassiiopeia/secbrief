@@ -107,7 +107,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `GET /api/v1/catalog/tags` | `{version, tags[{kind, code, name, shortName, groupCode, fieldCode, displayOrder, isWidelyUsed}]}`, `ETag` = 판, `If-None-Match` 같으면 304 |
 | `GET /api/v1/articles` 추가 조건 | `sourceCodes`, `fieldCode`, `ecosystemCode`, `isNotable`, `interestProductCodes`·`interestFieldCodes`·`interestEcosystemCodes`(하나라도), `collectedSince`. 응답 기사에 `fieldCode`, `ecosystemCode`, `packageName`, `productCode`, `isNotable` |
 | `GET /api/v1/articles/new-counts?timeZone=` | 기기 날짜 0시 이후 수집분 `{since, lastCollectedAt, totalCount, exploitedCount, kisaCount, newsCount, fieldCounts[], ecosystemCounts[], sourceCounts[]}` |
-| `PUT /api/v1/push-devices` 추가 | `interests {productCodes, fieldCodes, ecosystemCodes}`, `digest {deliveryMode IMMEDIATE\|DIGEST, digestTime}` (없으면 저장값 유지, 카탈로그에 없는 code 는 빠짐) |
+| `PUT /api/v1/push-devices` 추가 | `interests {productCodes, fieldCodes, ecosystemCodes}`, `digest {deliveryMode IMMEDIATE\|DIGEST, digestTime}` (없으면 저장값 유지, 카탈로그에 없는 code 는 빠짐). `interests` 가 없는 요청(0.10 미만 앱)이 세 종류를 모두 보내면 `CRITICAL_CVE` 만 빼고 저장 (`PushDeviceService.isOldAppDefaultCategoryRequest`, 같은 조건으로 기존 기기를 V0.10.2 가 1회 끔, #124) |
 | `POST /api/v1/push-devices/alert-estimate` | 어제(기기 날짜) 수집분을 지금 규칙으로: `{date, immediatePushCount, immediateArticleCount, digestArticleCount, digestPushCount, currentPushCount}` |
 | `GET /api/v1/notifications/{id}` (DIGEST) | `digest {articleCount, notableArticles, fieldSections[{fieldCode, articles}]}` |
 
