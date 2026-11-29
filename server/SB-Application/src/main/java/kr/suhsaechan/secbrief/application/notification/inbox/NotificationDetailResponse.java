@@ -7,7 +7,7 @@ import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 
 /**
- * 알림함 상세: 목록 1행 값 + 본문 전체, 링크(NOTICE), 종류별 기사 묶음(ALERT, 지워진 기사는 뺌), 기사별 대응 안내 요약(ALERT, #71)
+ * 알림함 상세: 목록 1행 값(목록용 요약 포함) + 본문 전체, 링크(NOTICE), 종류별 기사 묶음(ALERT, 지워진 기사는 뺌), 기사별 대응 안내 요약(ALERT, #71)
  */
 public record NotificationDetailResponse(
         Long id,

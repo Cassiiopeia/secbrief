@@ -101,7 +101,7 @@ public class PushDeviceService {
     }
 
     // requestedQuietHours 가 비면(이전 앱) 저장된 방해 금지 시간 유지
-    // 선택 값이 비면(이전 앱) 저장값 유지, INTEREST 는 켜고 끄는 종류가 아니라 버림
+    // 선택 값이 비면(이전 앱) 저장값 유지, INTEREST 는 켜고 끄는 종류가 아니라 버림, 이전 앱의 세 종류 전부는 그 밖의 고위험만 끔
     private PushDeviceResponse saveOrDelete(PushDeviceRegisterRequest request, Optional<QuietHours> requestedQuietHours) {
         Set<AlertCategory> enabledAlertCategories = EnumSet.noneOf(AlertCategory.class);
         request.enabledAlertCategories().stream().filter(AlertCategory::isDeviceToggle).forEach(enabledAlertCategories::add);
