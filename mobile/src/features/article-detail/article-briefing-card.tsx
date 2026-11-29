@@ -47,15 +47,11 @@ export function ArticleBriefingCard({ briefing }: { briefing: ArticleBriefingVie
               <AffectedTargetList affectedTargets={briefing.affectedTargets} productCode={briefing.productCode} />
             </BriefingSection>
           )}
-          <BriefingSection title={BRIEFING_SECTION_TITLES.actions}>
-            {briefing.emptyActionMessage === undefined ? (
+          {briefing.actions.length > 0 && (
+            <BriefingSection title={BRIEFING_SECTION_TITLES.actions}>
               <SbNumberedList items={briefing.actions} />
-            ) : (
-              <SbText variant="body" color={colors.tertiaryLabel}>
-                {briefing.emptyActionMessage}
-              </SbText>
-            )}
-          </BriefingSection>
+            </BriefingSection>
+          )}
         </View>
       </View>
     </View>

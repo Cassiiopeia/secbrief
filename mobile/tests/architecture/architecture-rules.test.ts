@@ -399,3 +399,19 @@ describe('거르기 영역 한 줄 (#138)', () => {
     expect(chipElements.filter((chipElement) => !chipElement.includes('layout="wrap"'))).toEqual([]);
   });
 });
+
+describe('찾지 못함은 오류 화면과 다르다 (#139)', () => {
+  test('찾지 못함 화면은 다시 시도 없이 돌아가기·홈으로 + 에러 코드', () => {
+    const notFoundSource = readSource(path.join('features', 'navigation', 'not-found-state.tsx'));
+    expect(notFoundSource).not.toMatch(/onRetry|SbErrorState/);
+    expect(notFoundSource).toMatch(/errorCode=\{errorCode\}/);
+  });
+
+  test('찾지 못함 코드를 고르는 화면은 NotFoundState 를 쓴다 (알림 상세는 알림함 보기 전용 화면)', () => {
+    const NOT_FOUND_SCREEN_EXCEPTIONS = ['features/notifications/notification-detail-screen.tsx'];
+    const violations = listSourceFiles('features')
+      .filter((file) => file.endsWith('.tsx') && !NOT_FOUND_SCREEN_EXCEPTIONS.includes(file) && file !== path.join('features', 'navigation', 'not-found-state.tsx'))
+      .filter((file) => /RESOURCE_NOT_FOUND_ERROR_CODE/.test(readSource(file)) && !/<NotFoundState /.test(readSource(file)));
+    expect(violations).toEqual([]);
+  });
+});

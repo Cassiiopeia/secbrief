@@ -78,13 +78,26 @@ interface SbEmptyStateProps {
   /** 다른 보기로 넘어가는 버튼 (예: 전체 보기). 둘 다 줘야 보임 */
   actionLabel?: string;
   onActionPress?: () => void;
+  /** 곁들이는 둘째 버튼 (회색, 예: 홈으로). 둘 다 줘야 보임 (#139) */
+  secondaryActionLabel?: string;
+  onSecondaryActionPress?: () => void;
   /** 찾지 못한 글처럼 서버가 거절한 빈 상태의 에러 코드 (SbErrorState 와 같은 자리·모양, 없으면 안 보임) */
   errorCode?: string;
 }
 
-/** 빈 상태: 로딩과 구분되는 그림 + 제목 + 한 줄 설명 + (다른 보기로 가는 버튼) + (에러 코드) (모든 탭 공통) */
-export function SbEmptyState({ title, description, illustration = 'notFound', actionLabel, onActionPress, errorCode }: SbEmptyStateProps) {
+/** 빈 상태: 로딩과 구분되는 그림 + 제목 + 한 줄 설명 + (다른 보기로 가는 버튼 1~2개) + (에러 코드) (모든 탭 공통) */
+export function SbEmptyState({
+  title,
+  description,
+  illustration = 'notFound',
+  actionLabel,
+  onActionPress,
+  secondaryActionLabel,
+  onSecondaryActionPress,
+  errorCode,
+}: SbEmptyStateProps) {
   const { colors } = useSbTheme();
+  const styles = useSbStyles(createStyles);
   return (
     <SbStateFrame illustration={illustration}>
       <SbText variant="headline" color={colors.label} isCentered>
@@ -95,7 +108,12 @@ export function SbEmptyState({ title, description, illustration = 'notFound', ac
           {description}
         </SbText>
       )}
-      {actionLabel !== undefined && onActionPress !== undefined && <SbFilledButton label={actionLabel} onPress={onActionPress} />}
+      <View style={styles.actions}>
+        {actionLabel !== undefined && onActionPress !== undefined && <SbFilledButton label={actionLabel} onPress={onActionPress} />}
+        {secondaryActionLabel !== undefined && onSecondaryActionPress !== undefined && (
+          <SbFilledButton label={secondaryActionLabel} tone="quiet" onPress={onSecondaryActionPress} />
+        )}
+      </View>
       {errorCode !== undefined && (
         <SbText variant="timeLabel" color={colors.tertiaryLabel}>
           {errorCode}
@@ -125,6 +143,7 @@ const createStyles = (colors: SbColors) =>
     wrap: { flex: 1, justifyContent: 'center', padding: sbSpacing.extraLarge },
     content: { alignItems: 'center', gap: sbSpacing.small },
     texts: { alignItems: 'center', gap: sbSpacing.medium },
+    actions: { flexDirection: 'row', gap: sbSpacing.small },
     inlineWrap: { paddingHorizontal: sbSpacing.tileHorizontal, paddingVertical: sbSpacing.small },
     inlineError: {
       flexDirection: 'row',

@@ -2,9 +2,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { RESOURCE_NOT_FOUND_ERROR_CODE } from '@/core/error/app-failure';
 import { toStartOfLocalWeek } from '@/core/format/briefing-date-formatter';
 import type { InterestTag } from '@/data/models/alert-interest';
-import { type SbBadgeContent, SbBadgeRow, SbEmptyState, SbFilterChips, SbScreen, SbScreenHeader, showSbToast, sbSpacing } from '@/design';
+import { type SbBadgeContent, SbBadgeRow, SbFilterChips, SbScreen, SbScreenHeader, showSbToast, sbSpacing } from '@/design';
 
 import { ArticleInfiniteList } from '../articles/article-infinite-list';
 import { useArticlePages } from '../articles/use-article-pages';
@@ -17,6 +18,7 @@ import { INTEREST_TAG_KIND_LABELS } from '../interests/interest-subscription-tex
 import { TagViewPromptCard } from '../interests/tag-view-prompt-card';
 import { useInterestSubscription } from '../interests/use-interest-subscription';
 import { goBackOrHome } from '../navigation/go-back-or-home';
+import { NotFoundState } from '../navigation/not-found-state';
 import {
   BROWSE_QUICK_FILTER_OPTIONS,
   type BrowseQuickFilter,
@@ -48,7 +50,7 @@ export function BrowseScreen() {
         trailing={interestTag !== undefined && <InterestSubscribePill tag={interestTag} />}
       />
       {browseTarget === undefined ? (
-        <SbEmptyState title="찾는 소식 묶음이 없어요" description="이전 화면에서 다시 골라 주세요." />
+        <NotFoundState title="찾는 소식 묶음이 없어요" description="주소가 바뀌었거나 없어진 묶음이에요." errorCode={RESOURCE_NOT_FOUND_ERROR_CODE} />
       ) : (
         <BrowseArticleList key={browseKey} browseKey={browseKey ?? ''} browseTarget={browseTarget} catalogIndex={catalogIndex} />
       )}

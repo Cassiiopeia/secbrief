@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, Platform, ScrollView, type ScrollViewInstance, Share, StyleSheet, View } from 'react-native';
 
-import { toAppFailure } from '@/core/error/app-failure';
+import { RESOURCE_NOT_FOUND_ERROR_CODE, toAppFailure } from '@/core/error/app-failure';
 import {
   SbArticleImage,
   SbBadgeRow,
@@ -34,6 +34,7 @@ import { toHashtagAccessibilityLabel } from '../keywords/keyword-view-state';
 import { openKeywordArticles } from '../keywords/open-keyword-articles';
 import { ARTICLE_DETAIL_FOCUSES, type ArticleDetailFocus } from '../navigation/app-routes';
 import { goBackOrHome } from '../navigation/go-back-or-home';
+import { NotFoundState } from '../navigation/not-found-state';
 import { ArticleDetailBrief } from './article-detail-brief';
 import { toArticleShareContent, toOriginalButtonAccessibilityLabel, toOriginalButtonLabel } from './article-detail-view';
 import { useArticleDetail } from './use-article-detail';
@@ -103,6 +104,9 @@ export function ArticleDetailScreen() {
     if (detailQuery.isPending) return <SbLoadingSkeleton variant={article === undefined ? 'articleDetail' : 'briefCards'} />;
     if (detailQuery.isError) {
       const failure = toAppFailure(detailQuery.error);
+      if (failure.errorCode === RESOURCE_NOT_FOUND_ERROR_CODE) {
+        return <NotFoundState title="소식을 찾지 못했어요" description="지워졌거나 주소가 바뀌었을 수 있어요." errorCode={failure.errorCode} />;
+      }
       return <SbErrorState message={failure.userMessage} errorCode={failure.errorCode} onRetry={() => detailQuery.refetch()} />;
     }
     if (article === undefined) return <SbEmptyState title="소식을 찾지 못했어요" description="이전 화면에서 다시 골라 주세요." />;
