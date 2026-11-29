@@ -103,8 +103,19 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
         JsonNode catalogData = objectMapper.readTree(responseBody).path("data");
         assertSameShape(catalogData, readContract("catalog-tags.json"));
 
-        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", "\"" + catalogData.path("version").asText() + "\""))
+        // 약한 ETag 응답 (강한 ETag 면 Tomcat 이 gzip 하지 않음, #170)
+        String opaqueTag = "\"" + catalogData.path("version").asText() + "\"";
+        mockMvc.perform(get("/api/v1/catalog/tags"))
+                .andExpect(header().string("ETag", "W/" + opaqueTag));
+        // 이전 앱(강한 "v")·새 W/"v"·쉼표 목록 모두 304
+        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", opaqueTag))
                 .andExpect(status().isNotModified());
+        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", "W/" + opaqueTag))
+                .andExpect(status().isNotModified());
+        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", "\"old\", W/" + opaqueTag))
+                .andExpect(status().isNotModified());
+        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", "\"old\""))
+                .andExpect(status().isOk());
     }
 
     @Test
