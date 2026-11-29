@@ -30,7 +30,6 @@ import kr.suhsaechan.secbrief.advisory.ai.calllog.AiFailureKind;
 import kr.suhsaechan.secbrief.advisory.ai.calllog.AiTokenUsage;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import org.junit.jupiter.api.AfterEach;
@@ -49,12 +48,12 @@ class OllamaStructuredCompletionClientTest {
     private static final List<ArticleTitleAnalysisRequest> REQUESTS = List.of(
             new ArticleTitleAnalysisRequest("Critical flaw in Example VPN", ArticleRegion.OVERSEAS),
             new ArticleTitleAnalysisRequest("개인정보 유출 사고", ArticleRegion.DOMESTIC));
-    private static final String FIRST_RESULT = "{\"number\":1,\"topic\":\"remoteAccess\",\"translatedTitle\":\"Example VPN 심각한 결함\"}";
-    private static final String SECOND_RESULT = "{\"number\":2,\"topic\":\"privacy\",\"translatedTitle\":null}";
+    private static final String FIRST_RESULT = "{\"number\":1,\"topic\":\"REMOTE_ACCESS\",\"translatedTitle\":\"Example VPN 심각한 결함\"}";
+    private static final String SECOND_RESULT = "{\"number\":2,\"topic\":\"PRIVACY\",\"translatedTitle\":null}";
     private static final ArticleTitleAnalysisOutcome FIRST_OUTCOME =
-            succeeded(new ArticleTitleAnalysis(ArticleTopic.REMOTE_ACCESS, "Example VPN 심각한 결함", ArticleImportance.ROUTINE, null));
+            succeeded(new ArticleTitleAnalysis("REMOTE_ACCESS", "Example VPN 심각한 결함", ArticleImportance.ROUTINE, null));
     private static final ArticleTitleAnalysisOutcome SECOND_OUTCOME =
-            succeeded(new ArticleTitleAnalysis(ArticleTopic.PRIVACY, null, ArticleImportance.ROUTINE, null));
+            succeeded(new ArticleTitleAnalysis("PRIVACY", null, ArticleImportance.ROUTINE, null));
 
     // 호출 기록은 가짜 (DB 없이 무엇을 기록하려 했는지만 확인)
     private final AiCallLogService aiCallLogService = mock(AiCallLogService.class);

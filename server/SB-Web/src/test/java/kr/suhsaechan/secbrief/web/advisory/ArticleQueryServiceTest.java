@@ -8,7 +8,6 @@ import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.dto.ArticlePageResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchCondition;
@@ -50,11 +49,11 @@ class ArticleQueryServiceTest extends PostgresContainerTestSupport {
     void pagesNewestFirstWithoutGapsOrDuplicates() {
         List<Long> savedIds = new ArrayList<>();
         for (int index = 0; index < 22; index++) {
-            savedIds.add(articleTestWriter.saveNews(BASE.plusSeconds(index * 60L), ArticleTopic.GENERAL).getId());
+            savedIds.add(articleTestWriter.saveNews(BASE.plusSeconds(index * 60L), "GENERAL").getId());
         }
         // 같은 게시일 3건 (id 로 순서 결정)
         for (int index = 0; index < 3; index++) {
-            savedIds.add(articleTestWriter.saveNews(BASE.plusSeconds(600), ArticleTopic.GENERAL).getId());
+            savedIds.add(articleTestWriter.saveNews(BASE.plusSeconds(600), "GENERAL").getId());
         }
 
         List<Long> pagedIds = new ArrayList<>();
@@ -75,9 +74,9 @@ class ArticleQueryServiceTest extends PostgresContainerTestSupport {
 
     @Test
     void filtersByKindAndRegion() {
-        articleTestWriter.saveArticle(BASE, ArticleKind.NEWS, ArticleRegion.DOMESTIC, ArticleTopic.GENERAL, false);
-        articleTestWriter.saveArticle(BASE, ArticleKind.NEWS, ArticleRegion.OVERSEAS, ArticleTopic.GENERAL, false);
-        articleTestWriter.saveArticle(BASE, ArticleKind.ADVISORY, ArticleRegion.DOMESTIC, ArticleTopic.GENERAL, false);
+        articleTestWriter.saveArticle(BASE, ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
+        articleTestWriter.saveArticle(BASE, ArticleKind.NEWS, ArticleRegion.OVERSEAS, "GENERAL", false);
+        articleTestWriter.saveArticle(BASE, ArticleKind.ADVISORY, ArticleRegion.DOMESTIC, "GENERAL", false);
 
         List<ArticleResponse> items = articleQueryService.findArticles(
                 new ArticleSearchCondition(ArticleKind.NEWS, ArticleRegion.DOMESTIC, null, null, null, null, null, null)).items();
@@ -90,17 +89,17 @@ class ArticleQueryServiceTest extends PostgresContainerTestSupport {
 
     @Test
     void filtersByTopic() {
-        articleTestWriter.saveNews(BASE, ArticleTopic.SUPPLY_CHAIN);
-        articleTestWriter.saveNews(BASE, ArticleTopic.RANSOMWARE);
+        articleTestWriter.saveNews(BASE, "SUPPLY_CHAIN");
+        articleTestWriter.saveNews(BASE, "RANSOMWARE");
 
-        assertThat(articleQueryService.findArticles(new ArticleSearchCondition(null, null, ArticleTopic.SUPPLY_CHAIN, null, null, null, null, null)).items())
-                .extracting(ArticleResponse::topic).containsExactly(ArticleTopic.SUPPLY_CHAIN);
+        assertThat(articleQueryService.findArticles(new ArticleSearchCondition(null, null, "SUPPLY_CHAIN", null, null, null, null, null)).items())
+                .extracting(ArticleResponse::topic).containsExactly("SUPPLY_CHAIN");
     }
 
     @Test
     void includesPendingAndFailedAiArticles() {
-        articleTestWriter.saveNews(BASE, ArticleTopic.GENERAL);
-        Article failedArticle = articleTestWriter.saveNews(BASE.plusSeconds(1), ArticleTopic.GENERAL);
+        articleTestWriter.saveNews(BASE, "GENERAL");
+        Article failedArticle = articleTestWriter.saveNews(BASE.plusSeconds(1), "GENERAL");
         for (int attempt = 0; attempt < 3; attempt++) {
             failedArticle.recordAiFailure();
         }
@@ -118,7 +117,7 @@ class ArticleQueryServiceTest extends PostgresContainerTestSupport {
     @Test
     void clampsSizeAboveFiftyToFifty() {
         for (int index = 0; index < ArticleSearchCondition.MAXIMUM_PAGE_SIZE + 1; index++) {
-            articleTestWriter.saveNews(BASE.plusSeconds(index), ArticleTopic.GENERAL);
+            articleTestWriter.saveNews(BASE.plusSeconds(index), "GENERAL");
         }
 
         ArticlePageResponse page = articleQueryService.findArticles(new ArticleSearchCondition(null, null, null, null, null, null, null, 51));

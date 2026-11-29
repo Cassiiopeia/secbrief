@@ -3,13 +3,12 @@ package kr.suhsaechan.secbrief.advisory.dto;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.common.request.PageSizePolicy;
 
 /**
  * 기사 목록 조건: 필터 7개(종류, 지역, 주제, 최소 중요도, 출처 코드, 키워드, 긴급만 — null 이면 전체) + 분류 조건 + 커서 + 크기
  */
-public record ArticleSearchCondition(ArticleKind kind, ArticleRegion region, ArticleTopic topic,
+public record ArticleSearchCondition(ArticleKind kind, ArticleRegion region, String topic,
                                      ArticleImportance minimumImportance, String sourceCode,
                                      // 키워드: 정확히 일치 (대소문자 무시)
                                      String keyword,
@@ -23,14 +22,14 @@ public record ArticleSearchCondition(ArticleKind kind, ArticleRegion region, Art
     }
 
     /** 분류 조건 없이 (#93 이전 조건) */
-    public ArticleSearchCondition(ArticleKind kind, ArticleRegion region, ArticleTopic topic,
+    public ArticleSearchCondition(ArticleKind kind, ArticleRegion region, String topic,
                                   ArticleImportance minimumImportance, String sourceCode, String keyword,
                                   Boolean isUrgent, String cursor, Integer size) {
         this(kind, region, topic, minimumImportance, sourceCode, keyword, isUrgent, cursor, size, ArticleTagFilter.none());
     }
 
     /** 긴급 필터 없는 조건 (긴급 필터 이전 호출부) */
-    public ArticleSearchCondition(ArticleKind kind, ArticleRegion region, ArticleTopic topic,
+    public ArticleSearchCondition(ArticleKind kind, ArticleRegion region, String topic,
                                   ArticleImportance minimumImportance, String sourceCode, String keyword,
                                   String cursor, Integer size) {
         this(kind, region, topic, minimumImportance, sourceCode, keyword, null, cursor, size, ArticleTagFilter.none());

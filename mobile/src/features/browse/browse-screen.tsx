@@ -36,6 +36,7 @@ const MARKED_ALL_READ_MESSAGE = '모두 읽음으로 표시했어요';
  */
 export function BrowseScreen() {
   const { browseKey } = useLocalSearchParams<{ browseKey: string }>();
+  // 주제·관심 기술 이름은 카탈로그: 받으면 제목을 다시 그림
   const catalogIndex = useTagCatalogIndex();
   const browseTarget = toBrowseTarget(browseKey ?? '', catalogIndex);
   const interestTag = browseTarget?.interestTag;

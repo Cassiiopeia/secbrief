@@ -8,7 +8,6 @@ import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
@@ -28,9 +27,9 @@ class ArticleTitleAnalysisImportanceTest {
     void readsImportanceAndSubjectNameFromResponse() {
         List<ArticleTitleAnalysisOutcome> outcomes = ArticleTitleAnalysisPrompt.toOutcomes("""
                 {"results":[
-                  {"number":1,"topic":"remoteAccess","translatedTitle":"번역","importance":"headline","subjectName":"Palo Alto Networks"},
-                  {"number":2,"topic":"general","translatedTitle":null,"importance":"urgent!!","subjectName":null},
-                  {"number":3,"topic":"general","translatedTitle":null}
+                  {"number":1,"topic":"REMOTE_ACCESS","translatedTitle":"번역","importance":"headline","subjectName":"Palo Alto Networks"},
+                  {"number":2,"topic":"GENERAL","translatedTitle":null,"importance":"urgent!!","subjectName":null},
+                  {"number":3,"topic":"GENERAL","translatedTitle":null}
                 ]}""", 3);
 
         assertThat(outcomes.get(0).analysis().importance()).isEqualTo(ArticleImportance.HEADLINE);
@@ -65,11 +64,11 @@ class ArticleTitleAnalysisImportanceTest {
         Article kevArticle = createArticle(true);
         assertThat(kevArticle.getImportance()).isEqualTo(ArticleImportance.NOTABLE);
 
-        kevArticle.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.ROUTINE, "Example");
+        kevArticle.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.ROUTINE, "Example");
         assertThat(kevArticle.getImportance()).isEqualTo(ArticleImportance.NOTABLE);
         assertThat(kevArticle.getAiAnalysisState().getSubjectName()).isEqualTo("Example");
 
-        kevArticle.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.HEADLINE, null);
+        kevArticle.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.HEADLINE, null);
         assertThat(kevArticle.getImportance()).isEqualTo(ArticleImportance.HEADLINE);
 
         // AI 실패: 규칙 하한으로 되돌리고 이름을 비움

@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.UUID;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.application.admin.stats.AdminAiUsageMetric;
 import kr.suhsaechan.secbrief.application.admin.stats.AdminTrendChart;
@@ -177,7 +176,7 @@ class AdminTrendQueryTest extends PostgresContainerTestSupport {
     }
 
     private void saveArticle(String collectedAt, ArticleKind kind) {
-        articleTestWriter.saveArticle(Instant.parse(collectedAt), kind, ArticleRegion.DOMESTIC, ArticleTopic.GENERAL, false);
+        articleTestWriter.saveArticle(Instant.parse(collectedAt), kind, ArticleRegion.DOMESTIC, "GENERAL", false);
     }
 
     private void saveAiCall(String createdAt, boolean isSuccess, String estimatedCostUsd) {

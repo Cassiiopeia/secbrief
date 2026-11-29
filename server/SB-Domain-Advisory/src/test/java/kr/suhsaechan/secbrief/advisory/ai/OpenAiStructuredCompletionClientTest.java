@@ -220,7 +220,7 @@ class OpenAiStructuredCompletionClientTest {
     @Test
     void worksInsideTitleAnalysisFlowAndAcceptsBaseUrlWithTrailingSlash() {
         server.respond(200, toResponse("completed", null, toMessageItem(toOutputText(
-                "{\"results\":[{\"number\":1,\"topic\":\"remoteAccess\",\"translatedTitle\":\"Example VPN 심각한 결함\"}]}")), 50, 30));
+                "{\"results\":[{\"number\":1,\"topic\":\"REMOTE_ACCESS\",\"translatedTitle\":\"Example VPN 심각한 결함\"}]}")), 50, 30));
         ArticleTitleAnalyzer analyzer = new StructuredOutputArticleTitleAnalyzer(createClient(server.baseUrl() + "/"));
 
         List<ArticleTitleAnalysisOutcome> outcomes = analyzer.analyzeBatch(TITLE_REQUESTS);

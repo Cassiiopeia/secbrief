@@ -7,6 +7,10 @@ import { toTodayViewState } from '@/features/today/today-view-state';
 import { toTrendTopicView } from '@/features/trend/trend-view-state';
 
 import { NOW, kevOnlyItem, nvdItem, overseasNewsItem } from './briefing-item-fixtures';
+import { loadSeedTopicCatalog } from '../support/seed-topic-catalog';
+
+// 주제 이름·목록은 서버 카탈로그 (시드 주제를 받은 상태)
+beforeAll(loadSeedTopicCatalog);
 
 const nvdKevItem = { ...nvdItem, isKev: true };
 const newsItem = overseasNewsItem;

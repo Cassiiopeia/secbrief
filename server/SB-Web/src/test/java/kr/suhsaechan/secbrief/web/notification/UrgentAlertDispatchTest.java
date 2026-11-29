@@ -16,7 +16,6 @@ import kr.suhsaechan.secbrief.advisory.classification.ArticleClassificationServi
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
@@ -166,7 +165,7 @@ class UrgentAlertDispatchTest extends PostgresContainerTestSupport {
         register(ALL_CATEGORIES_TOKEN, Set.of(AlertCategory.KEV, AlertCategory.CRITICAL_CVE));
         // AI 가 일반으로 본 고위험 CVE: 알리지 않고 처리 표시만
         Article routineArticle = saveUrgentArticle(nvdSource, "CVE-2026-7001", false, false);
-        routineArticle.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.ROUTINE, null);
+        routineArticle.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.ROUTINE, null);
         articleClassificationService.classify(routineArticle);
         articleRepository.save(routineArticle);
 
@@ -177,7 +176,7 @@ class UrgentAlertDispatchTest extends PostgresContainerTestSupport {
 
         // KEV 는 AI 판단과 무관하게 알림 (등재되면 중요도 하한이 NOTABLE)
         Article kevArticle = saveUrgentArticle(kevSource, "CVE-2026-7002", true, false);
-        kevArticle.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.ROUTINE, null);
+        kevArticle.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.ROUTINE, null);
         articleClassificationService.classify(kevArticle);
         articleRepository.save(kevArticle);
 
@@ -199,7 +198,7 @@ class UrgentAlertDispatchTest extends PostgresContainerTestSupport {
         assertThat(urgentAlertDispatchService.dispatchPendingAlerts()).isEqualTo(UrgentAlertDispatchResult.nothingToSend());
 
         // 나중에 KEV 에 오르면 새 소식이라 알림 (AI 처리는 끝난 상태)
-        staleArticle.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.ROUTINE, null);
+        staleArticle.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.ROUTINE, null);
         articleClassificationService.classify(staleArticle);
         staleArticle.markKev();
         articleRepository.save(staleArticle);
@@ -315,7 +314,7 @@ class UrgentAlertDispatchTest extends PostgresContainerTestSupport {
                 cveId + ": Example flaw", "https://example.test/cve/" + cveId, source.getDisplayName(), collectedAt,
                 false, cveId, isKev ? null : new BigDecimal("9.8"), isKev ? null : "3.1", isKev, true), collectedAt);
         if (isAiDone) {
-            article.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.NOTABLE, null);
+            article.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.NOTABLE, null);
             articleClassificationService.classify(article);
         }
         return articleRepository.save(article);

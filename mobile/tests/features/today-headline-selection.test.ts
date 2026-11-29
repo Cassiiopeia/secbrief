@@ -7,6 +7,10 @@ import { HEADLINE_MAXIMUM_COUNT, selectTodayHeadlines } from '@/features/today/t
 import { toTodayViewState } from '@/features/today/today-view-state';
 
 import { NOW, nvdItem, overseasNewsItem } from './briefing-item-fixtures';
+import { loadSeedTopicCatalog } from '../support/seed-topic-catalog';
+
+// 주제 이름·목록은 서버 카탈로그 (시드 주제를 받은 상태)
+beforeAll(loadSeedTopicCatalog);
 
 const toNewsItem = (id: string, overrides: Partial<BriefingItem> = {}): BriefingItem => ({ ...overseasNewsItem, id, ...overrides });
 const toCveItem = (id: string, overrides: Partial<BriefingItem> = {}): BriefingItem => ({ ...nvdItem, id, ...overrides });
