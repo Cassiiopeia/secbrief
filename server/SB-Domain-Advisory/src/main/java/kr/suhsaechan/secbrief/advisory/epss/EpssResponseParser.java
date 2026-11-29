@@ -22,12 +22,12 @@ public final class EpssResponseParser {
     }
 
     public static List<EpssScore> parse(byte[] responseBytes) {
-        JsonNode data = readRoot(responseBytes).path("data");
-        if (!data.isArray()) {
+        JsonNode scoreEntries = readRoot(responseBytes).path("data");
+        if (!scoreEntries.isArray()) {
             throw new CustomException(ErrorCode.FEED_PARSE_ERROR, "epss data array is missing");
         }
         List<EpssScore> scores = new ArrayList<>();
-        for (JsonNode entry : data) {
+        for (JsonNode entry : scoreEntries) {
             String cveId = entry.path("cve").asText("").strip();
             BigDecimal score = toProbability(entry.path("epss").asText(""));
             BigDecimal percentile = toProbability(entry.path("percentile").asText(""));
@@ -50,9 +50,9 @@ public final class EpssResponseParser {
     // "0.028610000" > 0.02861 (0~1 밖·숫자 아님은 null)
     private static BigDecimal toProbability(String text) {
         try {
-            BigDecimal value = new BigDecimal(text.strip());
-            boolean isWithinRange = value.signum() >= 0 && value.compareTo(BigDecimal.ONE) <= 0;
-            return isWithinRange ? value : null;
+            BigDecimal probability = new BigDecimal(text.strip());
+            boolean isWithinRange = probability.signum() >= 0 && probability.compareTo(BigDecimal.ONE) <= 0;
+            return isWithinRange ? probability : null;
         } catch (NumberFormatException exception) {
             return null;
         }

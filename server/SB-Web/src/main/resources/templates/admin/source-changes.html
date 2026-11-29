@@ -33,10 +33,13 @@
          ${#numbers.formatInteger(overview.withdrawnCount, 1, 'COMMA')} + '건',
          'NVD 가 Rejected 로 바꾼 기사예요. 앱 목록·알림에서 빠지고 상세에 철회됨으로 보여요', 'ban')}"></div>
     <!--/* 조각 인자 안에서는 빈 호출이 막혀 있어 th:with 로 먼저 계산 */-->
-    <th:block th:with="lastNvdSuccessLabel=${overview.lastNvdSuccessAt != null} ? ${@adminDateTimeFormatter.format(overview.lastNvdSuccessAt)} : '아직 없음',
+    <!--/* 카드 값은 시각만(날짜까지 넣으면 넓이 1280 에서 카드 밖으로 넘침), 날짜는 설명 줄로 */-->
+    <th:block th:with="lastNvdSuccessText=${overview.lastNvdSuccessAt != null} ? ${@adminDateTimeFormatter.format(overview.lastNvdSuccessAt)} : null,
+                       lastNvdSuccessLabel=${lastNvdSuccessText != null} ? ${#strings.substringAfter(lastNvdSuccessText, ' ')} : '아직 없음',
+                       lastNvdSuccessDescription=${lastNvdSuccessText != null} ? |${#strings.substringBefore(lastNvdSuccessText, ' ')} · 2시간마다 마지막 수정일 범위로 받아요| : '2시간마다 마지막 수정일 범위로 받아요',
                        epssScoredOnLabel=${overview.latestEpssScoredOn != null} ? ${#temporals.format(overview.latestEpssScoredOn, 'yyyy-MM-dd')} : '아직 없음'">
       <div th:replace="~{admin/fragments/admin-ui :: statCard('마지막 NVD 추적 성공', ${lastNvdSuccessLabel},
-           '2시간마다 마지막 수정일 범위로 받아요', 'circle-check')}"></div>
+           ${lastNvdSuccessDescription}, 'circle-check')}"></div>
       <div th:replace="~{admin/fragments/admin-ui :: statCard('EPSS 기준일', ${epssScoredOnLabel},
            'FIRST.org 악용 가능성 점수예요. 12시간에 한 번 받아요', 'gauge')}"></div>
     </th:block>
