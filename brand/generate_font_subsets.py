@@ -1,10 +1,5 @@
 """
 앱 글꼴 서브셋 생성: brand/fonts/source 원본(OFL 1.1) > mobile/assets/fonts 서브셋 7개 + 라이선스 사본 (#133)
-글자 범위: KS X 1001(완성형 한글 2,350자·기호) + 라틴(기본·확장 A) + 문장 부호·화살표·한글 자모·전각
-범위 밖 글자(드문 한글 등)는 기기 기본 글꼴로 대체되어 보임
-OFL 예약 글꼴 이름(Pretendard, D2Coding)은 수정본에 못 씀 > 이름표를 SecBriefSans·SecBriefMono 로 바꿈
-PostScript 이름 = 파일 이름 (iOS 는 PostScript, Android·웹은 파일 이름으로 찾음: sbFontFamily 와 같아야 함)
-
 실행: python3 brand/generate_font_subsets.py  (fontTools 필요: pip install fonttools)
 """
 import os
@@ -18,6 +13,7 @@ SOURCE_DIRECTORY = os.path.join(BRAND_DIRECTORY, "fonts", "source")
 OUTPUT_DIRECTORY = os.path.join(BRAND_DIRECTORY, "..", "mobile", "assets", "fonts")
 
 # 원본 파일 > 서브셋 파일 (확장자 유지: ExtraBold 는 원본이 CFF .otf)
+# 이름 = PostScript 이름 = sbFontFamily (iOS 는 PostScript, Android·웹은 파일 이름으로 찾음)
 SUBSET_FILE_BY_SOURCE_FILE = {
     "Pretendard-Regular.ttf": "SecBriefSans-Regular.ttf",
     "Pretendard-Medium.ttf": "SecBriefSans-Medium.ttf",
@@ -27,14 +23,15 @@ SUBSET_FILE_BY_SOURCE_FILE = {
     "D2Coding-Regular.ttf": "SecBriefMono-Regular.ttf",
     "D2Coding-Bold.ttf": "SecBriefMono-Bold.ttf",
 }
-# 예약 글꼴 이름 > 바꿀 이름 (이름표 모든 줄에 적용)
+# OFL 예약 글꼴 이름 > 바꿀 이름 (수정본은 예약 이름을 못 씀, 이름표 모든 줄에 적용)
 RENAMED_FAMILY_BY_RESERVED_NAME = {"Pretendard": "SecBriefSans", "D2Coding": "SecBriefMono"}
 # 함께 내보낼 라이선스 (OFL 은 글꼴과 함께 배포해야 함)
 LICENSE_FILES = ["Pretendard-OFL.txt", "D2Coding-OFL.txt"]
 # 이름표 PostScript 이름 번호
 POSTSCRIPT_NAME_ID = 6
 
-# 글자 범위 (시작, 끝 포함): 라틴 기본·보충·확장 A, 문장 부호, 화살표, CJK 기호, 한글 자모, 전각
+# 글자 범위 (시작, 끝 포함, KS X 1001 에 더함): 라틴 기본·보충·확장 A, 문장 부호, 화살표, CJK 기호, 한글 자모, 전각
+# 범위 밖 글자(드문 한글 등)는 기기 기본 글꼴로 대체되어 보임
 EXTRA_CODE_POINT_RANGES = [
     (0x0020, 0x007E),
     (0x00A0, 0x017F),
@@ -85,7 +82,8 @@ def rename_reserved_family(font: TTFont, postscript_name: str) -> None:
 
 def write_subset(source_file: str, subset_file: str, code_points: list[int]) -> int:
     """원본 1개 > 서브셋 1개 저장, 저장한 크기(바이트) 반환"""
-    font = TTFont(os.path.join(SOURCE_DIRECTORY, source_file))
+    # 저장 시각을 원본 값 그대로 (다시 만들어도 같은 파일: 바뀐 것 없으면 git 차이 없음)
+    font = TTFont(os.path.join(SOURCE_DIRECTORY, source_file), recalcTimestamp=False)
     options = subset.Options()
     options.layout_features = ["*"]  # 자간·합자 유지
     options.name_IDs = ["*"]

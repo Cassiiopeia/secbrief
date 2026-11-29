@@ -1,9 +1,8 @@
 import type { TextStyle } from 'react-native';
 
 /**
- * 글꼴 이름: 굵기마다 파일이 달라 이름도 따로 둔다 (Android 는 fontWeight 로 굵기를 못 고름)
- * 이름 = 파일 이름 = PostScript 이름 (brand/generate_font_subsets.py 가 맞춤, app.json expo-font 와 sb-font-sources.web.ts 가 같은 목록)
- * SecBriefSans 는 Pretendard, SecBriefMono 는 D2Coding 의 서브셋 (OFL 예약 이름이라 이름만 바꿈, #133)
+ * 글꼴 이름 (굵기마다 따로, Android 는 fontWeight 로 굵기를 못 고름) = 파일 이름 = PostScript 이름 (app.json expo-font·sb-font-sources.web.ts 와 같은 목록)
+ * SecBriefSans·Mono = Pretendard·D2Coding 서브셋 (OFL 예약 이름이라 이름만 바꿈, brand/generate_font_subsets.py, #133)
  */
 export const sbFontFamily = {
   sansRegular: 'SecBriefSans-Regular',
