@@ -7,6 +7,7 @@ import * as path from 'path';
 
 import { toTagCatalog } from '@/data/mappers/catalog-tag-mapper';
 import { toNewArticleCounts } from '@/data/mappers/new-article-counts-mapper';
+import { toNoticeModals } from '@/data/mappers/notice-modal-mapper';
 import { toAppNotificationDetail } from '@/data/mappers/notification-response-mapper';
 import { toAlertEstimate } from '@/data/models/alert-estimate';
 
@@ -50,4 +51,21 @@ test('아침 요약 상세 GET /api/v1/notifications/{id} (DIGEST): 담긴 수, 
   expect(detail?.digest?.fieldSections[0].articles[0]).toEqual(
     expect.objectContaining({ ecosystemCode: expect.any(String), packageName: expect.any(String) }),
   );
+});
+
+test('공지 모달 GET /api/v1/notices/modal: 번호·판·제목·본문·이미지(경로·크기·설명)·버튼 (#130)', () => {
+  const [notice] = toNoticeModals(readContract('notice-modal.json') as object);
+  expect(notice).toEqual(
+    expect.objectContaining({ id: expect.any(Number), contentVersion: expect.any(Number), title: expect.any(String) }),
+  );
+  expect(notice.body).toContain('\n');
+  expect(notice.image).toEqual({ path: expect.stringMatching(/^\/api\/v1\/notices\/\d+\/image/), width: 1200, height: 600, altText: expect.any(String) });
+  expect(notice.callToAction).toEqual({ kind: 'APP_ROUTE', label: expect.any(String), target: '/alert-level' });
+});
+
+test('공지 상세 GET /api/v1/notifications/{id} (NOTICE): 이미지 + 웹 주소 버튼 + 이전 앱용 linkUrl (#130)', () => {
+  const detail = toAppNotificationDetail(readContract('notice-detail.json') as object);
+  expect(detail?.kind).toBe('NOTICE');
+  expect(detail?.image?.width).toBe(1200);
+  expect(detail?.callToAction).toEqual({ kind: 'WEB_URL', label: '자세히 보기', target: detail?.linkUrl });
 });

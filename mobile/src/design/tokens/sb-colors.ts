@@ -18,6 +18,8 @@ export interface SbColors {
   unreadRowBackground: string;
   /** 로딩 뼈대 블록 (바탕과 구분되는 밝기) */
   skeleton: string;
+  /** 대화상자(공지 모달) 뒤를 덮는 반투명 막 (#130) */
+  scrim: string;
   /** 민트 강조 (긴급 타일, 채움 버튼) 와 그 위 글자 */
   accent: string;
   onAccent: string;
@@ -55,6 +57,7 @@ export const sbLightColors: SbColors = {
   separator: '#D6D6D0',
   unreadRowBackground: '#EAE5F1',
   skeleton: '#DFDFD9',
+  scrim: '#13131366',
   accent: '#3CFFD0',
   onAccent: '#131313',
   feature: '#5200FF',
@@ -85,6 +88,7 @@ export const sbDarkColors: SbColors = {
   separator: '#2D2D2D',
   unreadRowBackground: '#16211E',
   skeleton: '#3A3A3A',
+  scrim: '#000000A6',
   accent: '#3CFFD0',
   onAccent: '#131313',
   feature: '#5200FF',

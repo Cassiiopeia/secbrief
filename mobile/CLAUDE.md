@@ -37,10 +37,11 @@ mobile/
 | `notifications` | 알림함 | 알림 \| 공지사항 (`?segment=NOTICE`), 알림은 날짜별 묶음. 행은 종류 아이콘 타일(새 글 점) > 대표 제품·회사 + 외 N건 > 한 줄 결론(없으면 대표 기사 제목) > 지표 배지(종류, 악용 중, 최고 CVSS), 새 글은 행 바탕을 옅게 (#124). 탭 머리 종 아이콘·더보기에서 들어옴 |
 | `notifications/[notificationId]` | 알림 상세 | 왜 알렸는지(종류별 설명) > 담긴 소식 (종류별 구역) > 소식마다 대응 안내 카드 (이렇게 대응해요, 공식 대응 첫 건, 대응 모아보기 N건 보기, 셋 다 없으면 카드 없이 기사 행만). 아침 요약(`DIGEST`)은 타일 > 꼭 볼 것 > 분야별 펼치기 |
 | `interests` | 관심 기술 | 제품(검색 + 인기 묶음)·분야·생태계 고르기, 어제 기준 알림 추정, 저장하기 (#93) |
-| `notices/[noticeId]` | 공지사항 상세 | 제목, 날짜, 본문, 링크 버튼 |
+| `notices/[noticeId]` | 공지사항 상세 | 제목, 날짜, 이미지, 본문, 버튼 (앱 화면 또는 웹 주소, #130) |
 
 - 버전·수치는 서버가 준 값만 보여 준다 (앱에서 만들지 않음). AI 가 쓴 부분에는 AI 표시를 붙인다.
 - 알림(`expo-notifications`)은 `data/sources/device-notification-client.ts` 한 곳에서만 부른다.
+- 앱 실행 시 공지 모달 (#130, `features/notice-modal`): 화면 스택 준비 뒤 잠시 > `GET /api/v1/notices/modal?platform=` > "일주일간 보지 않기"(`secbrief.noticeModalSnoozes`, 번호+판 키, 7일) 하지 않은 첫 건 1개. 한 실행에 1번, 조회·저장 실패는 조용히 넘겨 시작을 막지 않는다. 보임·닫기·보지 않기·버튼 누름은 `modal-events` 로 횟수만 보낸다. 모르는 앱 경로 버튼은 숨긴다 (`notice-call-to-action-target.ts`, 서버 `NoticeAppRoutePolicy` 와 같음). 대화상자는 `SbDialog`, 이미지는 `SbContentImage` (못 불러오면 글만).
 - 기기 저장(`AsyncStorage`)은 `data/sources/device-json-storage.ts` 한 곳에서만 부른다. 저장 키는 `DEVICE_STORAGE_KEYS` 에 모은다.
 - 공유는 시큐브리프 링크 `https://api.secbrief.suhsaechan.kr/a/{id}` 를 보낸다 (`core/config/share-link-config.ts`, 원문 링크는 넣지 않음, #94). 원문 링크는 상세의 링크 복사 버튼(`expo-clipboard`, 토스트 확인)으로만.
   앱이 있으면 유니버설 링크(`ios.associatedDomains`)·앱 링크(`android.intentFilters`, autoVerify)로 앱이 바로 열리고, `app/+native-intent.tsx` 가 `/a/{id}` 를 기사 상세로 바꾼다 (`incoming-link-route.ts`). 앱이 없으면 서버 미리보기 페이지가 열린다.

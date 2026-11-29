@@ -36,5 +36,9 @@
   "splashBackground": {
     "light": "#F4F4F0",
     "dark": "#131313"
+  },
+  "scrim": {
+    "light": "#13131366",
+    "dark": "#000000A6"
   }
 }
