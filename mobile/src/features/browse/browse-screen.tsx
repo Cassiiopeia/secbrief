@@ -8,7 +8,7 @@ import { type SbBadgeContent, SbBadgeRow, SbEmptyState, SbFilterChips, SbScreen,
 
 import { ArticleInfiniteList } from '../articles/article-infinite-list';
 import { useArticlePages } from '../articles/use-article-pages';
-import { usePullRefresh } from '../articles/use-pull-refresh';
+import { useArticleListPullRefresh } from '../articles/use-article-list-pull-refresh';
 import { useMarkArticlesRead, useReadArticleIds } from '../articles/use-read-articles';
 import type { TagCatalogIndex } from '../catalog/tag-catalog-view';
 import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
@@ -61,7 +61,7 @@ function BrowseArticleList({ browseKey, browseTarget, catalogIndex }: { browseKe
   const [quickFilter, setQuickFilter] = useState<BrowseQuickFilter>('allDates');
   const weekStart = toStartOfLocalWeek(new Date());
   const articlePagesQuery = useArticlePages(['articles', 'browse', browseKey, quickFilter], toBrowseFilter(browseTarget.filter, quickFilter, weekStart));
-  const { isPullRefreshing, onPullRefresh } = usePullRefresh(articlePagesQuery.refetch);
+  const { isPullRefreshing, onPullRefresh } = useArticleListPullRefresh(articlePagesQuery);
   const readArticleIds = useReadArticleIds();
   const markArticlesRead = useMarkArticlesRead();
   const subscription = useInterestSubscription(browseTarget.interestTag);

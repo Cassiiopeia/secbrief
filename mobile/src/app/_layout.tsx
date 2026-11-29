@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { QUERY_RETRY_DELAY_MILLISECONDS, shouldRetryQuery } from '@/core/error/app-failure';
-import { SbToastHost, useSbFonts } from '@/design';
+import { SbToastHost, sbMotion, useSbFonts } from '@/design';
 import { TagCatalogSyncEffect } from '@/features/catalog/use-tag-catalog';
 import { NotificationLaunchEffects } from '@/features/notifications/notification-launch-effects';
 
@@ -14,6 +14,8 @@ const queryClient = new QueryClient({
 
 // 알림 받기 시트 표시 방식 (iOS·Android 시트, 웹은 겹친 화면)
 const INTEREST_TAG_SHEET_OPTIONS = { presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true } as const;
+// 검색처럼 잠깐 들어가는 화면: 밀기 대신 짧은 교차 흐림 (#140, 지속시간은 iOS 만 적용)
+const SEARCH_SCREEN_OPTIONS = { animation: 'fade', animationDuration: sbMotion.screenFadeMilliseconds } as const;
 
 /** 앱 최상위: 글꼴 준비(기다리지 않음, #133) > 서버 상태 캐시 > 화면 스택(알림 받기 시트 포함) > 알림 시작 처리 > 분류 카탈로그 동기화 > 알림 막대(화면 맨 위) */
 export default function RootLayout() {
@@ -25,6 +27,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         {/* 분야·생태계 알림 받기 시트: 내용 높이만큼 아래에서 올라옴 (#128) */}
         <Stack.Screen name="interest-tag-sheet" options={INTEREST_TAG_SHEET_OPTIONS} />
+        <Stack.Screen name="search" options={SEARCH_SCREEN_OPTIONS} />
       </Stack>
       <NotificationLaunchEffects />
       <TagCatalogSyncEffect />

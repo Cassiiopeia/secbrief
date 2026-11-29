@@ -6,7 +6,7 @@ import { SbFilterChips, type SbFilterChipOption, SbInlineNotice, SbMasthead, SbS
 import { ArticleInfiniteList } from '../articles/article-infinite-list';
 import { toTopicLabel } from '../articles/article-labels';
 import { useImportanceFilteredArticles } from '../articles/use-importance-filtered-articles';
-import { usePullRefresh } from '../articles/use-pull-refresh';
+import { useArticleListPullRefresh } from '../articles/use-article-list-pull-refresh';
 import { useTabMastheadActions } from '../notifications/use-tab-masthead-actions';
 import {
   NEWS_CHIP_TOPICS,
@@ -46,7 +46,7 @@ export function NewsScreen() {
     baseFilter,
     importanceView,
   );
-  const { isPullRefreshing, onPullRefresh } = usePullRefresh(articlePagesQuery.refetch);
+  const { isPullRefreshing, onPullRefresh } = useArticleListPullRefresh(articlePagesQuery);
   const onCategorySelected = (selectedCategory: NewsCategory) =>
     router.setParams(toNewsRouteParams({ ...selection, category: selectedCategory }));
   const onTopicSelected = (selectedTopicFilter: NewsTopicFilter) =>
