@@ -7,9 +7,11 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.application.health.HealthCheckRuleService;
 import kr.suhsaechan.secbrief.application.health.HealthMonitorRegistry;
+import kr.suhsaechan.secbrief.application.health.sourcechange.SourceChangeTrackingMonitor;
 import kr.suhsaechan.secbrief.application.operatoralert.OperatorAlertDispatchRecorder;
 import kr.suhsaechan.secbrief.application.operatoralert.OperatorAlertSubscriptionService;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
@@ -33,6 +35,10 @@ public class AdminHealthService {
     private static final int MAXIMUM_ALERT_ROW_COUNT = 100;
     private static final int RECENT_DISPATCH_COUNT = 10;
     private static final Duration RECENT_RESOLVED_PERIOD = Duration.ofDays(7);
+    private static final String NO_THRESHOLD_LABEL = "기준값 없음 (실패하면 바로 알려요)";
+    // 대시보드에 따로 신호가 있는 감시 (원문 변경 추적 실패 #153): 처리 대기 줄에서 빼 같은 일을 두 줄로 보이지 않게
+    private static final Set<String> MONITOR_CODES_WITH_OWN_DASHBOARD_SIGNAL =
+            Set.of(SourceChangeTrackingMonitor.MONITOR_CODE);
     private static final EnumSet<HealthAlertStatus> ACTIVE_STATUSES =
             EnumSet.of(HealthAlertStatus.PENDING, HealthAlertStatus.ACKNOWLEDGED, HealthAlertStatus.IGNORED);
 
@@ -74,6 +80,7 @@ public class AdminHealthService {
     public List<AdminHealthAlertRow> findPendingAlerts() {
         return healthAlertRepository.findByStatusOrderByLastSeenAtDesc(HealthAlertStatus.PENDING,
                         Limit.of(MAXIMUM_ALERT_ROW_COUNT)).stream()
+                .filter(alert -> !MONITOR_CODES_WITH_OWN_DASHBOARD_SIGNAL.contains(alert.getMonitorCode()))
                 .map(this::toRow)
                 .sorted((left, right) -> Boolean.compare(right.isCritical(), left.isCritical()))
                 .toList();
@@ -89,9 +96,11 @@ public class AdminHealthService {
 
     public List<AdminHealthMonitorRow> loadMonitorRows() {
         return healthMonitorRegistry.findAll().stream()
-                .map(monitor -> new AdminHealthMonitorRow(monitor.monitorCode(), monitor.monitorLabel(),
-                        monitor.thresholdConfigKey().getLabel(),
-                        healthCheckRuleService.findDefaultThreshold(monitor.monitorCode()).stripTrailingZeros().toPlainString()))
+                .map(monitor -> monitor.hasAdjustableThreshold()
+                        ? new AdminHealthMonitorRow(monitor.monitorCode(), monitor.monitorLabel(),
+                                monitor.thresholdConfigKey().getLabel(),
+                                healthCheckRuleService.findDefaultThreshold(monitor.monitorCode()).stripTrailingZeros().toPlainString())
+                        : new AdminHealthMonitorRow(monitor.monitorCode(), monitor.monitorLabel(), NO_THRESHOLD_LABEL, "-"))
                 .toList();
     }
 

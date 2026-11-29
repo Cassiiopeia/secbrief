@@ -16,8 +16,12 @@ public interface HealthMonitor {
     /** 화면·알림 이름 (예: 출처 멈춤) */
     String monitorLabel();
 
-    /** 대상별로 바꿀 수 있는 기준값의 기본값 설정 (값 규칙·범위·설명도 이 설정을 따름) */
+    /** 대상별로 바꿀 수 있는 기준값의 기본값 설정 (값 규칙·범위·설명도 이 설정을 따름, 기준값이 없는 감시는 null) */
     ConfigKey thresholdConfigKey();
+
+    default boolean hasAdjustableThreshold() {
+        return thresholdConfigKey() != null;
+    }
 
     /** 지금 판정: 감시를 끈 대상은 결과에서 빼고, 기준값은 context.thresholdOf 로 읽음 */
     List<HealthCheckResult> check(HealthCheckContext context);

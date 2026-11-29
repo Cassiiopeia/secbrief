@@ -41,9 +41,10 @@ public class HealthCheckRuleService {
         return new HealthCheckRules(ruleByKey, this::findDefaultThreshold);
     }
 
-    /** 감시 항목의 기본 기준값 (설정 화면 값, 모르는 code 는 0) */
+    /** 감시 항목의 기본 기준값 (설정 화면 값, 모르는 code·기준값 없는 감시는 0) */
     public BigDecimal findDefaultThreshold(String monitorCode) {
         return healthMonitorRegistry.find(monitorCode)
+                .filter(HealthMonitor::hasAdjustableThreshold)
                 .map(monitor -> systemConfigService.getDecimal(monitor.thresholdConfigKey()))
                 .orElse(BigDecimal.ZERO);
     }
@@ -82,6 +83,9 @@ public class HealthCheckRuleService {
     private static BigDecimal toThresholdValue(HealthMonitor monitor, String thresholdText) {
         if (thresholdText == null || thresholdText.isBlank()) {
             return null;
+        }
+        if (!monitor.hasAdjustableThreshold()) {
+            throw new CustomException(ErrorCode.HEALTH_RULE_THRESHOLD_INVALID, "monitor=" + monitor.monitorCode());
         }
         ConfigValueCheck check = SystemConfigValueValidator.check(monitor.thresholdConfigKey(), thresholdText.strip());
         if (!check.isAccepted()) {
