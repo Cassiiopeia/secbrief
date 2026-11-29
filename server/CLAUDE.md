@@ -25,6 +25,9 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 성공 응답은 `ApiResponse.of(data)`, 실패 응답은 전역 예외 처리가 `ErrorResponse`로 만든다.
 - 스키마 변경은 Flyway 파일로만 한다 (`ddl-auto: validate`). 파일명은 `V{version.yml 버전}__설명.sql`.
 - 주기 작업은 `SB-Web`의 `web.scheduler` 패키지에 둔다.
+- JSON·HTML 응답은 Spring 이 gzip 한다 (`server.compression`, 1KB 이상). 앞단 DSM nginx·Traefik 은 압축하지 않는다 (#134).
+- 기사 이미지 `GET /api/v1/articles/{id}/image?width=` 는 240·480 사본 또는 저장본(800)으로 맞춘다 (`ArticleImageWidthPolicy`, 거부 없음). 사본은 처음 요청 때 만들어 MinIO `{저장본 키}_w{폭}.jpg` 에 1번 저장하고, 응답은 메모리 캐시(32MB)·ETag(304) (#134).
+- 검색은 글자 일치를 먼저 찾고, 의미 검색 준비(질의 임베딩 캐시 2천 건·하루 + 임베딩 캐시 최신화)를 검색 시작부터 800ms 까지만 기다린다. 늦으면 글자 결과만 응답하고 준비는 계속돼 같은 질의 다음 검색에 쓴다. 의미 결과가 있으면 그 뒤에 글자 결과를 이어 붙인다 (`ArticleSearchService`, #135).
 - 비밀값은 환경변수로만 받는다. `application-dev.yml`, `application-prod.yml`은 커밋하지 않는다.
 - 로그는 영어로 쓰고 기능 접두사를 붙인다 (`[advisory collect] failed 502 : ...`). 외부에서 들어온 값은 정리한 뒤 넣는다.
 - 클라이언트가 끊은 연결(Broken pipe, `ClientAbortException`, `AsyncRequestNotUsableException`)은 전역 예외 처리가 debug 한 줄만 남기고 응답을 쓰지 않는다 (판정은 Spring `DisconnectedClientHelper`, #58).
@@ -143,6 +146,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `GET /api/v1/notifications/{id}` | `articleGuides[{articleId, actions, officialCount, factCount, newsCount, leadOfficialItem}]` (알린 순서 앞 20건, NOTICE 는 빈 목록) |
 
 - 구역은 출처 종류로만 정한다: ADVISORY 공식 대응(`OFFICIAL`), VULNERABILITY 확인된 취약점 정보(`FACT`), NEWS 관련 기사(`NEWS`). `KISA_ALERT_LEVEL` 은 넣지 않는다. 새 출처는 `source.kind` 만 맞으면 자동으로 들어간다.
+- 같은 CVE 는 `article_cve` 표로 찾는다 (V0.10.5 트리거가 `cve_id`·제목의 CVE ID 를 채움, 정규식으로 전체를 훑지 않음). 관련 기사는 흔한 키워드(기간 기사 3%·최소 20건 이상)를 겹친 키워드로 세지 않고, GENERAL·VULNERABILITY 주제만 같은 기사로 채우지 않는다 (`RelatedArticlePolicy`, #136).
 - 묶는 규칙 3개 (확실한 순): 같은 CVE(전용 열·제목, 1년) > 같은 제품 이름(소문자·문장부호 정리 후 같음, 게시일 ±14일) > KISA 보안공지 제조사 이름 = 상대 이름의 앞 낱말(±14일).
 - 잘못 묶이지 않게: 행사·정책·개인정보 주제는 제품으로 묶지 않음, 양쪽 모두 CVE 가 있는데 겹치지 않으면 버림, CVE 가 있는 기사에는 다른 CVE 항목을 제품 이름만으로 붙이지 않음, 제조사 앞 낱말 일치는 KISA 보안공지에만.
 - 조치 기한은 KEV 사실 값(`조치 기한`) 원문 그대로, 기사 본문은 싣지 않는다 (기사는 목록과 같은 `ArticleResponse`).

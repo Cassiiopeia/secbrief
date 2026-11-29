@@ -78,7 +78,7 @@ public class ResponseGuideQueryService {
         boolean isViewedVendorNotice = ResponseGuidePolicy.isVendorNoticeSource(article.getSource().getCode());
         return articleRepository.findResponseGuideCandidates(
                 article.getId(),
-                RelatedArticlePolicy.toCveIdPattern(article.getCveId(), article.getTitle()),
+                RelatedArticlePolicy.toCveIdList(article.getCveId(), article.getTitle()),
                 article.getPublishedAt().minus(ResponseGuidePolicy.CVE_MATCH_LOOKBACK),
                 ResponseGuidePolicy.toProductMatchName(article),
                 article.getPublishedAt().minus(ResponseGuidePolicy.PRODUCT_MATCH_WINDOW),
