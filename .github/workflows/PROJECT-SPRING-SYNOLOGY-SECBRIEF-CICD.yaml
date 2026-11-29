@@ -51,8 +51,8 @@ env:
   # 컨테이너 로그 로테이션: NAS 기본 db 드라이버는 크기 제한 불가 > json-file 고정
   CONTAINER_LOG_MAX_SIZE: "20m"      # 파일당 최대 크기
   CONTAINER_LOG_MAX_FILE: "5"        # 보관 파일 수 (컨테이너당 최대 100MB)
-  # 컨테이너 메모리 상한: 힙 384MB(server/Dockerfile JAVA_OPTS) + 비힙 여유. 전환 중 두 색이 함께 떠도 2GB 이내 (#150)
-  CONTAINER_MEMORY_LIMIT: "1g"
+  # 컨테이너 메모리 상한: 힙 512MB(server/Dockerfile JAVA_OPTS) + 비힙 최대 356MB(최대 부하 실측 합계 880MB) + 이미지 디코드·네이티브 여유 (#150)
+  CONTAINER_MEMORY_LIMIT: "1280m"
 
 # 배포가 겹치면 두 실행이 같은 색 슬롯을 지운다 — 한 번에 하나만
 concurrency:

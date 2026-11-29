@@ -25,7 +25,9 @@
 - **파일**(관리자 화면용): `{directory}/{instance}/secbrief.log`, JSON 한 줄(`ts, level, logger, thread, requestId, instance, message, errorType, exception`).
   날짜·20MB마다 `secbrief.yyyy-MM-dd.N.log.gz`, 30일·인스턴스당 300MB 상한. 비동기 쓰기(대기열 2048, 막지 않음).
   운영 폴더 `/mnt/logs/app`(호스트 볼륨)이라 blue·green 이 서로의 로그를 읽고, 폴더가 인스턴스마다 따로라 같은 파일을 쓰지 않음.
-- **요청 id**: `RequestIdFilter` (모든 경로, 가장 먼저). `X-Request-Id` 가 `[A-Za-z0-9._-]{1,64}` 면 그 값, 아니면 UUID. MDC 키 `requestId`, 응답 헤더로 돌려줌.
+- **요청 id**: `RequestIdFilter` 하나 (#149 의견 보내기와 합침, 모든 경로, 가장 먼저). `X-Request-Id` 가 `[A-Za-z0-9-]{8,64}` 면 그 값, 아니면 UUID. MDC 키 `requestId`, 응답 헤더로 돌려줌.
+  실패(4xx·5xx)·3초 넘는 요청만 `[http] 상태 메서드 경로 : ms` 한 줄. 형식·헤더는 `common.logging.RequestIdFormat`, MDC 키는 `LogMdcKeys` 한 곳.
+  제보 상세의 요청 id 옆 「로그」 버튼 > 서버 로그 화면(그 요청만, 최근 7일). `logging.pattern.correlation` 은 logback-spring.xml 이 대신해 지움.
 - **민감값 가림**: `SensitiveLogMasker` 한 곳. 쓸 때(`%maskedMessage`, `%maskedException`, JSON) + 관리자 화면에서 읽을 때 한 번 더.
 - **폭주 요약**: `RepeatedLogSuppressionFilter` — 같은 로거·메시지 틀의 WARN 이상은 60초마다 5건, 나머지는 `[log suppress] repeated : suppressed=N` 1줄.
 - **수준**: 라이브러리 로거는 시끄럽지 않아 INFO 유지. 수집 "새 글 없음"·"변경 없음" 줄을 DEBUG 로 (하루 로그 약 60% 감소).
@@ -47,18 +49,46 @@
 
 | 항목 | 전 (기본) | 후 |
 |---|---|---|
-| JVM 옵션 | 없음 (G1, 힙 상한 4.4GB) | `-Xms64m -Xmx384m -XX:MaxMetaspaceSize=256m -XX:ReservedCodeCacheSize=128m -XX:MaxDirectMemorySize=64m -Xss512k -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError` |
-| NMT committed 합계 | 822MB | 537MB (-35%) |
+| JVM 옵션 | 없음 (G1, 힙 상한 4.4GB) | `-Xms64m -Xmx512m -XX:MaxMetaspaceSize=256m -XX:ReservedCodeCacheSize=128m -XX:MaxDirectMemorySize=64m -Xss512k -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError` |
+| NMT committed 합계 (일반 부하) | 822MB | 537MB (힙 384MB 때, -35%) |
 | GC 부가 메모리 | 62MB | 0.8MB |
 | 스레드 | 82 | 48 |
-| RSS (macOS) | 400MB | 192MB |
 | 처리량 (req/s) | 145~237 | 157~200 (차이 없음 범위) |
-| 전체 GC 뒤 살아 있는 힙 | 70MB | - |
 
-- G1 → SerialGC: 4코어·작은 힙·적은 요청에서 G1 부가 메모리(remembered set 등)가 대부분 낭비. 같은 부하에서 처리량 차이 없음.
-- 컨테이너 상한 `--memory 1g`(워크플로 `CONTAINER_MEMORY_LIMIT`): 힙 384MB + 비힙(메타스페이스 약 110MB, 코드 약 60MB, 스레드) 여유. 전환 중 두 색이 함께 떠도 2GB.
-- Tomcat 스레드 최대 200 → 50, 최소 10 → 5. Hikari 쉴 때 연결 10 → 2 (최대 10 유지).
-- 코드 조사: 임베딩 캐시(최대 1만 건·약 40MB, 이미 상한), AI 키 상태·클라이언트 캐시(키 수만큼), 공지 발송의 기기 전체 읽기(기기 수 비례, 지금 규모 문제 없음). 무한 Map 캐시 없음.
+### 4.1 힙 여유 확인 (최대 부하)
+
+운영 실측(2026-11-29): 기사 1,723건(180일 안 1,506), 임베딩 1,509건, 차원 768(`embeddinggemma`), DB 연결 쉬는 것 10개.
+
+| 메모리 차지 | 계산 |
+|---|---|
+| 기사 임베딩 캐시 (지금) | 1,506 × 768 × 4B = 4.6MB |
+| 1년 뒤 (기사 4만 건) | 캐시 상한 1만 건·180일 (`ArticleEmbeddingIndex`) > 1만 × 768 × 4B = 31MB (1024차원 모델이면 41MB). 상한이 없다면 4만 × 768 × 4B = 123MB |
+| 캐시 전체 다시 읽기 (6시간마다) | 새 캐시 31MB + 옛 캐시 31MB 동시 + JDBC 행 버퍼 약 88MB (실측 `[B` 88MB) |
+| 질의 임베딩 캐시 | 2천 × 768 × 4B = 6MB |
+| 기사 이미지 응답 캐시 | 32MB 상한 (`ArticleImageQueryService`) |
+| 기사 이미지 줄이기 (800px) | 고치기 전 디코드 최대 3199² × 4B = 41MB/장 > 고친 뒤 1600² × 4B = 10MB/장 |
+| 공지 이미지 줄이기 (1200px) | 고치기 전 디코드 최대 4799² × 3~4B = 69~92MB/장 > 고친 뒤 2400² × 4B = 23MB/장 |
+| width 사본 (240·480) | 저장본 800px 디코드 2.5MB/장 |
+
+**발견한 문제 (#150 에서 고침)**: 건너뛰며 읽기 간격을 내림(`긴 변 / (목표×2)`)으로 계산해 목표의 2배를 조금 넘는 그림(예: 4799px > 1200px)을 통째로 디코드했고, 동시 장 수 제한이 없었음.
+4799px 공지 이미지 4장을 동시에 올리면 힙 384MB·512MB 모두 `OutOfMemoryError` 로 서버가 꺼짐(살아 있는 힙 436MB).
+> 간격을 올림(`Math.ceilDiv`)으로 바꿔 디코드를 목표 2배 이하로, 동시에 줄이는 장 수를 2장(`Semaphore`)으로.
+
+최대 부하 (임베딩 9,924건 적재 + 4799px 공지 이미지 동시 4 × 5장 + 검색 동시 20 × 100건):
+
+| | 고치기 전 384MB | 고치기 전 512MB | 고친 뒤 384MB | 고친 뒤 512MB |
+|---|---|---|---|---|
+| 결과 | 5초 만에 OOM 종료 | 9초 만에 OOM 종료 | 20장 모두 저장 | 20장 모두 저장 |
+| 전체 GC 뒤 살아 있는 힙 최대 | - | 436MB | 220MB | 223MB |
+| 전체 GC 횟수 · 최장 멈춤 | - | 31회 | 13회 · 349ms | 11회 · 134ms |
+| JVM 확보 메모리(NMT) 최대 | - | - | - | 880MB (힙 512 + 비힙 356) |
+
+**결정**: 힙 512MB, 컨테이너 1280m.
+- 살아 있는 힙 최대 223MB + 6시간 다시 읽기 때 옛 캐시 31MB + 1024차원 모델 10MB ≈ 265MB > 512MB 의 절반 남짓 (384MB 면 70%라 전체 GC 가 잦고 멈춤이 2.6배).
+- 컨테이너: 같은 부하 NMT 최대 880MB + 이미지 디코드 네이티브 버퍼·musl 여유 약 400MB. 1g 이면 여유 144MB 뿐이라 올림.
+- 전환 중 두 색이 함께 떠도 실제 사용은 각 600~880MB (상한은 천장일 뿐).
+
+그 밖: Tomcat 스레드 최대 200 → 50, Hikari 쉴 때 연결 10 → 2 (운영 실측 쉬는 연결 10개). 무한 Map 캐시 없음.
 
 ## 5. 앱 (발견 사항만)
 
@@ -69,7 +99,7 @@
 ## 6. 배포 주의
 
 - Dockerfile ENTRYPOINT 가 `sh -c "exec java $JAVA_OPTS -jar app.jar"` 로 바뀜. 헬스체크·종료 신호는 그대로(java 가 PID 1).
-- 새 색만 새 옵션으로 뜸. 메모리 상한 1g 에서 기동 실패하면 헬스체크 타임아웃으로 구 색이 계속 서비스(블루그린 그대로).
+- 새 색만 새 옵션으로 뜸. 메모리 상한 1280m 에서 기동 실패하면 헬스체크 타임아웃으로 구 색이 계속 서비스(블루그린 그대로).
 - `--memory-swap` 은 커널이 스왑 계정을 지원하지 않으면 경고만 내고 무시됨.
 - 배포 뒤 확인: `docker stats`, `/admin/logs` 에 blue·green 폴더, `X-Request-Id` 응답 헤더.
 
