@@ -15,7 +15,6 @@ import java.util.function.Function;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchCondition;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleTagFilter;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
@@ -131,7 +130,7 @@ public final class ArticleSpecifications {
         return (root, query, builder) -> builder.equal(root.get("region"), region);
     }
 
-    public static Specification<Article> hasTopic(ArticleTopic topic) {
+    public static Specification<Article> hasTopic(String topic) {
         return (root, query, builder) -> builder.equal(root.get("aiAnalysisState").get("topic"), topic);
     }
 

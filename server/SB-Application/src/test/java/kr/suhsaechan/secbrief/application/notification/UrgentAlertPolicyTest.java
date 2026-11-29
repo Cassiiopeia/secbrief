@@ -12,7 +12,6 @@ import kr.suhsaechan.secbrief.advisory.classification.ArticleClassification;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.ClassificationSource;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
@@ -81,7 +80,7 @@ class UrgentAlertPolicyTest {
     @Test
     void prefersVerifiedKoreanTitle() {
         Article article = createArticle(nvdSource, "CVE-2026-2: Example remote code execution", false, NOW);
-        article.applyAiAnalysis(ArticleTopic.VULNERABILITY, "CVE-2026-2: 원격 코드 실행 예시", ArticleImportance.ROUTINE, null);
+        article.applyAiAnalysis("VULNERABILITY", "CVE-2026-2: 원격 코드 실행 예시", ArticleImportance.ROUTINE, null);
 
         assertThat(UrgentAlertPolicy.toContent(List.of(article)).body()).isEqualTo("CVE-2026-2: 원격 코드 실행 예시");
     }
@@ -121,7 +120,7 @@ class UrgentAlertPolicyTest {
         // #97: AI 판단이 있으면 그 판단으로, 없으면(대기 기한 초과·실패) 널리 쓰는 제품일 때만 알림. KEV·KISA 는 항상
         TagCatalog catalog = CatalogSeedFixtures.seedCatalog();
         Article routinePlugin = createArticle(nvdSource, "CVE-2026-5: WordPress plugin file upload", false, NOW);
-        routinePlugin.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.ROUTINE, null);
+        routinePlugin.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.ROUTINE, null);
         Article unjudgedNiche = createArticle(nvdSource, "CVE-2026-6: TOTOLINK N350RT command injection", false, NOW);
         Article unjudgedVmware = createArticle(nvdSource, "CVE-2026-7: VMware vCenter authentication bypass", false, NOW);
         unjudgedVmware.applyClassification(new ArticleClassification("cloud", null, "vmware", null,

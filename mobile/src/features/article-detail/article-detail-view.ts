@@ -4,7 +4,8 @@ import type { BriefingTopic } from '@/data/models/briefing-item';
 import type { SbFact } from '@/design';
 
 import { type ArticleRowView, toArticleRowView, toTopicLabel } from '../articles/article-row-view';
-import { BROWSABLE_TOPICS, toTopicBrowseKey } from '../browse/browse-target';
+import { toTopicBrowseKey } from '../browse/browse-target';
+import { isBrowsableTopic } from '../catalog/topic-catalog';
 import { type ResponseGuideSectionView, toResponseGuideSectionViews } from '../response-guide/response-guide-view';
 import { AI_SUMMARY_NOTICE_LABEL, type ArticleBriefingView, toArticleBriefingView } from './article-briefing-view';
 
@@ -72,8 +73,9 @@ export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDe
 
 /** 주제 > 다른 소식 이동: 모아 볼 수 있는 주제면 그 주제 모아 보기, 일반이면 홈 */
 function toMoreArticlesLink(topic: BriefingTopic): MoreArticlesLink {
-  if (!BROWSABLE_TOPICS.includes(topic)) return { label: '다른 소식 보러 가기' };
-  return { label: `다른 ${toTopicLabel(topic)} 소식 보러 가기`, browseKey: toTopicBrowseKey(topic) };
+  const topicLabel = toTopicLabel(topic);
+  if (!isBrowsableTopic(topic) || topicLabel === undefined) return { label: '다른 소식 보러 가기' };
+  return { label: `다른 ${topicLabel} 소식 보러 가기`, browseKey: toTopicBrowseKey(topic) };
 }
 
 // 원문 보기 버튼 (#112): 링크 복사·공유 아이콘 옆 남은 폭에 게시자 이름이 들어가는지 폭 단위로 어림

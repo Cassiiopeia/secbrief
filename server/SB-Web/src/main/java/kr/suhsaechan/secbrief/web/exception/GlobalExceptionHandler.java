@@ -16,6 +16,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.util.DisconnectedClientHelper;
 
@@ -71,6 +72,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException exception) {
         log.warn("[exception] rejected 400 : type mismatch : {}", exception.getName());
         return toResponse(ErrorCode.TYPE_MISMATCH);
+    }
+
+    /** 올린 파일·요청이 multipart 크기 상한(spring.servlet.multipart.*)을 넘음 (#149 제보 사진) */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSize(MaxUploadSizeExceededException exception,
+                                                             HttpServletRequest request) {
+        log.warn("[exception] rejected 413 : upload too large : path={}", request.getRequestURI());
+        return toResponse(ErrorCode.FEEDBACK_UPLOAD_TOO_LARGE);
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)

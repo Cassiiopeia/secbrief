@@ -1,5 +1,5 @@
 import { toCompactDateLabel } from '@/core/format/briefing-date-formatter';
-import type { ArticleImportance, BriefingItem } from '@/data/models/briefing-item';
+import { type ArticleImportance, type BriefingItem, GENERAL_TOPIC } from '@/data/models/briefing-item';
 import type { SbArticleKickerContent, SbArticleSecondaryLine, SbBadgeContent, SbCvssGaugeValue, SbHashtag, SbTopicCoverSelection } from '@/design';
 
 import type { TagCatalogIndex } from '../catalog/tag-catalog-view';
@@ -123,7 +123,7 @@ const KICKER_SEPARATOR = ' · ';
 export function toArticleCategoryLabel(item: BriefingItem, catalogIndex?: TagCatalogIndex): string | undefined {
   const ecosystemName = catalogIndex?.findTag('ECOSYSTEM', item.ecosystemCode)?.shortName;
   const fieldName = catalogIndex?.findTag('FIELD', item.fieldCode)?.shortName;
-  const topicName = item.topic === 'general' ? undefined : toTopicLabel(item.topic);
+  const topicName = item.topic === GENERAL_TOPIC ? undefined : toTopicLabel(item.topic);
   const isCatalogProduct = catalogIndex?.findTag('PRODUCT', item.productCode) !== undefined;
   return ecosystemName ?? fieldName ?? topicName ?? (isCatalogProduct ? undefined : item.subjectName);
 }

@@ -88,6 +88,11 @@ public class CatalogTag extends BaseEntity {
         this.displayOrder = content.displayOrder();
     }
 
+    /** 분류 낱말 1개 더하기 (후보 합치기, 이미 있으면 그대로) */
+    public void addMatchTerm(String term) {
+        this.matchTerms = CatalogTermMatcher.appendTerm(matchTerms, term);
+    }
+
     public void changeVisible(boolean isVisible) {
         this.isVisible = isVisible;
     }

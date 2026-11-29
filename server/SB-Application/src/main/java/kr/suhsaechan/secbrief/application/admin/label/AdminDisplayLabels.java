@@ -65,6 +65,7 @@ public final class AdminDisplayLabels {
             case ECOSYSTEM -> "생태계";
             case PRODUCT_GROUP -> "인기 묶음";
             case PRODUCT -> "제품";
+            case TOPIC -> "주제";
         };
     }
 }

@@ -77,6 +77,14 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "의견 보내기에 붙일 사진을 고를 때 사진 보관함을 열어요.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",

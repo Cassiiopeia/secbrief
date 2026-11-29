@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('제보 상세', 'feedback', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6"
+      th:with="report=${detail.report}, diagnostics=${detail.diagnostics},
+               receivedAtText=${@adminDateTimeFormatter.format(detail.report.createdAt)}">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader(|제보 #${report.id} · ${detail.categoryName}|,
+         |${receivedAtText} 에 받았어요. 같은 기기에서 온 다른 제보 ${detail.sameDeviceCount}건.|)}"></div>
+    <div class="flex flex-wrap gap-2">
+      <a class="btn btn-sm" th:href="@{/admin/feedback}"><i data-lucide="arrow-left" class="size-4"></i>목록</a>
+      <th:block th:if="${report.hasDiagnostics()}">
+        <a class="btn btn-sm" th:href="@{/admin/feedback/{feedbackId}/diagnostics.json(feedbackId=${report.id})}" download>
+          <i data-lucide="file-json" class="size-4"></i>진단 JSON 내려받기</a>
+      </th:block>
+    </div>
+  </div>
+
+  <!--/* 두 카드는 각자 내용 높이만 (글 카드가 처리 카드 높이로 늘어나지 않게, #162) */-->
+  <div class="grid items-start gap-6 xl:grid-cols-3">
+    <!--/* 왼쪽 2칸: 글, 사진 */-->
+    <section class="card border border-base-300 bg-base-100 xl:col-span-2">
+      <div class="card-body gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${report.status.tone}, ${report.status.label})}"></span>
+          <th:block th:if="${report.errorCode != null}">
+            <span class="badge badge-soft badge-error badge-sm font-mono" th:text="${report.errorCode}">APP_NETWORK</span>
+          </th:block>
+          <th:block th:if="${report.screenPath != null}">
+            <span class="badge badge-ghost badge-sm font-mono" th:text="|화면 ${report.screenPath}|">화면</span>
+          </th:block>
+        </div>
+        <p class="whitespace-pre-line break-words" th:text="${report.message}">내용</p>
+        <div class="text-sm text-base-content/70">
+          <th:block th:if="${report.replyEmail != null}">
+            회신 이메일 <a class="link link-primary" th:href="|mailto:${report.replyEmail}?subject=[시큐브리프] 제보 #${report.id} 답변|"
+                         th:text="${report.replyEmail}">mail</a>
+          </th:block>
+          <th:block th:if="${report.replyEmail == null}">회신 이메일 없음</th:block>
+        </div>
+
+        <!--/* 사진: 누르면 새 탭에서 원본 */-->
+        <div class="flex flex-wrap gap-3">
+          <a th:each="image : ${detail.images}" target="_blank" rel="noopener"
+             class="block overflow-hidden rounded-box border border-base-300"
+             th:href="@{/admin/feedback/{feedbackId}/images/{imageId}(feedbackId=${report.id}, imageId=${image.id})}">
+            <img class="h-64 w-auto object-contain" loading="lazy"
+                 th:src="@{/admin/feedback/{feedbackId}/images/{imageId}(feedbackId=${report.id}, imageId=${image.id})}"
+                 th:alt="|첨부 사진 ${image.position + 1}, ${image.width}x${image.height}|"/>
+          </a>
+        </div>
+        <th:block th:if="${report.droppedImageCount > 0}">
+          <div class="alert alert-warning alert-soft text-sm" role="status">
+            <i data-lucide="image-off" class="size-5"></i>
+            <span th:text="|사진 ${report.droppedImageCount}장은 저장소에 올리지 못해 빠졌어요.|">사진 빠짐</span>
+          </div>
+        </th:block>
+      </div>
+    </section>
+
+    <!--/* 오른쪽: 처리 (상태·메모) */-->
+    <section class="card border border-base-300 bg-base-100">
+      <form method="post" class="card-body gap-3"
+            th:action="@{/admin/feedback/{feedbackId}/handling(feedbackId=${report.id})}">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('처리',
+             '상태와 메모는 관리자만 봐요. 바꾼 내용은 관리자 기록에 남아요.')}"></div>
+        <label class="flex flex-col gap-1">
+          <span class="text-sm font-medium">상태</span>
+          <select name="status" class="select w-full">
+            <option th:each="status : ${statuses}" th:value="${status.name()}" th:text="${status.label}"
+                    th:selected="${status == report.status}">새로 옴</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-sm font-medium">메모</span>
+          <textarea name="memo" rows="5" class="textarea w-full" th:attr="maxlength=${maximumMemoLength}"
+                    placeholder="재현 결과, 고친 버전, 연결한 이슈 번호" th:text="${report.adminMemo}"></textarea>
+        </label>
+        <div class="text-xs text-base-content/60"
+             th:text="|상태를 바꾼 시각 ${@adminDateTimeFormatter.format(report.statusChangedAt)}|">-</div>
+        <div class="card-actions justify-end">
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!--/* 앱·기기 요약 (진단을 꺼도 늘 오는 값) */-->
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body gap-3">
+      <div th:replace="~{admin/fragments/admin-ui :: cardHeader('앱·기기',
+           |같은 앱 버전·플랫폼 제보 ${detail.sameAppVersionCount}건|)}"></div>
+      <div class="grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
+        <div><span class="text-base-content/60">플랫폼</span> <span class="font-medium" th:text="${report.platform}">IOS</span></div>
+        <div><span class="text-base-content/60">앱 버전</span> <span class="font-medium" th:text="|${report.appVersion} (${report.buildNumber ?: '-'})|">0.10.1</span></div>
+        <div><span class="text-base-content/60">OS</span> <span class="font-medium" th:text="${report.osVersion} ?: '-'">-</span></div>
+        <div><span class="text-base-content/60">모델</span> <span class="font-medium" th:text="${report.deviceModel} ?: '-'">-</span></div>
+      </div>
+    </div>
+  </section>
+
+  <th:block th:if="${!report.hasDiagnostics()}">
+    <div th:replace="~{admin/fragments/admin-ui :: emptyState('보낸 사람이 진단 정보 함께 보내기를 껐어요')}"></div>
+  </th:block>
+  <th:block th:if="${report.hasDiagnostics() and !diagnostics.isReadable()}">
+    <div class="alert alert-error alert-soft" role="alert">
+      <i data-lucide="file-warning" class="size-5"></i>
+      <span>진단 정보를 읽지 못했어요. JSON 을 내려받아 확인해 주세요. (FEEDBACK_DIAGNOSTICS_UNREADABLE)</span>
+    </div>
+  </th:block>
+
+  <th:block th:if="${report.hasDiagnostics() and diagnostics.isReadable()}">
+    <!--/* 진단 요약 표: 묶음마다 카드 */-->
+    <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="진단 요약">
+      <div class="card border border-base-300 bg-base-100" th:each="section : ${diagnostics.summarySections}">
+        <div class="card-body gap-2 p-4">
+          <h2 class="font-bold" th:text="${section.title}">앱</h2>
+          <dl class="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+            <th:block th:each="row : ${section.rows}">
+              <dt class="text-base-content/60" th:text="${row.label}">이름</dt>
+              <dd class="break-words font-medium" th:text="${row.value}">값</dd>
+            </th:block>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!--/* 요청 id: 서버 로그 찾기 (로그 줄 앞 [요청 id]) */-->
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body gap-3">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader(|요청 id ${#lists.size(diagnostics.requestIds)}개|,
+             '서버 로그의 [요청 id] 와 같아요. 복사해서 로그에서 찾으면 그 요청의 서버 쪽 기록이 나와요.')}"></div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-ghost btn-xs font-mono" th:each="requestId : ${diagnostics.requestIds}"
+                  th:attr="data-copy-text=${requestId}" th:title="|${requestId} 복사|">
+            <i data-lucide="copy" class="size-3"></i><span th:text="${requestId}">id</span>
+          </button>
+        </div>
+        <th:block th:if="${#lists.isEmpty(diagnostics.requestIds)}">
+          <p class="text-sm text-base-content/60">남은 API 호출이 없어요.</p>
+        </th:block>
+      </div>
+    </section>
+
+    <!--/* 타임라인: 화면 이동 + API + 경고·오류 로그 + JS 오류 (시각순) */-->
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body gap-3 p-0 py-4">
+        <div class="px-4">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader('타임라인',
+               |진단을 모은 시각 ${diagnostics.collectedAtText} · 화면 이동, API 호출, 경고·오류, JS 오류를 시각순으로 보여 줘요|)}"></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="table table-sm admin-stack-table">
+            <thead><tr><th>시각</th><th>종류</th><th>내용</th></tr></thead>
+            <tbody>
+            <tr th:each="entry : ${diagnostics.timelineEntries}">
+              <td class="admin-stack-primary admin-number whitespace-nowrap text-sm" th:text="${entry.timeText}">-</td>
+              <td data-label="종류">
+                <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${entry.tone}, ${entry.kindLabel})}"></span>
+              </td>
+              <td class="break-all font-mono text-xs" data-label="내용" th:text="${entry.detail}">내용</td>
+            </tr>
+            <th:block th:if="${#lists.isEmpty(diagnostics.timelineEntries)}">
+              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(3, '남은 기록이 없어요')}"></tr>
+            </th:block>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!--/* API 호출 표 */-->
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body gap-3 p-0 py-4">
+        <div class="px-4">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader(|최근 API 호출 ${#lists.size(diagnostics.apiCallRows)}건|,
+               '검색어는 길이만, 토큰·키 모양 값은 가려서 남겨요.')}"></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="table table-sm admin-stack-table">
+            <thead>
+            <tr><th>시각</th><th>요청</th><th>상태</th><th class="text-right">걸린 시간</th><th>에러 코드</th><th>요청 id</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="apiCall : ${diagnostics.apiCallRows}" th:classappend="${apiCall.isFailure()} ? 'admin-row-failed'">
+              <td class="admin-stack-primary admin-number whitespace-nowrap text-sm" th:text="${apiCall.timeText}">-</td>
+              <td class="break-all font-mono text-xs" data-label="요청" th:text="|${apiCall.method} ${apiCall.path}|">GET /</td>
+              <td class="admin-number" data-label="상태" th:text="${apiCall.status == 0} ? '응답 없음' : ${apiCall.status}">200</td>
+              <td class="admin-number whitespace-nowrap text-right" data-label="걸린 시간"
+                  th:text="${apiCall.durationMilliseconds == null} ? '-' : |${apiCall.durationMilliseconds}ms|">-</td>
+              <td class="font-mono text-xs" data-label="에러 코드" th:text="${apiCall.errorCode} ?: '-'">-</td>
+              <td data-label="요청 id">
+                <th:block th:if="${apiCall.requestId != null}">
+                  <button type="button" class="btn btn-ghost btn-xs font-mono" th:attr="data-copy-text=${apiCall.requestId}"
+                          th:text="${apiCall.requestId}" th:title="|${apiCall.requestId} 복사|">id</button>
+                </th:block>
+              </td>
+            </tr>
+            <th:block th:if="${#lists.isEmpty(diagnostics.apiCallRows)}">
+              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, '남은 API 호출이 없어요')}"></tr>
+            </th:block>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!--/* JS 오류: 스택은 펼쳐 봄 */-->
+    <th:block th:if="${!#lists.isEmpty(diagnostics.jsErrorRows)}">
+      <section class="card border border-error/40 bg-base-100">
+        <div class="card-body gap-3">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader(|JS 오류 ${#lists.size(diagnostics.jsErrorRows)}건|, '')}"></div>
+          <details class="rounded-box border border-base-300 p-3" th:each="jsError : ${diagnostics.jsErrorRows}">
+            <summary class="cursor-pointer text-sm">
+              <span class="admin-number text-base-content/60" th:text="${jsError.timeText}">-</span>
+              <span class="font-mono font-medium" th:text="|${jsError.name}: ${jsError.message}|">Error</span>
+              <th:block th:if="${jsError.isFatal()}">
+                <span th:replace="~{admin/fragments/admin-ui :: toneBadge('error', '앱 종료')}"></span>
+              </th:block>
+            </summary>
+            <pre class="mt-2 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs" th:text="${jsError.stack}">stack</pre>
+          </details>
+        </div>
+      </section>
+    </th:block>
+
+    <!--/* 앱 로그 전체 (경고·오류 위주 링버퍼) */-->
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body gap-3">
+        <details>
+          <summary class="cursor-pointer font-bold" th:text="|앱 로그 ${#lists.size(diagnostics.logRows)}줄 펼쳐 보기|">앱 로그</summary>
+          <div class="mt-3 max-h-96 overflow-auto rounded-box bg-base-200 p-3 font-mono text-xs">
+            <div class="break-all" th:each="logRow : ${diagnostics.logRows}"
+                 th:classappend="${logRow.level == 'error'} ? 'text-error' : (${logRow.level == 'warn'} ? 'text-warning' : '')"
+                 th:text="|${logRow.timeText} ${logRow.level} ${logRow.message}|">로그</div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </th:block>
+
+  <!--/* 같은 에러 코드 제보 */-->
+  <th:block th:if="${report.errorCode != null}">
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body gap-3 p-0 py-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader(|같은 에러 코드 ${report.errorCode} 제보|, '최근 10건')}"></div>
+          <a class="link link-primary text-sm" th:href="@{/admin/feedback(errorCode=${report.errorCode})}">전부 보기</a>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="table table-sm admin-stack-table">
+            <thead><tr><th>내용</th><th>상태</th><th>앱·기기</th><th>받은 시각</th></tr></thead>
+            <tbody>
+            <tr th:each="sameRow : ${detail.sameErrorCodeRows}">
+              <td class="admin-stack-primary max-w-md">
+                <a class="link link-hover break-words" th:href="@{/admin/feedback/{feedbackId}(feedbackId=${sameRow.id})}"
+                   th:text="|#${sameRow.id} ${sameRow.messagePreview}|">#1</a>
+              </td>
+              <td data-label="상태">
+                <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${sameRow.status.tone}, ${sameRow.status.label})}"></span>
+              </td>
+              <td class="whitespace-nowrap text-sm" data-label="앱·기기" th:text="|${sameRow.platform} · 앱 ${sameRow.appVersion}|">-</td>
+              <td class="admin-number whitespace-nowrap text-sm" data-label="받은 시각"
+                  th:text="${@adminDateTimeFormatter.format(sameRow.createdAt)}">-</td>
+            </tr>
+            <th:block th:if="${#lists.isEmpty(detail.sameErrorCodeRows)}">
+              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(4, '같은 에러 코드로 온 다른 제보가 없어요')}"></tr>
+            </th:block>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </th:block>
+</main>
+
+</body>
+</html>

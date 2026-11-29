@@ -3,12 +3,13 @@ package kr.suhsaechan.secbrief.advisory.catalog;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
  * 분류 태그 스냅샷 제공: 30초마다 DB 에서 다시 읽음, 관리자 변경 직후에는 invalidate 로 바로
- * 분류·관심 판정·API 가 모두 이 스냅샷 하나를 씀 (배포 없이 새 항목 반영)
+ * 분류·관심 판정·AI 선택지·API 가 모두 이 스냅샷 하나를 씀 (배포 없이 새 항목 반영), 표 2개: catalog_tag + catalog_topic(TOPIC)
  */
 @Component
 @RequiredArgsConstructor
@@ -18,6 +19,7 @@ public class TagCatalogProvider {
     static final Duration RELOAD_INTERVAL = Duration.ofSeconds(30);
 
     private final CatalogTagRepository catalogTagRepository;
+    private final CatalogTopicRepository catalogTopicRepository;
     private final Clock clock;
 
     private volatile TagCatalog cachedCatalog;
@@ -40,9 +42,12 @@ public class TagCatalogProvider {
     }
 
     private TagCatalog load() {
-        return TagCatalog.of(catalogTagRepository.findAllByOrderByKindAscDisplayOrderAscCodeAsc().stream()
+        Stream<CatalogEntry> tagEntries = catalogTagRepository.findAllByOrderByKindAscDisplayOrderAscCodeAsc().stream()
                 .filter(CatalogTag::isVisible)
-                .map(CatalogEntry::from)
-                .toList());
+                .map(CatalogEntry::from);
+        Stream<CatalogEntry> topicEntries = catalogTopicRepository.findAllByOrderByDisplayOrderAscCodeAsc().stream()
+                .filter(CatalogTopic::isVisible)
+                .map(CatalogEntry::from);
+        return TagCatalog.of(Stream.concat(tagEntries, topicEntries).toList());
     }
 }

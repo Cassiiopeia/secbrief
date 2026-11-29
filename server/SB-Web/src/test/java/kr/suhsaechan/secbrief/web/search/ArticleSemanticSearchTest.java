@@ -20,7 +20,6 @@ import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleSearchMode;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchResponse;
@@ -141,7 +140,7 @@ class ArticleSemanticSearchTest extends PostgresContainerTestSupport {
         NOW.set(NOW.get().plus(AFTER_AI_WAIT));
         articleEmbeddingProcessService.processMissingEmbeddings();
 
-        articleAiResultRecorder.recordSuccess(article.getId(), new ArticleTitleAnalysis(ArticleTopic.GENERAL,
+        articleAiResultRecorder.recordSuccess(article.getId(), new ArticleTitleAnalysis("GENERAL",
                 "피싱 도구, 은행 노려", ArticleImportance.ROUTINE, null, List.of("피싱", "은행")));
         assertThat(countEmbeddingRows(article.getId())).isZero();
 
@@ -168,7 +167,7 @@ class ArticleSemanticSearchTest extends PostgresContainerTestSupport {
     @Test
     void skipsArticlesPublishedBeforeSearchableRange() {
         Article oldArticle = saveNews("Ransomware gang hits hospital", Duration.ofDays(181));
-        oldArticle.applyAiAnalysis(ArticleTopic.RANSOMWARE, null, ArticleImportance.ROUTINE, null);
+        oldArticle.applyAiAnalysis("RANSOMWARE", null, ArticleImportance.ROUTINE, null);
         articleRepository.save(oldArticle);
 
         assertThat(articleEmbeddingProcessService.processMissingEmbeddings().embeddedCount()).isZero();
@@ -226,7 +225,7 @@ class ArticleSemanticSearchTest extends PostgresContainerTestSupport {
     // AI 처리가 끝난 기사 (바로 임베딩 대상)
     private Article saveAnalyzedNews(String title, String translatedTitle) {
         Article article = saveNews(title, Duration.ofHours(1));
-        article.applyAiAnalysis(ArticleTopic.GENERAL, translatedTitle, ArticleImportance.ROUTINE, null);
+        article.applyAiAnalysis("GENERAL", translatedTitle, ArticleImportance.ROUTINE, null);
         return articleRepository.save(article);
     }
 

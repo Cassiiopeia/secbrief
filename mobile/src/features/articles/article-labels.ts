@@ -1,5 +1,8 @@
 import { toArticleDateLabel, toCompactDateLabel } from '@/core/format/briefing-date-formatter';
-import type { ArticleKind, ArticleRegion, BriefingItem, BriefingTopic } from '@/data/models/briefing-item';
+import type { ArticleKind, ArticleRegion, BriefingItem } from '@/data/models/briefing-item';
+
+// 주제 이름은 서버 카탈로그 (#144)
+export { toTopicLabel } from '../catalog/topic-catalog';
 
 /** 번역 아이콘의 읽기 도우미 문구 (목록·홈·상세의 번역 표시 공통) */
 export const AI_TRANSLATED_TITLE_ACCESSIBILITY_LABEL = 'AI가 번역한 제목이에요';
@@ -7,24 +10,8 @@ export const AI_TRANSLATED_TITLE_ACCESSIBILITY_LABEL = 'AI가 번역한 제목�
 // 추정 게시일 앞에 붙는 말 (출처가 게시일을 안 줘서 수집 시각을 씀)
 const ESTIMATED_DATE_PREFIX = '수집 ';
 
-// 주제 9종 > 표시 이름 (화면 문구 단일 원본)
-const TOPIC_LABEL_BY_TOPIC: Record<BriefingTopic, string> = {
-  vulnerability: '취약점',
-  ransomware: '랜섬웨어',
-  privacy: '개인정보',
-  remoteAccess: '원격 접속',
-  database: '데이터베이스',
-  supplyChain: '공급망',
-  policy: '정책·규제',
-  event: '행사',
-  general: '일반',
-};
 const REGION_LABEL_BY_REGION: Record<ArticleRegion, string> = { domestic: '국내', overseas: '해외' };
 const KIND_LABEL_BY_KIND: Record<ArticleKind, string> = { news: '뉴스', advisory: '공지', vulnerability: '취약점' };
-
-export function toTopicLabel(topic: BriefingTopic): string {
-  return TOPIC_LABEL_BY_TOPIC[topic];
-}
 
 export function toRegionLabel(region: ArticleRegion): string {
   return REGION_LABEL_BY_REGION[region];

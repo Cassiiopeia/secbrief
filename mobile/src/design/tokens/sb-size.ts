@@ -37,6 +37,11 @@ export const sbSize = {
   kindIcon: 22,
   /** 대화상자(공지 모달) 최대 너비 (태블릿·웹에서 휴대폰 모양 유지, #130) */
   dialogMaximumWidth: 420,
+  /** 제보 사진 썸네일 한 변 / 지우기 버튼 아이콘 (#149) */
+  attachmentThumbnail: 88,
+  attachmentRemoveIcon: 18,
+  /** 여러 줄 입력칸 최소 높이 (#149 제보 내용) */
+  multilineInputMinimumHeight: 140,
 } as const;
 
 /** 비율(0~1) > 너비 % 로 바꿀 때 곱하는 값 (비율 막대) */

@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleTopicCode;
 
 /**
  * 관련 기사 기준 값: 최대 건수, 조회 기간, 기사가 다루는 CVE ID 찾기, 흔한 키워드·주제 거르기 (조회 SQL 은 ArticleRepository.findRelatedArticleIds)
@@ -28,7 +28,7 @@ public final class RelatedArticlePolicy {
     public static final double GENERIC_KEYWORD_ARTICLE_RATIO = 0.03;
     public static final int GENERIC_KEYWORD_MINIMUM_ARTICLE_COUNT = 20;
     // 같은 주제만으로 채우지 않는 주제 2개: GENERAL(분류 전·그 밖), VULNERABILITY(기사 대부분이라 무관한 최신 취약점이 채워짐, #136)
-    private static final Set<ArticleTopic> TOPIC_FILL_EXCLUDED_TOPICS = Set.of(ArticleTopic.GENERAL, ArticleTopic.VULNERABILITY);
+    private static final Set<String> TOPIC_FILL_EXCLUDED_TOPICS = Set.of(ArticleTopicCode.GENERAL, ArticleTopicCode.VULNERABILITY);
 
     private RelatedArticlePolicy() {
     }
@@ -43,8 +43,8 @@ public final class RelatedArticlePolicy {
     /**
      * 기사 주제 > 같은 주제로 채울 때 쓸 주제 이름 (채우지 않는 주제면 빈 문자열)
      */
-    public static String toTopicFillTopic(ArticleTopic topic) {
-        return topic == null || TOPIC_FILL_EXCLUDED_TOPICS.contains(topic) ? "" : topic.name();
+    public static String toTopicFillTopic(String topic) {
+        return topic == null || TOPIC_FILL_EXCLUDED_TOPICS.contains(topic) ? "" : topic;
     }
 
     /**

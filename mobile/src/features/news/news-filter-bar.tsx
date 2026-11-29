@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { SbBottomSheet, SbFilterBar, SbFilterChips, type SbFilterChipOption } from '@/design';
 
 import { toTopicLabel } from '../articles/article-labels';
-import { NEWS_CHIP_TOPICS, type NewsCategory, type NewsSelection, type NewsTopicFilter, hasTopicChips } from './news-feed-filter';
+import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
+import { type NewsCategory, type NewsSelection, type NewsTopicFilter, hasTopicChips, toNewsChipTopics } from './news-feed-filter';
 
 const CATEGORY_OPTIONS: SbFilterChipOption<NewsCategory>[] = [
   { value: 'important', label: '주요만' },
@@ -12,10 +13,18 @@ const CATEGORY_OPTIONS: SbFilterChipOption<NewsCategory>[] = [
   { value: 'overseas', label: '해외' },
   { value: 'event', label: '행사' },
 ];
-const TOPIC_OPTIONS: SbFilterChipOption<NewsTopicFilter>[] = [
-  { value: 'all', label: '모든 주제' },
-  ...NEWS_CHIP_TOPICS.map((topic) => ({ value: topic, label: toTopicLabel(topic) })),
-];
+const ALL_TOPICS_OPTION: SbFilterChipOption<NewsTopicFilter> = { value: 'all', label: '모든 주제' };
+
+/** 주제 칩 (서버 카탈로그 주제 중 이름을 아는 것만, #144) */
+function toTopicOptions(): SbFilterChipOption<NewsTopicFilter>[] {
+  return [
+    ALL_TOPICS_OPTION,
+    ...toNewsChipTopics().flatMap((topic) => {
+      const topicLabel = toTopicLabel(topic);
+      return topicLabel === undefined ? [] : [{ value: topic, label: topicLabel }];
+    }),
+  ];
+}
 
 interface NewsFilterBarProps {
   selection: NewsSelection;
@@ -29,6 +38,9 @@ interface NewsFilterBarProps {
  */
 export function NewsFilterBar({ selection, onCategorySelected, onTopicSelected }: NewsFilterBarProps) {
   const [isSheetVisible, setIsSheetVisible] = useState(false);
+  // 카탈로그가 오면 주제 칩을 다시 그림
+  const catalogIndex = useTagCatalogIndex();
+  const topicOptions = useMemo(() => (catalogIndex.topics.length > 0 ? toTopicOptions() : [ALL_TOPICS_OPTION]), [catalogIndex]);
   const canPickTopic = hasTopicChips(selection.category);
   const isTopicPicked = canPickTopic && selection.topicFilter !== 'all';
   const topicLabel = selection.topicFilter === 'all' ? undefined : toTopicLabel(selection.topicFilter);
@@ -61,7 +73,7 @@ export function NewsFilterBar({ selection, onCategorySelected, onTopicSelected }
         onDismiss={() => setIsSheetVisible(false)}
         secondaryAction={{ label: '처음대로', onPress: () => onTopicSelected('all') }}
         primaryAction={{ label: '다 골랐어요', onPress: () => setIsSheetVisible(false) }}>
-        <SbFilterChips options={TOPIC_OPTIONS} selectedValue={selection.topicFilter} onSelected={onTopicSelected} tone="quiet" layout="wrap" />
+        <SbFilterChips options={topicOptions} selectedValue={selection.topicFilter} onSelected={onTopicSelected} tone="quiet" layout="wrap" />
       </SbBottomSheet>
     </>
   );

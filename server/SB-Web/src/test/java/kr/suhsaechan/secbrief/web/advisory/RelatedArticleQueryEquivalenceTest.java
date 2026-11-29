@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
@@ -124,7 +123,7 @@ class RelatedArticleQueryEquivalenceTest extends PostgresContainerTestSupport {
                     RelatedArticlePolicy.GENERIC_KEYWORD_ARTICLE_RATIO, RelatedArticlePolicy.GENERIC_KEYWORD_MINIMUM_ARTICLE_COUNT,
                     RelatedArticlePolicy.MAXIMUM_RELATED_ARTICLE_COUNT);
             List<Long> legacyIds = findLegacyRelatedIds(viewed, subjectName,
-                    topicFillTopic.isEmpty() ? ArticleTopic.GENERAL.name() : topicFillTopic, since);
+                    topicFillTopic.isEmpty() ? "GENERAL" : topicFillTopic, since);
 
             assertThat(rewrittenIds).as("viewed article %d", viewed.getId()).isEqualTo(legacyIds);
             comparedRelatedCount += legacyIds.size();
@@ -146,7 +145,7 @@ class RelatedArticleQueryEquivalenceTest extends PostgresContainerTestSupport {
             List<String> rewrittenCandidates = articleRepository.findResponseGuideCandidates(viewed.getId(),
                             RelatedArticlePolicy.toCveIdList(viewed.getCveId(), viewed.getTitle()), cveSince, productName,
                             productFrom, productTo,
-                            ResponseGuidePolicy.PRODUCT_MATCH_EXCLUDED_TOPICS.stream().map(ArticleTopic::name).toList(),
+                            List.copyOf(ResponseGuidePolicy.PRODUCT_MATCH_EXCLUDED_TOPICS),
                             ResponseGuidePolicy.VENDOR_NOTICE_SOURCE_CODE, isViewedVendorNotice,
                             ResponseGuidePolicy.MAXIMUM_CANDIDATE_COUNT).stream()
                     .map(RelatedArticleQueryEquivalenceTest::toCandidateText)

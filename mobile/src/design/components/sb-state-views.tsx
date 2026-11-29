@@ -6,6 +6,7 @@ import Animated from 'react-native-reanimated';
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbMotion, sbRadius, sbSize, sbSpacing } from '../tokens';
 import { SbEntrance } from './sb-entrance';
+import { useSbErrorReport } from './sb-error-report-context';
 import { SbFilledButton } from './sb-filled-button';
 import { sbRevealEnteringOnNative } from './sb-layout-motion';
 import { SbPressable } from './sb-pressable';
@@ -22,11 +23,14 @@ interface SbErrorStateProps {
 }
 
 const RETRY_LABEL = '다시 시도';
+// 오류 신고 링크 (#149): 감싼 SbErrorReportProvider 가 있을 때만
+const REPORT_LABEL = '이 문제 알리기';
 const INLINE_ERROR_ICON_SIZE = 18;
 
-/** 오류 상태: 그림(연결 끊김 / 문제 생김) + 안내 문구 + 다시 시도 + 에러 코드 (모든 탭 공통) */
+/** 오류 상태: 그림(연결 끊김 / 문제 생김) + 안내 문구 + 다시 시도 + 에러 코드 + (이 문제 알리기) (모든 탭 공통) */
 export function SbErrorState({ message, errorCode, onRetry }: SbErrorStateProps) {
   const { colors } = useSbTheme();
+  const onReportError = useSbErrorReport();
   return (
     <SbStateFrame illustration={toSbErrorIllustrationKind(errorCode)}>
       <View accessibilityRole="alert">
@@ -38,14 +42,32 @@ export function SbErrorState({ message, errorCode, onRetry }: SbErrorStateProps)
       <SbText variant="timeLabel" color={colors.tertiaryLabel}>
         {errorCode}
       </SbText>
+      {onReportError !== undefined && <SbErrorReportLink onPress={() => onReportError(errorCode)} />}
     </SbStateFrame>
   );
 }
 
-/** 구역 안 오류 한 줄 (여러 구역이 쌓인 화면): 아이콘 + 안내 문구·에러 코드 + 다시 시도. 붙을 때 살짝 내려오며 나타남 */
+/** 오류 신고 글자 버튼 (밑줄 없는 보조 글색, 최소 터치 크기) */
+function SbErrorReportLink({ onPress }: { onPress: () => void }) {
+  const { colors } = useSbTheme();
+  const styles = useSbStyles(createStyles);
+  return (
+    <SbPressable accessibilityLabel={REPORT_LABEL} accessibilityRole="button" onPress={onPress} feedback="dim">
+      <View style={styles.reportLink}>
+        <MaterialIcons name="campaign" size={INLINE_ERROR_ICON_SIZE} color={colors.secondaryLabel} />
+        <SbText variant="button" color={colors.secondaryLabel}>
+          {REPORT_LABEL}
+        </SbText>
+      </View>
+    </SbPressable>
+  );
+}
+
+/** 구역 안 오류 한 줄 (여러 구역이 쌓인 화면): 아이콘 + 안내 문구·에러 코드(누르면 알리기) + 다시 시도. 붙을 때 살짝 내려오며 나타남 */
 export function SbInlineErrorState({ message, errorCode, onRetry }: SbErrorStateProps) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
+  const onReportError = useSbErrorReport();
   return (
     <Animated.View style={styles.inlineWrap} entering={sbRevealEnteringOnNative}>
       <View style={styles.inlineError}>
@@ -58,6 +80,13 @@ export function SbInlineErrorState({ message, errorCode, onRetry }: SbErrorState
             {errorCode}
           </SbText>
         </View>
+        {onReportError !== undefined && (
+          <SbPressable accessibilityLabel={`${REPORT_LABEL}, ${errorCode}`} onPress={() => onReportError(errorCode)} feedback="dim">
+            <View style={styles.inlineRetry}>
+              <MaterialIcons name="campaign" size={INLINE_ERROR_ICON_SIZE} color={colors.secondaryLabel} />
+            </View>
+          </SbPressable>
+        )}
         <SbPressable accessibilityLabel={RETRY_LABEL} onPress={onRetry} feedback="dim">
           <View style={styles.inlineRetry}>
             <SbText variant="button" color={colors.label}>
@@ -155,4 +184,11 @@ const createStyles = (colors: SbColors) =>
     },
     inlineText: { flex: 1, gap: sbSpacing.hairline, paddingVertical: sbSpacing.compact },
     inlineRetry: { minHeight: sbSize.minimumTouchTarget, justifyContent: 'center', paddingHorizontal: sbSpacing.compact },
+    reportLink: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: sbSpacing.extraSmall,
+      minHeight: sbSize.minimumTouchTarget,
+      paddingHorizontal: sbSpacing.compact,
+    },
   });
