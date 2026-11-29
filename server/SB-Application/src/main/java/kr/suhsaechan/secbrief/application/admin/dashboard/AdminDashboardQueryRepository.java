@@ -36,7 +36,7 @@ public class AdminDashboardQueryRepository {
                 (select count(*) from notification where kind = :noticeKind) as notice_count,
                 (select count(*) from push_device) as push_device_count,
                 (select coalesce(sum(request_count), 0) from api_usage_daily
-                    where usage_date = :today and usage_group <> :imageGroup) as today_screen_request_count,
+                    where usage_date = :today and usage_group in (:screenGroups)) as today_screen_request_count,
                 (select coalesce(sum(request_count), 0) from api_usage_daily
                     where usage_date = :today and usage_group = :imageGroup) as today_image_request_count
             """;
@@ -54,7 +54,8 @@ public class AdminDashboardQueryRepository {
                 "alertKind", NotificationKind.ALERT.name(),
                 "noticeKind", NotificationKind.NOTICE.name(),
                 "today", today,
-                "imageGroup", ApiUsageGroup.ARTICLE_IMAGE.name());
+                "imageGroup", ApiUsageGroup.ARTICLE_IMAGE.name(),
+                "screenGroups", ApiUsageGroup.screenViewGroups().stream().map(ApiUsageGroup::name).toList());
         return namedParameterJdbcTemplate.queryForObject(SUMMARY_SQL, parameters,
                 (resultSet, rowNumber) -> new AdminDashboardSummary(
                         resultSet.getLong("today_collected_count"),

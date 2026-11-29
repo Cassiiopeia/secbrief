@@ -4,44 +4,54 @@
 <body>
 
 <main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
-  <div th:replace="~{admin/fragments/admin-ui :: pageHeader('공지사항',
-       '앱 알림함의 공지사항 칸에 보여요. 올릴 때 푸시도 함께 보낼 수 있고, 바꾼 내용은 관리자 기록에 남아요.')}"></div>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('공지사항',
+         '앱 알림함의 공지사항 칸에 보여요. 모달을 켜면 앱을 열 때 모든 사용자에게 띄우고, 바꾼 내용은 관리자 기록에 남아요.')}"></div>
+    <a class="btn btn-primary gap-1" th:href="@{/admin/notices/new}">
+      <i data-lucide="plus" class="size-4"></i>새 공지 쓰기
+    </a>
+  </div>
 
-  <section class="card max-w-3xl border border-base-300 bg-base-100">
-    <form th:action="@{/admin/notices}" method="post" class="card-body gap-4"
-          data-confirm-title="공지사항을 올릴까요?" data-confirm-label="올리기"
-          data-confirm-message="앱 알림함에 바로 보여요. 푸시는 보내지 않아요.">
-      <div th:replace="~{admin/fragments/admin-ui :: cardHeader('새 공지 쓰기', '')}"></div>
-      <th:block th:replace="~{admin/fragments/notice-form :: fields(${noticeForm}, ${maximumTitleLength}, ${maximumBodyLength})}"></th:block>
-      <label class="flex items-start gap-2 rounded-box border border-base-300 p-3">
-        <input type="checkbox" name="sendPush" value="true" class="checkbox checkbox-sm checkbox-primary mt-0.5"
-               th:checked="${shouldSendPush}"
-               th:attr="data-confirm-message-when-checked=|앱 알림함에 바로 보이고, 알림을 켠 기기 ${pushRecipientCount}대에 푸시를 보내요. 방해 금지 시간인 기기는 끝난 뒤에 받아요.|"/>
-        <span class="flex flex-col">
-          <span class="text-sm font-medium">푸시도 보내기</span>
-          <span class="text-xs text-base-content/60"
-                th:text="|알림을 켠 기기 ${pushRecipientCount}대가 받아요. 올린 뒤에는 다시 보낼 수 없어요.|">기기 0대</span>
-        </span>
-      </label>
-      <div class="card-actions justify-end">
-        <button type="submit" class="btn btn-primary">올리기</button>
-      </div>
-    </form>
-  </section>
+  <!-- 저장소에서 지우지 못한 이미지 (공지 삭제·이미지 교체 뒤 남은 것) -->
+  <th:block th:if="${orphanImageCount > 0}">
+    <div role="alert" class="alert alert-warning alert-soft flex flex-wrap items-center justify-between gap-2">
+      <span class="flex items-center gap-2">
+        <i data-lucide="image-off" class="size-5"></i>
+        <span th:text="|저장소에서 아직 지우지 못한 공지 이미지가 ${orphanImageCount}개 있어요. 공지 내용은 그대로예요.|">이미지 1개</span>
+      </span>
+      <form method="post" th:action="@{/admin/notices/image-cleanup}"
+            data-confirm-title="남은 이미지를 정리할까요?" data-confirm-label="정리"
+            data-confirm-message="이미 지운 공지·바꾼 이미지의 파일만 저장소에서 지워요. 앱에 보이는 공지는 바뀌지 않아요.">
+        <button type="submit" class="btn btn-sm">남은 이미지 정리</button>
+      </form>
+    </div>
+  </th:block>
 
   <section class="card border border-base-300 bg-base-100">
-    <div class="card-body p-0 py-4">
-      <div class="px-4">
+    <div class="card-body gap-4 p-0 py-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 px-4">
         <div th:replace="~{admin/fragments/admin-ui :: cardHeader('올린 공지',
-             |${#lists.size(noticeRows)}개 · 고정한 공지가 맨 위에 보여요|)}"></div>
+             '고정한 공지가 맨 위에 보여요. 모달 집계는 기기를 구분하지 않은 횟수예요.')}"></div>
+        <!-- 노출 상태 필터 (서버가 거른 목록) -->
+        <nav class="flex flex-wrap gap-1" aria-label="노출 상태로 거르기">
+          <a th:each="statusName : ${@adminNoticeLabels.filterStatusNames()}"
+             class="btn btn-sm rounded-full"
+             th:classappend="${statusName == selectedStatusName} ? 'btn-primary' : 'btn-ghost border-base-300'"
+             th:attr="aria-current=${statusName == selectedStatusName} ? 'page'"
+             th:href="@{/admin/notices(status=${statusName})}">
+            <span th:text="${@adminNoticeLabels.filterOf(statusName)}">전체</span>
+            <span class="admin-number opacity-70" th:text="${countByStatusName.get(statusName)}">0</span>
+          </a>
+        </nav>
       </div>
       <div class="overflow-x-auto">
         <table class="table admin-stack-table">
           <thead>
           <tr>
             <th>제목</th>
+            <th>모달</th>
+            <th>모달 집계</th>
             <th>올린 시각</th>
-            <th>고친 시각</th>
             <th>푸시</th>
             <th class="text-right">작업</th>
           </tr>
@@ -49,39 +59,83 @@
           <tbody>
           <tr th:each="noticeRow : ${noticeRows}">
             <td class="admin-stack-primary max-w-md">
-              <div class="flex items-center gap-2">
-                <th:block th:if="${noticeRow.isPinned()}">
-                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge('info', '고정')}"></span>
+              <div class="flex items-start gap-3">
+                <th:block th:if="${noticeRow.hasImage()}">
+                  <img class="size-12 flex-none rounded-box border border-base-300 object-cover" loading="lazy"
+                       th:src="${noticeRow.imagePath}" th:alt="${noticeRow.imageAltText ?: '공지 이미지'}"/>
                 </th:block>
-                <span class="font-medium break-words" th:text="${noticeRow.title}">제목</span>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1">
+                    <th:block th:if="${noticeRow.isPinned()}">
+                      <span th:replace="~{admin/fragments/admin-ui :: toneBadge('info', '고정')}"></span>
+                    </th:block>
+                    <span class="font-medium break-words" th:text="${noticeRow.title}">제목</span>
+                  </div>
+                  <div class="line-clamp-2 text-xs text-base-content/60" th:text="${noticeRow.body}">본문</div>
+                  <th:block th:if="${noticeRow.callToAction != null}">
+                    <div class="mt-1 flex items-center gap-1 text-xs text-base-content/60">
+                      <i data-lucide="mouse-pointer-click" class="size-3"></i>
+                      <span class="break-all" th:text="|${noticeRow.callToAction.shownLabel()} · ${@adminNoticeLabels.callToActionKindOf(noticeRow.callToAction.kind())} ${noticeRow.callToAction.target()}|">버튼</span>
+                    </div>
+                  </th:block>
+                </div>
               </div>
-              <div class="line-clamp-2 text-xs text-base-content/60" th:text="${noticeRow.body}">본문</div>
+            </td>
+            <td data-label="모달" th:with="statusTone=${@adminNoticeLabels.statusToneOf(noticeRow.displayStatus)},
+                                          statusLabel=${@adminNoticeLabels.statusOf(noticeRow.displayStatus)}">
+              <div class="flex flex-col items-end gap-1 text-sm sm:items-start">
+                <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${statusTone}, ${statusLabel})}"></span>
+                <th:block th:if="${noticeRow.isModalEnabled()}">
+                  <span class="admin-number whitespace-nowrap text-xs text-base-content/60"
+                        th:text="${@adminNoticeLabels.periodOf(noticeRow.displayStartsAt, noticeRow.displayEndsAt)}">기간</span>
+                  <span class="whitespace-nowrap text-xs text-base-content/60"
+                        th:text="|${@adminNoticeLabels.platformOf(noticeRow.targetPlatform)} · 우선순위 ${noticeRow.priority} · ${noticeRow.contentVersion}판|">대상</span>
+                </th:block>
+              </div>
+            </td>
+            <td data-label="모달 집계">
+              <dl class="admin-number grid grid-cols-[auto_auto] justify-end gap-x-3 text-xs whitespace-nowrap sm:justify-start">
+                <dt class="text-base-content/60">보임</dt><dd th:text="${noticeRow.modalShownCount}">0</dd>
+                <dt class="text-base-content/60">닫기</dt><dd th:text="${noticeRow.modalClosedCount}">0</dd>
+                <dt class="text-base-content/60">보지 않기</dt><dd th:text="${noticeRow.modalSnoozedCount}">0</dd>
+                <dt class="text-base-content/60">버튼</dt>
+                <dd th:text="|${noticeRow.modalCtaTappedCount} (${noticeRow.ctaTapRatePercent()}%)|">0</dd>
+              </dl>
             </td>
             <td class="admin-number whitespace-nowrap text-sm" data-label="올린 시각" th:text="${@adminDateTimeFormatter.format(noticeRow.createdAt)}">-</td>
-            <td class="admin-number whitespace-nowrap text-sm" data-label="고친 시각" th:text="${@adminDateTimeFormatter.format(noticeRow.updatedAt)}">-</td>
             <td data-label="푸시">
               <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${noticeRow.pushedAt != null} ? 'success' : 'ghost', ${noticeRow.pushedAt != null} ? '보냄' : '안 보냄')}"></span>
             </td>
             <td data-label="작업">
               <div class="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
                 <a class="btn btn-ghost btn-sm" th:href="@{/admin/notices/{noticeId}/edit(noticeId=${noticeRow.id})}">고치기</a>
+                <th:block th:if="${noticeRow.isModalEnabled()}">
+                  <form method="post" th:action="@{/admin/notices/{noticeId}/modal-off(noticeId=${noticeRow.id})}"
+                        data-confirm-title="모달을 내릴까요?" data-confirm-label="내리기"
+                        th:attr="data-confirm-message=|「${noticeRow.title}」 공지를 앱을 열 때 더는 띄우지 않아요. 알림함에는 그대로 보이고, 고치기에서 다시 켤 수 있어요.|">
+                    <button type="submit" class="btn btn-ghost btn-sm">모달 내리기</button>
+                  </form>
+                </th:block>
                 <form method="post" th:action="@{/admin/notices/{noticeId}/pin(noticeId=${noticeRow.id})}">
                   <input type="hidden" name="pinned" th:value="${!noticeRow.isPinned()}"/>
                   <button type="submit" class="btn btn-ghost btn-sm" th:text="${noticeRow.isPinned()} ? '고정 풀기' : '고정'">고정</button>
                 </form>
                 <form method="post" th:action="@{/admin/notices/{noticeId}/delete(noticeId=${noticeRow.id})}"
                       data-confirm-title="공지사항을 삭제할까요?" data-confirm-label="삭제" data-confirm-tone="danger"
-                      th:attr="data-confirm-message=|「${noticeRow.title}」 공지를 삭제하면 앱 알림함에서도 사라지고 되돌릴 수 없어요.|">
+                      th:attr="data-confirm-message=|「${noticeRow.title}」 공지를 삭제하면 앱 알림함과 모달에서 사라지고 되돌릴 수 없어요.${noticeRow.hasImage() ? ' 이미지 파일도 저장소에서 지워요.' : ''} 모달 집계(보임 ${noticeRow.modalShownCount}번)도 함께 사라져요.|">
                   <button type="submit" class="btn btn-ghost btn-sm text-error">삭제</button>
                 </form>
               </div>
             </td>
           </tr>
           <th:block th:if="${#lists.isEmpty(noticeRows)}">
-            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(5, '아직 올린 공지사항이 없어요')}"></tr>
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, ${selectedStatusName == 'ALL'} ? '아직 올린 공지사항이 없어요' : '이 상태의 공지가 없어요')}"></tr>
           </th:block>
           </tbody>
         </table>
+      </div>
+      <div class="px-4">
+        <nav th:replace="~{admin/fragments/admin-ui :: pagination(${noticePagination}, ${noticeListBasePath})}"></nav>
       </div>
     </div>
   </section>

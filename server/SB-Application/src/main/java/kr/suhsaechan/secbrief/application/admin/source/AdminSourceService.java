@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import kr.suhsaechan.secbrief.advisory.collector.KisaBoard;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
 import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
 import kr.suhsaechan.secbrief.application.admin.label.AdminDisplayLabels;
@@ -56,6 +57,7 @@ public class AdminSourceService {
                 AdminDisplayLabels.ofArticleKind(source.getKind()), source.getIntervalMinutes(), source.isEnabled(),
                 source.getLastCollectedAt(), source.getLastStatus(), AdminDisplayLabels.ofCollectStatus(source.getLastStatus()),
                 latestFailure == null ? null : latestFailure.toReason(),
-                latestFailure == null ? null : latestFailure.failedAt());
+                latestFailure == null ? null : latestFailure.failedAt(),
+                KisaBoard.fromSourceCode(source.getCode()).isPresent(), source.getBackfillCompletedAt());
     }
 }

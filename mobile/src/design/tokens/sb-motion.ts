@@ -94,13 +94,10 @@ export const sbMotion = {
   toastVisibleMilliseconds: 2200,
   toastHideMilliseconds: sbDuration.short,
   toastOffset: 28,
-  /** 아래 시트 (#138 거르기): 올라오는 스프링, 가림막 나타남·사라짐, 내려가는 시간 */
+  /** 아래 시트 (#138 거르기): 올라오는 스프링(가림막도 함께 짙어짐), 내려가는 시간·곡선 (가림막 짙기는 색 토큰 scrim) */
   sheetSpring: sbSpring.gentle,
-  sheetScrimMilliseconds: sbDuration.short,
   sheetHideMilliseconds: sbDuration.short,
   sheetHideEasing: sbEasing.exit,
-  /** 가림막 가장 짙을 때 불투명도 */
-  sheetScrimOpacity: 0.4,
   /** 잠깐 들어가는 화면(검색) 전환: 밀기 대신 교차 흐림 */
   screenFadeMilliseconds: sbDuration.short,
   /** 내용 교차 (목록·숫자 바뀜): 투명도만이라 동작 줄이기에도 유지 */

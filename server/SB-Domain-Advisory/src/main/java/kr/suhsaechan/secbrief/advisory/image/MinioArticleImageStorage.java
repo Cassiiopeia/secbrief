@@ -5,6 +5,7 @@ import io.minio.GetObjectArgs;
 import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
+import io.minio.RemoveObjectArgs;
 import io.minio.errors.ErrorResponseException;
 import io.minio.errors.MinioException;
 import java.io.ByteArrayInputStream;
@@ -20,7 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * MinIO 저장소: 줄인 JPEG 저장·읽기, 버킷이 없으면 첫 저장 때 만듦 (비공개 그대로: 앱에는 서버가 대신 읽어 줌)
+ * MinIO 저장소: 줄인 JPEG 저장·읽기·지우기, 버킷이 없으면 첫 저장 때 만듦 (비공개 그대로: 앱에는 서버가 대신 읽어 줌)
  * 주소·키 중 하나라도 비었거나 주소 형식이 틀리면 준비 안 됨 (서버는 그대로 기동), 주소·키는 로그에 남기지 않음
  */
 @Slf4j
@@ -83,6 +84,16 @@ public class MinioArticleImageStorage implements ArticleImageStorage {
             throw storageError("read failed", exception);
         } catch (MinioException | IOException | GeneralSecurityException | IllegalArgumentException exception) {
             throw storageError("read failed", exception);
+        }
+    }
+
+    @Override
+    public void delete(String objectKey) {
+        try {
+            // MinIO 는 없는 키를 지워도 성공으로 답함
+            requireClient().removeObject(RemoveObjectArgs.builder().bucket(bucket).object(objectKey).build());
+        } catch (MinioException | IOException | GeneralSecurityException | IllegalArgumentException exception) {
+            throw storageError("delete failed", exception);
         }
     }
 

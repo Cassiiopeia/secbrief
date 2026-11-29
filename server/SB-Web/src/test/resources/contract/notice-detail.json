@@ -1,0 +1,31 @@
+{
+  "id": 41,
+  "kind": "NOTICE",
+  "alertCategory": null,
+  "alertCategories": [],
+  "title": "12월 1일 새벽 점검 안내",
+  "body": "12월 1일 새벽 2시부터 4시까지 점검해요.\n점검 중에는 새 소식이 늦게 들어와요.",
+  "linkUrl": "https://secbrief.suhsaechan.kr/notice",
+  "leadArticleId": null,
+  "leadArticleTitle": null,
+  "articleCount": 0,
+  "isPinned": false,
+  "createdAt": "2026-11-29T03:00:00Z",
+  "updatedAt": "2026-11-29T03:00:00Z",
+  "pushedAt": null,
+  "articleSections": [],
+  "articleGuides": [],
+  "digest": null,
+  "highlight": null,
+  "image": {
+    "path": "/api/v1/notices/41/image?v=6c1f2d1e-6f0b-4b8a-9a35-3f6d2c1b9e10",
+    "width": 1200,
+    "height": 600,
+    "altText": "12월 1일 새벽 2시~4시 점검 시간표"
+  },
+  "callToAction": {
+    "kind": "WEB_URL",
+    "label": "자세히 보기",
+    "target": "https://secbrief.suhsaechan.kr/notice"
+  }
+}

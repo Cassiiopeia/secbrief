@@ -18,6 +18,8 @@ export interface SbColors {
   unreadRowBackground: string;
   /** 로딩 뼈대 블록 (바탕과 구분되는 밝기) */
   skeleton: string;
+  /** 대화상자(공지 모달) 뒤를 덮는 반투명 막 (#130) */
+  scrim: string;
   /** 민트 강조 (긴급 타일, 채움 버튼) 와 그 위 글자 */
   accent: string;
   onAccent: string;
@@ -29,8 +31,6 @@ export interface SbColors {
   /** 주제 커버 판 그라데이션 (왼쪽 위 > 오른쪽 아래, #125): 이미지 없는 큰 카드의 그림 자리 */
   topicCoverPanelStart: string;
   topicCoverPanelEnd: string;
-  /** 시트 뒤 가림막 (불투명도는 sbMotion.sheetScrimOpacity): 두 테마 모두 어둡게 */
-  scrim: string;
   /** 알림 막대(본문색 알약) 위 확인 아이콘: 먹색 알약엔 민트, 흰 알약엔 보라 */
   toastIcon: string;
   /** 취약점 심각도 4단계 (CVSS: 9.0 이상, 7.0 이상, 4.0 이상, 그 미만) */
@@ -57,6 +57,7 @@ export const sbLightColors: SbColors = {
   separator: '#D6D6D0',
   unreadRowBackground: '#EAE5F1',
   skeleton: '#DFDFD9',
+  scrim: '#13131366',
   accent: '#3CFFD0',
   onAccent: '#131313',
   feature: '#5200FF',
@@ -64,7 +65,6 @@ export const sbLightColors: SbColors = {
   urgent: '#5200FF',
   topicCoverPanelStart: '#ECE6FF',
   topicCoverPanelEnd: '#E2FBF4',
-  scrim: '#131313',
   toastIcon: '#3CFFD0',
   severityCritical: '#D92D20',
   severityHigh: '#C2570C',
@@ -88,6 +88,7 @@ export const sbDarkColors: SbColors = {
   separator: '#2D2D2D',
   unreadRowBackground: '#16211E',
   skeleton: '#3A3A3A',
+  scrim: '#000000A6',
   accent: '#3CFFD0',
   onAccent: '#131313',
   feature: '#5200FF',
@@ -95,7 +96,6 @@ export const sbDarkColors: SbColors = {
   urgent: '#3CFFD0',
   topicCoverPanelStart: '#2A1F4A',
   topicCoverPanelEnd: '#1B1730',
-  scrim: '#000000',
   toastIcon: '#5200FF',
   severityCritical: '#FF6B5E',
   severityHigh: '#FFA24A',

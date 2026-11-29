@@ -17,6 +17,12 @@ spring:
           time_zone: Asia/Seoul
         # 지연 로딩 묶음 조회: 기사 목록이 출처를 기사마다 따로 읽지 않게 (출처는 10곳 안팎)
         default_batch_fetch_size: 50
+  servlet:
+    multipart:
+      # 관리자 공지 이미지 올리기: 원본 판정(5MB 상한)은 NoticeImageService 가 해 안내 문구로 거부
+      # 여기 값을 넘으면 CSRF 토큰을 읽기 전에 요청이 버려져 403 이라, 판정 상한보다 넉넉히 둠
+      max-file-size: 20MB
+      max-request-size: 25MB
   flyway:
     enabled: true
     locations: classpath:db/migration

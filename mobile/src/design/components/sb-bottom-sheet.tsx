@@ -60,7 +60,7 @@ export function SbBottomSheet({ isVisible, title, onDismiss, secondaryAction, pr
     return () => clearTimeout(unmountTimer);
   }, [isVisible, openProgress]);
 
-  const scrimStyle = useAnimatedStyle(() => ({ opacity: openProgress.value * sbMotion.sheetScrimOpacity }));
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: openProgress.value }));
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - openProgress.value) * sheetHeight.value }] }));
   const onSheetLayout = (event: LayoutChangeEvent) => sheetHeight.set(event.nativeEvent.layout.height);
   // 안전 영역 아래 여백은 재는 값이라 StyleSheet 에 둘 수 없음

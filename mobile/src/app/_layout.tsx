@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { QUERY_RETRY_DELAY_MILLISECONDS, shouldRetryQuery } from '@/core/error/app-failure';
 import { SbToastHost, sbMotion, useSbFonts } from '@/design';
 import { TagCatalogSyncEffect } from '@/features/catalog/use-tag-catalog';
+import { NoticeModalLaunchEffect } from '@/features/notice-modal/notice-modal-launch-effect';
 import { NotificationLaunchEffects } from '@/features/notifications/notification-launch-effects';
 
 // 서버 상태 캐시 (앱 전체에서 하나): 조회 실패는 1번만 1초 뒤 다시 (서버 장애 때 오류 코드를 빨리 보임, #87)
@@ -17,7 +18,7 @@ const INTEREST_TAG_SHEET_OPTIONS = { presentation: 'formSheet', sheetAllowedDete
 // 검색처럼 잠깐 들어가는 화면: 밀기 대신 짧은 교차 흐림 (#140, 지속시간은 iOS 만 적용)
 const SEARCH_SCREEN_OPTIONS = { animation: 'fade', animationDuration: sbMotion.screenFadeMilliseconds } as const;
 
-/** 앱 최상위: 글꼴 준비(기다리지 않음, #133) > 서버 상태 캐시 > 화면 스택(알림 받기 시트 포함) > 알림 시작 처리 > 분류 카탈로그 동기화 > 알림 막대(화면 맨 위) */
+/** 앱 최상위: 글꼴 준비(기다리지 않음, #133) > 서버 상태 캐시 > 화면 스택(알림 받기 시트 포함) > 알림 시작 처리 > 분류 카탈로그 동기화 > 공지 모달(첫 화면 뒤) > 알림 막대(화면 맨 위) */
 export default function RootLayout() {
   useSbFonts();
 
@@ -31,6 +32,7 @@ export default function RootLayout() {
       </Stack>
       <NotificationLaunchEffects />
       <TagCatalogSyncEffect />
+      <NoticeModalLaunchEffect />
       <SbToastHost />
     </QueryClientProvider>
   );

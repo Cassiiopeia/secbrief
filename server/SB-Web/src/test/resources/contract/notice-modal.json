@@ -1,0 +1,22 @@
+{
+  "notices": [
+    {
+      "id": 41,
+      "contentVersion": 2,
+      "title": "12월 1일 새벽 점검 안내",
+      "body": "12월 1일 새벽 2시부터 4시까지 점검해요.\n점검 중에는 새 소식이 늦게 들어와요.",
+      "image": {
+        "path": "/api/v1/notices/41/image?v=6c1f2d1e-6f0b-4b8a-9a35-3f6d2c1b9e10",
+        "width": 1200,
+        "height": 600,
+        "altText": "12월 1일 새벽 2시~4시 점검 시간표"
+      },
+      "callToAction": {
+        "kind": "APP_ROUTE",
+        "label": "경보 단계 보기",
+        "target": "/alert-level"
+      },
+      "displayEndsAt": "2026-12-08T00:00:00Z"
+    }
+  ]
+}

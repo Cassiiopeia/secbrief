@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('AI 브리핑', 'briefings', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6"
+      th:with="statusCounts=${overview.statusCounts}, settings=${overview.settings}">
+  <div th:replace="~{admin/fragments/admin-ui :: pageHeader('AI 브리핑',
+       '기사 요약(브리핑)이 어디까지 됐는지 봐요. 실패한 기사는 미리보기에서 다시 요약을 걸 수 있어요.')}"></div>
+
+  <!--/* 오늘 예산을 다 써서 요약이 멈춤 */-->
+  <div role="alert" class="alert alert-warning alert-soft" th:if="${settings.isAiBudgetExhausted()}">
+    <i data-lucide="circle-dollar-sign" class="size-5"></i>
+    <span>오늘 AI 예산을 다 써서 요약을 쉬고 있어요. 내일 0시(서울)에 다시 시작하거나 설정에서 예산을 늘려요.</span>
+    <a class="btn btn-sm" th:href="@{/admin/settings}">설정 보기</a>
+  </div>
+
+  <!--/* 상태별 기사 수 */-->
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="요약 상태별 기사 수">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('브리핑 완료',
+         ${#numbers.formatInteger(statusCounts.briefCount, 1, 'COMMA')} + '건',
+         |전체 ${#numbers.formatInteger(statusCounts.totalCount(), 1, 'COMMA')}건 중|, 'file-check')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('요약 대기',
+         ${#numbers.formatInteger(statusCounts.pendingCount, 1, 'COMMA')} + '건',
+         |요약 작업이 3분마다 ${settings.summaryBatchSize}건씩 처리해요|, 'hourglass')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('이전 구조만',
+         ${#numbers.formatInteger(statusCounts.legacyOnlyCount, 1, 'COMMA')} + '건',
+         '브리핑 이전에 요약한 기사예요. 다시 요약 작업이나 로컬 도구로 바꿔요', 'history')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('실패',
+         ${#numbers.formatInteger(statusCounts.failedCount, 1, 'COMMA')} + '건',
+         '시도 3번을 다 쓴 기사예요. 앱은 제목과 원문 링크로 보여 줘요', 'file-warning')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('입력 없음',
+         ${#numbers.formatInteger(statusCounts.noInputCount, 1, 'COMMA')} + '건',
+         '요약할 글을 받지 못한 기사예요', 'file-question')}"></div>
+  </section>
+
+  <section class="grid grid-cols-1 gap-3 lg:grid-cols-3" aria-label="품질과 설정">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('고쳐 쓰기 비율 (최근 7일)',
+         ${overview.callStats.repairRatePercent()} + '%',
+         |작성 ${#numbers.formatInteger(overview.callStats.summaryCallCount, 1, 'COMMA')}회 중 검증에 걸려 다시 쓴 ${#numbers.formatInteger(overview.callStats.repairCallCount, 1, 'COMMA')}회|,
+         'pencil-line')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('대응 모아보기 연결률 (최근 30일)',
+         ${overview.responseGuideCoverage.linkRatePercent()} + '%',
+         |CVE 취약점 ${#numbers.formatInteger(overview.responseGuideCoverage.cveArticleCount, 1, 'COMMA')}건 중 같은 CVE 공식 대응이 붙은 ${#numbers.formatInteger(overview.responseGuideCoverage.linkedArticleCount, 1, 'COMMA')}건 (제품 이름 묶음은 빼고 셈)|,
+         'link')}"></div>
+    <!--/* 다시 요약 작업: 운영 설정 파일 값이라 보여 주기만 */-->
+    <div class="card border border-base-300 bg-base-100">
+      <div class="card-body gap-2 p-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold">지난 기사 다시 요약 작업</h2>
+          <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${settings.isRefetchJobEnabled()} ? 'success' : 'ghost',
+                ${settings.isRefetchJobEnabled()} ? '켜짐' : '꺼짐')}"></span>
+        </div>
+        <p class="text-sm text-base-content/70"
+           th:text="|${settings.refetchTickMinutes}분마다 ${settings.refetchBatchSize}건 · 하루 ${settings.refetchDailyArticleLimit}건까지 · 요약 하루 호출 상한 ${settings.summaryDailyLimit}회는 따로예요|">설정</p>
+        <p class="text-xs text-base-content/50">운영 설정 파일(secbrief.summary-refetch.*)에서 바꿔요. 밀린 기사는 로컬 도구로 채우는 것이 기본이에요.</p>
+      </div>
+    </div>
+  </section>
+
+  <!--/* 최근 실패 */-->
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="failureTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="failureTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('최근 실패한 기사',
+             '최근 20건이에요. 사유는 마지막 시도의 것이고, 이 기능 이전에 실패한 기사는 사유가 없어요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th>기사</th>
+            <th>출처</th>
+            <th class="text-right">시도</th>
+            <th>실패 사유</th>
+            <th>수집 시각</th>
+            <th class="text-right">작업</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="failureRow : ${overview.failureRows}">
+            <td class="admin-stack-primary max-w-md">
+              <a class="link link-hover font-medium break-words" th:href="@{/admin/briefings/{articleId}(articleId=${failureRow.articleId})}"
+                 th:text="${failureRow.title}">제목</a>
+            </td>
+            <td class="whitespace-nowrap" data-label="출처" th:text="${failureRow.sourceName}">출처</td>
+            <td class="admin-number text-right" data-label="시도" th:text="${failureRow.attemptCount}">3</td>
+            <td class="max-w-xs" data-label="실패 사유">
+              <span class="line-clamp-2 break-words text-sm text-error" th:if="${failureRow.failureReason != null}"
+                    th:text="${failureRow.failureReason}" th:title="${failureRow.failureReason}">사유</span>
+              <span class="text-sm text-base-content/40" th:if="${failureRow.failureReason == null}">기록 없음</span>
+            </td>
+            <td class="admin-number whitespace-nowrap text-sm" data-label="수집 시각"
+                th:text="${@adminDateTimeFormatter.format(failureRow.collectedAt)}">-</td>
+            <td class="text-right" data-label="작업">
+              <a class="btn btn-sm whitespace-nowrap" th:href="@{/admin/briefings/{articleId}(articleId=${failureRow.articleId})}"
+                 th:text="${failureRow.canResummarize()} ? '미리보기·다시 요약' : '미리보기'">미리보기</a>
+            </td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(overview.failureRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, '요약에 실패한 기사가 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!--/* 출처별 상태 */-->
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="sourceBriefingTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="sourceBriefingTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('출처별 요약 상태',
+             '다시 받기를 지원하는 출처는 입력 없음·실패 기사의 요약할 글을 원문에서 다시 받을 수 있어요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th>출처</th>
+            <th class="text-right">브리핑</th>
+            <th class="text-right">이전 구조만</th>
+            <th class="text-right">대기</th>
+            <th class="text-right">실패</th>
+            <th class="text-right">입력 없음</th>
+            <th>다시 받기</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="sourceRow : ${overview.sourceRows}">
+            <td class="admin-stack-primary">
+              <span class="font-medium" th:text="${sourceRow.displayName}">출처</span>
+              <span class="ml-1 text-xs text-base-content/50" th:text="${sourceRow.sourceCode}">CODE</span>
+            </td>
+            <td class="admin-number text-right" data-label="브리핑" th:text="${#numbers.formatInteger(sourceRow.briefCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="이전 구조만" th:text="${#numbers.formatInteger(sourceRow.legacyOnlyCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="대기" th:text="${#numbers.formatInteger(sourceRow.pendingCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="실패" th:classappend="${sourceRow.failedCount > 0} ? 'text-error'"
+                th:text="${#numbers.formatInteger(sourceRow.failedCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="입력 없음" th:text="${#numbers.formatInteger(sourceRow.noInputCount, 1, 'COMMA')}">0</td>
+            <td data-label="다시 받기">
+              <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${sourceRow.isSourceTextRefetchSupported()} ? 'info' : 'ghost',
+                    ${sourceRow.isSourceTextRefetchSupported()} ? '지원' : '안 함')}"></span>
+            </td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(overview.sourceRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(7, '등록한 출처가 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

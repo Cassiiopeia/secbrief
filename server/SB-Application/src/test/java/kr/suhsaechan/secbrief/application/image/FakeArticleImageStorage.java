@@ -37,4 +37,9 @@ class FakeArticleImageStorage implements ArticleImageStorage {
     public Optional<byte[]> read(String objectKey) {
         return Optional.ofNullable(storedBytesByObjectKey.get(objectKey));
     }
+
+    @Override
+    public void delete(String objectKey) {
+        storedBytesByObjectKey.remove(objectKey);
+    }
 }

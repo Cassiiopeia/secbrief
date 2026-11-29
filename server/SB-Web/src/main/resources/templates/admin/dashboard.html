@@ -4,7 +4,7 @@
 <body>
 
 <main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6"
-      th:with="hasAttention=${sourceHealth.hasFailingSource() or summary.failedSummaryCount > 0 or summary.todayAiFailureCount > 0}">
+      th:with="hasAttention=${sourceHealth.hasFailingSource() or summary.failedSummaryCount > 0 or summary.todayAiFailureCount > 0 or signals.hasSignal()}">
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div th:replace="~{admin/fragments/admin-ui :: pageHeader('오늘 현황',
          '서울 날짜 기준이에요. 숫자와 그래프는 1분마다 새 값으로 바뀌어요.')}"></div>
@@ -16,7 +16,7 @@
     </div>
   </div>
 
-  <!--/* 확인할 일: 켜진 출처의 수집 실패, 요약 실패, 오늘 AI 호출 실패 */-->
+  <!--/* 확인할 일: 켜진 출처의 수집 실패, 요약 실패, 오늘 AI 호출 실패, AI 예산 소진, 해외 지표 실패, 경보단계 제목 못 읽음, 오늘 푸시 실패 */-->
   <section class="card border bg-base-100" aria-labelledby="attentionTitle"
            th:classappend="${hasAttention} ? 'border-warning/60' : 'border-base-300'">
     <div class="card-body gap-1 p-4 lg:p-5">
@@ -32,16 +32,34 @@
         <th:block th:if="${summary.failedSummaryCount > 0}">
           <li th:replace="~{admin/fragments/admin-ui :: attentionItem('warning', 'file-warning',
                |요약에 실패한 기사가 ${#numbers.formatInteger(summary.failedSummaryCount, 1, 'COMMA')}건 있어요. 앱은 제목과 원문 링크로 보여 줘요.|,
-               '/admin/ai-calls?callType=SUMMARY&result=failure', '요약 실패 호출 기록 보기')}"></li>
+               '/admin/briefings', '실패 사유 보기')}"></li>
         </th:block>
         <th:block th:if="${summary.todayAiFailureCount > 0}">
           <li th:replace="~{admin/fragments/admin-ui :: attentionItem('warning', 'sparkles',
                |오늘 AI 호출이 ${#numbers.formatInteger(summary.todayAiFailureCount, 1, 'COMMA')}회 실패했어요.|,
                '/admin/ai-calls?result=failure', '실패한 AI 호출 보기')}"></li>
         </th:block>
+        <th:block th:if="${signals.isAiBudgetExhausted()}">
+          <li th:replace="~{admin/fragments/admin-ui :: attentionItem('error', 'circle-dollar-sign',
+               '오늘 AI 예산을 다 써서 제목 분석·요약을 쉬고 있어요.', '/admin/settings', '예산 설정 보기')}"></li>
+        </th:block>
+        <th:block th:if="${signals.hasFailingIndicator()}">
+          <li th:replace="~{admin/fragments/admin-ui :: attentionItem('warning', 'globe',
+               |해외 지표를 마지막에 읽지 못했어요: ${#strings.listJoin(signals.failingIndicatorCodes, ', ')}. 앱은 이전 값을 보여 줘요.|,
+               '/admin/alert-level', '경보 관제판 보기')}"></li>
+        </th:block>
+        <th:block th:if="${signals.isLatestAlertLevelUnparsed()}">
+          <li th:replace="~{admin/fragments/admin-ui :: attentionItem('warning', 'siren',
+               '가장 새 경보단계 글의 제목에서 단계를 읽지 못했어요. 앱은 제목만 보여 줘요.', '/admin/alert-level', '제목 보기')}"></li>
+        </th:block>
+        <th:block th:if="${signals.todayPushFailureCount > 0}">
+          <li th:replace="~{admin/fragments/admin-ui :: attentionItem('warning', 'bell-off',
+               |오늘 푸시가 ${#numbers.formatInteger(signals.todayPushFailureCount, 1, 'COMMA')}건 전달되지 않았어요.|,
+               '/admin/alerts', '발송 결과 보기')}"></li>
+        </th:block>
         <th:block th:if="${!hasAttention}">
           <li th:replace="~{admin/fragments/admin-ui :: attentionItem('success', 'circle-check',
-               '지금 확인할 일이 없어요. 수집과 요약이 잘 돌고 있어요.', null, null)}"></li>
+               '지금 확인할 일이 없어요. 수집·요약·알림이 잘 돌고 있어요.', null, null)}"></li>
         </th:block>
       </ul>
     </div>

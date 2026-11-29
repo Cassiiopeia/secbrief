@@ -3,6 +3,8 @@ package kr.suhsaechan.secbrief.application.summary;
 import static kr.suhsaechan.secbrief.advisory.support.SourceFixtures.createSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -75,7 +77,7 @@ class ArticleSummaryRepairProcessTest {
         assertThat(fakeSummarizer.getReceivedRepairProblems()).containsExactly(List.of(
                 new SummaryProblem("whatHappened", ArticleSummaryPolicy.REASON_NUMBER_NOT_IN_SOURCE, "2.4.1")));
         verify(recorder).recordSuccess(1L, SOURCE_TEXT, BRIEF);
-        verify(recorder, never()).recordFailure(anyLong(), any());
+        verify(recorder, never()).recordFailure(anyLong(), any(), any());
     }
 
     @Test
@@ -90,7 +92,7 @@ class ArticleSummaryRepairProcessTest {
         assertThat(summaryProcessResult).isEqualTo(new SummaryProcessResult(0, 1, false));
         assertThat(fakeSummarizer.getReceivedRequests()).hasSize(1);
         assertThat(fakeSummarizer.getReceivedRepairProblems()).hasSize(1);
-        verify(recorder, times(1)).recordFailure(1L, SOURCE_TEXT);
+        verify(recorder, times(1)).recordFailure(eq(1L), eq(SOURCE_TEXT), anyString());
     }
 
     @Test
@@ -107,7 +109,7 @@ class ArticleSummaryRepairProcessTest {
         assertThat(summaryProcessResult).isEqualTo(new SummaryProcessResult(1, 1, false));
         assertThat(fakeSummarizer.getReceivedRequests()).hasSize(2);
         assertThat(fakeSummarizer.getReceivedRepairProblems()).hasSize(1);
-        verify(recorder).recordFailure(2L, SOURCE_TEXT);
+        verify(recorder).recordFailure(eq(2L), eq(SOURCE_TEXT), anyString());
     }
 
     @Test
@@ -132,7 +134,7 @@ class ArticleSummaryRepairProcessTest {
 
         assertThat(service.processPendingSummaries()).isEqualTo(new SummaryProcessResult(0, 1, false));
         assertThat(fakeSummarizer.getReceivedRequests()).isEmpty();
-        verify(recorder).recordFailure(1L, addressOnlySourceText);
+        verify(recorder).recordFailure(eq(1L), eq(addressOnlySourceText), anyString());
     }
 
     private ArticleSummaryProcessService createService(int dailyLimit) {
