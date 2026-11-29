@@ -5,6 +5,7 @@ import type { SbBadgeContent } from '@/design';
 /** 카탈로그 색인: 종류별 목록(순서 그대로) + code 로 찾기 */
 export interface TagCatalogIndex {
   version: string;
+  topics: CatalogTag[];
   fields: CatalogTag[];
   ecosystems: CatalogTag[];
   productGroups: CatalogTag[];
@@ -27,6 +28,7 @@ export function toTagCatalogIndex(catalog: TagCatalog): TagCatalogIndex {
   const ofKind = (kind: CatalogTagKind) => catalog.tags.filter((tag) => tag.kind === kind);
   return {
     version: catalog.version,
+    topics: ofKind('TOPIC'),
     fields: ofKind('FIELD'),
     ecosystems: ofKind('ECOSYSTEM'),
     productGroups: ofKind('PRODUCT_GROUP'),

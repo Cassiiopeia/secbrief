@@ -3,7 +3,6 @@ package kr.suhsaechan.secbrief.advisory.summary;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import org.junit.jupiter.api.Test;
 
@@ -14,33 +13,33 @@ class SummaryWritingKindTest {
 
     @Test
     void resolvesWritingKindFromSourceCodeArticleKindAndTopic() {
-        assertThat(SummaryWritingKind.of(SourceCode.NVD, ArticleKind.VULNERABILITY, ArticleTopic.VULNERABILITY))
+        assertThat(SummaryWritingKind.of(SourceCode.NVD, ArticleKind.VULNERABILITY, "VULNERABILITY"))
                 .isEqualTo(SummaryWritingKind.CVE_ENTRY);
-        assertThat(SummaryWritingKind.of(SourceCode.CISA_KEV, ArticleKind.VULNERABILITY, ArticleTopic.REMOTE_ACCESS))
+        assertThat(SummaryWritingKind.of(SourceCode.CISA_KEV, ArticleKind.VULNERABILITY, "REMOTE_ACCESS"))
                 .isEqualTo(SummaryWritingKind.CVE_ENTRY);
-        assertThat(SummaryWritingKind.of(SourceCode.GHSA, ArticleKind.VULNERABILITY, ArticleTopic.SUPPLY_CHAIN))
+        assertThat(SummaryWritingKind.of(SourceCode.GHSA, ArticleKind.VULNERABILITY, "SUPPLY_CHAIN"))
                 .isEqualTo(SummaryWritingKind.PACKAGE_ADVISORY);
-        assertThat(SummaryWritingKind.of(SourceCode.GHSA_HIGH, ArticleKind.VULNERABILITY, ArticleTopic.VULNERABILITY))
+        assertThat(SummaryWritingKind.of(SourceCode.GHSA_HIGH, ArticleKind.VULNERABILITY, "VULNERABILITY"))
                 .isEqualTo(SummaryWritingKind.PACKAGE_ADVISORY);
-        assertThat(SummaryWritingKind.of(SourceCode.REDHAT_RHSA, ArticleKind.ADVISORY, ArticleTopic.VULNERABILITY))
+        assertThat(SummaryWritingKind.of(SourceCode.REDHAT_RHSA, ArticleKind.ADVISORY, "VULNERABILITY"))
                 .isEqualTo(SummaryWritingKind.VENDOR_ADVISORY);
-        assertThat(SummaryWritingKind.of(SourceCode.UBUNTU_USN, ArticleKind.ADVISORY, ArticleTopic.GENERAL))
+        assertThat(SummaryWritingKind.of(SourceCode.UBUNTU_USN, ArticleKind.ADVISORY, "GENERAL"))
                 .isEqualTo(SummaryWritingKind.VENDOR_ADVISORY);
-        assertThat(SummaryWritingKind.of(SourceCode.KISA_ALERT_LEVEL, ArticleKind.ADVISORY, ArticleTopic.POLICY))
+        assertThat(SummaryWritingKind.of(SourceCode.KISA_ALERT_LEVEL, ArticleKind.ADVISORY, "POLICY"))
                 .isEqualTo(SummaryWritingKind.KISA_NOTICE);
-        assertThat(SummaryWritingKind.of(SourceCode.KISA_VULNERABILITY, ArticleKind.ADVISORY, ArticleTopic.VULNERABILITY))
+        assertThat(SummaryWritingKind.of(SourceCode.KISA_VULNERABILITY, ArticleKind.ADVISORY, "VULNERABILITY"))
                 .isEqualTo(SummaryWritingKind.KISA_NOTICE);
-        assertThat(SummaryWritingKind.of(SourceCode.DAILYSECU, ArticleKind.NEWS, ArticleTopic.RANSOMWARE))
+        assertThat(SummaryWritingKind.of(SourceCode.DAILYSECU, ArticleKind.NEWS, "RANSOMWARE"))
                 .isEqualTo(SummaryWritingKind.NEWS_ARTICLE);
-        assertThat(SummaryWritingKind.of(SourceCode.THE_HACKER_NEWS, ArticleKind.NEWS, ArticleTopic.GENERAL))
+        assertThat(SummaryWritingKind.of(SourceCode.THE_HACKER_NEWS, ArticleKind.NEWS, "GENERAL"))
                 .isEqualTo(SummaryWritingKind.NEWS_ARTICLE);
     }
 
     @Test
     void eventTopicWinsOverSourceAndArticleKind() {
-        assertThat(SummaryWritingKind.of(SourceCode.THE_HACKER_NEWS, ArticleKind.NEWS, ArticleTopic.EVENT))
+        assertThat(SummaryWritingKind.of(SourceCode.THE_HACKER_NEWS, ArticleKind.NEWS, "EVENT"))
                 .isEqualTo(SummaryWritingKind.EVENT_NOTICE);
-        assertThat(SummaryWritingKind.of(SourceCode.KISA_REPORT, ArticleKind.ADVISORY, ArticleTopic.EVENT))
+        assertThat(SummaryWritingKind.of(SourceCode.KISA_REPORT, ArticleKind.ADVISORY, "EVENT"))
                 .isEqualTo(SummaryWritingKind.EVENT_NOTICE);
     }
 

@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleTopicCode;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
 import kr.suhsaechan.secbrief.advisory.dto.TodayResponse;
 import kr.suhsaechan.secbrief.advisory.dto.TrendTopicResponse;
@@ -73,7 +73,7 @@ public class TodayQueryService {
     // 주간 동향 중 general 제외, 이번 주 1건 이상인 첫 주제
     private Optional<TrendTopicResponse> findTopTrend() {
         return weeklyTrendQueryService.findWeeklyTrend().topics().stream()
-                .filter(trend -> trend.topic() != ArticleTopic.GENERAL && trend.weeklyCount() > 0)
+                .filter(trend -> !ArticleTopicCode.GENERAL.equals(trend.topic()) && trend.weeklyCount() > 0)
                 .findFirst();
     }
 }

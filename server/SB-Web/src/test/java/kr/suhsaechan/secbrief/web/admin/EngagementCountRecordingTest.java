@@ -12,7 +12,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
@@ -81,7 +80,7 @@ class EngagementCountRecordingTest extends PostgresContainerTestSupport {
 
     @Test
     void countsSharePageVisitsByVisitorCategory() throws Exception {
-        Article article = new ArticleTestWriter(articleRepository, sourceRepository).saveNews(Instant.now(), ArticleTopic.GENERAL);
+        Article article = new ArticleTestWriter(articleRepository, sourceRepository).saveNews(Instant.now(), "GENERAL");
         long previousViewCount = countOf(ApiUsageGroup.SHARE_PAGE_VIEW);
         long previousInAppCount = countOf(ApiUsageGroup.SHARE_PAGE_IN_APP_BROWSER);
         long previousBotCount = countOf(ApiUsageGroup.SHARE_PREVIEW_BOT);
@@ -123,7 +122,7 @@ class EngagementCountRecordingTest extends PostgresContainerTestSupport {
     // 공유 화면(share-page.html)의 버튼 값·기록 주소 그대로 보내면 집계됨: ?type=OPEN_APP 1번, STORE 2번(App Store·Google Play)
     @Test
     void countsClicksSentWithSharePageButtonValues() throws Exception {
-        Article article = new ArticleTestWriter(articleRepository, sourceRepository).saveNews(Instant.now(), ArticleTopic.GENERAL);
+        Article article = new ArticleTestWriter(articleRepository, sourceRepository).saveNews(Instant.now(), "GENERAL");
         String sharePage = mockMvc.perform(get("/a/" + article.getId()).header(HttpHeaders.USER_AGENT, ANDROID_BROWSER_USER_AGENT))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         Matcher pathMatcher = SHARE_EVENT_PATH_PATTERN.matcher(sharePage);

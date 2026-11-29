@@ -13,6 +13,8 @@ export const APP_ROUTES = {
   alertLevel: '/alert-level',
   // 분야·생태계 알림 받기 시트 (app/interest-tag-sheet.tsx, 아래에서 올라오는 시트, #128)
   interestTagSheet: '/interest-tag-sheet',
+  // 의견 보내기·버그 제보 (app/feedback.tsx, 탭 밖 스택, #149)
+  feedback: '/feedback',
 } as const;
 
 // 탭 밖 상세 경로 (app/articles/[articleId], app/notifications/[notificationId], app/notices/[noticeId] 와 같아야 함)
@@ -32,3 +34,9 @@ export const toNotificationDetailRoute = (notificationId: string): NotificationD
 export const toNoticeDetailRoute = (noticeId: string): NoticeDetailRoute => `/notices/${encodeURIComponent(noticeId)}`;
 /** 알림함을 그 종류 칸으로 열기 (ALERT 알림, NOTICE 공지사항) */
 export const toNotificationInboxRoute = (segment: string): NotificationInboxRoute => `${APP_ROUTES.notifications}?segment=${segment}`;
+
+/** 의견 보내기 화면 (오류 화면에서 열면 에러 코드·화면 경로를 붙임, #149) */
+export const toFeedbackRoute = (errorCode?: string, screenPath?: string) => ({
+  pathname: APP_ROUTES.feedback,
+  params: { ...(errorCode === undefined ? {} : { errorCode }), ...(screenPath === undefined ? {} : { screenPath }) },
+});

@@ -18,7 +18,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
@@ -115,7 +114,7 @@ class ArticleSummaryRepairProcessTest {
     @Test
     void choosesWritingKindFromSourceCodeAndTopic() {
         Article eventArticle = createArticle(1L, "Webinar headline");
-        ReflectionTestUtils.setField(eventArticle.getAiAnalysisState(), "topic", ArticleTopic.EVENT);
+        ReflectionTestUtils.setField(eventArticle.getAiAnalysisState(), "topic", "EVENT");
         givenPendingArticles(eventArticle, createArticle(2L, "News headline"));
 
         service.processPendingSummaries();

@@ -11,7 +11,6 @@ import java.util.Map;
 import kr.suhsaechan.secbrief.advisory.ai.calllog.AiCallType;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
 import kr.suhsaechan.secbrief.common.config.SystemConfigService;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
@@ -26,7 +25,7 @@ class SelectedStructuredCompletionClientTest {
 
     private static final List<ArticleTitleAnalysisRequest> REQUESTS =
             List.of(new ArticleTitleAnalysisRequest("Critical flaw in Example VPN", ArticleRegion.OVERSEAS));
-    private static final String RESPONSE_JSON = "{\"results\":[{\"number\":1,\"topic\":\"remoteAccess\",\"translatedTitle\":null}]}";
+    private static final String RESPONSE_JSON = "{\"results\":[{\"number\":1,\"topic\":\"REMOTE_ACCESS\",\"translatedTitle\":null}]}";
     private static final StructuredCompletionRequest REQUEST = new StructuredCompletionRequest(
             AiCallType.TITLE_ANALYSIS, "instruction", "{}", Map.of("type", "object"), 16);
 
@@ -43,7 +42,7 @@ class SelectedStructuredCompletionClientTest {
 
         assertThat(analyzer.isAvailable()).isTrue();
         assertThat(outcomes).containsExactly(ArticleTitleAnalysisOutcome.succeeded(
-                new ArticleTitleAnalysis(ArticleTopic.REMOTE_ACCESS, null, ArticleImportance.ROUTINE, null)));
+                new ArticleTitleAnalysis("REMOTE_ACCESS", null, ArticleImportance.ROUTINE, null)));
         assertThat(firstProvider.receivedRequests).isEmpty();
         assertThat(secondProvider.receivedRequests).hasSize(1);
     }

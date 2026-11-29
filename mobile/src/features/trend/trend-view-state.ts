@@ -19,7 +19,7 @@ export interface TrendTopicView {
 export function toTrendTopicView(trend: TrendTopic): TrendTopicView {
   return {
     topic: trend.topic,
-    topicLabel: toTopicLabel(trend.topic),
+    topicLabel: toTopicLabel(trend.topic) ?? '',
     detail: toTrendDetail(trend),
     countLabel: `${trend.weeklyCount}건`,
     change: toTrendChange(trend),

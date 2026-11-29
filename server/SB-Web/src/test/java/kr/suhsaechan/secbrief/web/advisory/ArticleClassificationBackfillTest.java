@@ -9,7 +9,6 @@ import kr.suhsaechan.secbrief.advisory.classification.ClassificationBatchResult;
 import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.ClassificationSource;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
@@ -97,7 +96,7 @@ class ArticleClassificationBackfillTest extends PostgresContainerTestSupport {
         Article article = Article.create(source, new ArticleDraft(source.getKind(), source.getRegion(), title,
                 "https://example.test/" + System.nanoTime(), source.getDisplayName(), now, false, null,
                 source.getKind() == ArticleKind.VULNERABILITY ? new BigDecimal("9.8") : null, null, false, false), now);
-        article.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.NOTABLE, null);
+        article.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.NOTABLE, null);
         return articleRepository.save(article);
     }
 

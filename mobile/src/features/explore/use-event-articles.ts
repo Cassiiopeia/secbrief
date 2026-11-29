@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { EVENT_TOPIC } from '@/data/models/briefing-item';
 import { fetchArticlePage } from '@/data/sources/article-source';
 import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 
@@ -7,9 +8,9 @@ import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 export function useEventArticles() {
   return useQuery({
     queryKey: ['articles', 'event-timeline'],
-    queryFn: () => fetchArticlePage({ topic: 'event' }),
+    queryFn: () => fetchArticlePage({ topic: EVENT_TOPIC }),
     // 행사 주제를 모르는 이전 서버가 다른 소식을 돌려줘도 섞이지 않게 한 번 더 거름
-    select: (articlePage) => articlePage.items.filter((item) => item.topic === 'event'),
+    select: (articlePage) => articlePage.items.filter((item) => item.topic === EVENT_TOPIC),
     staleTime: QUERY_STALE_MILLISECONDS.reference,
     retry: false,
   });

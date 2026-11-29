@@ -42,8 +42,12 @@ const sampleSourceResponse: SourceStatusApiResponse = {
   lastStatus: 'SUCCESS',
 };
 
-test('mapsUnknownTopicToGeneral', () => {
-  expect(toBriefingItem({ ...sampleArticleResponse, topic: 'MALWARE' }).topic).toBe('general');
+test('카탈로그에 새로 생긴 주제도 표 없이 받고, 모양이 다르면 일반', () => {
+  expect(toBriefingItem({ ...sampleArticleResponse, topic: 'MALWARE' }).topic).toBe('malware');
+  expect(toBriefingItem({ ...sampleArticleResponse, topic: 'DATA_BREACH' }).topic).toBe('dataBreach');
+  expect(toBriefingItem({ ...sampleArticleResponse, topic: 'malware!' }).topic).toBe('general');
+  expect(toApiTopic('dataBreach')).toBe('DATA_BREACH');
+  expect(toApiTopic('remoteAccess')).toBe('REMOTE_ACCESS');
 });
 test('새 주제 SUPPLY_CHAIN·POLICY 를 받는다', () => {
   expect(toBriefingItem({ ...sampleArticleResponse, topic: 'SUPPLY_CHAIN' }).topic).toBe('supplyChain');

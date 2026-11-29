@@ -4,7 +4,6 @@ import static kr.suhsaechan.secbrief.advisory.policy.RelatedArticlePolicy.toCveI
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -25,10 +24,10 @@ class RelatedArticlePolicyTest {
 
     @Test
     void skipsTopicFillForGeneralAndVulnerability() {
-        assertThat(RelatedArticlePolicy.toTopicFillTopic(ArticleTopic.GENERAL)).isEmpty();
-        assertThat(RelatedArticlePolicy.toTopicFillTopic(ArticleTopic.VULNERABILITY)).isEmpty();
+        assertThat(RelatedArticlePolicy.toTopicFillTopic("GENERAL")).isEmpty();
+        assertThat(RelatedArticlePolicy.toTopicFillTopic("VULNERABILITY")).isEmpty();
         assertThat(RelatedArticlePolicy.toTopicFillTopic(null)).isEmpty();
-        assertThat(RelatedArticlePolicy.toTopicFillTopic(ArticleTopic.RANSOMWARE)).isEqualTo("RANSOMWARE");
+        assertThat(RelatedArticlePolicy.toTopicFillTopic("RANSOMWARE")).isEqualTo("RANSOMWARE");
     }
 
     @Test
