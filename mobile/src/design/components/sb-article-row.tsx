@@ -11,6 +11,14 @@ import { type SbHashtag, SbHashtagChips } from './sb-hashtag-chips';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
 import { SbArticleMetaLine } from './sb-translated-mark';
+import { SbUnreadDot } from './sb-unread-dot';
+
+/** 제품 칩 (#128): 누르면 그 제품 화면. 이름 뒤에 › 를 붙여 넘어가는 칩임을 보임 */
+export interface SbArticleProductChip {
+  label: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+}
 
 /** 해시태그 칩 묶음 (칩 + 읽기 도우미 문구 + 누름) */
 export interface SbArticleHashtags {
@@ -39,9 +47,20 @@ interface SbArticleRowProps {
   hashtags?: SbArticleHashtags;
   /** 이미 읽은 소식 (제목을 흐리게) */
   isRead?: boolean;
+  /** 안 읽은 소식 제목 앞 점 (모아 보기, #128). 읽은 소식은 점 없이 같은 자리 */
+  hasUnreadDot?: boolean;
+  /** 제품 칩 (카탈로그 제품일 때만, #128) */
+  productChip?: SbArticleProductChip;
   accessibilityLabel: string;
   onPress: () => void;
 }
+
+const PRODUCT_CHIP_SUFFIX = ' ›';
+const PRODUCT_CHIP_HEIGHT = 26;
+const PRODUCT_CHIP_BORDER_WIDTH = 1;
+// 작은 칩의 터치 영역을 최소 터치 높이까지 넓힘
+const PRODUCT_CHIP_HIT_SLOP_VERTICAL = (sbSize.minimumTouchTarget - PRODUCT_CHIP_HEIGHT) / 2;
+const PRODUCT_CHIP_HIT_SLOP = { top: PRODUCT_CHIP_HIT_SLOP_VERTICAL, bottom: PRODUCT_CHIP_HIT_SLOP_VERTICAL };
 
 /**
  * 소식 행 2종: 중간 카드(주목할 소식)와 조밀한 행(그 밖). 배치는 (CVSS 게이지) + 글 + (실제 이미지 썸네일)
@@ -59,6 +78,8 @@ export function SbArticleRow({
   imageUrl,
   hashtags,
   isRead = false,
+  hasUnreadDot = false,
+  productChip,
   accessibilityLabel,
   onPress,
 }: SbArticleRowProps) {
@@ -75,15 +96,22 @@ export function SbArticleRow({
             {cvss !== undefined && <SbCvssGauge value={cvss} />}
             <View style={styles.text}>
               {isCard && <SbBadgeRow badges={badges} />}
-              <SbText
-                variant="streamTitle"
-                color={toSbArticleTitleColor(colors, isRead)}
-                numberOfLines={toSbArticleTitleMaximumLines(
-                  shownImageUrl !== undefined,
-                  isCard ? sbMaximumLines.cardTitle : sbMaximumLines.compactTitle,
-                )}>
-                {title}
-              </SbText>
+              <View>
+                {hasUnreadDot && (
+                  <View style={styles.unreadDot}>
+                    <SbUnreadDot isVisible={!isRead} />
+                  </View>
+                )}
+                <SbText
+                  variant="streamTitle"
+                  color={toSbArticleTitleColor(colors, isRead)}
+                  numberOfLines={toSbArticleTitleMaximumLines(
+                    shownImageUrl !== undefined,
+                    isCard ? sbMaximumLines.cardTitle : sbMaximumLines.compactTitle,
+                  )}>
+                  {title}
+                </SbText>
+              </View>
               {secondaryLine !== undefined && <SbArticleSecondaryLineText secondaryLine={secondaryLine} />}
               <SbArticleMetaLine metaLabel={metaLabel} translatedMarkLabel={translatedMarkLabel} />
               {!isCard && <SbBadgeRow badges={badges} />}
@@ -95,6 +123,17 @@ export function SbArticleRow({
             )}
           </View>
         </SbPressable>
+        {productChip !== undefined && (
+          <View style={styles.productChipRow}>
+            <SbPressable accessibilityLabel={productChip.accessibilityLabel} hitSlop={PRODUCT_CHIP_HIT_SLOP} onPress={productChip.onPress}>
+              <View style={styles.productChip}>
+                <SbText variant="capsLabel" color={colors.label} numberOfLines={sbMaximumLines.singleLine}>
+                  {`${productChip.label}${PRODUCT_CHIP_SUFFIX}`}
+                </SbText>
+              </View>
+            </SbPressable>
+          </View>
+        )}
         {isCard && hashtags !== undefined && (
           <SbHashtagChips
             hashtags={hashtags.hashtags}
@@ -128,4 +167,19 @@ const createStyles = (colors: SbColors) =>
       backgroundColor: colors.surfaceRaised,
     },
     compactThumbnail: { width: sbSize.compactThumbnail, height: sbSize.compactThumbnail },
+    // 제목 첫 줄 가운데 높이, 글 시작 위치 왼쪽 바깥 (읽은 소식과 제목 시작이 같게)
+    unreadDot: {
+      position: 'absolute',
+      left: -(sbSize.unreadDot + sbSpacing.extraSmall),
+      top: sbSpacing.small - sbSpacing.hairline,
+    },
+    productChipRow: { flexDirection: 'row', paddingTop: sbSpacing.extraSmall },
+    productChip: {
+      justifyContent: 'center',
+      minHeight: PRODUCT_CHIP_HEIGHT,
+      paddingHorizontal: sbSpacing.small,
+      borderRadius: sbRadius.pill,
+      borderWidth: PRODUCT_CHIP_BORDER_WIDTH,
+      borderColor: colors.label,
+    },
   });

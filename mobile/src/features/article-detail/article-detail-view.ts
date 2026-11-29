@@ -55,7 +55,7 @@ export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDe
       : detail.relatedItems.filter((relatedItem) => relatedItem.id !== detail.article.id).map((relatedItem) => toArticleRowView(relatedItem, now));
   return {
     article: toArticleRowView(detail.article, now),
-    briefing: detail.brief && toArticleBriefingView(detail.brief),
+    briefing: detail.brief && toArticleBriefingView(detail.brief, detail.article.productCode),
     summary: detail.summary,
     keyPoints,
     actionGuide: detail.actionGuide,
