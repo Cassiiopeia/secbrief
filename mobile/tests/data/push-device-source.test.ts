@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiConfig } from '@/core/config/api-config';
 import { readEnabledAlertCategories, saveEnabledAlertCategories } from '@/data/sources/alert-category-storage';
 import { DEFAULT_QUIET_HOURS } from '@/data/models/quiet-hours';
-import { savePushDevice } from '@/data/sources/push-device-source';
+import { savePushDevice, savePushDeviceInterest } from '@/data/sources/push-device-source';
 import { readStoredQuietHours, saveStoredQuietHours } from '@/data/sources/quiet-hours-storage';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -98,4 +98,40 @@ test('방해 금지 시간 저장소: 없으면 꺼진 기본값, 저장한 값�
   await expect(readStoredQuietHours()).resolves.toEqual(quietHours);
   await AsyncStorage.setItem('secbrief.quietHours', 'not json');
   await expect(readStoredQuietHours()).resolves.toEqual(DEFAULT_QUIET_HOURS);
+});
+
+test('관심 기술 1개 켜기: PUT /api/v1/push-devices/interest 로 토큰·종류·code·켤지를 보내고 저장된 관심 기술을 읽음 (#128)', async () => {
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    status: 200,
+    text: async () =>
+      JSON.stringify({
+        data: {
+          enabledAlertCategories: [],
+          interests: { productCodes: ['sample-product'], fieldCodes: ['sample-field', 3], ecosystemCodes: [] },
+          digest: { deliveryMode: 'DIGEST', digestTime: '08:00' },
+        },
+      }),
+  });
+
+  const savedSettings = await savePushDeviceInterest({
+    pushToken: 'ExponentPushToken[test]',
+    platform: 'ANDROID',
+    kind: 'FIELD',
+    code: 'sample-field',
+    isSubscribed: true,
+  });
+
+  const [requestUrl, requestInit] = fetchMock.mock.calls[0];
+  expect(requestUrl).toBe(`${apiConfig.baseUrl}/api/v1/push-devices/interest`);
+  expect(requestInit.method).toBe('PUT');
+  expect(JSON.parse(requestInit.body)).toEqual({
+    pushToken: 'ExponentPushToken[test]',
+    platform: 'ANDROID',
+    kind: 'FIELD',
+    code: 'sample-field',
+    isSubscribed: true,
+  });
+  expect(savedSettings.interests).toEqual({ productCodes: ['sample-product'], fieldCodes: ['sample-field'], ecosystemCodes: [] });
+  expect(savedSettings.enabledAlertCategories).toEqual([]);
 });

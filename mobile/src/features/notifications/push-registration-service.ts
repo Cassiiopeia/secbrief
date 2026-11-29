@@ -6,7 +6,13 @@ import {
   QUIET_HOURS_WITHOUT_ALERT_ERROR_CODE,
 } from '@/core/error/app-failure';
 import type { SwitchableAlertCategory } from '@/data/models/alert-category';
-import { type AlertDigestSettings, type AlertInterests, hasAnyAlertInterest } from '@/data/models/alert-interest';
+import {
+  type AlertDigestSettings,
+  type AlertInterests,
+  type InterestTag,
+  hasAnyAlertInterest,
+  toInterestsWithTag,
+} from '@/data/models/alert-interest';
 import type { QuietHours } from '@/data/models/quiet-hours';
 import { readEnabledAlertCategories, saveEnabledAlertCategories } from '@/data/sources/alert-category-storage';
 import {
@@ -24,7 +30,7 @@ import {
   requestPushPermission,
 } from '@/data/sources/device-notification-client';
 import { getDeviceTimeZone } from '@/data/sources/device-time-zone';
-import { savePushDevice } from '@/data/sources/push-device-source';
+import { savePushDevice, savePushDeviceInterest } from '@/data/sources/push-device-source';
 import { readStoredQuietHours, saveStoredQuietHours } from '@/data/sources/quiet-hours-storage';
 
 /** 관심 기술·받는 방식 저장 결과: 서버까지 보냈는지 (알림을 못 쓰는 기기는 기기에만 저장) */
@@ -75,6 +81,45 @@ export async function saveAlertInterestSettings(interests: AlertInterests, diges
   await ensurePushPermission();
   const saved = await registerPushDevice(enabledAlertCategories);
   return { interests: saved.interests, digest: saved.digest, isSentToServer: true };
+}
+
+/**
+ * 관심 기술 1개 켜기·끄기 결과 (#128): 저장된 관심 기술 전체 + 어디까지 저장했는지
+ * savedOnServer 서버까지, deviceOnly 알림을 못 쓰는 기기(웹)라 기기에만, permissionDenied 켰지만 권한이 없어 기기에만(허용하면 앱 시작 동기화로 서버에)
+ */
+export interface SingleAlertInterestSaveResult {
+  interests: AlertInterests;
+  outcome: 'savedOnServer' | 'deviceOnly' | 'permissionDenied';
+}
+
+/**
+ * 관심 기술 1개 켜기·끄기 (#128 알림 받기 알약): 알림을 못 쓰는 기기 > 기기에만
+ * > 켤 때 권한(없으면 요청, 거부면 기기에만) > 끌 때 권한이 없으면 기기에만 > 토큰 > 서버 PUT(1개만) > 서버가 돌려준 값을 기기에 저장
+ * 서버 실패는 AppFailure 로 던지고 기기 저장은 건드리지 않음 (화면이 미리 바꾼 값을 되돌림)
+ */
+export async function saveSingleAlertInterest(tag: InterestTag, isSubscribed: boolean): Promise<SingleAlertInterestSaveResult> {
+  const deviceInterests = toInterestsWithTag(await readStoredAlertInterests(), tag, isSubscribed);
+  if (getPushUnavailableReason() !== undefined) {
+    await saveStoredAlertInterests(deviceInterests);
+    return { interests: deviceInterests, outcome: 'deviceOnly' };
+  }
+  await ensureUrgentAlertChannel();
+  const isPermissionGranted = (await isPushPermissionGranted()) || (isSubscribed && (await requestPushPermission()));
+  if (!isPermissionGranted) {
+    // 권한 없는 기기는 서버에 보낼 토큰이 없음: 관심 기술에만 넣어 두고 내 기술 칩에 씀
+    await saveStoredAlertInterests(deviceInterests);
+    return { interests: deviceInterests, outcome: isSubscribed ? 'permissionDenied' : 'deviceOnly' };
+  }
+  const pushToken = await fetchExpoPushToken().catch(() => {
+    throw new AppFailure(PUSH_TOKEN_ERROR_CODE, '알림을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  });
+  const savedSettings = await savePushDeviceInterest({ pushToken, platform: getPushPlatform(), ...tag, isSubscribed });
+  const savedInterests = savedSettings.interests ?? deviceInterests;
+  await saveEnabledAlertCategories(savedSettings.enabledAlertCategories);
+  await saveStoredAlertInterests(savedInterests);
+  if (savedSettings.quietHours !== undefined) await saveStoredQuietHours(savedSettings.quietHours);
+  if (savedSettings.digest !== undefined) await saveStoredAlertDigestSettings(savedSettings.digest);
+  return { interests: savedInterests, outcome: 'savedOnServer' };
 }
 
 /**

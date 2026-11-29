@@ -65,3 +65,6 @@ export * from './components/sb-disclosure-row';
 export * from './components/sb-one-line-row';
 export * from './components/sb-pick-chips';
 export * from './components/sb-prompt-card';
+
+// 보고 있는 자리에서 알림 받기 (#128): 알림 받기 알약
+export * from './components/sb-subscribe-pill';
