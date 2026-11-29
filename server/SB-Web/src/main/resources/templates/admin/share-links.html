@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('공유 링크', 'share-links', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6" th:with="summary=${shareLinkSummary}">
+  <div th:replace="~{admin/fragments/admin-ui :: pageHeader('공유 링크',
+       '앱에서 공유한 기사 링크(/a/번호)가 얼마나 열리고 앱으로 이어졌는지 봐요. IP·기기 정보 없이 날짜별 건수만 세요.')}"></div>
+
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="공유 링크 최근 30일">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('방문 (최근 30일)',
+         ${#numbers.formatInteger(summary.pageViewCount, 1, 'COMMA')} + '회',
+         |링크 미리보기 봇 ${#numbers.formatInteger(summary.previewBotCount, 1, 'COMMA')}회는 빼고 셌어요|, 'eye')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('인앱 브라우저 비율',
+         ${summary.inAppBrowserRatePercent} + '%',
+         '카카오톡·인스타그램 같은 앱 안 브라우저로 연 방문이에요', 'app-window')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('앱에서 열기 누름',
+         ${summary.openAppClickRatePercent} + '%', '방문 대비 앱에서 열기 버튼을 누른 비율이에요', 'smartphone')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('스토어 버튼 누름',
+         ${summary.storeClickRatePercent} + '%', '방문 대비 App Store·Google Play 버튼을 누른 비율이에요', 'store')}"></div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="shareLinkCountTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="shareLinkCountTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('날짜별 건수',
+             '앱이 설치된 기기는 링크가 앱으로 바로 열려 방문에 잡히지 않아요. 브라우저가 5분 동안 페이지를 다시 쓰면 다시 세지 않아요.')}"></div>
+      </div>
+      <div th:replace="~{admin/fragments/admin-ui :: usageCountTable(${shareLinkRows})}"></div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

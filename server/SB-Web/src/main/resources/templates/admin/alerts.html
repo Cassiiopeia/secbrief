@@ -5,10 +5,48 @@
 
 <main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
   <div th:replace="~{admin/fragments/admin-ui :: pageHeader('알림 기록',
-       '앱 알림함의 알림 칸과 같은 내용이에요. 긴급 알림 기록은 30일 동안 보관해요.')}"></div>
+       '보낸 긴급 알림·기기 전용 알림·아침 요약이에요. 기록은 30일 동안 보관하고, 공지사항은 공지 화면에서 봐요.')}"></div>
+
+  <!--/* 최근 7일 기록·누름, 기기 숫자 */-->
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="알림 숫자">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('최근 7일 기록',
+         ${#numbers.formatInteger(recordStats.commonAlertCount + recordStats.deviceAlertCount + recordStats.digestCount, 1, 'COMMA')} + '건',
+         |공통 ${#numbers.formatInteger(recordStats.commonAlertCount, 1, 'COMMA')} · 기기 전용 ${#numbers.formatInteger(recordStats.deviceAlertCount, 1, 'COMMA')} · 아침 요약 ${#numbers.formatInteger(recordStats.digestCount, 1, 'COMMA')}|,
+         'bell-ring')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('최근 7일 알림 누름',
+         ${#numbers.formatInteger(recordStats.openCount, 1, 'COMMA')} + '회',
+         '7일 안에 만든 기록을 앱에서 눌러 연 횟수예요 (앱이 누름을 알려 줄 때부터 셈)', 'mouse-pointer-click')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('알림 켠 기기',
+         ${#numbers.formatInteger(deviceStats.deviceCount, 1, 'COMMA')} + '대',
+         |방해 금지 ${#numbers.formatInteger(deviceStats.quietHoursDeviceCount, 1, 'COMMA')} · 아침 요약 ${#numbers.formatInteger(deviceStats.digestDeviceCount, 1, 'COMMA')} · 관심 기술 ${#numbers.formatInteger(deviceStats.interestDeviceCount, 1, 'COMMA')}대|,
+         'smartphone')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('기다리는 일',
+         ${#numbers.formatInteger(deviceStats.heldPushCount, 1, 'COMMA')} + '건 보류',
+         |아침 요약 대기 기사 ${#numbers.formatInteger(deviceStats.pendingDigestItemCount, 1, 'COMMA')}건 · 접수증 확인 대기 ${#numbers.formatInteger(deviceStats.pendingReceiptTicketCount, 1, 'COMMA')}건|,
+         'hourglass')}"></div>
+  </section>
+
+  <!--/* 일별 발송 결과·누름 */-->
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="deliveryCountTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="deliveryCountTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('발송 결과',
+             '기기 1대에 보낸 푸시 1건씩 세요. 접수는 Expo 가 받은 건, 접수증 실패는 15분 뒤 확인한 전달 실패예요.')}"></div>
+      </div>
+      <div th:replace="~{admin/fragments/admin-ui :: usageCountTable(${deliveryCountRows})}"></div>
+    </div>
+  </section>
 
   <section class="card border border-base-300 bg-base-100">
     <div class="card-body gap-4 p-0 pb-4">
+      <!--/* 탭: 공통·기기 전용·아침 요약 */-->
+      <div role="tablist" class="tabs tabs-box mx-4 mt-4 w-fit">
+        <a role="tab" class="tab" th:each="scope : ${scopes}"
+           th:href="@{/admin/alerts(scope=${scope.toParameter()})}"
+           th:classappend="${scope == selectedScope} ? 'tab-active'"
+           th:attr="aria-selected=${scope == selectedScope}"
+           th:text="${scope.label}">공통 긴급 알림</a>
+      </div>
       <div class="overflow-x-auto">
         <table class="table admin-stack-table">
           <thead>
@@ -16,22 +54,25 @@
             <th>종류</th>
             <th>알림</th>
             <th class="text-right">기사 수</th>
+            <th class="text-right">누름</th>
             <th>기록 시각</th>
             <th>푸시 보낸 시각</th>
           </tr>
           </thead>
           <tbody>
-          <tr th:each="alertRow : ${alertPage.items}">
+          <tr th:each="alertRow : ${alertRows}">
             <!-- 조각 인자 안에서는 빈 호출이 막혀 있어 th:with 로 먼저 계산 -->
-            <td data-label="종류" th:with="categoryLabel=${@adminAlertCategoryLabels.of(alertRow.alertCategory)},
-                         categoryTone=${@adminAlertCategoryLabels.toneOf(alertRow.alertCategory)}">
+            <td data-label="종류" th:with="categoryLabel=${alertRow.alertCategory == null} ? '아침 요약' : ${@adminAlertCategoryLabels.of(alertRow.alertCategory)},
+                         categoryTone=${alertRow.alertCategory == null} ? 'info' : ${@adminAlertCategoryLabels.toneOf(alertRow.alertCategory)}">
               <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${categoryTone}, ${categoryLabel})}"></span>
             </td>
             <td class="admin-stack-primary max-w-lg">
-              <div class="font-medium break-words" th:text="${alertRow.title}">제목</div>
-              <div class="break-words text-xs text-base-content/60" th:text="${alertRow.body}">본문</div>
+              <a class="link link-hover font-medium break-words" th:href="@{/admin/alerts/{notificationId}(notificationId=${alertRow.id})}"
+                 th:text="${alertRow.title}">제목</a>
+              <div class="line-clamp-2 break-words text-xs text-base-content/60" th:text="${alertRow.body}">본문</div>
             </td>
             <td class="admin-number text-right" data-label="기사 수" th:text="${alertRow.articleCount}">1</td>
+            <td class="admin-number text-right" data-label="누름" th:text="${#numbers.formatInteger(alertRow.openCount, 1, 'COMMA')}">0</td>
             <td class="admin-number whitespace-nowrap text-sm" data-label="기록 시각" th:text="${@adminDateTimeFormatter.format(alertRow.createdAt)}">-</td>
             <td class="admin-number whitespace-nowrap text-sm" data-label="푸시 보낸 시각">
               <span th:if="${alertRow.pushedAt != null}" th:text="${@adminDateTimeFormatter.format(alertRow.pushedAt)}">-</span>
@@ -41,18 +82,15 @@
               </th:block>
             </td>
           </tr>
-          <th:block th:if="${#lists.isEmpty(alertPage.items)}">
-            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(5, '최근 30일 동안 보낸 긴급 알림이 없어요')}"></tr>
+          <th:block th:if="${#lists.isEmpty(alertRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, ${selectedScope.emptyMessage})}"></tr>
           </th:block>
           </tbody>
         </table>
       </div>
-      <nav class="flex justify-end gap-2 px-4" aria-label="쪽 이동"
-           th:if="${!isFirstPage or alertPage.nextCursor != null}">
-        <a class="btn btn-sm" th:unless="${isFirstPage}" th:href="@{/admin/alerts}">처음으로</a>
-        <a class="btn btn-sm" th:if="${alertPage.nextCursor != null}"
-           th:href="@{/admin/alerts(cursor=${alertPage.nextCursor})}">다음 쪽</a>
-      </nav>
+      <div class="px-4">
+        <nav th:replace="~{admin/fragments/admin-ui :: pagination(${pagination}, ${paginationBasePath})}"></nav>
+      </div>
     </div>
   </section>
 </main>

@@ -75,7 +75,12 @@ public enum ErrorCode {
     CATALOG_TAG_CODE_INVALID(HttpStatus.BAD_REQUEST, "코드는 영어 소문자·숫자·- 로 64자 안에서 정해 주세요."),
     CATALOG_TAG_CODE_DUPLICATED(HttpStatus.BAD_REQUEST, "같은 종류에 같은 코드가 이미 있어요."),
     CATALOG_TAG_NAME_INVALID(HttpStatus.BAD_REQUEST, "이름은 1자에서 80자, 짧은 이름은 1자에서 40자 사이로 써 주세요."),
-    CATALOG_TAG_REFERENCE_INVALID(HttpStatus.BAD_REQUEST, "묶음·분야는 있는 코드로 골라 주세요.");
+    CATALOG_TAG_REFERENCE_INVALID(HttpStatus.BAD_REQUEST, "묶음·분야는 있는 코드로 골라 주세요."),
+
+    // 관리자 다시 요약 (#129)
+    ARTICLE_RESUMMARY_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "요약이 있거나 이미 요약을 기다리는 기사예요."),
+    ARTICLE_SOURCE_TEXT_REFETCH_NOT_SUPPORTED(HttpStatus.BAD_REQUEST, "이 출처는 요약할 글을 다시 받지 않아요. 원문 링크로 확인해 주세요."),
+    ARTICLE_SOURCE_TEXT_NOT_RECOVERED(HttpStatus.BAD_GATEWAY, "원문에서 요약할 글을 받지 못했어요. 잠시 뒤 다시 해 주세요.");
 
     private final HttpStatus status;
     private final String message;

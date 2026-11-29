@@ -196,8 +196,9 @@ class AdminNoticeManagementTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin/alerts").andExpect(status().isOk())
                 .andExpect(content().string(containsString("악용 중인 취약점")))
                 .andExpect(content().string(containsString("CVE-2026-0001: 예시 인증 우회")));
-        getAsAdmin("/admin/alerts?cursor=broken").andExpect(status().isOk())
-                .andExpect(content().string(containsString("INVALID_CURSOR")));
+        // 쪽 번호 목록 (#129): 범위 밖 쪽도 화면은 열림
+        getAsAdmin("/admin/alerts?page=99").andExpect(status().isOk())
+                .andExpect(content().string(containsString("전체 1건")));
     }
 
     private void register(String pushToken, QuietHoursRequest quietHours) {

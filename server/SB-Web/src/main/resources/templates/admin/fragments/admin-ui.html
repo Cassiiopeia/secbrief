@@ -6,6 +6,7 @@
   statCard(title, value, description, iconName) · linkedStatCard(..., href, tone)
   toneBadge(tone, label) · sourceStatusBadge(sourceRow) · attentionItem(tone, iconName, message, href, linkLabel)
   emptyRow(columnCount, message) · emptyState(message) · pagination(pagination, basePath)
+  usageCountTable(rows): 일별 집계 표 (AdminUsageCountRow 목록, 오늘·7일·30일)
   표: table 에 admin-stack-table + 칸마다 data-label (좁은 화면에서 행마다 카드, admin.css)
   확인 모달: 폼에 data-confirm-message (선택 data-confirm-title, -label, -tone="danger") / 스크립트는 AdminUi.confirm
   토스트: AdminUi.toast(문구, 종류) / 리다이렉트 뒤에는 flashMessage · flashError
@@ -96,6 +97,28 @@
        th:href="@{${basePath}(page=${pagination.currentPage + 1})}" aria-label="다음 쪽">»</a>
   </div>
 </nav>
+
+<!-- 일별 집계 표: 묶음마다 오늘·최근 7일·최근 30일 건수 (1분쯤 늦게 반영) -->
+<div th:fragment="usageCountTable(rows)" class="overflow-x-auto">
+  <table class="table table-sm admin-stack-table">
+    <thead>
+    <tr>
+      <th>항목</th>
+      <th class="text-right">오늘</th>
+      <th class="text-right">최근 7일</th>
+      <th class="text-right">최근 30일</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="usageCountRow : ${rows}">
+      <td class="admin-stack-primary font-medium" th:text="${usageCountRow.label}">항목</td>
+      <td class="admin-number text-right" data-label="오늘" th:text="${#numbers.formatInteger(usageCountRow.todayCount, 1, 'COMMA')}">0</td>
+      <td class="admin-number text-right" data-label="최근 7일" th:text="${#numbers.formatInteger(usageCountRow.recent7DaysCount, 1, 'COMMA')}">0</td>
+      <td class="admin-number text-right" data-label="최근 30일" th:text="${#numbers.formatInteger(usageCountRow.recent30DaysCount, 1, 'COMMA')}">0</td>
+    </tr>
+    </tbody>
+  </table>
+</div>
 
 </body>
 </html>

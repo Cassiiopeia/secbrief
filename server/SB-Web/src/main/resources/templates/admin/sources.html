@@ -29,6 +29,7 @@
             <th>주기 (분)</th>
             <th>마지막 수집</th>
             <th>최근 실패 사유</th>
+            <th>지난 글 채우기</th>
             <th class="text-right">작업</th>
           </tr>
           </thead>
@@ -65,6 +66,15 @@
               </div>
               <span th:if="${sourceRow.lastFailureReason == null}" class="text-sm text-base-content/40">없어요</span>
             </td>
+            <!--/* KISA 게시판 4곳만: 끝낸 시각 또는 채우는 중 (6시간마다, 실패하면 다음 틱에 다시) */-->
+            <td class="whitespace-nowrap text-sm" data-label="지난 글 채우기">
+              <span th:if="${!sourceRow.isKisaBoardSource()}" class="text-base-content/40">해당 없음</span>
+              <span class="admin-number" th:if="${sourceRow.isKisaBoardSource() and sourceRow.backfillCompletedAt != null}"
+                    th:text="|${@adminDateTimeFormatter.format(sourceRow.backfillCompletedAt)} 끝남|">끝남</span>
+              <th:block th:if="${sourceRow.isKisaBoardSource() and sourceRow.backfillCompletedAt == null}">
+                <span th:replace="~{admin/fragments/admin-ui :: toneBadge('info', '채우는 중')}"></span>
+              </th:block>
+            </td>
             <td class="text-right" data-label="작업">
               <!-- 칸이 나뉜 표라 입력은 form 속성으로 이 폼에 묶음. 제출 전 확인 모달 (admin-ui.js) -->
               <form method="post" th:id="'sourceForm' + ${sourceRow.id}" th:action="@{/admin/sources/{sourceId}(sourceId=${sourceRow.id})}"
@@ -76,7 +86,7 @@
             </td>
           </tr>
           <th:block th:if="${#lists.isEmpty(sourceRows)}">
-            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(7, '등록한 출처가 없어요')}"></tr>
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(8, '등록한 출처가 없어요')}"></tr>
           </th:block>
           </tbody>
         </table>
