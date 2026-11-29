@@ -12,7 +12,9 @@ public enum AiCallType {
     TITLE_ANALYSIS("제목 분석"),
     // 한자가 섞인 번역 제목 고쳐 쓰기 (제목 분석 뒤 1회, #87)
     TITLE_TRANSLATION_REPAIR("제목 번역 고쳐 쓰기"),
-    SUMMARY("요약");
+    SUMMARY("요약"),
+    // 검증에 걸린 요약 초안 고쳐 쓰기 (요약 시도마다 최대 1회, 고쳐 쓰기 비율 = 이 호출 수 / 요약 호출 수, #129)
+    SUMMARY_REPAIR("요약 고쳐 쓰기");
 
     private final String label;
 }

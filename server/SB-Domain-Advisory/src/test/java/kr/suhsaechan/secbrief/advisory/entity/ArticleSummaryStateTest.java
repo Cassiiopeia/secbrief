@@ -125,16 +125,50 @@ class ArticleSummaryStateTest {
     void staysPendingUntilThirdFailureThenClearsSourceText() {
         ArticleSummaryState summaryState = Article.create(kevSource, createKevDraft(KEV_SOURCE_TEXT, KEV_FACTS), NOW).getSummaryState();
 
-        summaryState.recordFailure();
-        summaryState.recordFailure();
+        summaryState.recordFailure("test failure");
+        summaryState.recordFailure("test failure");
         assertThat(summaryState.getStatus()).isEqualTo(SummaryStatus.PENDING);
         assertThat(summaryState.getSourceText()).isEqualTo(KEV_SOURCE_TEXT);
 
-        summaryState.recordFailure();
+        summaryState.recordFailure("test failure");
         assertThat(summaryState.getStatus()).isEqualTo(SummaryStatus.FAILED);
         assertThat(summaryState.getAttemptCount()).isEqualTo(ArticleSummaryState.MAXIMUM_ATTEMPT_COUNT);
         assertThat(summaryState.getSourceText()).isNull();
         assertThat(summaryState.isSummarized()).isFalse();
+    }
+
+    // 관리자 AI 브리핑 화면의 실패 사유 (#129): 마지막 사유만, 200자까지, 성공·다시 대기하면 비움
+    @Test
+    void keepsLatestFailureReasonUntilBriefOrRestart() {
+        Article article = Article.create(kevSource, createKevDraft(KEV_SOURCE_TEXT, KEV_FACTS), NOW);
+        ArticleSummaryState summaryState = article.getSummaryState();
+
+        summaryState.recordFailure("refused");
+        summaryState.recordFailure("x".repeat(250));
+        assertThat(summaryState.getFailureReason()).hasSize(ArticleSummaryState.MAXIMUM_FAILURE_REASON_LENGTH);
+
+        summaryState.applyBrief(new ArticleBrief("한 줄이에요.", "무슨 일이에요.", null, List.of(), List.of()));
+        assertThat(summaryState.getFailureReason()).isNull();
+    }
+
+    // 관리자 다시 요약: 실패·입력 없음만 대기로 (보이는 요약·대기 중인 행은 그대로)
+    @Test
+    void resummaryRequeuesOnlyFailedOrNoInputArticles() {
+        Article failedArticle = Article.create(kevSource, createKevDraft(KEV_SOURCE_TEXT, KEV_FACTS), NOW);
+        assertThat(failedArticle.requestResummary("다시 받은 글")).isFalse();
+        for (int attempt = 0; attempt < ArticleSummaryState.MAXIMUM_ATTEMPT_COUNT; attempt++) {
+            failedArticle.getSummaryState().recordFailure("refused");
+        }
+
+        assertThat(failedArticle.requestResummary("다시 받은 글")).isTrue();
+        assertThat(failedArticle.getSummaryState().getStatus()).isEqualTo(SummaryStatus.PENDING);
+        assertThat(failedArticle.getSummaryState().getSourceText()).isEqualTo("다시 받은 글");
+        assertThat(failedArticle.getSummaryState().getAttemptCount()).isZero();
+        assertThat(failedArticle.getSummaryState().getFailureReason()).isNull();
+
+        failedArticle.getSummaryState().applyBrief(new ArticleBrief("한 줄이에요.", "무슨 일이에요.", null, List.of(), List.of()));
+        assertThat(failedArticle.requestResummary("또 받은 글")).isFalse();
+        assertThat(failedArticle.getSummaryState().hasBrief()).isTrue();
     }
 
     @Test
@@ -207,9 +241,9 @@ class ArticleSummaryStateTest {
     void mergeAdoptsSourceTextOnlyWhenArticleHadNone() {
         Article articleWithoutSourceText = Article.create(nvdSource, createNvdDraft(null, NVD_FACTS), NOW);
         Article failedArticle = Article.create(nvdSource, createNvdDraft(NVD_SOURCE_TEXT, NVD_FACTS), NOW);
-        failedArticle.getSummaryState().recordFailure();
-        failedArticle.getSummaryState().recordFailure();
-        failedArticle.getSummaryState().recordFailure();
+        failedArticle.getSummaryState().recordFailure("test failure");
+        failedArticle.getSummaryState().recordFailure("test failure");
+        failedArticle.getSummaryState().recordFailure("test failure");
 
         assertThat(articleWithoutSourceText.mergeSourceDetails(createKevDraft(KEV_SOURCE_TEXT, List.of()))).isTrue();
         failedArticle.mergeSourceDetails(createKevDraft(KEV_SOURCE_TEXT, List.of()));

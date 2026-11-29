@@ -8,6 +8,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageCounter;
+import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageGroup;
 import kr.suhsaechan.secbrief.member.entity.PushTicket;
 import kr.suhsaechan.secbrief.member.push.PushReceipt;
 import kr.suhsaechan.secbrief.member.push.PushSendStatus;
@@ -37,6 +39,8 @@ public class PushReceiptCheckService {
     private final PushTicketRepository pushTicketRepository;
     private final PushSender pushSender;
     private final UrgentAlertRecorder urgentAlertRecorder;
+    // 접수증 실패 건수 (관리자 알림 기록 화면, 무효 기기는 PUSH_DEVICE_UNREGISTERED 로 셈)
+    private final ApiUsageCounter apiUsageCounter;
     private final Clock clock;
 
     public void checkReceipts() {
@@ -62,8 +66,10 @@ public class PushReceiptCheckService {
             checkedTicketIds.add(pushTicket.getId());
             if (receipt.status() == PushSendStatus.DEVICE_NOT_REGISTERED) {
                 unregisteredPushTokens.add(pushTicket.getPushDevice().getPushToken());
+                apiUsageCounter.increment(ApiUsageGroup.PUSH_DEVICE_UNREGISTERED);
             } else if (receipt.status() == PushSendStatus.FAILED) {
                 failedErrorCodes.add(receipt.errorCode());
+                apiUsageCounter.increment(ApiUsageGroup.PUSH_RECEIPT_FAILED);
             }
         }
 
