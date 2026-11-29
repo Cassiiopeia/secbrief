@@ -1,3 +1,4 @@
+import type { ArticleEpss, ArticleSourceChange } from './article-source-change';
 import type { BriefingItem } from './briefing-item';
 import type { ResponseGuideSection } from './response-guide';
 
@@ -44,4 +45,10 @@ export interface ArticleDetail {
   relatedItems: BriefingItem[];
   /** 같은 취약점을 다룬 공개 자료 (구역 순서대로, 없으면 빈 배열: 그때는 함께 볼 소식을 보여 줌) */
   responseGuideSections: ResponseGuideSection[];
+  /** 원문 변경 (#153, 최근순, 없으면 빈 배열) */
+  sourceChanges: ArticleSourceChange[];
+  /** 원문이 바뀌어 브리핑을 다시 쓰는 중 (지금 브리핑은 바뀌기 전 원문 기준, 이전 서버는 false) */
+  isBriefRefreshPending: boolean;
+  /** FIRST EPSS (없으면 없음) */
+  epss?: ArticleEpss;
 }

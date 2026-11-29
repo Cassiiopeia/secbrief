@@ -77,11 +77,11 @@ export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: T
     metaLabel,
     compactMetaLabel: toCompactMetaLabel(item, now),
     kicker: {
-      statusBadge: toArticleStatusBadge(item, catalogIndex?.findTag('PRODUCT', item.productCode)),
+      statusBadge: toArticleStatusBadge(item, catalogIndex?.findTag('PRODUCT', item.productCode), now),
       label: toKickerLabel(toArticleCategoryLabel(item, catalogIndex), toCompactMetaLabel(item, now)),
     },
     translatedMarkLabel: toTranslatedMarkLabel(item),
-    badges: toArticleBadges(item),
+    badges: toArticleBadges(item, now),
     leadingName: item.packageName ?? (catalogIndex?.findTag('PRODUCT', item.productCode)?.shortName ?? item.subjectName),
     oneLineTrailingLabel: [
       catalogIndex?.findTag('ECOSYSTEM', item.ecosystemCode)?.shortName ?? catalogIndex?.findTag('FIELD', item.fieldCode)?.shortName,

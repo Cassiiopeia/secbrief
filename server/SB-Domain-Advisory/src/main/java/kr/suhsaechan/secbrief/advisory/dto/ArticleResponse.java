@@ -12,7 +12,7 @@ import kr.suhsaechan.secbrief.advisory.entity.Article;
 
 /**
  * 기사 응답: 원문 제목 + AI 한국어 제목(없으면 null), 원문 링크·게시자·게시일, CVE 정보, 대표 이미지 경로,
- * 중요도·제목 속 회사·제품 이름·키워드(AI 판단), 출처 코드, 브리핑의 한 줄 결론, 분류 태그 code·주요 (AI·이미지 상태는 내보내지 않음)
+ * 중요도·제목 속 회사·제품 이름·키워드(AI 판단), 출처 코드, 브리핑의 한 줄 결론, 분류 태그 code·주요, 원문 변경 시각·철회 (AI·이미지 상태는 내보내지 않음)
  */
 public record ArticleResponse(
         Long id,
@@ -50,7 +50,11 @@ public record ArticleResponse(
         String packageName,
         String productCode,
         // 주요 (KEV, 널리 쓰는 제품, CVSS 9.0 이상이면서 AI 가 일반이 아니라고 봄, 헤드라인)
-        @JsonProperty("isNotable") boolean isNotable
+        @JsonProperty("isNotable") boolean isNotable,
+        // 화면에 보일 원문 변경을 마지막으로 반영한 시각 (#153, 없으면 null: 목록 업데이트 표시)
+        Instant sourceChangedAt,
+        // 원문에서 철회됨 (NVD Rejected, #153)
+        @JsonProperty("isWithdrawn") boolean isWithdrawn
 ) {
 
     // ArticleController 의 이미지 경로와 같아야 함: /api/v1/articles/{id}/image
@@ -83,7 +87,9 @@ public record ArticleResponse(
                 article.getClassificationState().getEcosystemCode(),
                 article.getClassificationState().getPackageName(),
                 article.getClassificationState().getProductCode(),
-                article.getClassificationState().isNotable());
+                article.getClassificationState().isNotable(),
+                article.getSourceChangeState().getSourceChangedAt(),
+                article.getSourceChangeState().isWithdrawn());
     }
 
     public static String toImagePath(Long articleId) {

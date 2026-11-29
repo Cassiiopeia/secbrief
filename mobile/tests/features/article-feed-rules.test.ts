@@ -65,16 +65,22 @@ describe('표현 크기', () => {
 
 describe('목록 상태 배지 (#137)', () => {
   test('1개만, 강한 것부터: 악용 중 > 긴급', () => {
-    expect(toArticleStatusBadge({ ...nvdItem, isKev: true, isUrgent: true }, undefined)).toEqual({ label: '악용 중', tone: 'exploited' });
-    expect(toArticleStatusBadge({ ...nvdItem, isUrgent: true, cvssScore: undefined }, undefined)).toEqual({ label: '긴급', tone: 'urgent' });
+    expect(toArticleStatusBadge({ ...nvdItem, isKev: true, isUrgent: true }, undefined, NOW)).toEqual({ label: '악용 중', tone: 'exploited' });
+    expect(toArticleStatusBadge({ ...nvdItem, isUrgent: true, cvssScore: undefined }, undefined, NOW)).toEqual({ label: '긴급', tone: 'urgent' });
   });
   test('옆 CVSS 게이지가 위험(9.0 이상)이면 긴급을 다시 쓰지 않음', () => {
-    expect(toArticleStatusBadge({ ...nvdItem, isUrgent: true, cvssScore: 9.8 }, undefined)).toBeUndefined();
-    expect(toArticleStatusBadge({ ...nvdItem, isUrgent: true, cvssScore: 8.1 }, undefined)).toEqual({ label: '긴급', tone: 'urgent' });
+    expect(toArticleStatusBadge({ ...nvdItem, isUrgent: true, cvssScore: 9.8 }, undefined, NOW)).toBeUndefined();
+    expect(toArticleStatusBadge({ ...nvdItem, isUrgent: true, cvssScore: 8.1 }, undefined, NOW)).toEqual({ label: '긴급', tone: 'urgent' });
   });
   test('AI 중요·분류는 상태 배지가 아님 (평범한 소식은 배지 없음)', () => {
-    expect(toArticleStatusBadge({ ...kisaItem, isUrgent: false, isKev: false, isNotable: true }, undefined)).toBeUndefined();
-    expect(toArticleBadges({ ...overseasNewsItem, translatedTitle: '번역 제목' }).map((badge) => badge.label)).toEqual(['뉴스']);
+    expect(toArticleStatusBadge({ ...kisaItem, isUrgent: false, isKev: false, isNotable: true }, undefined, NOW)).toBeUndefined();
+    expect(toArticleBadges({ ...overseasNewsItem, translatedTitle: '번역 제목' }, NOW).map((badge) => badge.label)).toEqual(['뉴스']);
+  });
+  test('철회됨은 다른 상태보다 앞, 업데이트는 다른 상태가 없을 때만 (#153)', () => {
+    const recentlyChangedAt = new Date(NOW.getTime() - 24 * 60 * 60 * 1000);
+    expect(toArticleStatusBadge({ ...nvdItem, isKev: true, isUrgent: true, isWithdrawn: true }, undefined, NOW)).toEqual({ label: '철회됨', tone: 'neutral' });
+    expect(toArticleStatusBadge({ ...nvdItem, isKev: true, sourceChangedAt: recentlyChangedAt }, undefined, NOW)?.label).toBe('악용 중');
+    expect(toArticleStatusBadge({ ...kisaItem, isUrgent: false, isKev: false, sourceChangedAt: recentlyChangedAt }, undefined, NOW)).toEqual({ label: '업데이트', tone: 'notice' });
   });
 });
 

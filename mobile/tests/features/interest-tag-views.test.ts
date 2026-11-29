@@ -71,8 +71,8 @@ describe('카탈로그', () => {
   });
   test('상태 배지 널리 씀: 주요 + 널리 쓰는 카탈로그 제품일 때만', () => {
     const product = index.findTag('PRODUCT', 'product-a');
-    expect(toArticleStatusBadge({ ...taggedItem, isUrgent: false }, product)).toEqual({ label: '널리 씀', tone: 'notice' });
-    expect(toArticleStatusBadge({ ...taggedItem, isUrgent: false, isNotable: false }, product)).toBeUndefined();
+    expect(toArticleStatusBadge({ ...taggedItem, isUrgent: false }, product, new Date())).toEqual({ label: '널리 씀', tone: 'notice' });
+    expect(toArticleStatusBadge({ ...taggedItem, isUrgent: false, isNotable: false }, product, new Date())).toBeUndefined();
   });
 });
 

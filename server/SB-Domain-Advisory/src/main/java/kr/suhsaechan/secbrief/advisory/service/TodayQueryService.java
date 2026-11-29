@@ -60,13 +60,15 @@ public class TodayQueryService {
     private List<Article> findHeadlines(Instant now) {
         Specification<Article> headlineSpecification = Specification.allOf(
                 ArticleSpecifications.hasImportanceAtLeast(ArticleImportance.NOTABLE),
-                ArticleSpecifications.isPublishedSince(now.minus(HEADLINE_VISIBLE_DURATION)));
+                ArticleSpecifications.isPublishedSince(now.minus(HEADLINE_VISIBLE_DURATION)),
+                ArticleSpecifications.isNotWithdrawn());
         return articleRepository.findBy(headlineSpecification,
                 query -> query.sortBy(ArticleSpecifications.MOST_IMPORTANT_FIRST).limit(TODAY_HEADLINE_SIZE).all());
     }
 
+    // 원문에서 철회된 기사는 홈에 보이지 않음 (#153)
     private List<Article> findLatest(Specification<Article> specification, int limit) {
-        return articleRepository.findBy(specification,
+        return articleRepository.findBy(specification.and(ArticleSpecifications.isNotWithdrawn()),
                 query -> query.sortBy(ArticleSpecifications.NEWEST_FIRST).limit(limit).all());
     }
 
