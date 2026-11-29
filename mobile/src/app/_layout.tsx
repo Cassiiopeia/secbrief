@@ -1,22 +1,20 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { installDiagnosticCapture } from '@/core/diagnostics/install-diagnostic-capture';
-import { QUERY_RETRY_DELAY_MILLISECONDS, shouldRetryQuery } from '@/core/error/app-failure';
 import { SbToastHost, sbMotion, useSbFonts } from '@/design';
 import { TagCatalogSyncEffect } from '@/features/catalog/use-tag-catalog';
 import { DiagnosticsBreadcrumbEffect, FeedbackErrorReportProvider, FeedbackOutboxRetryEffect } from '@/features/feedback/feedback-effects';
 import { NoticeModalLaunchEffect } from '@/features/notice-modal/notice-modal-launch-effect';
 import { NotificationLaunchEffects } from '@/features/notifications/notification-launch-effects';
+import { createAppQueryClient } from '@/features/query/query-cache-policy';
 
 // 제보 진단 기록: console.warn·error, 전역 JS 오류 가로채기 (#149, 앱 시작 때 1번)
 installDiagnosticCapture();
 
-// 서버 상태 캐시 (앱 전체에서 하나): 조회 실패는 1번만 1초 뒤 다시 (서버 장애 때 오류 코드를 빨리 보임, #87)
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: shouldRetryQuery, retryDelay: QUERY_RETRY_DELAY_MILLISECONDS } },
-});
+// 서버 상태 캐시 (앱 전체에서 하나, 정책은 features/query/query-cache-policy)
+const queryClient = createAppQueryClient();
 
 // 알림 받기 시트 표시 방식 (iOS·Android 시트, 웹은 겹친 화면)
 const INTEREST_TAG_SHEET_OPTIONS = { presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true } as const;

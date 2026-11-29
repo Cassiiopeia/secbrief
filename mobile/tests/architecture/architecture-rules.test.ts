@@ -241,6 +241,34 @@ describe('날짜·시각 표기는 core/format 한 곳', () => {
   });
 });
 
+describe('조회 캐시·긴 목록은 공통 지점 한 곳 (#142)', () => {
+  test('new QueryClient( 는 features/query/query-cache-policy.ts 에만 있다', () => {
+    expect(listSourceFiles('').filter((file) => /new QueryClient\(/.test(readSource(file)))).toEqual([
+      path.join('features', 'query', 'query-cache-policy.ts'),
+    ]);
+  });
+
+  test('staleTime 은 QUERY_STALE_MILLISECONDS 단계로만 준다 (숫자·Infinity 직접 금지)', () => {
+    const violations = listSourceFiles('')
+      .filter((file) => file !== path.join('features', 'query', 'query-cache-policy.ts'))
+      .filter((file) => /staleTime:(?!\s*QUERY_STALE_MILLISECONDS\.)/.test(readSource(file)));
+    expect(violations).toEqual([]);
+  });
+
+  test('@shopify/flash-list 는 design/components/sb-virtual-list.tsx 에서만 import 한다', () => {
+    expect(listSourceFiles('').filter((file) => /from '@shopify\/flash-list'/.test(readSource(file)))).toEqual([
+      path.join('design', 'components', 'sb-virtual-list.tsx'),
+    ]);
+  });
+
+  test('화면(app, features)은 FlatList·SectionList 대신 SbVirtualList 를 쓴다', () => {
+    const violations = [...listSourceFiles('app'), ...listSourceFiles('features')].filter((file) =>
+      /import\s*\{[^}]*\b(FlatList|SectionList)\b[^}]*\}\s*from 'react-native'/.test(readSource(file)),
+    );
+    expect(violations).toEqual([]);
+  });
+});
+
 // 계층별 금지 라이브러리: 서버 상태(react-query)·화면 이동(expo-router)은 features·app 에서만
 const LAYER_FORBIDDEN_LIBRARIES: { library: string; forbiddenLayers: string[] }[] = [
   { library: '@tanstack/react-query', forbiddenLayers: ['core', 'data', 'design'] },

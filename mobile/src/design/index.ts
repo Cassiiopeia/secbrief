@@ -85,3 +85,6 @@ export * from './components/sb-subscribe-pill';
 export * from './components/sb-attachment-thumbnail';
 export * from './components/sb-error-report-context';
 export * from './components/sb-text-field';
+
+// 긴 목록 (#142): FlashList 재활용
+export * from './components/sb-virtual-list';

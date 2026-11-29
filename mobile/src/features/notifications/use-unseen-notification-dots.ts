@@ -4,6 +4,7 @@ import { fetchLatestAppNotificationIds } from '@/data/sources/notification-sourc
 
 import { hasUnseenNotification } from './notification-read-state';
 import { useNotificationReadState } from './use-notification-read-state';
+import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 
 // React Query 캐시 키: 종류별 최근 글 번호 (알림함 새로고침 때 함께 다시 부름)
 export const LATEST_NOTIFICATION_IDS_QUERY_KEY = ['notifications', 'latest'] as const;
@@ -16,6 +17,7 @@ export function useUnseenNotificationDots() {
   const latestIdsQuery = useQuery({
     queryKey: LATEST_NOTIFICATION_IDS_QUERY_KEY,
     queryFn: fetchLatestAppNotificationIds,
+    staleTime: QUERY_STALE_MILLISECONDS.live,
     refetchInterval: LATEST_NOTIFICATION_IDS_REFETCH_MILLISECONDS,
   });
   const latestIds = isLoaded ? latestIdsQuery.data : undefined;
