@@ -10,6 +10,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
@@ -17,6 +19,7 @@ import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
 import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageFlushService;
 import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageGroup;
+import kr.suhsaechan.secbrief.web.share.SharePaths;
 import kr.suhsaechan.secbrief.web.support.ArticleTestWriter;
 import kr.suhsaechan.secbrief.web.support.PostgresContainerTestSupport;
 import org.junit.jupiter.api.AfterEach;
@@ -42,6 +45,11 @@ class EngagementCountRecordingTest extends PostgresContainerTestSupport {
     private static final String KAKAOTALK_IN_APP_USER_AGENT =
             "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 10.8.0";
     private static final String KAKAOTALK_PREVIEW_USER_AGENT = "facebookexternalhit/1.1; kakaotalk-scrap/1.0";
+    private static final String ANDROID_BROWSER_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
+    // 공유 화면이 sendBeacon 에 쓰는 값: 버튼의 data-share-event, 인라인 스크립트의 기록 주소
+    private static final Pattern SHARE_EVENT_ATTRIBUTE_PATTERN = Pattern.compile("data-share-event=\"([A-Z_]+)\"");
+    private static final Pattern SHARE_EVENT_PATH_PATTERN = Pattern.compile("var shareEventPath = \"([^\"]+)\"");
     private static final String DESKTOP_BROWSER_USER_AGENT =
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 
@@ -106,6 +114,32 @@ class EngagementCountRecordingTest extends PostgresContainerTestSupport {
         // 모르는 값·값 없음: 204, 기록 안 함
         mockMvc.perform(post("/api/v1/share-events").param("type", "UNKNOWN")).andExpect(status().isNoContent());
         mockMvc.perform(post("/api/v1/share-events")).andExpect(status().isNoContent());
+        apiUsageFlushService.flush();
+
+        assertThat(countOf(ApiUsageGroup.SHARE_OPEN_APP_CLICK)).isEqualTo(previousOpenAppCount + 1);
+        assertThat(countOf(ApiUsageGroup.SHARE_STORE_CLICK)).isEqualTo(previousStoreCount + 2);
+    }
+
+    // 공유 화면(share-page.html)의 버튼 값·기록 주소 그대로 보내면 집계됨: ?type=OPEN_APP 1번, STORE 2번(App Store·Google Play)
+    @Test
+    void countsClicksSentWithSharePageButtonValues() throws Exception {
+        Article article = new ArticleTestWriter(articleRepository, sourceRepository).saveNews(Instant.now(), ArticleTopic.GENERAL);
+        String sharePage = mockMvc.perform(get("/a/" + article.getId()).header(HttpHeaders.USER_AGENT, ANDROID_BROWSER_USER_AGENT))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        Matcher pathMatcher = SHARE_EVENT_PATH_PATTERN.matcher(sharePage);
+        assertThat(pathMatcher.find()).as("공유 화면의 기록 주소").isTrue();
+        List<String> buttonEventTypes = SHARE_EVENT_ATTRIBUTE_PATTERN.matcher(sharePage).results()
+                .map(matchResult -> matchResult.group(1)).toList();
+        assertThat(buttonEventTypes).containsExactlyInAnyOrder("OPEN_APP", "STORE", "STORE");
+        // 자바스크립트 문자열의 \/ 는 브라우저에서 / (Thymeleaf 인라인 이스케이프)
+        String shareEventPath = pathMatcher.group(1).replace("\\/", "/");
+        assertThat(shareEventPath).isEqualTo(SharePaths.SHARE_EVENTS);
+        long previousOpenAppCount = countOf(ApiUsageGroup.SHARE_OPEN_APP_CLICK);
+        long previousStoreCount = countOf(ApiUsageGroup.SHARE_STORE_CLICK);
+
+        for (String buttonEventType : buttonEventTypes) {
+            mockMvc.perform(post(shareEventPath + "?type=" + buttonEventType)).andExpect(status().isNoContent());
+        }
         apiUsageFlushService.flush();
 
         assertThat(countOf(ApiUsageGroup.SHARE_OPEN_APP_CLICK)).isEqualTo(previousOpenAppCount + 1);

@@ -7,7 +7,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 
 /**
- * 공유 페이지 방문자 종류: 미리보기 봇(카카오 미리보기 포함) > 인앱 브라우저 > 일반 브라우저, User-Agent 없음은 일반
+ * 공유 페이지 방문 집계 종류: 미리보기 봇(카카오 미리보기 포함) > 인앱 브라우저(InAppBrowser 5종) > 일반 브라우저, User-Agent 없음은 일반
  */
 class ShareVisitorCategoryTest {
 
@@ -20,7 +20,9 @@ class ShareVisitorCategoryTest {
             "Mozilla/5.0 (Linux; Android 15; SM-S928N Build/AP3A; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36 Instagram 350.0|IN_APP_BROWSER",
             "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 NAVER(inapp; search; 2000; 12.10.1)|IN_APP_BROWSER",
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15|BROWSER",
-            "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36|BROWSER"
+            "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36|BROWSER",
+            // 공유 화면 앱 열기와 같은 기준: InAppBrowser 5종 밖 앱 안 브라우저는 일반으로 셈
+            "Mozilla/5.0 (Linux; Android 15; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36 everytimeApp|BROWSER"
     })
     void classifiesUserAgent(String userAgent, ShareVisitorCategory expectedCategory) {
         assertThat(ShareVisitorCategory.of(userAgent)).isEqualTo(expectedCategory);
