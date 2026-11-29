@@ -1,11 +1,11 @@
 import { toCompactDateLabel } from '@/core/format/briefing-date-formatter';
 import type { ArticleImportance, BriefingItem } from '@/data/models/briefing-item';
-import type { SbArticleSecondaryLine, SbBadgeContent, SbCvssGaugeValue, SbHashtag } from '@/design';
+import type { SbArticleSecondaryLine, SbBadgeContent, SbCvssGaugeValue, SbHashtag, SbTopicCoverSelection } from '@/design';
 
 import { type TagCatalogIndex, toTagBadges } from '../catalog/tag-catalog-view';
 import { toCardHashtags } from '../keywords/keyword-view-state';
 import { toArticleBadges, toCvssGaugeValue } from './article-badges';
-import { toArticleImageUrl } from './article-cover';
+import { toArticleImageUrl, toArticleTopicCover } from './article-cover';
 import {
   toCompactMetaLabel,
   toCvssLabel,
@@ -46,6 +46,8 @@ export interface ArticleRowView {
   hashtags: SbHashtag[];
   /** 대표 이미지 절대 주소 (행 썸네일·큰 카드·상세 머리 공통). 없으면 그림 없이 글로, 제목 전체 */
   imageUrl?: string;
+  /** 큰 카드에서 이미지가 없을 때 그림 자리를 채울 주제 커버 (#125, 목록 행은 쓰지 않음) */
+  topicCover: SbTopicCoverSelection;
   /** 표현 크기를 고르는 기준 */
   importance: ArticleImportance;
   /** 게시자 이름 (원문 보기 버튼) */
@@ -59,7 +61,7 @@ export interface ArticleRowView {
   sourceCode?: string;
 }
 
-/** 소식 > 표시 내용: 제목(번역 우선) > 원문 제목 > 제목 아래 줄 > 메타 > 배지(카탈로그를 주면 분류 태그도) > CVSS > 해시태그 > 대표 이미지 */
+/** 소식 > 표시 내용: 제목(번역 우선) > 원문 제목 > 제목 아래 줄 > 메타 > 배지(카탈로그를 주면 분류 태그도) > CVSS > 해시태그 > 대표 이미지 > 큰 카드 주제 커버 */
 export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: TagCatalogIndex): ArticleRowView {
   const metaLabel = toMetaLabel(item, now);
   const cvssLabel = toCvssLabel(item);
@@ -84,6 +86,7 @@ export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: T
     cvss: toCvssGaugeValue(item),
     hashtags: toCardHashtags(item.keywords),
     imageUrl: toArticleImageUrl(item),
+    topicCover: toArticleTopicCover(item),
     importance: item.importance,
     publisherName: item.publisherName,
     kindLabel: toKindLabel(item.kind),
