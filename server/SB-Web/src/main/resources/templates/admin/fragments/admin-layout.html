@@ -70,6 +70,7 @@
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'logs', '/admin/logs', 'logs', '서버 로그')}"></li>
         <li class="menu-title">수집</li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'sources', '/admin/sources', 'rss', '출처 관리')}"></li>
+        <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'health', '/admin/health', 'heart-pulse', '이상 감지')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'briefings', '/admin/briefings', 'file-text', 'AI 브리핑')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'catalog-tags', '/admin/catalog-tags', 'tags', '분류 태그')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'interests', '/admin/interests', 'chart-pie', '관심 기술·분류')}"></li>

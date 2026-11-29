@@ -35,3 +35,6 @@ secbrief:
   feedback:
     # 제보 보관 정리는 테스트가 서비스를 직접 부름
     retention-enabled: false
+  health:
+    # 이상 감지 판정은 테스트가 HealthCheckRunner 를 직접 부름
+    enabled: false

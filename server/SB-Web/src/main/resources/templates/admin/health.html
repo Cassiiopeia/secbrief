@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('이상 감지', 'health', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('이상 감지',
+         '출처마다 평소 수집 패턴과 견줘 멈춤·실패 반복·형식 변경·폭증을 10분마다 판정해요. 정상이 20분 이어지면 저절로 회복으로 바뀌어요.')}"></div>
+    <a class="btn btn-sm" th:href="@{/admin/settings}"><i data-lucide="sliders-horizontal" class="size-4"></i>기본 기준 바꾸기</a>
+  </div>
+
+  <!--/* 감시·알림을 끈 상태 안내 */-->
+  <div role="alert" class="alert alert-warning alert-soft" th:if="${!overview.isHealthCheckEnabled()}">
+    <i data-lucide="pause-circle" class="size-5"></i>
+    <span>이상 감지를 꺼 두었어요. 설정의 「이상 감지 켜기」를 켜면 다시 판정해요.</span>
+  </div>
+  <div role="alert" class="alert alert-warning alert-soft" th:if="${overview.isHealthCheckEnabled() and !overview.isOperatorAlertEnabled()}">
+    <i data-lucide="bell-off" class="size-5"></i>
+    <span>운영자 알림을 꺼 두었어요. 화면 신호는 그대로 보여요.</span>
+  </div>
+
+  <!--/* 감지 항목: 상태 탭 4개 */-->
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="healthAlertTitle">
+    <div class="card-body p-0 py-4">
+      <div class="px-4">
+        <h2 id="healthAlertTitle" class="text-lg font-bold">감지 항목</h2>
+        <p class="text-sm text-base-content/60">확인하면 알림을 멈추고 회복할 때까지 지켜봐요. 무시하면 고른 기간 동안 알림·신호에서 빠지고, 끝났는데 아직 이상이면 다시 처리 대기로 와요.</p>
+      </div>
+      <div role="tablist" class="tabs tabs-border px-4">
+        <a role="tab" class="tab gap-1" th:each="statusTab : ${overview.statusTabs}"
+           th:href="@{/admin/health(status=${statusTab.status})}"
+           th:classappend="${statusTab.status == overview.selectedStatus} ? 'tab-active'"
+           th:attr="aria-selected=${statusTab.status == overview.selectedStatus}">
+          <span th:text="${statusTab.label}">처리 대기</span>
+          <span class="badge badge-sm badge-soft admin-number"
+                th:classappend="${statusTab.status.name() == 'PENDING' and statusTab.count > 0} ? 'badge-error' : 'badge-ghost'"
+                th:text="${statusTab.count}">0</span>
+        </a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table admin-stack-table">
+          <thead>
+          <tr><th>대상</th><th>감시 항목</th><th>내용</th><th>감지</th><th>처리</th><th class="text-right">작업</th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="alertRow : ${overview.alertRows}">
+            <td class="admin-stack-primary">
+              <div class="flex flex-wrap items-center gap-1">
+                <a class="link font-medium" th:if="${alertRow.targetAdminPath != null}" th:href="@{${alertRow.targetAdminPath}}"
+                   th:text="${alertRow.targetLabel}">출처</a>
+                <span class="font-medium" th:if="${alertRow.targetAdminPath == null}" th:text="${alertRow.targetLabel}">대상</span>
+                <th:block th:if="${alertRow.isCritical()}">
+                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge('error', '심각')}"></span>
+                </th:block>
+              </div>
+              <span class="font-mono text-xs text-base-content/50" th:text="${alertRow.targetKey}">CODE</span>
+            </td>
+            <td class="whitespace-nowrap" data-label="감시 항목" th:text="${alertRow.monitorLabel}">출처 멈춤</td>
+            <td class="max-w-md" data-label="내용">
+              <div class="text-sm" th:text="${alertRow.summary}">요약</div>
+              <div class="text-xs text-base-content/50 break-words" th:text="${alertRow.evidence}">근거</div>
+            </td>
+            <td class="admin-number whitespace-nowrap text-sm" data-label="감지">
+              <div th:text="|처음 ${@adminDateTimeFormatter.format(alertRow.firstSeenAt)}|">처음</div>
+              <div class="text-base-content/60" th:text="|마지막 ${@adminDateTimeFormatter.format(alertRow.lastSeenAt)}|">마지막</div>
+              <div class="text-base-content/60" th:if="${alertRow.notifiedCount > 0}" th:text="|알림 ${alertRow.notifiedCount}번|">알림</div>
+            </td>
+            <td class="whitespace-nowrap text-sm" data-label="처리">
+              <span th:replace="~{admin/fragments/admin-ui :: toneBadge(
+                   ${alertRow.status.name() == 'PENDING'} ? 'error' : (${alertRow.status.name() == 'RESOLVED'} ? 'success' : 'ghost'),
+                   ${alertRow.statusLabel()})}"></span>
+              <div class="text-xs text-base-content/60" th:if="${alertRow.handledBy != null}"
+                   th:text="|${alertRow.handledBy} · ${@adminDateTimeFormatter.format(alertRow.handledAt)}|">처리자</div>
+              <div class="admin-number text-xs text-base-content/60" th:if="${alertRow.mutedUntil != null}"
+                   th:text="|${@adminDateTimeFormatter.format(alertRow.mutedUntil)}까지|">무시 끝</div>
+              <div class="admin-number text-xs text-base-content/60" th:if="${alertRow.resolvedAt != null}"
+                   th:text="|${@adminDateTimeFormatter.format(alertRow.resolvedAt)} 회복|">회복</div>
+            </td>
+            <td class="text-right" data-label="작업">
+              <div class="flex flex-wrap justify-end gap-2" th:if="${alertRow.isActive()}">
+                <form method="post" th:if="${alertRow.status.name() != 'ACKNOWLEDGED'}"
+                      th:action="@{/admin/health/alerts/{alertId}/acknowledge(alertId=${alertRow.id}, status=${overview.selectedStatus})}">
+                  <button type="submit" class="btn btn-primary btn-sm whitespace-nowrap"
+                          th:attr="aria-label=${alertRow.targetLabel} + ' ' + ${alertRow.monitorLabel} + ' 확인'">확인</button>
+                </form>
+                <form method="post" class="join"
+                      th:action="@{/admin/health/alerts/{alertId}/ignore(alertId=${alertRow.id}, status=${overview.selectedStatus})}">
+                  <select name="muteDuration" class="select select-sm join-item w-24"
+                          th:attr="aria-label=${alertRow.targetLabel} + ' 무시할 기간'">
+                    <option th:each="muteDuration : ${muteDurations}" th:value="${muteDuration.name()}"
+                            th:text="${muteDuration.label}" th:selected="${muteDuration.name() == 'ONE_DAY'}">1일</option>
+                  </select>
+                  <button type="submit" class="btn btn-sm join-item whitespace-nowrap">무시</button>
+                </form>
+              </div>
+              <span class="text-sm text-base-content/40" th:if="${!alertRow.isActive()}">끝났어요</span>
+            </td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(overview.alertRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, ${overview.selectedStatus.name() == 'PENDING'} ? '처리할 이상이 없어요. 출처가 평소대로 수집되고 있어요' : '이 상태의 항목이 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid gap-6 xl:grid-cols-2">
+    <!--/* 운영자 알림 기기: 이 브라우저 등록 (admin-operator-alert.js) */-->
+    <section class="card border border-base-300 bg-base-100" data-operator-alert
+             th:attr="data-key-url=@{/admin/health/operator-alert/key},data-register-url=@{/admin/health/operator-alert/devices},data-worker-url=@{/admin/js/operator-alert-worker.js},data-worker-scope=@{/admin/}">
+      <div class="card-body p-0 py-4">
+        <div class="flex flex-wrap items-start justify-between gap-3 px-4">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader('운영자 알림 기기',
+               '새 이상이 생기거나 회복하면 등록한 브라우저로 알려요. 같은 항목은 정한 간격마다 한 번만, 한 번에 생긴 건 한 통으로 묶어요.')}"></div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary btn-sm" data-operator-alert-register>
+              <i data-lucide="bell-plus" class="size-4"></i>이 브라우저로 받기
+            </button>
+            <form method="post" th:action="@{/admin/health/operator-alert/test}">
+              <button type="submit" class="btn btn-sm" th:disabled="${#lists.isEmpty(overview.deviceRows)}">
+                <i data-lucide="send" class="size-4"></i>시험 알림 보내기
+              </button>
+            </form>
+          </div>
+        </div>
+        <!--/* 이 브라우저 상태 (스크립트가 채움): 지원 안 함·권한 거부·등록됨 */-->
+        <p class="px-4 text-sm text-base-content/60" data-operator-alert-status aria-live="polite"></p>
+        <div class="overflow-x-auto">
+          <table class="table admin-stack-table">
+            <thead>
+            <tr><th>기기</th><th>등록</th><th>마지막 전달</th><th class="text-right">작업</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="deviceRow : ${overview.deviceRows}" th:attr="data-endpoint-fingerprint=${deviceRow.endpointFingerprint}">
+              <td class="admin-stack-primary">
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="font-medium" th:text="${deviceRow.deviceLabel}">Chrome · macOS</span>
+                  <span class="badge badge-sm badge-soft badge-info hidden" data-current-device-badge>이 브라우저</span>
+                </div>
+                <span class="text-xs text-base-content/50" th:text="${deviceRow.pushServiceHost}">fcm.googleapis.com</span>
+              </td>
+              <td class="whitespace-nowrap text-sm" data-label="등록">
+                <div th:text="${deviceRow.adminUsername}">admin</div>
+                <div class="admin-number text-base-content/60" th:text="${@adminDateTimeFormatter.format(deviceRow.registeredAt)}">-</div>
+              </td>
+              <td class="whitespace-nowrap text-sm" data-label="마지막 전달">
+                <div class="admin-number" th:text="${@adminDateTimeFormatter.format(deviceRow.lastSuccessAt)}">-</div>
+                <th:block th:if="${deviceRow.failureCount > 0}">
+                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge('error', |연속 실패 ${deviceRow.failureCount}번|)}"></span>
+                </th:block>
+              </td>
+              <td class="text-right" data-label="작업">
+                <form method="post" th:action="@{/admin/health/operator-alert/devices/{subscriptionId}/remove(subscriptionId=${deviceRow.id})}"
+                      data-confirm-title="이 기기의 알림을 해제할까요?" data-confirm-label="해제" data-confirm-tone="danger"
+                      th:attr="data-confirm-message=|「${deviceRow.deviceLabel}」로 더는 운영자 알림을 보내지 않아요.|">
+                  <button type="submit" class="btn btn-ghost btn-sm text-error"
+                          th:attr="aria-label=${deviceRow.deviceLabel} + ' 알림 해제'">해제</button>
+                </form>
+              </td>
+            </tr>
+            <th:block th:if="${#lists.isEmpty(overview.deviceRows)}">
+              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(4, '등록한 기기가 없어요. 「이 브라우저로 받기」를 눌러 등록해 주세요')}"></tr>
+            </th:block>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!--/* 최근 보낸 알림 10통 */-->
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body p-0 py-4">
+        <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('최근 보낸 알림', '묶음 1통이 1줄이에요. 시험 알림은 한 시간 상한에 세지 않아요.')}"></div></div>
+        <div class="overflow-x-auto">
+          <table class="table admin-stack-table">
+            <thead>
+            <tr><th>보낸 때</th><th>내용</th><th class="text-right">전달</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="dispatch : ${overview.recentDispatches}">
+              <td class="admin-stack-primary admin-number whitespace-nowrap text-sm" th:text="${@adminDateTimeFormatter.format(dispatch.sentAt)}">-</td>
+              <td data-label="내용">
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="font-medium" th:text="${dispatch.title}">제목</span>
+                  <th:block th:if="${dispatch.isTest()}">
+                    <span th:replace="~{admin/fragments/admin-ui :: toneBadge('ghost', '시험')}"></span>
+                  </th:block>
+                </div>
+                <div class="whitespace-pre-line text-xs text-base-content/60" th:text="${dispatch.body}">내용</div>
+              </td>
+              <td class="admin-number whitespace-nowrap text-right text-sm" data-label="전달"
+                  th:text="|성공 ${dispatch.successCount} · 실패 ${dispatch.failureCount}|">성공 0</td>
+            </tr>
+            <th:block th:if="${#lists.isEmpty(overview.recentDispatches)}">
+              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(3, '아직 보낸 알림이 없어요')}"></tr>
+            </th:block>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!--/* 감시 항목과 기본 기준 (설정 화면 값, 출처별 조정은 출처 상태 화면) */-->
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body p-0 py-4">
+      <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('감시 항목',
+           '기본 기준은 설정에서 바꾸고, 출처마다 끄거나 기준을 바꾸려면 출처 관리의 「상태 보기」에서 해요.')}"></div></div>
+      <div class="overflow-x-auto">
+        <table class="table admin-stack-table">
+          <thead>
+          <tr><th>감시 항목</th><th>기준</th><th class="text-right">기본값</th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="monitorRow : ${overview.monitorRows}">
+            <td class="admin-stack-primary">
+              <span class="font-medium" th:text="${monitorRow.monitorLabel}">출처 멈춤</span>
+              <span class="font-mono text-xs text-base-content/50" th:text="${monitorRow.monitorCode}">CODE</span>
+            </td>
+            <td data-label="기준" th:text="${monitorRow.thresholdLabel}">기준</td>
+            <td class="admin-number text-right" data-label="기본값" th:text="${monitorRow.defaultThresholdText}">5</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script th:src="@{/admin/js/admin-operator-alert.js}" defer></script>
+</main>
+
+</body>
+</html>

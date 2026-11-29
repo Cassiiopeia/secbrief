@@ -191,7 +191,8 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
                 "/admin/audit", "/admin/password", "/admin/catalog-tags", "/admin/catalog-tags?kind=PRODUCT",
                 "/admin/briefings", "/admin/interests", "/admin/share-links", "/admin/alert-level", "/admin/notices/new",
                 "/admin/classification", "/admin/classification?tab=proposals", "/admin/classification?tab=proposals&kind=PRODUCT",
-                "/admin/classification?tab=topics", "/admin/logs", "/admin/logs?tab=errors"));
+                "/admin/classification?tab=topics", "/admin/logs", "/admin/logs?tab=errors", "/admin/health",
+                "/admin/health?status=RESOLVED", "/admin/sources/KISA/health"));
         if (noticeId != null) {
             pagePaths.add("/admin/notices/" + noticeId + "/edit");
         }

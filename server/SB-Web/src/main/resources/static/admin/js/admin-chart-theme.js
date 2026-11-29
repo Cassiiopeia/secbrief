@@ -39,7 +39,12 @@
         PUSH_DEVICE: PALETTE.red,
         NOTIFICATION: PALETTE.brown,
         // 알림 기기 등록 추이
-        REGISTERED: PALETTE.blue
+        REGISTERED: PALETTE.blue,
+        // 출처 상태 14일 (#167): 새 글, 평소 기대 건수, 수집 실패, 못 읽은 항목
+        SOURCE_NEW: PALETTE.blue,
+        SOURCE_EXPECTED: PALETTE.violet,
+        SOURCE_FAILURE: PALETTE.red,
+        SOURCE_REJECTED: PALETTE.yellow
     };
     const FALLBACK_SERIES_COLOR = ['#898781', '#898781'];
     // 변수를 못 읽을 때 쓰는 카드 바탕·글자 색 [라이트, 다크] (daisyUI 기본 테마 근사값)

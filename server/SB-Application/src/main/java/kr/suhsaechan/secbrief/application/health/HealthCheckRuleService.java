@@ -58,9 +58,9 @@ public class HealthCheckRuleService {
         BigDecimal thresholdValue = toThresholdValue(monitor, thresholdText);
         HealthCheckRule rule = healthCheckRuleRepository.findByMonitorCodeAndTargetKey(monitorCode, targetKey)
                 .orElseGet(() -> HealthCheckRule.create(monitorCode, targetKey));
-        boolean wasEnabled = rule.getId() == null || rule.isEnabled();
+        boolean isPreviouslyEnabled = rule.getId() == null || rule.isEnabled();
         BigDecimal previousThreshold = rule.getId() == null ? null : rule.getThresholdValue();
-        if (wasEnabled == isEnabled && isSameNumber(previousThreshold, thresholdValue)) {
+        if (isPreviouslyEnabled == isEnabled && isSameNumber(previousThreshold, thresholdValue)) {
             return false;
         }
         rule.change(isEnabled, thresholdValue, actor);
@@ -71,7 +71,7 @@ public class HealthCheckRuleService {
         } else {
             healthCheckRuleRepository.save(rule);
         }
-        String detail = "enabled " + wasEnabled + " > " + isEnabled + ", threshold " + toDisplay(previousThreshold)
+        String detail = "enabled " + isPreviouslyEnabled + " > " + isEnabled + ", threshold " + toDisplay(previousThreshold)
                 + " > " + toDisplay(thresholdValue);
         adminAuditService.record(actor, AdminAuditAction.HEALTH_RULE_UPDATE, monitorCode + ":" + targetKey, detail);
         log.info("[health rule] updated : monitor={}, target={}, {}", monitorCode, targetKey, detail);

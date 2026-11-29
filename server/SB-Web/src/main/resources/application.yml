@@ -266,6 +266,21 @@ secbrief:
     global-hourly-limit: 300
     # 사진 저장본 긴 변 최대 크기 (픽셀, 글자가 읽히는 크기)
     image-long-side-pixels: 1600
+  health:
+    # 이상 감지 틱 켜기 (출처 수집 이상 판정·운영자 알림, #167. 관리자 설정 HEALTH_CHECK_ENABLED 로도 쉼)
+    enabled: true
+    # 판정 틱 (10분): 회복 판정이 정상 20분 유지를 보므로 틱을 늘리면 회복도 늦어짐
+    tick-milliseconds: 600000
+    # 기동 후 첫 판정까지 대기 (5분: 기동 직후 수집이 한 바퀴 돌고 나서)
+    initial-delay-milliseconds: 300000
+  operator-alert:
+    web-push:
+      # 받는 구독 주소 호스트 끝부분 4개: Chrome·Android(FCM), Firefox, Edge(WNS), Safari·iOS (서버가 임의 주소를 부르지 않게)
+      allowed-endpoint-host-suffixes: fcm.googleapis.com,push.services.mozilla.com,notify.windows.com,push.apple.com
+      # http 구독 주소 허용 (로컬 점검용 가짜 푸시 서비스만, 운영은 false)
+      is-http-endpoint-allowed: false
+      # 푸시 서비스가 볼 연락처 (VAPID sub: https 주소, 개인 메일 대신 서비스 안내 페이지)
+      subject: https://cassiiopeia.github.io/secbrief/
   notification:
     # 알림함 보관 정리 켜기 (30일 지난 긴급 알림 기록 삭제, 공지사항은 지우지 않음)
     retention-enabled: true

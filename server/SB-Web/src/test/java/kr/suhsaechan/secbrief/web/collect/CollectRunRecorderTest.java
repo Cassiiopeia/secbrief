@@ -61,7 +61,10 @@ class CollectRunRecorderTest extends PostgresContainerTestSupport {
         assertThat(source.getFeedEtag()).isEqualTo(FIRST_VALIDATORS.etag());
         assertThat(source.getFeedLastModified()).isEqualTo(FIRST_VALIDATORS.lastModified());
         assertThat(source.getLastCollectedAt()).isEqualTo(FINISHED_AT);
-        assertThat(collectRunRepository.findById(runId).orElseThrow().getNewCount()).isEqualTo(3);
+        CollectRun run = collectRunRepository.findById(runId).orElseThrow();
+        assertThat(run.getNewCount()).isEqualTo(3);
+        assertThat(run.getFetchedCount()).isEqualTo(3);
+        assertThat(run.getHttpStatus()).isEqualTo(CollectRunCounts.HTTP_STATUS_OK);
     }
 
     @Test
@@ -75,6 +78,7 @@ class CollectRunRecorderTest extends PostgresContainerTestSupport {
         assertThat(source.getLastStatus()).isEqualTo(CollectStatus.FAILED);
         assertThat(source.getFeedEtag()).isEqualTo(FIRST_VALIDATORS.etag());
         assertThat(source.getLastCollectedAt()).isEqualTo(FINISHED_AT);
+        assertThat(collectRunRepository.findById(failedRunId).orElseThrow().getHttpStatus()).isEqualTo(503);
     }
 
     @Test

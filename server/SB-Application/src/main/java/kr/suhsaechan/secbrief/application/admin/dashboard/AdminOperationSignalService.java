@@ -10,11 +10,12 @@ import kr.suhsaechan.secbrief.application.admin.usage.AdminUsageCountService;
 import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageGroup;
 import kr.suhsaechan.secbrief.application.ai.AiDailyBudgetGuard;
 import kr.suhsaechan.secbrief.application.feedback.admin.AdminFeedbackService;
+import kr.suhsaechan.secbrief.application.admin.health.AdminHealthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * 대시보드 확인할 일 신호 모으기 (#129): 예산 확인 > 경보 관제판(해외 지표·경보단계 제목) > 오늘 푸시 실패 수 > 새 제보 수(#149) > 서버 오류 로그 수(#150)
+ * 대시보드 확인할 일 신호 모으기 (#129): 예산 확인 > 경보 관제판(해외 지표·경보단계 제목) > 오늘 푸시 실패 수 > 새 제보 수(#149) > 서버 오류 로그 수(#150) > 처리 대기 이상 감지(#167)
  */
 @Service
 @RequiredArgsConstructor
@@ -28,6 +29,7 @@ public class AdminOperationSignalService {
     private final AdminAlertLevelService adminAlertLevelService;
     private final AdminUsageCountService adminUsageCountService;
     private final AdminFeedbackService adminFeedbackService;
+    private final AdminHealthService adminHealthService;
     private final AdminLogQueryService adminLogQueryService;
 
     public AdminOperationSignals loadSignals() {
@@ -39,6 +41,8 @@ public class AdminOperationSignalService {
                 adminUsageCountService.summarize(PUSH_FAILURE_GROUPS).stream()
                         .mapToLong(AdminUsageCountRow::todayCount).sum(),
                 adminFeedbackService.countNewReports(),
-                adminLogQueryService.countRecentErrorEntries());
+                adminLogQueryService.countRecentErrorEntries(),
+                adminHealthService.findPendingAlerts().stream()
+                        .map(alertRow -> alertRow.targetLabel() + " · " + alertRow.monitorLabel()).toList());
     }
 }

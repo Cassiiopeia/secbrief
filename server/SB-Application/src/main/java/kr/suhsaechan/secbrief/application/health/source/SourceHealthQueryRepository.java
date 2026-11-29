@@ -229,8 +229,8 @@ public class SourceHealthQueryRepository {
     }
 
     private static Integer toNullableInteger(ResultSet resultSet, String columnName) throws SQLException {
-        int value = resultSet.getInt(columnName);
-        return resultSet.wasNull() ? null : value;
+        int columnValue = resultSet.getInt(columnName);
+        return resultSet.wasNull() ? null : columnValue;
     }
 
     private static Instant toInstant(ResultSet resultSet, String columnName) throws SQLException {
