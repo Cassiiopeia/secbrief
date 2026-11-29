@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('관심 기술·분류', 'interests', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6"
+      th:with="sourceCounts=${overview.classificationSourceCounts}, deviceCounts=${overview.deviceCounts}">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('관심 기술·분류',
+         '기기가 고른 관심 기술과 기사 분류 결과예요. 항목 추가·이름·분류 낱말은 분류 태그 화면에서 바꿔요.')}"></div>
+    <div class="flex flex-wrap gap-2">
+      <a class="btn btn-sm" th:href="@{/admin/classification}"><i data-lucide="inbox" class="size-4"></i>분류 현황·새 분류 후보</a>
+      <a class="btn btn-sm" th:href="@{/admin/catalog-tags}"><i data-lucide="tags" class="size-4"></i>분류 태그 관리</a>
+    </div>
+  </div>
+
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="관심 기술·분류 숫자">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('관심 기술 고른 기기',
+         ${#numbers.formatInteger(deviceCounts.interestDeviceCount, 1, 'COMMA')} + '대',
+         |알림 켠 기기 ${#numbers.formatInteger(deviceCounts.deviceCount, 1, 'COMMA')}대 중|, 'smartphone')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('그 밖 비율 (최근 30일)',
+         ${overview.otherFieldRatePercent} + '%',
+         '분야를 정하는 기사 중 어느 분야에도 안 맞은 비율이에요. 높으면 분류 낱말을 늘려요', 'shapes')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('분류 근거 (최근 30일)',
+         ${#numbers.formatInteger(sourceCounts.classifiedCount(), 1, 'COMMA')} + '건',
+         |제품 ${#numbers.formatInteger(sourceCounts.productCount, 1, 'COMMA')} · 분야 낱말 ${#numbers.formatInteger(sourceCounts.keywordCount, 1, 'COMMA')} · AI ${#numbers.formatInteger(sourceCounts.aiCount, 1, 'COMMA')} · 못 정함 ${#numbers.formatInteger(sourceCounts.noneCount, 1, 'COMMA')}|,
+         'git-branch')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('분류 대기',
+         ${#numbers.formatInteger(sourceCounts.unclassifiedCount, 1, 'COMMA')} + '건',
+         '분류 작업이 1분마다 최대 2,000건씩 분류해요', 'hourglass')}"></div>
+  </section>
+
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <!--/* 구독 순위 */-->
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="subscriptionTitle">
+      <div class="card-body gap-3 p-0 py-4">
+        <div class="px-4" id="subscriptionTitle">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader('항목별 구독 기기', '기기가 많이 고른 순서로 50개까지예요.')}"></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="table table-sm admin-stack-table">
+            <thead>
+            <tr>
+              <th>항목</th>
+              <th>종류</th>
+              <th class="text-right">기기</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="subscriptionRow : ${overview.subscriptionRows}">
+              <td class="admin-stack-primary">
+                <span class="font-medium" th:text="${subscriptionRow.name}">이름</span>
+                <span class="ml-1 text-xs text-base-content/50" th:text="${subscriptionRow.code}">code</span>
+                <th:block th:if="${!subscriptionRow.isVisible()}">
+                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge('warning', '숨김·없는 항목')}"></span>
+                </th:block>
+              </td>
+              <td class="whitespace-nowrap" data-label="종류" th:text="${subscriptionRow.kindLabel}">제품</td>
+              <td class="admin-number text-right" data-label="기기" th:text="${#numbers.formatInteger(subscriptionRow.deviceCount, 1, 'COMMA')}">0</td>
+            </tr>
+            <th:block th:if="${#lists.isEmpty(overview.subscriptionRows)}">
+              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(3, '아직 관심 기술을 고른 기기가 없어요')}"></tr>
+            </th:block>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!--/* 분야 분포 */-->
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="fieldDistributionTitle">
+      <div class="card-body gap-3 p-0 py-4">
+        <div class="px-4" id="fieldDistributionTitle">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader('분야 분포 (최근 30일 수집)', '비율은 분야를 정하는 기사 기준이에요.')}"></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="table table-sm admin-stack-table">
+            <thead>
+            <tr>
+              <th>분야</th>
+              <th class="text-right">기사</th>
+              <th class="w-40">비율</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="classificationRow : ${overview.classificationRows}">
+              <td class="admin-stack-primary">
+                <span class="font-medium" th:text="${classificationRow.fieldName}">분야</span>
+                <span class="ml-1 text-xs text-base-content/50" th:text="${classificationRow.fieldCode}">code</span>
+              </td>
+              <td class="admin-number text-right" data-label="기사" th:text="${#numbers.formatInteger(classificationRow.articleCount, 1, 'COMMA')}">0</td>
+              <td data-label="비율">
+                <div class="flex items-center gap-2" th:if="${classificationRow.fieldCode != '-'}">
+                  <progress class="progress progress-primary w-24" max="100" th:value="${classificationRow.ratePercent}"></progress>
+                  <span class="admin-number text-sm" th:text="${classificationRow.ratePercent} + '%'">0%</span>
+                </div>
+                <span class="text-sm text-base-content/40" th:if="${classificationRow.fieldCode == '-'}">비율에서 빼요</span>
+              </td>
+            </tr>
+            <th:block th:if="${#lists.isEmpty(overview.classificationRows)}">
+              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(3, '최근 30일에 분류한 기사가 없어요')}"></tr>
+            </th:block>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!--/* 다시 분류 기록 */-->
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="reclassifyTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="reclassifyTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('기사 전체 다시 분류 기록',
+             '분류 태그 화면에서 실행한 기록 최근 10건이에요. 진행 상황은 위 분류 대기 수로 봐요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th>실행 시각</th>
+            <th>관리자</th>
+            <th>내용</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="reclassifyRunRow : ${overview.reclassifyRunRows}">
+            <td class="admin-stack-primary admin-number whitespace-nowrap" th:text="${@adminDateTimeFormatter.format(reclassifyRunRow.requestedAt)}">-</td>
+            <td data-label="관리자" th:text="${reclassifyRunRow.adminUsername}">admin</td>
+            <td class="break-words" data-label="내용" th:text="${reclassifyRunRow.detail}">articles=0</td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(overview.reclassifyRunRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(3, '아직 다시 분류한 적이 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

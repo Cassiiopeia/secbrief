@@ -197,6 +197,23 @@ public class Article extends BaseEntity {
     }
 
     /**
+     * 관리자 다시 요약 (#129): 보여 줄 요약이 없는 행(실패·입력 없음)만 다시 받은 입력으로 대기 > 다음 요약 틱이 예산·하루 상한 안에서 요약
+     * 반환: 대기로 바꿨는지 (요약이 있거나 이미 대기 중이면 false, 그대로 둠)
+     */
+    public boolean requestResummary(String refetchedSourceText) {
+        if (!canResummarize()) {
+            return false;
+        }
+        summaryState.restart(refetchedSourceText);
+        return true;
+    }
+
+    /** 관리자 다시 요약 대상인지: 실패(FAILED)·입력 없음(NONE) (보이는 요약을 지우지 않게 DONE·PENDING 은 제외) */
+    public boolean canResummarize() {
+        return summaryState.getStatus() == SummaryStatus.FAILED || summaryState.getStatus() == SummaryStatus.NONE;
+    }
+
+    /**
      * 이미 있는 기사에 다시 수집한 값 받기 (같은 CVE 병합, 같은 링크 재수집): 사실 값은 없는 라벨만 추가,
      * 요약 입력·이미지 주소는 없던(NONE) 행만 받아 대기로. 반환: 바뀐 것이 있는지
      */

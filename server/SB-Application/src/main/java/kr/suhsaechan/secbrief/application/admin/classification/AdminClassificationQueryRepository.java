@@ -10,19 +10,17 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import kr.suhsaechan.secbrief.advisory.catalog.TagCatalog;
 import kr.suhsaechan.secbrief.advisory.catalog.proposal.CatalogProposalSource;
 import kr.suhsaechan.secbrief.advisory.catalog.proposal.CatalogProposalStatus;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleTopicCode;
 import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
-import kr.suhsaechan.secbrief.advisory.constant.ClassificationSource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * 분류 현황 조회 (읽기만): 숫자 한 번에, 주제별·분야별 건수, 후보 목록(대기·처리됨) + 근거 기사 수·예시 제목
+ * 분류 현황 조회 (읽기만): 숫자 한 번에, 주제별 건수, 후보 목록(대기·처리됨) + 근거 기사 수·예시 제목
  */
 @Repository
 @RequiredArgsConstructor
@@ -37,8 +35,6 @@ public class AdminClassificationQueryRepository {
                 (select count(*) from article) as total_count,
                 (select count(*) from article where kind = :newsKind) as news_count,
                 (select count(*) from article where kind = :newsKind and topic = :generalTopic) as news_general_topic_count,
-                (select count(*) from article where kind <> :newsKind and field_code is not null) as field_classified_count,
-                (select count(*) from article where kind <> :newsKind and field_code = :otherFieldCode) as unknown_field_count,
                 (select count(*) from article where kind <> :newsKind and classified_at is not null and field_code is not null
                     and product_code is null and subject_name is not null) as subject_without_product_count,
                 (select count(*) from article where classified_at is null) as unclassified_count,
@@ -54,12 +50,6 @@ public class AdminClassificationQueryRepository {
                    count(*) filter (where published_at >= :since) as recent_count,
                    count(*) filter (where kind = :newsKind) as news_count
               from article group by topic
-            """;
-
-    private static final String FIELD_COUNT_SQL = """
-            select field_code, field_source, count(*) as article_count
-              from article where kind <> :newsKind and field_code is not null
-             group by field_code, field_source
             """;
 
     // 상태별 후보: 근거 기사 많은 순 > 최근 본 순 (대기), 처리 때 최근 순 (처리됨)
@@ -86,7 +76,6 @@ public class AdminClassificationQueryRepository {
         Map<String, Object> parameters = Map.of(
                 "newsKind", ArticleKind.NEWS.name(),
                 "generalTopic", ArticleTopicCode.GENERAL,
-                "otherFieldCode", TagCatalog.OTHER_CODE,
                 "pendingStatus", CatalogProposalStatus.PENDING.name(),
                 "highlightCount", AdminProposalRow.HIGHLIGHT_ARTICLE_COUNT);
         return namedParameterJdbcTemplate.queryForObject(SUMMARY_SQL, parameters,
@@ -94,8 +83,6 @@ public class AdminClassificationQueryRepository {
                         resultSet.getLong("total_count"),
                         resultSet.getLong("news_count"),
                         resultSet.getLong("news_general_topic_count"),
-                        resultSet.getLong("field_classified_count"),
-                        resultSet.getLong("unknown_field_count"),
                         resultSet.getLong("subject_without_product_count"),
                         resultSet.getLong("unclassified_count"),
                         resultSet.getLong("pending_proposal_count"),
@@ -112,19 +99,6 @@ public class AdminClassificationQueryRepository {
                             resultSet.getLong("recent_count"), resultSet.getLong("news_count")});
                 });
         return countsByTopic;
-    }
-
-    /** 분야 code > 근거 > 건수 */
-    public Map<String, Map<ClassificationSource, Long>> loadFieldCounts() {
-        Map<String, Map<ClassificationSource, Long>> countsByField = new HashMap<>();
-        namedParameterJdbcTemplate.query(FIELD_COUNT_SQL, Map.of("newsKind", ArticleKind.NEWS.name()), resultSet -> {
-            String fieldSource = resultSet.getString("field_source");
-            ClassificationSource classificationSource = fieldSource == null
-                    ? ClassificationSource.NONE : ClassificationSource.valueOf(fieldSource);
-            countsByField.computeIfAbsent(resultSet.getString("field_code"), code -> new HashMap<>())
-                    .merge(classificationSource, resultSet.getLong("article_count"), Long::sum);
-        });
-        return countsByField;
     }
 
     /** 대기 후보 (종류 null 이면 전체) */

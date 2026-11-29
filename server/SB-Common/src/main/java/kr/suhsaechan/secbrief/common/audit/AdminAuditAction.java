@@ -29,6 +29,7 @@ public enum AdminAuditAction {
     CATALOG_TAG_UPDATE("분류 항목 고치기", "CATALOG_TAG"),
     CATALOG_TAG_VISIBILITY("분류 항목 보이기·숨기기", "CATALOG_TAG"),
     CATALOG_RECLASSIFY("기사 전체 다시 분류", "CATALOG_TAG"),
+    ARTICLE_RESUMMARIZE("기사 다시 요약", "ARTICLE"),
     CATALOG_TOPIC_CREATE("주제 추가", "CATALOG_TOPIC"),
     CATALOG_TOPIC_UPDATE("주제 고치기", "CATALOG_TOPIC"),
     CATALOG_TOPIC_VISIBILITY("주제 보이기·숨기기", "CATALOG_TOPIC"),

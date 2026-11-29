@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import kr.suhsaechan.secbrief.advisory.embedding.EmbeddingVectors;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleEmbeddingRepository;
 import kr.suhsaechan.secbrief.advisory.repository.StoredEmbedding;
@@ -41,20 +42,29 @@ public class ArticleEmbeddingIndex {
 
     // 기사 ID > 정규화 벡터 (전체 읽기 때 새 맵으로 교체)
     private volatile Map<Long, float[]> normalizedVectorByArticleId = new ConcurrentHashMap<>();
-    private String loadedEmbeddingModel;
+    private volatile String loadedEmbeddingModel;
     private Instant fullyLoadedAt;
     private Instant refreshedAt;
+    // 최신화 1개만 (가상 스레드가 synchronized 에서 기다리면 실행 스레드를 붙잡아 ReentrantLock, #135)
+    private final ReentrantLock refreshLock = new ReentrantLock();
 
     /**
      * 캐시 최신화: 전체 읽기 조건 3개(처음, 모델 변경, 전체 읽기 간격 경과)면 전체, 아니면 확인 간격이 지났을 때 추가분만
-     * 동시에 여러 요청이 와도 한 번만 읽음
+     * 동시에 여러 요청이 와도 한 번만 읽음. 같은 모델이 이미 올라와 있으면 다른 요청의 최신화를 기다리지 않고 지금 캐시로 검색
      */
-    public synchronized void refreshIfStale(String embeddingModel) {
-        Instant now = clock.instant();
-        if (isFullReloadDue(embeddingModel, now)) {
-            reloadAll(embeddingModel, now);
-        } else if (!now.isBefore(refreshedAt.plus(INCREMENTAL_REFRESH_INTERVAL))) {
-            addCreatedAfter(embeddingModel, now);
+    public void refreshIfStale(String embeddingModel) {
+        if (!acquireRefreshLock(embeddingModel)) {
+            return;
+        }
+        try {
+            Instant now = clock.instant();
+            if (isFullReloadDue(embeddingModel, now)) {
+                reloadAll(embeddingModel, now);
+            } else if (!now.isBefore(refreshedAt.plus(INCREMENTAL_REFRESH_INTERVAL))) {
+                addCreatedAfter(embeddingModel, now);
+            }
+        } finally {
+            refreshLock.unlock();
         }
     }
 
@@ -88,6 +98,15 @@ public class ArticleEmbeddingIndex {
     /** 캐시에 올라온 기사 수 */
     public int size() {
         return normalizedVectorByArticleId.size();
+    }
+
+    // 처음·모델 변경은 기다려서 잠금, 같은 모델이 올라와 있으면 비어 있을 때만 잠금 (false: 다른 요청이 최신화 중)
+    private boolean acquireRefreshLock(String embeddingModel) {
+        if (!embeddingModel.equals(loadedEmbeddingModel)) {
+            refreshLock.lock();
+            return true;
+        }
+        return refreshLock.tryLock();
     }
 
     private boolean isFullReloadDue(String embeddingModel, Instant now) {

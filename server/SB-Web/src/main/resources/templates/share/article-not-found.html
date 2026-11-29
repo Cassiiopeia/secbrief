@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <!--/*
-  공유 미리보기 404 (없는·잘못된 기사 번호): 미리보기와 같은 모양, 에러 코드, 앱 첫 화면 열기·스토어
+  공유 링크 404 (없는·잘못된 기사 번호): 앱 유도 화면과 같은 틀, 에러 코드, 앱 첫 화면 열기·스토어 (자동 시도 안 함)
 */-->
 <head>
   <th:block th:replace="~{share/fragments/share-page :: assets}"></th:block>
@@ -10,21 +10,24 @@
   <meta property="og:site_name" content="시큐브리프"/>
   <meta property="og:title" content="시큐브리프"/>
   <meta property="og:description" content="보안 뉴스·취약점 소식을 한국어로 모아 봐요."/>
-  <meta property="og:image" th:content="${links.appIconUrl}"/>
+  <meta property="og:image" th:content="${links.defaultOgImageUrl}"/>
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+  <meta name="twitter:card" content="summary_large_image"/>
 </head>
 <body>
-<main>
-  <div th:replace="~{share/fragments/share-page :: brand}"></div>
-
+<header th:replace="~{share/fragments/share-page :: hero}"></header>
+<main class="container content">
   <section class="card">
     <h1>소식을 찾지 못했어요</h1>
-    <p class="muted">링크가 잘못됐거나 더 이상 볼 수 없는 소식이에요. 앱에서 최신 보안 소식을 확인해 주세요.</p>
-    <p class="meta muted">에러 코드: RESOURCE_NOT_FOUND</p>
+    <p class="teaser muted">링크가 잘못됐거나 더 이상 볼 수 없는 소식이에요. 앱에서 최신 보안 소식을 확인해 주세요.</p>
+    <p class="source muted">에러 코드: RESOURCE_NOT_FOUND</p>
   </section>
 
-  <th:block th:replace="~{share/fragments/share-page :: appActions(${links.appHomeUrl}, ${links.androidHomeIntentUrl})}"></th:block>
-
+  <section th:replace="~{share/fragments/share-page :: installCard}"></section>
+  <section th:replace="~{share/fragments/share-page :: featuresCard}"></section>
   <footer th:replace="~{share/fragments/share-page :: footer}"></footer>
 </main>
+<th:block th:replace="~{share/fragments/share-page :: appOpenScript}"></th:block>
 </body>
 </html>

@@ -20,7 +20,14 @@ interface SbPressableProps {
   hitSlop?: Insets;
   /** 부모가 준 자리를 가득 채울지 (나란히 놓인 타일의 높이를 맞출 때) */
   isFilling?: boolean;
+  /** 길게 누름 (숨은 지름길, #128). 읽기 도우미에는 같은 동작을 이름 붙인 동작으로 */
+  onLongPress?: () => void;
+  /** 길게 누름 동작의 읽기 도우미 이름 (onLongPress 와 함께) */
+  longPressAccessibilityLabel?: string;
 }
+
+// 읽기 도우미 동작 이름 (길게 누름)
+const LONG_PRESS_ACTION_NAME = 'longpress';
 
 /** 누름 공통 래퍼: 누르는 동안 줄어들거나 흐려짐. 동작 줄이기가 켜져 있으면 바로 바뀜(Reanimated 기본) */
 export function SbPressable({
@@ -32,6 +39,8 @@ export function SbPressable({
   accessibilityState,
   hitSlop,
   isFilling = false,
+  onLongPress,
+  longPressAccessibilityLabel,
 }: SbPressableProps) {
   const isPressable = onPress !== undefined;
   // 누름 진행도 (0 뗌 ~ 1 누름)
@@ -58,6 +67,13 @@ export function SbPressable({
       disabled={!isPressable}
       hitSlop={hitSlop}
       onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityActions={
+        onLongPress === undefined ? undefined : [{ name: LONG_PRESS_ACTION_NAME, label: longPressAccessibilityLabel }]
+      }
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === LONG_PRESS_ACTION_NAME) onLongPress?.();
+      }}
       onPressIn={() => animateTo(1)}
       onPressOut={() => animateTo(0)}
       style={isFilling && styles.fill}>

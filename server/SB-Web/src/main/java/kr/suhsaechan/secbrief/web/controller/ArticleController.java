@@ -9,6 +9,7 @@ import kr.suhsaechan.secbrief.advisory.dto.ArticlePageResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchCondition;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleTagFilter;
 import kr.suhsaechan.secbrief.advisory.dto.NewArticleCountsResponse;
+import kr.suhsaechan.secbrief.advisory.image.ServedArticleImage;
 import kr.suhsaechan.secbrief.advisory.service.ArticleImageQueryService;
 import kr.suhsaechan.secbrief.advisory.service.ArticleQueryService;
 import kr.suhsaechan.secbrief.advisory.service.NewArticleCountsQueryService;
@@ -58,9 +59,11 @@ public class ArticleController {
             @RequestParam(required = false) List<String> interestProductCodes,
             @RequestParam(required = false) List<String> interestFieldCodes,
             @RequestParam(required = false) List<String> interestEcosystemCodes,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant collectedSince) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant collectedSince,
+            // 악용 중만 (#128): true 면 KEV 등재 기사만, false·없음은 조건 없음
+            @RequestParam(required = false) Boolean isKev) {
         ArticleTagFilter tagFilter = new ArticleTagFilter(sourceCodes, fieldCode, ecosystemCode, isNotable,
-                interestProductCodes, interestFieldCodes, interestEcosystemCodes, collectedSince);
+                interestProductCodes, interestFieldCodes, interestEcosystemCodes, collectedSince, Boolean.TRUE.equals(isKev));
         return ApiResponse.of(articleQueryService.findArticles(new ArticleSearchCondition(kind, region, topic,
                 minimumImportance, sourceCode, keyword, isUrgent, cursor, size, tagFilter)));
     }
@@ -75,12 +78,16 @@ public class ArticleController {
 
     /**
      * 대표 이미지 (image/jpeg): 경로는 ArticleResponse.imagePath 가 알려 줌, 없거나 저장 전이면 RESOURCE_NOT_FOUND
+     * width(선택, 픽셀): 240·480 사본 또는 저장본(800)으로 맞춤 (#134). ETag 가 If-None-Match 와 같으면 304 (Spring 이 판정)
      */
     @GetMapping("/{articleId}/image")
-    public ResponseEntity<byte[]> getArticleImage(@PathVariable Long articleId) {
+    public ResponseEntity<byte[]> getArticleImage(@PathVariable Long articleId,
+                                                  @RequestParam(required = false) Integer width) {
+        ServedArticleImage servedImage = articleImageQueryService.findStoredImage(articleId, width);
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_JPEG)
                 .header(HttpHeaders.CACHE_CONTROL, IMAGE_CACHE_CONTROL)
-                .body(articleImageQueryService.findStoredImage(articleId));
+                .eTag(servedImage.entityTag())
+                .body(servedImage.jpegBytes());
     }
 }

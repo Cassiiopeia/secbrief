@@ -76,7 +76,7 @@ public final class ArticleSpecifications {
     }
 
     /**
-     * 분류 조건 (#93): 출처 여러 곳, 분야, 생태계, 주요 여부, 내 기술(셋 중 하나), 수집 시각 이후
+     * 분류 조건 (#93): 출처 여러 곳, 분야, 생태계, 주요 여부, 내 기술(셋 중 하나), 수집 시각 이후, KEV 등재만 (#128)
      */
     public static List<Specification<Article>> toTagSpecifications(ArticleTagFilter tagFilter) {
         List<Specification<Article>> specifications = new ArrayList<>();
@@ -98,6 +98,9 @@ public final class ArticleSpecifications {
         if (tagFilter.collectedSince() != null) {
             specifications.add((root, query, builder) ->
                     builder.greaterThanOrEqualTo(root.get("collectedAt"), tagFilter.collectedSince()));
+        }
+        if (tagFilter.isKevOnly()) {
+            specifications.add((root, query, builder) -> builder.isTrue(root.get("isKev")));
         }
         return specifications;
     }

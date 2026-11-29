@@ -123,7 +123,7 @@ class ArticleImageProcessTest extends PostgresContainerTestSupport {
         assertThat(articleRepository.findByImageState_StatusOrderByIdDesc(ImageStatus.PENDING, Limit.of(20))).isEmpty();
 
         given(articleImageStorage.read(expectedObjectKey)).willReturn(Optional.of(STORED_JPEG_BYTES));
-        assertThat(articleImageQueryService.findStoredImage(articleId)).isEqualTo(STORED_JPEG_BYTES);
+        assertThat(articleImageQueryService.findStoredImage(articleId, null).jpegBytes()).isEqualTo(STORED_JPEG_BYTES);
     }
 
     @Test
@@ -182,13 +182,13 @@ class ArticleImageProcessTest extends PostgresContainerTestSupport {
         articleImageProcessService.processPendingImages();
         given(articleImageStorage.isAvailable()).willReturn(false);
 
-        assertThatThrownBy(() -> articleImageQueryService.findStoredImage(articleId))
+        assertThatThrownBy(() -> articleImageQueryService.findStoredImage(articleId, null))
                 .isInstanceOf(CustomException.class)
                 .extracting("errorCode").isEqualTo(ErrorCode.IMAGE_STORAGE_ERROR);
     }
 
     private void assertNotFound(Long articleId) {
-        assertThatThrownBy(() -> articleImageQueryService.findStoredImage(articleId))
+        assertThatThrownBy(() -> articleImageQueryService.findStoredImage(articleId, null))
                 .isInstanceOf(CustomException.class)
                 .extracting("errorCode").isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
     }

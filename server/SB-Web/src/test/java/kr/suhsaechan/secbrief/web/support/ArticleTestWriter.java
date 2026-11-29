@@ -35,7 +35,7 @@ public class ArticleTestWriter {
                 "https://example.test/articles/" + System.nanoTime() + "-" + savedCount, source.getDisplayName(),
                 publishedAt, false, null, isUrgent ? new BigDecimal("9.8") : null, isUrgent ? "3.1" : null,
                 false, isUrgent), publishedAt);
-        if (topic != "GENERAL") {
+        if (!"GENERAL".equals(topic)) {
             article.applyAiAnalysis(topic, null, ArticleImportance.ROUTINE, null);
         }
         return articleRepository.save(article);

@@ -21,6 +21,8 @@ interface SbFilterChipsProps<Value extends string> {
   onSelected: (value: Value) => void;
   /** accent 첫째 줄 칩(선택 = 강조색), quiet 둘째 줄 칩(선택 = 본문색 채움: 첫째 줄보다 덜 튀게) */
   tone?: 'accent' | 'quiet';
+  /** 칩 길게 누름 (숨은 지름길, #128). 값마다 받을지는 isLongPressable 로 */
+  longPress?: { isLongPressable: (value: Value) => boolean; accessibilityLabel: string; onLongPressed: (value: Value) => void };
 }
 
 // 칩 높이 (보이는 크기). 터치 영역은 위아래 여유를 더해 최소 터치 높이까지 넓힘
@@ -29,7 +31,7 @@ const CHIP_HIT_SLOP_VERTICAL = (sbSize.minimumTouchTarget - CHIP_HEIGHT) / 2;
 const CHIP_HIT_SLOP = { top: CHIP_HIT_SLOP_VERTICAL, bottom: CHIP_HIT_SLOP_VERTICAL };
 
 /** 필터 칩 한 줄: 선택 칩은 강조색 바탕 + 강조색 위 글자 (넘치면 옆으로 넘겨 봄) */
-export function SbFilterChips<Value extends string>({ options, selectedValue, onSelected, tone = 'accent' }: SbFilterChipsProps<Value>) {
+export function SbFilterChips<Value extends string>({ options, selectedValue, onSelected, tone = 'accent', longPress }: SbFilterChipsProps<Value>) {
   const onChipPressed = (value: Value) => {
     if (value !== selectedValue) playSbHaptic('selection');
     onSelected(value);
@@ -48,6 +50,8 @@ export function SbFilterChips<Value extends string>({ options, selectedValue, on
           isSelected={option.value === selectedValue}
           isQuiet={tone === 'quiet'}
           onPress={() => onChipPressed(option.value)}
+          onLongPress={longPress?.isLongPressable(option.value) ? () => longPress.onLongPressed(option.value) : undefined}
+          longPressAccessibilityLabel={longPress?.accessibilityLabel}
         />
       ))}
     </ScrollView>
@@ -60,10 +64,12 @@ interface SbFilterChipProps {
   isSelected: boolean;
   isQuiet: boolean;
   onPress: () => void;
+  onLongPress?: () => void;
+  longPressAccessibilityLabel?: string;
 }
 
 /** 칩 하나: 선택 여부가 바뀌면 바탕색이 부드럽게 바뀜 */
-function SbFilterChip({ label, countLabel, isSelected, isQuiet, onPress }: SbFilterChipProps) {
+function SbFilterChip({ label, countLabel, isSelected, isQuiet, onPress, onLongPress, longPressAccessibilityLabel }: SbFilterChipProps) {
   const { colors } = useSbTheme();
   const restingColor = isQuiet ? colors.surface : colors.surfaceRaised;
   const selectedColor = isQuiet ? colors.label : colors.accent;
@@ -84,7 +90,9 @@ function SbFilterChip({ label, countLabel, isSelected, isQuiet, onPress }: SbFil
       accessibilityRole="tab"
       accessibilityState={{ selected: isSelected }}
       hitSlop={CHIP_HIT_SLOP}
-      onPress={onPress}>
+      onPress={onPress}
+      onLongPress={onLongPress}
+      longPressAccessibilityLabel={longPressAccessibilityLabel}>
       <Animated.View style={[styles.chip, animatedStyle]}>
         <SbText variant="button" color={isSelected ? selectedLabelColor : colors.secondaryLabel}>
           {label}

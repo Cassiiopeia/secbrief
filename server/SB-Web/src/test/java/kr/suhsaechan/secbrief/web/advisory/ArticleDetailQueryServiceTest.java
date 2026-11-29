@@ -113,9 +113,9 @@ class ArticleDetailQueryServiceTest extends PostgresContainerTestSupport {
         Long pendingId = saveArticle("Pending article", now, SOURCE_TEXT);
         Long noneId = saveArticle("Article without source text", now, null);
         Article failedArticle = Article.create(source, createDraft("Failed article", now, SOURCE_TEXT, List.of()), now);
-        failedArticle.getSummaryState().recordFailure();
-        failedArticle.getSummaryState().recordFailure();
-        failedArticle.getSummaryState().recordFailure();
+        failedArticle.getSummaryState().recordFailure("test failure");
+        failedArticle.getSummaryState().recordFailure("test failure");
+        failedArticle.getSummaryState().recordFailure("test failure");
         Long failedId = articleRepository.save(failedArticle).getId();
 
         assertThat(List.of(pendingId, noneId, failedId)).allSatisfy(articleId -> {

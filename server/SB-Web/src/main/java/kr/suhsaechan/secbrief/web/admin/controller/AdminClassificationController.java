@@ -79,7 +79,6 @@ public class AdminClassificationController {
             case TOPICS_TAB -> model.addAttribute("catalogTopics", adminCatalogTopicService.findAll());
             default -> {
                 model.addAttribute("topicCountRows", adminClassificationQueryService.loadTopicCountRows());
-                model.addAttribute("fieldCountRows", adminClassificationQueryService.loadFieldCountRows());
             }
         }
         return CLASSIFICATION_VIEW;

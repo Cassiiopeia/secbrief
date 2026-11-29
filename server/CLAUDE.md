@@ -25,6 +25,9 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 성공 응답은 `ApiResponse.of(data)`, 실패 응답은 전역 예외 처리가 `ErrorResponse`로 만든다.
 - 스키마 변경은 Flyway 파일로만 한다 (`ddl-auto: validate`). 파일명은 `V{version.yml 버전}__설명.sql`.
 - 주기 작업은 `SB-Web`의 `web.scheduler` 패키지에 둔다.
+- JSON·HTML 응답은 Spring 이 gzip 한다 (`server.compression`, 1KB 이상). 앞단 DSM nginx·Traefik 은 압축하지 않는다 (#134).
+- 기사 이미지 `GET /api/v1/articles/{id}/image?width=` 는 240·480 사본 또는 저장본(800)으로 맞춘다 (`ArticleImageWidthPolicy`, 거부 없음). 사본은 처음 요청 때 만들어 MinIO `{저장본 키}_w{폭}.jpg` 에 1번 저장하고, 응답은 메모리 캐시(32MB)·ETag(304) (#134).
+- 검색은 글자 일치를 먼저 찾고, 의미 검색 준비(질의 임베딩 캐시 2천 건·하루 + 임베딩 캐시 최신화)를 검색 시작부터 800ms 까지만 기다린다. 늦으면 글자 결과만 응답하고 준비는 계속돼 같은 질의 다음 검색에 쓴다. 의미 결과가 있으면 그 뒤에 글자 결과를 이어 붙인다 (`ArticleSearchService`, #135).
 - 비밀값은 환경변수로만 받는다. `application-dev.yml`, `application-prod.yml`은 커밋하지 않는다.
 - 로그는 영어로 쓰고 기능 접두사를 붙인다 (`[advisory collect] failed 502 : ...`). 외부에서 들어온 값은 정리한 뒤 넣는다.
 - 클라이언트가 끊은 연결(Broken pipe, `ClientAbortException`, `AsyncRequestNotUsableException`)은 전역 예외 처리가 debug 한 줄만 남기고 응답을 쓰지 않는다 (판정은 Spring `DisconnectedClientHelper`, #58).
@@ -105,9 +108,10 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | API (인증 없음) | 응답 `data` |
 |---|---|
 | `GET /api/v1/catalog/tags` | `{version, tags[{kind, code, name, shortName, groupCode, fieldCode, displayOrder, isWidelyUsed}]}`, `ETag` = 판, `If-None-Match` 같으면 304 |
-| `GET /api/v1/articles` 추가 조건 | `sourceCodes`, `fieldCode`, `ecosystemCode`, `isNotable`, `interestProductCodes`·`interestFieldCodes`·`interestEcosystemCodes`(하나라도), `collectedSince`. 응답 기사에 `fieldCode`, `ecosystemCode`, `packageName`, `productCode`, `isNotable` |
+| `GET /api/v1/articles` 추가 조건 | `sourceCodes`, `fieldCode`, `ecosystemCode`, `isNotable`, `interestProductCodes`·`interestFieldCodes`·`interestEcosystemCodes`(하나라도), `collectedSince`, `isKev`(true 면 KEV 등재만, #128). 응답 기사에 `fieldCode`, `ecosystemCode`, `packageName`, `productCode`, `isNotable` |
 | `GET /api/v1/articles/new-counts?timeZone=` | 기기 날짜 0시 이후 수집분 `{since, lastCollectedAt, totalCount, exploitedCount, kisaCount, newsCount, fieldCounts[], ecosystemCounts[], sourceCounts[]}` |
 | `PUT /api/v1/push-devices` 추가 | `interests {productCodes, fieldCodes, ecosystemCodes}`, `digest {deliveryMode IMMEDIATE\|DIGEST, digestTime}` (없으면 저장값 유지, 카탈로그에 없는 code 는 빠짐). `interests` 가 없는 요청(0.10 미만 앱)이 세 종류를 모두 보내면 `CRITICAL_CVE` 만 빼고 저장 (`PushDeviceService.isOldAppDefaultCategoryRequest`, 같은 조건으로 기존 기기를 V0.10.2 가 1회 끔, #124) |
+| `PUT /api/v1/push-devices/interest` (#128) | 요청 `{pushToken, platform, kind PRODUCT\|FIELD\|ECOSYSTEM, code, isSubscribed}`: 관심 기술 1개만 켜고 끔 (나머지 유지). 응답은 `PUT /api/v1/push-devices` 와 같은 모양. 켤 때 카탈로그에 없는 code 는 `INTEREST_TAG_NOT_FOUND`(404), 없는 기기는 새로 만듦. 끌 때는 없는 code 도 받고, 받을 알림이 없어지면 기기 삭제(#119 규칙) |
 | `POST /api/v1/push-devices/alert-estimate` | 어제(기기 날짜) 수집분을 지금 규칙으로: `{date, immediatePushCount, immediateArticleCount, digestArticleCount, digestPushCount, currentPushCount}` |
 | `GET /api/v1/notifications/{id}` (DIGEST) | `digest {articleCount, notableArticles, fieldSections[{fieldCode, articles}]}` |
 
@@ -118,19 +122,23 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 공통 알림 기록은 지금처럼 알림함 목록에 보인다. 관심만 맞은 여러 건 알림·아침 요약은 기기 전용 기록(`notification.push_device_id`)이라 목록에 보이지 않고 푸시로만 연다.
 - 아침 요약: 대기분(`push_device_digest_item`, 48시간 보관)을 기기 시각이 요약 시각을 지난 첫 알림 틱에 1건 (방해 금지 시간이면 끝난 뒤, 하루 1번).
 
-## 공유 링크 · 앱 링크 (#94)
+## 공유 링크 · 앱 링크 (#94, #126)
 
-앱 공유 버튼은 `https://api.secbrief.suhsaechan.kr/a/{articleId}` 를 보낸다. 경로는 `web.share.SharePaths`, 값은 `secbrief.share-link`(application.yml: 공개 주소, 앱 스킴, Apple 팀 ID·번들·App Store ID, Android 패키지·서명 SHA-256 지문)가 단일 원본이다.
+앱 공유 버튼은 `https://api.secbrief.suhsaechan.kr/a/{articleId}` 를 보낸다. 경로는 `web.share.SharePaths`, 값은 `secbrief.share-link`(application.yml: 공개 주소, 앱 스킴, Apple 팀 ID·번들·App Store ID, Android 패키지·서명 SHA-256 지문, 개인정보처리방침·이용약관 주소 = 앱 `support-links.ts` 와 같은 값)가 단일 원본이다.
 
 | 경로 (인증 없음) | 응답 |
 |---|---|
-| `GET /a/{articleId}` | 미리보기 HTML (제목·출처·게시일·한 줄 결론·무슨 일·앱 열기·스토어·원문 보기, OG·Twitter 메타). 없는·숫자 아닌 id 는 같은 모양 404. 캐시 5분 (404 는 1분) |
+| `GET /a/{articleId}` | 앱 유도 화면 HTML: 히어로 + 기사 맛보기(분야·CVSS·악용 중 배지, 한국어 제목, 한 줄 결론, 출처·게시일) + 앱에서 열기·스토어 2곳 + 앱 기능 3개, OG·Twitter 메타(`summary_large_image`). 원문 제목·무슨 일·원문 링크는 싣지 않음(`ArticleSharePreview` 에 값 없음). 없는·숫자 아닌 id 는 같은 모양 404(`RESOURCE_NOT_FOUND`, 자동 열기 없음). 캐시 5분 (404 는 1분), `Vary: User-Agent` |
+| `GET /a/{articleId}/og.png` | 링크 미리보기 그림 1200x630 PNG (`ShareOgImageRenderer`). 캐시 1시간 + ETag(같으면 304). 없는 기사는 기본 그림으로 404, 그리기 실패는 기본 그림 |
+| `GET /share/og-default.png` | 기사 없는 기본 미리보기 그림 (404 화면·그림 실패 대체) |
 | `GET /.well-known/apple-app-site-association` | iOS 유니버설 링크 JSON (`/a/*`), 캐시 1시간 |
 | `GET /.well-known/assetlinks.json` | Android 앱 링크 JSON (Play 앱 서명 키 + 업로드 키 지문), 캐시 1시간 |
-| `GET /share/app-icon.png` | 앱 아이콘 (OG 기본 그림), 캐시 7일 |
+| `GET /share/app-icon.png` | 앱 아이콘 (파비콘·화면 아이콘), 캐시 7일 |
 
-- 기사 본문은 싣지 않는다 (한 줄 결론·무슨 일만). 템플릿은 `templates/share/`, 색 값을 직접 쓰지 않는다 (`ShareTemplateRuleTest`).
-- 색·아이콘은 빌드 때 레포 원본에서 복사한다 (`SB-Web/build.gradle` processResources): `brand/brand-colors.json` > `share/brand-colors.json`, `mobile/assets/images/icon.png` > `static/share/app-icon.png`. 사본을 커밋하지 않는다.
+- 기기별 앱 열기 (`ShareVisitor`, User-Agent 낱말 판별 `InAppBrowser`): Android 는 `intent://articles/{id}#Intent;scheme=secbrief;package=...;S.browser_fallback_url=<Play>;end` 자동 시도, iOS 앱 안 브라우저(카카오톡·인스타그램·페이스북·라인·네이버)는 `secbrief://articles/{id}` 자동 시도 후 1.5초 뒤 화면이 보이면 App Store 버튼 강조(스토어 자동 이동 없음), iOS Safari 는 자동 시도 없음(유니버설 링크·스마트 앱 배너 담당), 데스크톱은 앱 열기 버튼 대신 휴대폰 안내. 자동 시도는 기사·탭마다 1번(sessionStorage).
+- 버튼 누름 기록: 앱에서 열기 `OPEN_APP`, 스토어 `STORE` 를 `navigator.sendBeacon(SharePaths.SHARE_EVENTS + '?type=...')` 로 보냄. 받는 쪽(#129)이 없거나 실패해도 화면 동작은 그대로.
+- 기사 본문은 싣지 않는다 (한 줄 결론만). 템플릿은 `templates/share/`, 색 값을 직접 쓰지 않는다 (`ShareTemplateRuleTest`). 미리보기 그림에 기사 대표 이미지를 쓰지 않는다 (대비·제3자 사진 재배포).
+- 빌드 때 레포 원본에서 복사한다 (`SB-Web/build.gradle` processResources): `brand/brand-colors.json` > `share/brand-colors.json`, `mobile/assets/images/icon.png` > `static/share/app-icon.png`, `mobile/assets/fonts/Pretendard-{Bold,Medium}.ttf`·`Pretendard-OFL.txt` > `share/fonts/` (운영 이미지 temurin alpine 에 한글 글꼴 없음, OFL 1.1 라이선스 함께). 사본을 커밋하지 않는다.
 - Play 서명 키를 바꾸거나 업로드 키를 재설정하면 지문 목록도 바꾼다 (Play Console > 앱 무결성 > 앱 서명).
 
 ## 대응 모아보기 (#71)
@@ -143,6 +151,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `GET /api/v1/notifications/{id}` | `articleGuides[{articleId, actions, officialCount, factCount, newsCount, leadOfficialItem}]` (알린 순서 앞 20건, NOTICE 는 빈 목록) |
 
 - 구역은 출처 종류로만 정한다: ADVISORY 공식 대응(`OFFICIAL`), VULNERABILITY 확인된 취약점 정보(`FACT`), NEWS 관련 기사(`NEWS`). `KISA_ALERT_LEVEL` 은 넣지 않는다. 새 출처는 `source.kind` 만 맞으면 자동으로 들어간다.
+- 같은 CVE 는 `article_cve` 표로 찾는다 (V0.10.5 트리거가 `cve_id`·제목의 CVE ID 를 채움, 정규식으로 전체를 훑지 않음). 관련 기사는 흔한 키워드(기간 기사 3%·최소 20건 이상)를 겹친 키워드로 세지 않고, GENERAL·VULNERABILITY 주제만 같은 기사로 채우지 않는다 (`RelatedArticlePolicy`, #136).
 - 묶는 규칙 3개 (확실한 순): 같은 CVE(전용 열·제목, 1년) > 같은 제품 이름(소문자·문장부호 정리 후 같음, 게시일 ±14일) > KISA 보안공지 제조사 이름 = 상대 이름의 앞 낱말(±14일).
 - 잘못 묶이지 않게: 행사·정책·개인정보 주제는 제품으로 묶지 않음, 양쪽 모두 CVE 가 있는데 겹치지 않으면 버림, CVE 가 있는 기사에는 다른 CVE 항목을 제품 이름만으로 붙이지 않음, 제조사 앞 낱말 일치는 KISA 보안공지에만.
 - 조치 기한은 KEV 사실 값(`조치 기한`) 원문 그대로, 기사 본문은 싣지 않는다 (기사는 목록과 같은 `ArticleResponse`).
