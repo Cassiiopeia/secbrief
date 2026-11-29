@@ -63,18 +63,18 @@ describe('목록 배지', () => {
   const urgentKevItem = { ...nvdItem, isKev: true, translatedTitle: '원격 코드 실행', subjectName: 'Example VPN' };
 
   test('2개까지, 강한 것부터. 번역 항목도 AI 번역 배지 없음 (번역 아이콘으로)', () => {
-    expect(toFeedBadges(toArticleBadges(urgentKevItem), false).map((badge) => badge.label)).toEqual(['긴급', '악용 중']);
-    expect(toFeedBadges(toArticleBadges({ ...overseasNewsItem, translatedTitle: '번역 제목' }), false).map((badge) => badge.label)).toEqual(['뉴스']);
+    expect(toFeedBadges(toArticleBadges(urgentKevItem, NOW), false).map((badge) => badge.label)).toEqual(['긴급', '악용 중']);
+    expect(toFeedBadges(toArticleBadges({ ...overseasNewsItem, translatedTitle: '번역 제목' }, NOW), false).map((badge) => badge.label)).toEqual(['뉴스']);
   });
   test('자리만 봐도 아는 분류는 뺀다 (취약점 탭의 취약점)', () => {
     const plainVulnerabilityItem = { ...nvdItem, isUrgent: false, topic: 'vulnerability' as const };
-    expect(toArticleBadges(plainVulnerabilityItem).map((badge) => badge.label)).toEqual(['취약점']);
-    expect(toFeedBadges(toArticleBadges(plainVulnerabilityItem), false, '취약점')).toEqual([]);
-    expect(toFeedBadges(toArticleBadges({ ...nvdItem, isUrgent: false }), false, '취약점').map((badge) => badge.label)).toEqual(['원격 접속']);
+    expect(toArticleBadges(plainVulnerabilityItem, NOW).map((badge) => badge.label)).toEqual(['취약점']);
+    expect(toFeedBadges(toArticleBadges(plainVulnerabilityItem, NOW), false, '취약점')).toEqual([]);
+    expect(toFeedBadges(toArticleBadges({ ...nvdItem, isUrgent: false }, NOW), false, '취약점').map((badge) => badge.label)).toEqual(['원격 접속']);
   });
   test('조밀한 행은 분류 배지 없이 강한 배지만', () => {
-    expect(toFeedBadges(toArticleBadges(kisaItem), true)).toEqual([]);
-    expect(toFeedBadges(toArticleBadges({ ...kisaItem, isUrgent: true, subjectName: 'Example' }), true).map((badge) => badge.tone)).toEqual([
+    expect(toFeedBadges(toArticleBadges(kisaItem, NOW), true)).toEqual([]);
+    expect(toFeedBadges(toArticleBadges({ ...kisaItem, isUrgent: true, subjectName: 'Example' }, NOW), true).map((badge) => badge.tone)).toEqual([
       'urgent',
       'subject',
     ]);

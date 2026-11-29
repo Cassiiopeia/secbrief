@@ -4,6 +4,10 @@ import type { SbBadgeContent, SbCvssGaugeValue, SbSeverityTone } from '@/design'
 import { toKindLabel, toTopicLabel } from './article-labels';
 
 const URGENT_BADGE_LABEL = '긴급';
+// 원문 변경 (#153): 서버가 변경을 반영한 지 7일 안이면 업데이트, 철회되면 철회됨
+const SOURCE_UPDATED_BADGE_LABEL = '업데이트';
+const WITHDRAWN_BADGE_LABEL = '철회됨';
+const SOURCE_UPDATED_BADGE_DURATION_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
 // CISA KEV 등재 = 실제 공격에 쓰이는 취약점 (대응 모아보기 행도 같은 말)
 export const EXPLOITED_BADGE_LABEL = '악용 중';
 // CVSS 심각도 구간 하한 (SbColors 심각도 4단계와 같은 기준), 만점
@@ -35,19 +39,28 @@ export function toCvssGaugeValue(item: BriefingItem): SbCvssGaugeValue | undefin
 }
 
 /**
- * 소식 > 배지 전체 (강한 것부터): 긴급 > 악용 중(KEV) > 회사·제품 > 주제(일반 제외) > 종류(주제와 이름이 같으면 생략)
- * CVSS 는 게이지로, AI 번역은 번역 아이콘으로 따로 보여 줌
+ * 소식 > 배지 전체 (강한 것부터): 철회됨 > 긴급 > 악용 중(KEV) > 업데이트(원문 변경 7일 안) > 회사·제품 > 주제(일반 제외) > 종류(주제와 이름이 같으면 생략)
+ * CVSS 는 게이지로, AI 번역은 번역 아이콘으로 따로 보여 줌. 철회된 소식은 긴급·업데이트를 보이지 않음
  */
-export function toArticleBadges(item: BriefingItem): SbBadgeContent[] {
+export function toArticleBadges(item: BriefingItem, now: Date): SbBadgeContent[] {
   const badges: SbBadgeContent[] = [];
   const topicLabel = item.topic === 'general' ? undefined : toTopicLabel(item.topic);
   const kindLabel = toKindLabel(item.kind);
-  if (item.isUrgent) badges.push({ label: URGENT_BADGE_LABEL, tone: 'urgent' });
+  const isWithdrawn = item.isWithdrawn === true;
+  if (isWithdrawn) badges.push({ label: WITHDRAWN_BADGE_LABEL, tone: 'neutral' });
+  if (item.isUrgent && !isWithdrawn) badges.push({ label: URGENT_BADGE_LABEL, tone: 'urgent' });
   if (item.isKev) badges.push({ label: EXPLOITED_BADGE_LABEL, tone: 'exploited' });
+  if (!isWithdrawn && isRecentlySourceUpdated(item, now)) badges.push({ label: SOURCE_UPDATED_BADGE_LABEL, tone: 'notice' });
   if (item.subjectName !== undefined) badges.push({ label: item.subjectName, tone: 'subject' });
   if (topicLabel !== undefined) badges.push({ label: topicLabel, tone: 'neutral' });
   if (kindLabel !== topicLabel) badges.push({ label: kindLabel, tone: 'neutral' });
   return badges;
+}
+
+/** 원문 변경을 반영한 지 7일 안인지 */
+function isRecentlySourceUpdated(item: BriefingItem, now: Date): boolean {
+  if (item.sourceChangedAt === undefined) return false;
+  return now.getTime() - item.sourceChangedAt.getTime() <= SOURCE_UPDATED_BADGE_DURATION_MILLISECONDS;
 }
 
 /** 배지 > 자리만 봐도 아는 분류 이름을 뺀 배지 (예: 취약점 탭의 '취약점', 상세 머리의 종류) */

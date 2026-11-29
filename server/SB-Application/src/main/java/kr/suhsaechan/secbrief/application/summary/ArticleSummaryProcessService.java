@@ -23,13 +23,17 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 
 /**
- * 요약 묶음 처리: 제공자 확인 > 하루 예산 확인 > 하루 상한 확인 > 대기(PENDING) 기사 batchSize 건 (중요도 높은 순 > 최신순) > 건별 요약 시도 > 기록
+ * 요약 묶음 처리: 제공자 확인 > 하루 예산 확인 > 하루 상한 확인 > 대기(PENDING) 기사 batchSize 건 (중요도 높은 순 > 최신순)
+ * > 남은 자리에 원문이 바뀐 기사 다시 쓰기 (#153, 하루 상한 따로) > 건별 요약 시도 > 기록
  * 요약 시도 1회 = 작성 > 검증 > 걸리면 고쳐 쓰기 1회 (ArticleSummaryHarness, 제공자 호출 최대 2회), 시도가 실패하면 시도 횟수 +1
  * 한 호출에 1건, 건별 격리 (그 건만 실패), 제공자 호출 실패는 기록 없이 틱 중단, 제목·본문은 로그에 남기지 않음
  */
 @Slf4j
 @Service
 public class ArticleSummaryProcessService {
+
+    // 원문 설명이 마지막으로 바뀐 뒤 다시 쓰기까지 기다리는 시간 (#153: NVD 수정은 받은 뒤 하루에 몰리고 같은 날 여러 번 고침)
+    public static final Duration SUMMARY_REFRESH_SETTLE_DURATION = Duration.ofHours(6);
 
     private final ArticleSummarizer articleSummarizer;
     private final ArticleRepository articleRepository;
@@ -43,6 +47,8 @@ public class ArticleSummaryProcessService {
     // 호출 수를 센 서울 날짜와 그 날의 호출 수 (서버를 다시 띄우면 0부터, 주기 작업 스레드 하나만 씀)
     private LocalDate countedDate;
     private int countedCallCount;
+    // 그 날 원문 변경으로 다시 쓴 기사 수 (countedDate 와 같은 날짜, #153)
+    private int countedRefreshCount;
 
     public ArticleSummaryProcessService(ArticleSummarizer articleSummarizer, ArticleRepository articleRepository,
                                         ArticleSummaryResultRecorder articleSummaryResultRecorder, Clock clock,
@@ -76,30 +82,54 @@ public class ArticleSummaryProcessService {
         int batchSize = systemConfigService.getInt(ConfigKey.SUMMARY_BATCH_SIZE);
         List<Article> pendingArticles =
                 articleRepository.findSummaryTargets(Limit.of(Math.min(batchSize, remainingDailyCallCount)));
-        Instant tickDeadline = clock.instant().plus(tickBudget);
-        int doneCount = 0;
-        int failedCount = 0;
-        for (Article article : pendingArticles) {
-            // 시간 상한·하루 호출 상한을 넘기면 남은 건은 다음 틱에 (고쳐 쓰기 때문에 건수보다 호출 수가 많을 수 있음)
-            int remainingModelCallCount = dailyLimit - countedCallCount;
-            if (clock.instant().isAfter(tickDeadline) || remainingModelCallCount <= 0) {
-                break;
+        TickProgress tickProgress = new TickProgress(clock.instant().plus(tickBudget), dailyLimit);
+        summarizeQueue(pendingArticles, tickProgress, false);
+        // 새 기사 요약이 먼저, 남은 자리에 원문이 바뀐 기사 다시 쓰기 (#153)
+        List<Article> refreshArticles = findRefreshTargets(batchSize - pendingArticles.size(), tickProgress);
+        summarizeQueue(refreshArticles, tickProgress, true);
+
+        int readCount = pendingArticles.size() + refreshArticles.size();
+        if (readCount > 0) {
+            log.info("[article summary] processed : provider={}, done={}, failed={}, read={}, refreshRead={}",
+                    articleSummarizer.getProviderCode(), tickProgress.doneCount, tickProgress.failedCount, readCount,
+                    refreshArticles.size());
+        }
+        return new SummaryProcessResult(tickProgress.doneCount, tickProgress.failedCount, false);
+    }
+
+    // 대기열 1개 처리: 시간 상한·하루 호출 상한을 넘기거나 제공자 장애면 멈춤 (고쳐 쓰기 때문에 건수보다 호출 수가 많을 수 있음)
+    private void summarizeQueue(List<Article> articles, TickProgress tickProgress, boolean isRefreshQueue) {
+        for (Article article : articles) {
+            int remainingModelCallCount = tickProgress.dailyLimit - countedCallCount;
+            if (tickProgress.isStopped || clock.instant().isAfter(tickProgress.deadline) || remainingModelCallCount <= 0) {
+                tickProgress.isStopped = true;
+                return;
             }
             SummaryStep step = summarizeAndRecord(article, remainingModelCallCount);
             if (step == SummaryStep.PROVIDER_FAILED) {
-                break;
+                tickProgress.isStopped = true;
+                return;
+            }
+            if (isRefreshQueue && step != SummaryStep.SKIPPED) {
+                countedRefreshCount++;
             }
             if (step == SummaryStep.DONE) {
-                doneCount++;
+                tickProgress.doneCount++;
             } else if (step == SummaryStep.FAILED) {
-                failedCount++;
+                tickProgress.failedCount++;
             }
         }
-        if (!pendingArticles.isEmpty()) {
-            log.info("[article summary] processed : provider={}, done={}, failed={}, read={}",
-                    articleSummarizer.getProviderCode(), doneCount, failedCount, pendingArticles.size());
+    }
+
+    // 다시 쓸 기사: 마지막 변경 뒤 6시간 지난 것, 한 틱 남은 자리·하루 상한(SUMMARY_REFRESH_DAILY_LIMIT) 안 (멈춘 틱·자리 없음은 빈 목록)
+    private List<Article> findRefreshTargets(int remainingBatchSize, TickProgress tickProgress) {
+        int remainingRefreshCount = systemConfigService.getInt(ConfigKey.SUMMARY_REFRESH_DAILY_LIMIT) - countedRefreshCount;
+        int refreshLimit = Math.min(remainingBatchSize, remainingRefreshCount);
+        if (tickProgress.isStopped || refreshLimit <= 0) {
+            return List.of();
         }
-        return new SummaryProcessResult(doneCount, failedCount, false);
+        return articleRepository.findSummaryRefreshTargets(
+                clock.instant().minus(SUMMARY_REFRESH_SETTLE_DURATION), Limit.of(refreshLimit));
     }
 
     /**
@@ -164,8 +194,23 @@ public class ArticleSummaryProcessService {
         if (!today.equals(countedDate)) {
             countedDate = today;
             countedCallCount = 0;
+            countedRefreshCount = 0;
         }
         return dailyLimit - countedCallCount;
+    }
+
+    // 한 틱의 진행: 새 건 시작 기한, 하루 호출 상한, 멈춤 여부, 성공·실패 건수 (두 대기열이 이어서 씀)
+    private static final class TickProgress {
+        private final Instant deadline;
+        private final int dailyLimit;
+        private boolean isStopped;
+        private int doneCount;
+        private int failedCount;
+
+        private TickProgress(Instant deadline, int dailyLimit) {
+            this.deadline = deadline;
+            this.dailyLimit = dailyLimit;
+        }
     }
 
     private enum SummaryStep {

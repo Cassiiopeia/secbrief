@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('원문 변경', 'source-changes', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div th:replace="~{admin/fragments/admin-ui :: pageHeader('원문 변경',
+       'NVD 가 고친 CVE 를 2시간마다 받아 우리 기사와 맞춰요. 사실 값은 규칙으로 바꾸고(AI 안 씀), 원문 설명이 바뀐 기사만 브리핑을 다시 써요.')}"></div>
+
+  <!--/* 확인할 일: 마지막 추적 실패, 오래 성공 없음 */-->
+  <div role="alert" class="alert alert-warning alert-soft" th:if="${overview.lastNvdFailureErrorCode != null}">
+    <i data-lucide="triangle-alert" class="size-5"></i>
+    <span th:text="|마지막 NVD 추적이 실패했어요 (${overview.lastNvdFailureErrorCode}). 다음 틱에 같은 범위부터 다시 받아요.|">실패</span>
+  </div>
+  <div role="alert" class="alert alert-warning alert-soft" th:if="${overview.isNvdTrackingStale()}">
+    <i data-lucide="clock-alert" class="size-5"></i>
+    <span>NVD 추적이 6시간 넘게 성공하지 못했어요. 앱은 마지막에 반영한 값을 그대로 보여 줘요.</span>
+  </div>
+
+  <!--/* 숫자 6개 */-->
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="원문 변경 숫자">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('바뀐 기사 (최근 7일)',
+         ${#numbers.formatInteger(overview.changedArticleCountLast7Days, 1, 'COMMA')} + '건',
+         '앱 목록에 업데이트 배지가 붙은 기사예요 (사실 값 첫 채우기는 빼고 셈)', 'file-diff')}"></div>
+    <a th:replace="~{admin/fragments/admin-ui :: linkedStatCard('다시 요약 대기',
+         ${#numbers.formatInteger(overview.refreshPendingCount, 1, 'COMMA')} + '건',
+         |마지막 변경 6시간 뒤에 써요 · 하루 ${overview.refreshDailyLimit}건까지 (설정 '원문 변경 다시 요약 하루 상한')|,
+         'hourglass', '/admin/settings', ${overview.refreshPendingCount > overview.refreshDailyLimit} ? 'warning' : 'default')}"></a>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('다시 쓴 브리핑 (최근 7일)',
+         ${#numbers.formatInteger(overview.briefRewrittenCountLast7Days, 1, 'COMMA')} + '건',
+         '바뀐 원문 설명으로 새로 쓴 브리핑이에요', 'pencil-line')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('철회된 CVE',
+         ${#numbers.formatInteger(overview.withdrawnCount, 1, 'COMMA')} + '건',
+         'NVD 가 Rejected 로 바꾼 기사예요. 앱 목록·알림에서 빠지고 상세에 철회됨으로 보여요', 'ban')}"></div>
+    <!--/* 조각 인자 안에서는 빈 호출이 막혀 있어 th:with 로 먼저 계산 */-->
+    <th:block th:with="lastNvdSuccessLabel=${overview.lastNvdSuccessAt != null} ? ${@adminDateTimeFormatter.format(overview.lastNvdSuccessAt)} : '아직 없음',
+                       epssScoredOnLabel=${overview.latestEpssScoredOn != null} ? ${#temporals.format(overview.latestEpssScoredOn, 'yyyy-MM-dd')} : '아직 없음'">
+      <div th:replace="~{admin/fragments/admin-ui :: statCard('마지막 NVD 추적 성공', ${lastNvdSuccessLabel},
+           '2시간마다 마지막 수정일 범위로 받아요', 'circle-check')}"></div>
+      <div th:replace="~{admin/fragments/admin-ui :: statCard('EPSS 기준일', ${epssScoredOnLabel},
+           'FIRST.org 악용 가능성 점수예요. 12시간에 한 번 받아요', 'gauge')}"></div>
+    </th:block>
+  </section>
+
+  <!--/* 종류별 건수 */-->
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="kindTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="kindTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('종류별 변경 (최근 7일)',
+             '첫 채우기는 사실 값이 없던 예전 기사에 처음 넣은 값이라 앱에는 변경으로 보이지 않아요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th>종류</th>
+            <th class="text-right">변경</th>
+            <th class="text-right">첫 채우기</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="kindRow : ${overview.kindRows}">
+            <td class="admin-stack-primary font-medium" th:text="${kindRow.label}">CVSS 점수</td>
+            <td class="admin-number text-right" data-label="변경"
+                th:text="${#numbers.formatInteger(kindRow.visibleCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="첫 채우기"
+                th:text="${#numbers.formatInteger(kindRow.backfillCount, 1, 'COMMA')}">0</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!--/* 실행 기록 */-->
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="checkTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="checkTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('추적 실행 기록',
+             '최근 20번이에요. 건너뜀은 사실 값만 바뀌어 브리핑을 다시 쓰지 않은 기사 수예요 (AI 호출 아낌).')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th>시작</th>
+            <th>종류</th>
+            <th>상태</th>
+            <th class="text-right">읽음</th>
+            <th class="text-right">바뀐 기사</th>
+            <th class="text-right">새 기사</th>
+            <th class="text-right">철회</th>
+            <th class="text-right">다시 요약</th>
+            <th class="text-right">건너뜀</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="checkRow : ${overview.checkRows}">
+            <td class="admin-stack-primary admin-number whitespace-nowrap text-sm"
+                th:text="${@adminDateTimeFormatter.format(checkRow.startedAt)}">-</td>
+            <td data-label="종류" th:text="${checkRow.kindLabel}">NVD 수정분</td>
+            <td data-label="상태">
+              <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${checkRow.statusTone}, ${checkRow.statusLabel})}"></span>
+              <span class="text-xs text-base-content/60" th:if="${checkRow.errorCode != null}" th:text="${checkRow.errorCode}">코드</span>
+            </td>
+            <td class="admin-number text-right" data-label="읽음" th:text="${#numbers.formatInteger(checkRow.readCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="바뀐 기사" th:text="${checkRow.changedArticleCount}">0</td>
+            <td class="admin-number text-right" data-label="새 기사" th:text="${checkRow.createdArticleCount}">0</td>
+            <td class="admin-number text-right" data-label="철회" th:text="${checkRow.withdrawnCount}">0</td>
+            <td class="admin-number text-right" data-label="다시 요약" th:text="${checkRow.refreshRequestedCount}">0</td>
+            <td class="admin-number text-right" data-label="건너뜀" th:text="${checkRow.refreshSkippedCount}">0</td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(overview.checkRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(9, '아직 추적한 적이 없어요. 서버가 뜨고 4분 뒤 처음 받아요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!--/* 최근 변경 */-->
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="changeTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="changeTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('최근 변경',
+             '최근 50건이에요. 값은 원문 그대로이고, 원문 설명은 본문을 옮기지 않아 값 없이 보여요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr>
+            <th>기사</th>
+            <th>종류</th>
+            <th>이전</th>
+            <th>지금</th>
+            <th>감지 시각</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="changeRow : ${overview.changeRows}">
+            <td class="admin-stack-primary max-w-md">
+              <a class="link link-hover break-words font-medium" th:href="@{/admin/briefings/{articleId}(articleId=${changeRow.articleId})}"
+                 th:text="${changeRow.articleTitle != null} ? ${changeRow.articleTitle} : |기사 ${changeRow.articleId}|">제목</a>
+            </td>
+            <td data-label="종류" th:text="${changeRow.kindLabel}">CVSS 점수</td>
+            <td class="max-w-xs break-all text-sm text-base-content/70" data-label="이전"
+                th:text="${changeRow.previousValue != null} ? ${changeRow.previousValue} : '-'">-</td>
+            <td class="max-w-xs break-all text-sm" data-label="지금"
+                th:text="${changeRow.currentValue != null} ? ${changeRow.currentValue} : '-'">-</td>
+            <td class="admin-number whitespace-nowrap text-sm" data-label="감지 시각"
+                th:text="${@adminDateTimeFormatter.format(changeRow.detectedAt)}">-</td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(overview.changeRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(5, '아직 바뀐 원문이 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

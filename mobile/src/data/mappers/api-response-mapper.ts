@@ -39,6 +39,9 @@ export interface ArticleApiResponse {
   packageName?: string | null;
   productCode?: string | null;
   isNotable?: boolean | null;
+  /** 원문 변경 (#153). 이 필드가 생기기 전 서버는 아예 안 줌 */
+  sourceChangedAt?: string | null;
+  isWithdrawn?: boolean | null;
 }
 
 export interface TrendTopicApiResponse {
@@ -156,7 +159,16 @@ export function toBriefingItem(response: ArticleApiResponse): BriefingItem {
     packageName: toNonBlankText(response.packageName),
     productCode: toNonBlankText(response.productCode),
     isNotable: response.isNotable === true,
+    sourceChangedAt: toOptionalDate(response.sourceChangedAt),
+    isWithdrawn: response.isWithdrawn === true,
   };
+}
+
+// 없거나 깨진 날짜 글 > 없음
+function toOptionalDate(value: string | null | undefined): Date | undefined {
+  if (value === null || value === undefined) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
 /** 기사 응답으로 읽을 수 있는 최소 모양 (번호·제목·원문 주소·게시일): 모양을 믿지 않는 응답(알림함·대응 모아보기)용 */

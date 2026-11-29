@@ -7,6 +7,7 @@ import { type ArticleRowView, toArticleRowView, toTopicLabel } from '../articles
 import { BROWSABLE_TOPICS, toTopicBrowseKey } from '../browse/browse-target';
 import { type ResponseGuideSectionView, toResponseGuideSectionViews } from '../response-guide/response-guide-view';
 import { AI_SUMMARY_NOTICE_LABEL, type ArticleBriefingView, toArticleBriefingView } from './article-briefing-view';
+import { BRIEF_REFRESH_NOTICE, WITHDRAWN_NOTICE, toEpssFact, toSourceChangeFacts } from './article-source-change-view';
 
 /** 함께 볼 소식이 없을 때 대신 보여 주는 이동: 버튼 문구 + 모아 보기 묶음 키 (없으면 홈) */
 export interface MoreArticlesLink {
@@ -31,8 +32,14 @@ export interface ArticleDetailView {
   isSummaryMissing: boolean;
   /** 요약이 없고 서버가 대기 중이라고 함: 요약 카드 자리에 준비 중 안내 (입력 없음·실패는 카드 숨김) */
   isSummaryPending: boolean;
-  /** 서버가 준 값 그대로 (앱에서 만들거나 고치지 않음) */
+  /** 서버가 준 값 그대로 (앱에서 만들거나 고치지 않음), EPSS 가 있으면 끝에 한 줄 */
   facts: SbFact[];
+  /** 원문 변경 줄 (#153, 최근순, 없으면 빈 배열) */
+  sourceChangeFacts: SbFact[];
+  /** 원문 철회 안내 (철회된 기사만) */
+  withdrawnNotice?: string;
+  /** 브리핑을 다시 쓰는 중 안내 (브리핑이 있을 때만) */
+  briefRefreshNotice?: string;
   /** 대응 모아보기 구역 (공식 대응 > 확인된 취약점 정보 > 관련 기사, 없으면 빈 배열) */
   responseGuideSections: ResponseGuideSectionView[];
   /** 대응 모아보기가 비었을 때만 채움 (있으면 빈 배열: 같은 자료를 두 번 보여 주지 않음) */
@@ -42,7 +49,7 @@ export interface ArticleDetailView {
 }
 
 /**
- * 기사 상세 > 표시 내용: 기사 표시 내용 > 브리핑 > 요약 > 핵심 > 대응 > 확인된 정보
+ * 기사 상세 > 표시 내용: 기사 표시 내용 > 브리핑 > 요약 > 핵심 > 대응 > 확인된 정보(+ EPSS) > 원문 변경·철회·다시 쓰는 중 (#153)
  * > 대응 모아보기 (비었으면 함께 볼 소식(자기 자신 제외), 그것도 없으면 다른 소식 이동)
  */
 export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDetailView {
@@ -62,7 +69,13 @@ export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDe
     aiNoticeLabel: detail.isAiSummarized ? AI_SUMMARY_NOTICE_LABEL : undefined,
     isSummaryMissing,
     isSummaryPending: isSummaryMissing && detail.brief === undefined && detail.isSummaryPending,
-    facts: detail.facts.filter((fact) => fact.label.trim() !== '' && fact.value.trim() !== ''),
+    facts: [
+      ...detail.facts.filter((fact) => fact.label.trim() !== '' && fact.value.trim() !== ''),
+      ...(detail.epss === undefined ? [] : [toEpssFact(detail.epss)]),
+    ],
+    sourceChangeFacts: toSourceChangeFacts(detail.sourceChanges),
+    withdrawnNotice: detail.article.isWithdrawn === true ? WITHDRAWN_NOTICE : undefined,
+    briefRefreshNotice: detail.isBriefRefreshPending && detail.brief !== undefined ? BRIEF_REFRESH_NOTICE : undefined,
     responseGuideSections,
     relatedArticles,
     moreArticlesLink:

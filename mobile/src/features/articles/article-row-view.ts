@@ -76,7 +76,7 @@ export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: T
     metaLabel,
     compactMetaLabel: toCompactMetaLabel(item, now),
     translatedMarkLabel: toTranslatedMarkLabel(item),
-    badges: toArticleBadges(item),
+    badges: toArticleBadges(item, now),
     tagBadges: catalogIndex === undefined ? [] : toTagBadges(item, catalogIndex, toCvssGaugeValue(item) !== undefined),
     leadingName: item.packageName ?? (catalogIndex?.findTag('PRODUCT', item.productCode)?.shortName ?? item.subjectName),
     oneLineTrailingLabel: [
