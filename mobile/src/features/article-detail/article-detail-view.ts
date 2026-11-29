@@ -129,8 +129,12 @@ export interface ArticleShareContent {
   url?: string;
 }
 
-/** 공유 내용: 한국어 제목 + 시큐브리프 공유 링크 (원문 링크·요약은 넣지 않음, 원문은 링크 복사로) */
-export function toArticleShareContent(article: ArticleRowView, platformOs: string): ArticleShareContent {
+/**
+ * 공유 내용: 글(한 줄 결론 > 없으면 한국어 제목) + 시큐브리프 공유 링크 (원문 링크는 넣지 않음, 원문은 링크 복사로)
+ * 제목은 링크 미리보기 카드에 이미 보여 글에는 한 줄 결론을 씀 (#126)
+ */
+export function toArticleShareContent(article: ArticleRowView, platformOs: string, oneLine?: string): ArticleShareContent {
   const sharedArticleUrl = toSharedArticleUrl(article.id);
-  return platformOs === 'ios' ? { message: article.title, url: sharedArticleUrl } : { message: `${article.title}\n${sharedArticleUrl}` };
+  const shareMessage = oneLine !== undefined && oneLine.trim() !== '' ? oneLine.trim() : article.title;
+  return platformOs === 'ios' ? { message: shareMessage, url: sharedArticleUrl } : { message: `${shareMessage}\n${sharedArticleUrl}` };
 }
