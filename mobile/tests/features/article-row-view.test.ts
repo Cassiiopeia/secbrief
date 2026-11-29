@@ -112,3 +112,8 @@ test('읽기 도우미 문구: 한 줄 결론은 제목 다음에 AI 요약으�
   const view = toArticleRowView({ ...kisaItem, oneLine: '예시 결론이에요' }, NOW);
   expect(view.accessibilityLabel).toBe(`${kisaItem.title}, AI 요약, 예시 결론이에요, ${view.metaLabel}, 자세히 보기`);
 });
+
+test('머리 줄은 분류 · 게시자 · 짧은 날짜 한 줄, 분류가 없으면 게시자부터 (#137)', () => {
+  expect(toArticleRowView({ ...nvdItem, isKev: true }, NOW).kicker).toEqual({ statusBadge: { label: '악용 중', tone: 'exploited' }, label: '원격 접속 · NVD · 2시간 전' });
+  expect(toArticleRowView({ ...overseasNewsItem, subjectName: undefined }, NOW).kicker.label).toBe(toArticleRowView({ ...overseasNewsItem, subjectName: undefined }, NOW).compactMetaLabel);
+});

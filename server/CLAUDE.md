@@ -158,7 +158,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 기기별 앱 열기 (`ShareVisitor`, User-Agent 낱말 판별 `InAppBrowser`): Android 는 `intent://articles/{id}#Intent;scheme=secbrief;package=...;S.browser_fallback_url=<Play>;end` 자동 시도, iOS 앱 안 브라우저(카카오톡·인스타그램·페이스북·라인·네이버)는 `secbrief://articles/{id}` 자동 시도 후 1.5초 뒤 화면이 보이면 App Store 버튼 강조(스토어 자동 이동 없음), iOS Safari 는 자동 시도 없음(유니버설 링크·스마트 앱 배너 담당), 데스크톱은 앱 열기 버튼 대신 휴대폰 안내. 자동 시도는 기사·탭마다 1번(sessionStorage).
 - 버튼 누름 기록: 앱에서 열기 `OPEN_APP`, 스토어 `STORE` 를 `navigator.sendBeacon(SharePaths.SHARE_EVENTS + '?type=...')` 로 보냄. 받는 쪽(#129)이 없거나 실패해도 화면 동작은 그대로.
 - 기사 본문은 싣지 않는다 (한 줄 결론만). 템플릿은 `templates/share/`, 색 값을 직접 쓰지 않는다 (`ShareTemplateRuleTest`). 미리보기 그림에 기사 대표 이미지를 쓰지 않는다 (대비·제3자 사진 재배포).
-- 빌드 때 레포 원본에서 복사한다 (`SB-Web/build.gradle` processResources): `brand/brand-colors.json` > `share/brand-colors.json`, `mobile/assets/images/icon.png` > `static/share/app-icon.png`, `mobile/assets/fonts/Pretendard-{Bold,Medium}.ttf`·`Pretendard-OFL.txt` > `share/fonts/` (운영 이미지 temurin alpine 에 한글 글꼴 없음, OFL 1.1 라이선스 함께). 사본을 커밋하지 않는다.
+- 빌드 때 레포 원본에서 복사한다 (`SB-Web/build.gradle` processResources): `brand/brand-colors.json` > `share/brand-colors.json`, `mobile/assets/images/icon.png` > `static/share/app-icon.png`, `brand/fonts/source/Pretendard-{Bold,Medium}.ttf`·`Pretendard-OFL.txt`(원본, 앱은 서브셋) > `share/fonts/` (운영 이미지 temurin alpine 에 한글 글꼴 없음, OFL 1.1 라이선스 함께). 사본을 커밋하지 않는다.
 - Play 서명 키를 바꾸거나 업로드 키를 재설정하면 지문 목록도 바꾼다 (Play Console > 앱 무결성 > 앱 서명).
 
 ## 원문 변경 추적 (#153)

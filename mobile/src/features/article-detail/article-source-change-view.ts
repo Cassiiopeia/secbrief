@@ -27,10 +27,11 @@ const MINIMUM_TOP_PERCENT = 1;
 
 /** 원문 변경 > 바뀐 내용 줄 (최근순 그대로): 라벨 + "이전 → 지금 · M월 D일" (값 없는 변경은 고정 문구) */
 export function toSourceChangeFacts(changes: ArticleSourceChange[]): SbFact[] {
-  return changes.map((change) => ({
-    label: change.label,
-    value: [toChangeValueText(change), toKoreanMonthDay(change.detectedAt)].join(PART_SEPARATOR),
-  }));
+  return changes
+    .map((change) => ({ label: change.label, changeText: toChangeValueText(change), detectedAt: change.detectedAt }))
+    // 이전·지금 값이 모두 없는 줄은 날짜만 남아 숨김 (빈 줄 숨김 규칙, #139)
+    .filter((changeRow) => changeRow.label.trim() !== '' && changeRow.changeText.trim() !== '')
+    .map((changeRow) => ({ label: changeRow.label, value: [changeRow.changeText, toKoreanMonthDay(changeRow.detectedAt)].join(PART_SEPARATOR) }));
 }
 
 /** EPSS > 확인된 정보 줄: "2.9% · 상위 13% · 11월 28일 기준" (서버 값을 백분율로 바꿔 쓰기만) */

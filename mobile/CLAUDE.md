@@ -9,7 +9,7 @@ Expo 는 SDK 마다 API 가 바뀐다. Expo·React Native API 를 쓰기 전에 
 ```
 mobile/
 ├── app.json            앱 이름·패키지 ID·아이콘·시작 화면 (네이티브 폴더는 생성물, 손대지 않음)
-├── assets/             글꼴(Pretendard, D2Coding), 아이콘
+├── assets/             글꼴(SecBriefSans·Mono = Pretendard·D2Coding 서브셋, 원본·생성은 brand/fonts), 아이콘
 ├── src/
 │   ├── app/            라우트만 (Expo Router, 파일 = 화면). 얇게 유지
 │   ├── features/       화면 조립 · 뷰 상태 변환 · 조회 훅 (기능별 폴더)
@@ -105,6 +105,7 @@ python3 brand/generate_platform_assets.py   # 레포 루트에서 실행 (Python
 - 화면은 디자인 시스템을 `@/design` 진입점으로만 import 한다.
 - 색을 바꿀 때는 `brand/brand-colors.json`, `src/design/tokens/sb-colors.ts`, `app.json` 을 함께 바꾼다.
 - 글꼴 이름은 굵기마다 따로다 (`sbFontFamily`). `fontWeight` 로 굵기를 고르지 않는다.
+- 글꼴 파일은 `brand/generate_font_subsets.py` 생성물이다. 손으로 바꾸지 않고 원본(`brand/fonts/source`)에서 다시 만든다. 네이티브는 앱에 내장, 웹만 실행 중에 불러온다 (첫 화면을 막지 않음).
 - 화면 문구는 한국어 해요체. 오류 화면에는 에러 코드를 함께 보여 준다.
 - 패키지는 `npx expo install <이름>` 으로만 추가한다 (SDK 에 맞는 버전).
 

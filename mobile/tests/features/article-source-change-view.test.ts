@@ -45,6 +45,10 @@ describe('바뀐 내용 줄', () => {
     ]);
   });
 
+  test('이전·지금 값이 모두 없는 사실 값 변경은 숨김 (#139 빈 줄 숨김)', () => {
+    expect(toSourceChangeFacts([{ kind: 'CVSS_VECTOR', label: 'CVSS 벡터', detectedAt: DETECTED_AT }])).toEqual([]);
+  });
+
   test('EPSS 는 백분율·상위 비율·기준일 (기준일은 시간대로 바꾸지 않음)', () => {
     expect(toEpssFact({ score: 0.02861, percentile: 0.87498, scoredOn: '2026-11-28', sourceUrl: 'https://www.first.org/epss/' }))
       .toEqual({ label: EPSS_FACT_LABEL, value: '2.9% · 상위 13% · 11월 28일 기준' });
@@ -66,7 +70,8 @@ describe('상세 표시 내용', () => {
     );
     expect(view.sourceChangeFacts).toHaveLength(1);
     expect(view.briefRefreshNotice).toBe(BRIEF_REFRESH_NOTICE);
-    expect(view.facts.map((fact) => fact.label)).toEqual(['CVSS 점수', EPSS_FACT_LABEL]);
+    // CVSS 점수 줄은 머리 게이지와 같은 값이라 빠지고 (#139) EPSS 만 끝에
+    expect(view.facts.map((fact) => fact.label)).toEqual([EPSS_FACT_LABEL]);
     expect(view.withdrawnNotice).toBeUndefined();
 
     const plainView = toArticleDetailView(baseDetail, NOW);
@@ -84,7 +89,7 @@ describe('상세 표시 내용', () => {
   });
 });
 
-describe('목록 배지', () => {
+describe('상세 머리 배지 (전체)', () => {
   test('원문 변경 7일 안이면 업데이트, 지나면 없음', () => {
     const recentLabels = toArticleBadges({ ...nvdItem, sourceChangedAt: new Date(2026, 10, 20, 12, 0) }, NOW).map((badge) => badge.label);
     const oldLabels = toArticleBadges({ ...nvdItem, sourceChangedAt: new Date(2026, 10, 10, 12, 0) }, NOW).map((badge) => badge.label);

@@ -69,8 +69,20 @@ export function toRelativeDay(date: Date, now: Date): string {
   return elapsedDays < 1 ? '오늘' : `${elapsedDays}일 전`;
 }
 
-/** 시각 > 전체 표기 (수집 시각처럼 시각이 늘 있는 값): 절대 날짜·시각 · 상대 표기 (예: 2026.11.23 09:12 · 2시간 전) */
+// 전체 표기에 상대 표기를 붙이는 한도 (그보다 오래되면 '6349일 전' 대신 날짜만, #139)
+const FULL_LABEL_RELATIVE_MAXIMUM_DAYS = 30;
+
+/** 지난 날 수가 상대 표기 한도(30일)를 넘었는지 */
+function isPastRelativeLabelLimit(dateTime: Date, now: Date): boolean {
+  return (now.getTime() - dateTime.getTime()) / MILLISECONDS_PER_DAY > FULL_LABEL_RELATIVE_MAXIMUM_DAYS;
+}
+
+/**
+ * 시각 > 전체 표기 (수집 시각처럼 시각이 늘 있는 값): 절대 날짜·시각 · 상대 표기 (예: 2026.11.23 09:12 · 2시간 전)
+ * 30일보다 오래되면 날짜·시각만 (예: 2009.07.12 10:00)
+ */
 export function toDateTimeLabel(dateTime: Date, now: Date): string {
+  if (isPastRelativeLabelLimit(dateTime, now)) return toAbsoluteDateTime(dateTime);
   return `${toAbsoluteDateTime(dateTime)} · ${toRelativeTime(dateTime, now)}`;
 }
 
@@ -81,10 +93,12 @@ function toPublishedRelativeLabel(publishedAt: Date, now: Date): string {
 
 /**
  * 게시일 > 전체 표기 (상세 머리·긴급 타일·읽기 도우미): 절대 날짜·시각 · 상대 표기 (예: 2026.11.23 09:12 · 2시간 전)
- * 날짜만 있는 게시일은 시각 없이 (예: 2026.11.23 · 1일 전)
+ * 날짜만 있는 게시일은 시각 없이 (예: 2026.11.23 · 1일 전), 30일보다 오래되면 날짜만 (예: 2009.07.12)
  */
 export function toArticleDateLabel(publishedAt: Date, now: Date): string {
-  if (isDateOnly(publishedAt)) return `${toAbsoluteDate(publishedAt)} · ${toRelativeDay(publishedAt, now)}`;
+  if (isDateOnly(publishedAt)) {
+    return isPastRelativeLabelLimit(publishedAt, now) ? toAbsoluteDate(publishedAt) : `${toAbsoluteDate(publishedAt)} · ${toRelativeDay(publishedAt, now)}`;
+  }
   return toDateTimeLabel(publishedAt, now);
 }
 
