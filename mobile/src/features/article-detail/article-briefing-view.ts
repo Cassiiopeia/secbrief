@@ -38,10 +38,12 @@ export interface ArticleBriefingView {
   actions: string[];
   /** 대응이 한 건도 없을 때만 있음 (대응 목록 대신 보임) */
   emptyActionMessage?: string;
+  /** 기사의 카탈로그 제품 code (영향 대상에 알림 받기 알약, #128). 분류 전이면 없음 */
+  productCode?: string;
 }
 
 /** 브리핑 > 표시 내용: 한 줄 결론 > 무슨 일 > 왜 중요 > 영향 대상 > 대응(없으면 원문 안내) */
-export function toArticleBriefingView(brief: ArticleBrief): ArticleBriefingView {
+export function toArticleBriefingView(brief: ArticleBrief, productCode?: string): ArticleBriefingView {
   return {
     aiNoticeLabel: AI_SUMMARY_NOTICE_LABEL,
     oneLine: brief.oneLine,
@@ -54,5 +56,12 @@ export function toArticleBriefingView(brief: ArticleBrief): ArticleBriefingView 
     })),
     actions: brief.actions,
     emptyActionMessage: brief.actions.length === 0 ? EMPTY_ACTION_MESSAGE : undefined,
+    productCode,
   };
+}
+
+/** 제품 이름(정식·짧은 이름)이 들어 있는 첫 영향 대상 줄 (대소문자 무시, 없으면 -1: 목록 끝에 제품 줄을 따로) */
+export function toProductTargetIndex(affectedTargets: AffectedTargetView[], productNames: string[]): number {
+  const normalizedNames = productNames.map((name) => name.trim().toLowerCase()).filter((name) => name !== '');
+  return affectedTargets.findIndex((affectedTarget) => normalizedNames.some((name) => affectedTarget.target.toLowerCase().includes(name)));
 }

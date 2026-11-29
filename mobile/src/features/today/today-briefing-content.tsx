@@ -109,6 +109,7 @@ function TodayUrgentSection({ urgent }: { urgent: TodayUrgentView }) {
           footerLabel={urgent.footerLabel}
           translatedMarkLabel={urgent.translatedMarkLabel}
           coverImageUrl={urgent.coverImageUrl}
+          topicCover={urgent.topicCover}
           onPress={() => openArticle(urgent.article)}
         />
       </View>

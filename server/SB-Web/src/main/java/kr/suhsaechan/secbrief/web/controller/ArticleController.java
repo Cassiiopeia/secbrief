@@ -59,9 +59,11 @@ public class ArticleController {
             @RequestParam(required = false) List<String> interestProductCodes,
             @RequestParam(required = false) List<String> interestFieldCodes,
             @RequestParam(required = false) List<String> interestEcosystemCodes,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant collectedSince) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant collectedSince,
+            // 악용 중만 (#128): true 면 KEV 등재 기사만, false·없음은 조건 없음
+            @RequestParam(required = false) Boolean isKev) {
         ArticleTagFilter tagFilter = new ArticleTagFilter(sourceCodes, fieldCode, ecosystemCode, isNotable,
-                interestProductCodes, interestFieldCodes, interestEcosystemCodes, collectedSince);
+                interestProductCodes, interestFieldCodes, interestEcosystemCodes, collectedSince, Boolean.TRUE.equals(isKev));
         return ApiResponse.of(articleQueryService.findArticles(new ArticleSearchCondition(kind, region, topic,
                 minimumImportance, sourceCode, keyword, isUrgent, cursor, size, tagFilter)));
     }

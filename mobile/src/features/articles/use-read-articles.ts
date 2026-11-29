@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 
 import { readReadArticleIds, saveReadArticleIds } from '@/data/sources/read-article-storage';
 
-import { toReadArticleIdsWith } from './read-article-ids';
+import { toReadArticleIdsWith, toReadArticleIdsWithAll } from './read-article-ids';
 
 // React Query 캐시 키: 기기에 저장된 읽은 기사 ID
 const READ_ARTICLE_IDS_QUERY_KEY = ['read-article-ids'] as const;
@@ -26,6 +26,24 @@ export function useMarkArticleRead(): (articleId: string) => void {
         .then((readArticleIds) => {
           if (readArticleIds[readArticleIds.length - 1] === articleId) return;
           const nextReadArticleIds = toReadArticleIdsWith(readArticleIds, articleId);
+          queryClient.setQueryData(READ_ARTICLE_IDS_QUERY_KEY, nextReadArticleIds);
+          return saveReadArticleIds(nextReadArticleIds);
+        })
+        .catch(() => undefined);
+    },
+    [queryClient],
+  );
+}
+
+/** 여러 기사를 한 번에 읽음으로 표시하는 함수 (모두 읽음, #128): 캐시를 먼저 바꾸고 기기에 저장 (실패는 조용히 넘김) */
+export function useMarkArticlesRead(): (articleIds: string[]) => void {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (articleIds: string[]) => {
+      void queryClient
+        .ensureQueryData({ queryKey: READ_ARTICLE_IDS_QUERY_KEY, queryFn: readReadArticleIds })
+        .then((readArticleIds) => {
+          const nextReadArticleIds = toReadArticleIdsWithAll(readArticleIds, articleIds);
           queryClient.setQueryData(READ_ARTICLE_IDS_QUERY_KEY, nextReadArticleIds);
           return saveReadArticleIds(nextReadArticleIds);
         })
