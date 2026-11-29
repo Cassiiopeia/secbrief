@@ -360,6 +360,12 @@ describe('터치 영역 44pt 보장 (#141)', () => {
     expect(listSourceFiles('').filter((file) => /hitSlop\s*[=:]/.test(readSource(file)))).toEqual([]);
   });
 
+  test('스위치(31pt)는 행 전체를 누르는 SbPressable 안에 둔다', () => {
+    const switchFiles = listSourceFiles('').filter((file) => /<Switch[\s>]/.test(readSource(file)));
+    expect(switchFiles.length).toBeGreaterThan(0);
+    expect(switchFiles.filter((file) => !/<SbPressable/.test(readSource(file)))).toEqual([]);
+  });
+
   test('보이는 높이 상수가 44 보다 작은 부품은 SbPressable 안에 그린다 (칩·알약 높이 상수 이름 규칙)', () => {
     // 칩·알약처럼 작게 보이는 것은 이름이 ..._HEIGHT 인 상수로 높이를 정함 > 그 파일은 SbPressable 로 감싸야 함
     const smallVisualFiles = listSourceFiles(path.join('design', 'components')).filter((file) => {
