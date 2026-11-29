@@ -23,8 +23,8 @@
         <label class="flex flex-col gap-1">
           <span class="text-xs text-base-content/60">빠른 기간</span>
           <select name="range" class="select select-sm w-28">
-            <option th:each="quickRange : ${quickRanges}" th:value="${quickRange.value}" th:text="${quickRange.label}"
-                    th:selected="${quickRange.value == filter.range()}">1시간</option>
+            <option th:each="quickRange : ${quickRanges}" th:value="${quickRange.parameterValue}" th:text="${quickRange.label}"
+                    th:selected="${quickRange.parameterValue == filter.range()}">1시간</option>
           </select>
         </label>
         <label class="flex flex-col gap-1">
@@ -122,12 +122,13 @@
                   ${entry.severity().name()})}"></span>
             </td>
             <td data-label="인스턴스" th:text="${entry.instance()} ?: '-'">blue</td>
-            <td data-label="로거" class="whitespace-nowrap text-sm" th:title="${entry.logger()}" th:text="${entry.shortLogger()}">로거</td>
-            <td data-label="메시지" class="max-w-2xl text-sm">
-              <span class="break-words font-mono" th:text="${entry.message()}">메시지</span>
+            <td data-label="로거" class="max-w-56 break-all text-sm" th:title="${entry.logger()}" th:text="${entry.shortLogger()}">로거</td>
+            <!--/* 긴 경로·URL·내부 클래스 로거 이름도 칸 안에서 줄바꿈 (표 너비가 화면 밖으로 밀리지 않게, #159) */-->
+            <td data-label="메시지" class="min-w-80 max-w-2xl text-sm">
+              <span class="break-all font-mono" th:text="${entry.message()}">메시지</span>
               <details th:if="${entry.exception() != null}" class="mt-1">
                 <summary class="cursor-pointer text-xs text-error" th:text="${entry.errorType()} ?: '스택 추적'">스택 추적</summary>
-                <pre class="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-base-200 p-2 text-xs" th:text="${entry.exception()}">스택</pre>
+                <pre class="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded bg-base-200 p-2 text-xs" th:text="${entry.exception()}">스택</pre>
               </details>
             </td>
             <td data-label="요청 id" class="text-xs">
@@ -185,15 +186,15 @@
             <td data-label="수준">
               <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${group.severity().name() == 'ERROR'} ? 'error' : 'warning', ${group.severity().name()})}"></span>
             </td>
-            <td data-label="로거" class="whitespace-nowrap text-sm" th:title="${group.logger()}">
+            <td data-label="로거" class="max-w-56 break-all text-sm" th:title="${group.logger()}">
               <a class="link link-hover"
                  th:href="@{${logsPath}(tab='entries', range=${filter.range()}, level=${group.severity().name()}, logger=${group.logger()})}"
                  th:text="${group.shortLogger()}">로거</a>
               <div class="text-xs text-error" th:if="${group.errorType() != null}" th:text="${group.errorType()}">예외</div>
             </td>
-            <td data-label="메시지" class="max-w-xl text-sm">
-              <div class="break-words font-mono" th:text="${group.messagePattern()}">틀</div>
-              <div class="mt-1 break-words text-xs text-base-content/60" th:text="${group.lastMessage()}">최근</div>
+            <td data-label="메시지" class="min-w-80 max-w-xl text-sm">
+              <div class="break-all font-mono" th:text="${group.messagePattern()}">틀</div>
+              <div class="mt-1 break-all text-xs text-base-content/60" th:text="${group.lastMessage()}">최근</div>
             </td>
             <td data-label="처음 · 마지막" class="admin-number whitespace-nowrap text-xs">
               <div th:text="${@adminDateTimeFormatter.format(group.firstSeenAt())}">처음</div>

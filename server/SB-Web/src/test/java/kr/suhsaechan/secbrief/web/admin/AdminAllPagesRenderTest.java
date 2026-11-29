@@ -180,7 +180,8 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         List<String> pagePaths = new ArrayList<>(List.of("/admin", "/admin/sources", "/admin/notices", "/admin/alerts",
                 "/admin/settings", "/admin/settings/" + HISTORY_CONFIG_KEY + "/history", "/admin/ai-keys", "/admin/ai-calls",
                 "/admin/audit", "/admin/password", "/admin/catalog-tags", "/admin/catalog-tags?kind=PRODUCT",
-                "/admin/briefings", "/admin/interests", "/admin/share-links", "/admin/alert-level", "/admin/notices/new"));
+                "/admin/briefings", "/admin/interests", "/admin/share-links", "/admin/alert-level", "/admin/notices/new",
+                "/admin/logs", "/admin/logs?tab=errors"));
         if (noticeId != null) {
             pagePaths.add("/admin/notices/" + noticeId + "/edit");
         }

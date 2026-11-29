@@ -9,7 +9,9 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
@@ -32,7 +34,8 @@ class AdminLogQueryServiceTest {
 
     @BeforeEach
     void setUpService() {
-        adminLogQueryService = new AdminLogQueryService(new LogFileReader(logDirectory.toString(), "blue"));
+        adminLogQueryService = new AdminLogQueryService(new LogFileReader(logDirectory.toString(), "blue"),
+                Clock.fixed(BASE_TIME.plusSeconds(60), ZoneOffset.UTC));
     }
 
     @Test
@@ -71,6 +74,7 @@ class AdminLogQueryServiceTest {
         assertThat(adminLogQueryService.search(condition(null, null, "unhandled", "INFO", "green")).entries())
                 .extracting(LogFileEntry::instance).containsExactly("green");
         assertThat(adminLogQueryService.findInstanceNames()).containsExactly("blue", "green");
+        assertThat(adminLogQueryService.countRecentErrorEntries()).isEqualTo(2);
     }
 
     @Test
@@ -153,7 +157,7 @@ class AdminLogQueryServiceTest {
 
     private static String toJsonLine(Instant timestamp, String level, String logger, String requestId, String instance,
                                      String message) {
-        return "{\"ts\":\"" + timestamp.atOffset(java.time.ZoneOffset.ofHours(9)) + "\",\"level\":\"" + level
+        return "{\"ts\":\"" + timestamp.atOffset(ZoneOffset.ofHours(9)) + "\",\"level\":\"" + level
                 + "\",\"logger\":\"" + logger + "\",\"thread\":\"main\""
                 + (requestId == null ? "" : ",\"requestId\":\"" + requestId + "\"")
                 + ",\"instance\":\"" + instance + "\",\"message\":\"" + message + "\"}";

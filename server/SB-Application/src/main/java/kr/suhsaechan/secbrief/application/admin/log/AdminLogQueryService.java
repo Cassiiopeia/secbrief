@@ -6,6 +6,7 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -50,9 +51,15 @@ public class AdminLogQueryService {
     private static final String DOWNLOAD_TRUNCATED_LINE = "# truncated : download limit " + MAXIMUM_DOWNLOAD_ENTRY_COUNT + " entries%n";
     private static final String DOWNLOAD_SCAN_LIMIT_LINE = "# truncated : scan limit " + MAXIMUM_SCANNED_LINE_COUNT + " lines%n";
 
+    // 대시보드 신호: 최근 24시간 ERROR 수, 60초 동안 같은 값 (대시보드를 열 때마다 파일을 훑지 않게)
+    public static final Duration RECENT_ERROR_WINDOW = Duration.ofDays(1);
+    private static final Duration RECENT_ERROR_COUNT_CACHE_DURATION = Duration.ofSeconds(60);
+
     private static final Comparator<LogFileEntry> OLDEST_FIRST = Comparator.comparing(LogFileEntry::timestamp);
 
     private final LogFileReader logFileReader;
+    private final Clock clock;
+    private volatile CachedErrorCount cachedRecentErrorCount;
 
     /** 지금 서버 인스턴스 이름 */
     public String currentInstance() {
@@ -67,6 +74,25 @@ public class AdminLogQueryService {
     /** 인스턴스 값 확인 (형식이 다르면 전체로) */
     public String toKnownInstanceOrNull(String instanceName) {
         return logFileReader.isInstanceName(instanceName) ? instanceName : null;
+    }
+
+    /**
+     * 최근 24시간 ERROR 항목 수 (60초 캐시, 줄 수 상한까지만 셈)
+     */
+    public long countRecentErrorEntries() {
+        Instant now = clock.instant();
+        CachedErrorCount cachedErrorCount = cachedRecentErrorCount;
+        if (cachedErrorCount != null && now.isBefore(cachedErrorCount.countedAt().plus(RECENT_ERROR_COUNT_CACHE_DURATION))) {
+            return cachedErrorCount.errorCount();
+        }
+        long[] errorCount = {0};
+        logFileReader.scan(new LogSearchCondition(now.minus(RECENT_ERROR_WINDOW), now, LogSeverity.ERROR, null, null, null,
+                null), MAXIMUM_SCANNED_LINE_COUNT, entry -> {
+            errorCount[0]++;
+            return true;
+        });
+        cachedRecentErrorCount = new CachedErrorCount(now, errorCount[0]);
+        return errorCount[0];
     }
 
     /**
@@ -160,6 +186,9 @@ public class AdminLogQueryService {
                     condition.loggerKeyword(), condition.requestId(), condition.keyword(), condition.instance());
         }
         return condition;
+    }
+
+    private record CachedErrorCount(Instant countedAt, long errorCount) {
     }
 
     private record ErrorGroupKey(LogSeverity severity, String logger, String errorType, String messagePattern) {

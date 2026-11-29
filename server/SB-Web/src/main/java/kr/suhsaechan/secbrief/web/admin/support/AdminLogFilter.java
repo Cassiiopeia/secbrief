@@ -15,8 +15,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * 관리자 로그 화면 거르기 값: 요청 파라미터 > 조건, 조건 > 다시 쓸 주소 (쪽 넘김·내려받기·탭이 같은 거르기를 들고 감)
- * 기간: from·to(서울 yyyy-MM-ddTHH:mm) 가 있으면 그 값, 없으면 range(1h·6h·24h·7d) 로 지금부터 거슬러 올라감
- * before(밀리초): 이전 기록 더 보기의 기간 끝 (to 보다 우선)
+ * 기간 우선순위: before(이전 기록 끝, 밀리초) > from·to(서울 시각) > range(지금부터 거슬러)
  */
 public record AdminLogFilter(String range, String fromText, String toText, Long beforeEpochMilliseconds,
                              LogSeverity minimumSeverity, String loggerKeyword, String requestId, String keyword,
@@ -30,33 +29,33 @@ public record AdminLogFilter(String range, String fromText, String toText, Long 
     // to 를 비우면 지금보다 조금 뒤까지 (방금 쓴 줄 포함)
     private static final Duration OPEN_END_MARGIN = Duration.ofMinutes(1);
 
-    /** 빠른 기간 4개: 화면 값, 이름, 길이 */
+    /** 빠른 기간 4개: 주소 파라미터 값, 이름, 길이 */
     public enum QuickRange {
         ONE_HOUR("1h", "1시간", Duration.ofHours(1)),
         SIX_HOURS("6h", "6시간", Duration.ofHours(6)),
         ONE_DAY("24h", "24시간", Duration.ofDays(1)),
         SEVEN_DAYS("7d", "7일", Duration.ofDays(7));
 
-        private final String value;
+        private final String parameterValue;
         private final String label;
         private final Duration duration;
 
-        QuickRange(String value, String label, Duration duration) {
-            this.value = value;
+        QuickRange(String parameterValue, String label, Duration duration) {
+            this.parameterValue = parameterValue;
             this.label = label;
             this.duration = duration;
         }
 
-        public String getValue() {
-            return value;
+        public String getParameterValue() {
+            return parameterValue;
         }
 
         public String getLabel() {
             return label;
         }
 
-        static Optional<QuickRange> fromValue(String value) {
-            return Arrays.stream(values()).filter(quickRange -> quickRange.value.equals(value)).findFirst();
+        static Optional<QuickRange> fromParameterValue(String parameterValue) {
+            return Arrays.stream(values()).filter(quickRange -> quickRange.parameterValue.equals(parameterValue)).findFirst();
         }
     }
 
@@ -66,7 +65,7 @@ public record AdminLogFilter(String range, String fromText, String toText, Long 
     public static AdminLogFilter of(String range, String fromText, String toText, String before, String level,
                                     String loggerKeyword, String requestId, String keyword, String instance,
                                     QuickRange defaultRange, LogSeverity defaultSeverity) {
-        String knownRange = QuickRange.fromValue(range).orElse(defaultRange).getValue();
+        String knownRange = QuickRange.fromParameterValue(range).orElse(defaultRange).getParameterValue();
         return new AdminLogFilter(knownRange, toInputTextOrNull(fromText), toInputTextOrNull(toText),
                 parseEpochMillisecondsOrNull(before), LogSeverity.fromName(level).orElse(defaultSeverity),
                 truncate(loggerKeyword), truncate(requestId), truncate(keyword), truncate(instance));
@@ -77,7 +76,7 @@ public record AdminLogFilter(String range, String fromText, String toText, Long 
         Instant to = beforeEpochMilliseconds != null ? Instant.ofEpochMilli(beforeEpochMilliseconds)
                 : (toText != null ? toInstant(toText) : now.plus(OPEN_END_MARGIN));
         Instant from = fromText != null ? toInstant(fromText)
-                : to.minus(QuickRange.fromValue(range).orElse(QuickRange.ONE_HOUR).duration);
+                : to.minus(QuickRange.fromParameterValue(range).orElse(QuickRange.ONE_HOUR).duration);
         return new LogSearchCondition(from, to, minimumSeverity, loggerKeyword, requestId, keyword, instance);
     }
 
