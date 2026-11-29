@@ -120,16 +120,43 @@ describe('알림 상세: 알린 기사마다 대응 안내', () => {
     expect(entry.responseGuideButtonAccessibilityLabel).toBe(
       '대응 모아보기 6건 보기, 공식 대응 1건, 확인된 취약점 정보 0건, 관련 기사 5건',
     );
-    expect(entry.emptyGuideMessage).toBeUndefined();
+    expect(entry.hasResponseGuideCard).toBe(true);
   });
 
-  test('대응만 있으면 버튼 없이 대응만, 아무것도 없으면 원문 안내 (이전 서버도 같음)', () => {
+  test('대응만 있으면 버튼 없이 대응만 담은 카드', () => {
     const actionsOnly = toAlertArticleEntryView(nvdItem, { ...guide, officialCount: 0, newsCount: 0, leadOfficialItem: undefined }, NOW);
     expect(actionsOnly.responseGuideButtonLabel).toBeUndefined();
-    expect(actionsOnly.emptyGuideMessage).toBeUndefined();
+    expect(actionsOnly.hasResponseGuideCard).toBe(true);
+  });
+
+  test('공식 대응 첫 건만 있거나 모아보기 건수만 있어도 카드 표시', () => {
+    const leadOfficialOnly = toAlertArticleEntryView(
+      nvdItem,
+      { ...guide, actions: [], officialCount: 0, factCount: 0, newsCount: 0 },
+      NOW,
+    );
+    expect(leadOfficialOnly.hasResponseGuideCard).toBe(true);
+
+    const factCountOnly = toAlertArticleEntryView(
+      nvdItem,
+      { ...guide, actions: [], officialCount: 0, factCount: 2, newsCount: 0, leadOfficialItem: undefined },
+      NOW,
+    );
+    expect(factCountOnly.responseGuideButtonLabel).toBe('대응 모아보기 2건 보기');
+    expect(factCountOnly.hasResponseGuideCard).toBe(true);
+  });
+
+  test('대응 · 공식 대응 · 모아보기 건수가 모두 없으면 카드 숨김 (이전 서버도 같음)', () => {
+    const emptyGuide = toAlertArticleEntryView(
+      nvdItem,
+      { ...guide, actions: [], officialCount: 0, factCount: 0, newsCount: 0, leadOfficialItem: undefined },
+      NOW,
+    );
+    expect(emptyGuide).toMatchObject({ actions: [], leadOfficialRow: undefined, responseGuideButtonLabel: undefined });
+    expect(emptyGuide.hasResponseGuideCard).toBe(false);
 
     const withoutGuide = toAlertArticleEntryView(nvdItem, undefined, NOW);
     expect(withoutGuide).toMatchObject({ actions: [], leadOfficialRow: undefined, responseGuideButtonLabel: undefined });
-    expect(withoutGuide.emptyGuideMessage).toBe('아직 모인 대응 안내가 없어요. 기사를 열어 원문을 확인해 주세요.');
+    expect(withoutGuide.hasResponseGuideCard).toBe(false);
   });
 });

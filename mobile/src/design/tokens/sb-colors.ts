@@ -14,6 +14,8 @@ export interface SbColors {
   /** 읽은 소식 제목 (본문보다 흐리되 다크에서도 읽히는 밝기) */
   readLabel: string;
   separator: string;
+  /** 새 알림 행 바탕 (바탕에 긴급 표시 색 6% 를 섞은 값, #124) */
+  unreadRowBackground: string;
   /** 로딩 뼈대 블록 (바탕과 구분되는 밝기) */
   skeleton: string;
   /** 민트 강조 (긴급 타일, 채움 버튼) 와 그 위 글자 */
@@ -48,6 +50,7 @@ export const sbLightColors: SbColors = {
   tertiaryLabel: '#6B6B6B',
   readLabel: '#6B6B6B',
   separator: '#D6D6D0',
+  unreadRowBackground: '#EAE5F1',
   skeleton: '#DFDFD9',
   accent: '#3CFFD0',
   onAccent: '#131313',
@@ -75,6 +78,7 @@ export const sbDarkColors: SbColors = {
   tertiaryLabel: '#949494',
   readLabel: '#B4B4B4',
   separator: '#2D2D2D',
+  unreadRowBackground: '#16211E',
   skeleton: '#3A3A3A',
   accent: '#3CFFD0',
   onAccent: '#131313',
