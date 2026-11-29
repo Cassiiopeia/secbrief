@@ -17,13 +17,13 @@ export interface SbBadgeContent {
 
 const BADGE_BORDER_WIDTH = 1;
 
-/** 배지 한 개 (고정폭 작은 글자 알약) */
+/** 배지 한 개 (작은 굵은 글자 알약) */
 export function SbBadge({ label, tone }: SbBadgeContent) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   return (
     <View style={[styles.badge, styles[tone]]}>
-      <SbText variant="capsLabel" color={toBadgeLabelColor(colors, tone)} numberOfLines={sbMaximumLines.singleLine}>
+      <SbText variant="badgeLabel" color={toBadgeLabelColor(colors, tone)} numberOfLines={sbMaximumLines.singleLine}>
         {label}
       </SbText>
     </View>

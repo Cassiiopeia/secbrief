@@ -6,7 +6,9 @@ import { toTagCatalog } from '@/data/mappers/catalog-tag-mapper';
 import type { AppNotificationDetail } from '@/data/models/app-notification';
 import type { BriefingItem } from '@/data/models/briefing-item';
 import type { NewArticleCounts } from '@/data/models/new-article-counts';
-import { toTagBadges, toTagCatalogIndex } from '@/features/catalog/tag-catalog-view';
+import { toArticleStatusBadge } from '@/features/articles/article-badges';
+import { toArticleCategoryLabel } from '@/features/articles/article-row-view';
+import { toTagCatalogIndex } from '@/features/catalog/tag-catalog-view';
 import {
   searchProducts,
   toEstimateLine,
@@ -59,20 +61,18 @@ describe('카탈로그', () => {
       { kind: 'PRODUCT', code: 'product-b', name: '제품 B', shortName: '제품 B', groupCode: undefined, fieldCode: undefined, displayOrder: 0, isWidelyUsed: false },
     ]);
   });
-  test('태그 배지: 주요 이유(널리 쓰는 제품) > 생태계 > 분야, 모르는 code 는 그리지 않음', () => {
-    expect(toTagBadges(taggedItem, index, true)).toEqual([
-      { label: '널리 씀', tone: 'notice' },
-      { label: 'A', tone: 'neutral' },
-      { label: '분야 A', tone: 'neutral' },
-    ]);
-    expect(toTagBadges({ ...nvdItem, fieldCode: 'removed-field', isNotable: false, subjectName: 'Fortinet' }, index, true)).toEqual([
-      { label: 'Fortinet', tone: 'subject' },
-    ]);
+  test('머리 줄 분류는 1개: 생태계 > 분야 > 주제 > 회사·제품, 모르는 code 는 건너뜀 (#137)', () => {
+    expect(toArticleCategoryLabel(taggedItem, index)).toBe('A');
+    expect(toArticleCategoryLabel({ ...taggedItem, ecosystemCode: undefined }, index)).toBe('분야 A');
+    expect(toArticleCategoryLabel({ ...nvdItem, fieldCode: 'removed-field', topic: 'general', subjectName: 'Fortinet' }, index)).toBe('Fortinet');
   });
-  test('CVSS 게이지가 옆에 있으면 "CVSS 9.0 이상" 을 다시 쓰지 않음 (AI 중요만)', () => {
-    const criticalItem: BriefingItem = { ...nvdItem, productCode: undefined, fieldCode: 'field-a', cvssScore: 9.8, isNotable: true };
-    expect(toTagBadges(criticalItem, index, true)[0]).toEqual({ label: 'AI 중요', tone: 'notice' });
-    expect(toTagBadges(criticalItem, index, false)[0]).toEqual({ label: 'CVSS 9.0 이상 · AI 중요', tone: 'notice' });
+  test('카탈로그 제품 소식은 회사·제품 이름을 분류로 쓰지 않음 (제품 칩과 같은 대상 두 번 방지)', () => {
+    expect(toArticleCategoryLabel({ ...nvdItem, topic: 'general', productCode: 'product-a', subjectName: '제품 A' }, index)).toBeUndefined();
+  });
+  test('상태 배지 널리 씀: 주요 + 널리 쓰는 카탈로그 제품일 때만', () => {
+    const product = index.findTag('PRODUCT', 'product-a');
+    expect(toArticleStatusBadge({ ...taggedItem, isUrgent: false }, product)).toEqual({ label: '널리 씀', tone: 'notice' });
+    expect(toArticleStatusBadge({ ...taggedItem, isUrgent: false, isNotable: false }, product)).toBeUndefined();
   });
 });
 

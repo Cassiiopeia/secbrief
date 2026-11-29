@@ -2,7 +2,7 @@
  * 소식 목록 규칙: 필터 재확인(중요도·출처·키워드), 표현 크기(중요도·목록 쓰임·게시 후 지난 날), 목록 배지, 주제 대표 그림,
  * 읽은 기사 목록, 모아 보기 묶음, 행사 타임라인 (경보단계 띠는 alert-level-dashboard.test.ts)
  */
-import { toArticleBadges, toFeedBadges } from '@/features/articles/article-badges';
+import { toArticleBadges, toArticleStatusBadge } from '@/features/articles/article-badges';
 import { toTopicCoverKind } from '@/features/articles/article-cover';
 import { type ArticleFeedPlacement, toArticleFeedPresentation } from '@/features/articles/article-feed-layout';
 import { isArticleMatchingFilter } from '@/features/articles/article-filter-guard';
@@ -59,25 +59,18 @@ describe('표현 크기', () => {
   });
 });
 
-describe('목록 배지', () => {
-  const urgentKevItem = { ...nvdItem, isKev: true, translatedTitle: '원격 코드 실행', subjectName: 'Example VPN' };
-
-  test('2개까지, 강한 것부터. 번역 항목도 AI 번역 배지 없음 (번역 아이콘으로)', () => {
-    expect(toFeedBadges(toArticleBadges(urgentKevItem), false).map((badge) => badge.label)).toEqual(['긴급', '악용 중']);
-    expect(toFeedBadges(toArticleBadges({ ...overseasNewsItem, translatedTitle: '번역 제목' }), false).map((badge) => badge.label)).toEqual(['뉴스']);
+describe('목록 상태 배지 (#137)', () => {
+  test('1개만, 강한 것부터: 악용 중 > 긴급', () => {
+    expect(toArticleStatusBadge({ ...nvdItem, isKev: true, isUrgent: true }, undefined)).toEqual({ label: '악용 중', tone: 'exploited' });
+    expect(toArticleStatusBadge({ ...nvdItem, isUrgent: true, cvssScore: undefined }, undefined)).toEqual({ label: '긴급', tone: 'urgent' });
   });
-  test('자리만 봐도 아는 분류는 뺀다 (취약점 탭의 취약점)', () => {
-    const plainVulnerabilityItem = { ...nvdItem, isUrgent: false, topic: 'vulnerability' as const };
-    expect(toArticleBadges(plainVulnerabilityItem).map((badge) => badge.label)).toEqual(['취약점']);
-    expect(toFeedBadges(toArticleBadges(plainVulnerabilityItem), false, '취약점')).toEqual([]);
-    expect(toFeedBadges(toArticleBadges({ ...nvdItem, isUrgent: false }), false, '취약점').map((badge) => badge.label)).toEqual(['원격 접속']);
+  test('옆 CVSS 게이지가 위험(9.0 이상)이면 긴급을 다시 쓰지 않음', () => {
+    expect(toArticleStatusBadge({ ...nvdItem, isUrgent: true, cvssScore: 9.8 }, undefined)).toBeUndefined();
+    expect(toArticleStatusBadge({ ...nvdItem, isUrgent: true, cvssScore: 8.1 }, undefined)).toEqual({ label: '긴급', tone: 'urgent' });
   });
-  test('조밀한 행은 분류 배지 없이 강한 배지만', () => {
-    expect(toFeedBadges(toArticleBadges(kisaItem), true)).toEqual([]);
-    expect(toFeedBadges(toArticleBadges({ ...kisaItem, isUrgent: true, subjectName: 'Example' }), true).map((badge) => badge.tone)).toEqual([
-      'urgent',
-      'subject',
-    ]);
+  test('AI 중요·분류는 상태 배지가 아님 (평범한 소식은 배지 없음)', () => {
+    expect(toArticleStatusBadge({ ...kisaItem, isUrgent: false, isKev: false, isNotable: true }, undefined)).toBeUndefined();
+    expect(toArticleBadges({ ...overseasNewsItem, translatedTitle: '번역 제목' }).map((badge) => badge.label)).toEqual(['뉴스']);
   });
 });
 

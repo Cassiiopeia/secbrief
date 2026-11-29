@@ -370,3 +370,18 @@ describe('터치 영역 44pt 보장 (#141)', () => {
     expect(violations).toEqual([]);
   });
 });
+
+// 목록 카드 부품: 소식 한 건을 목록에 그리는 디자인 부품 (#137)
+const ARTICLE_LIST_CARD_FILES = ['sb-article-row.tsx', 'sb-headline-card.tsx'].map((fileName) => path.join('design', 'components', fileName));
+
+describe('기사 카드 위계 (#137)', () => {
+  test.each(ARTICLE_LIST_CARD_FILES)('%s: 해시태그·배지 줄 없이 머리 줄 하나 (상태 배지 1개 + 분류 · 출처 · 시간)', (file) => {
+    const cardSource = readSource(file);
+    expect(cardSource).not.toMatch(/SbHashtagChips|SbBadgeRow/);
+    expect(cardSource).toMatch(/<SbArticleKicker /);
+  });
+
+  test('머리 줄의 상태 배지는 한 개 자리 (배열 아님)', () => {
+    expect(readSource(path.join('design', 'components', 'sb-article-kicker.tsx'))).toMatch(/statusBadge\?: SbBadgeContent;/);
+  });
+});

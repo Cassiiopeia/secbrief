@@ -50,7 +50,11 @@ export const sbTypography = {
   /** 타일 안 보조 설명: 12 / 500 */
   caption: { fontFamily: sbFontFamily.sansMedium, fontSize: 12, lineHeight: 17 },
   button: { fontFamily: sbFontFamily.sansBold, fontSize: 14, lineHeight: 17 },
-  /** 대문자 고정폭 라벨 (긴급 / CVSS 9.8): 10.5 / 700 / 0.12em */
+  /** 소식 머리 줄 (분류 · 출처 · 시간, #137): 12 / 500. 한글이 섞여 고정폭·자간 없이 */
+  kicker: { fontFamily: sbFontFamily.sansMedium, fontSize: 12, lineHeight: 17 },
+  /** 배지 글자 (악용 중, 긴급, 분류): 11 / 700. 한글 낱자가 벌어지지 않게 자간 없음 (#137) */
+  badgeLabel: { fontFamily: sbFontFamily.sansBold, fontSize: 11, lineHeight: 16 },
+  /** 대문자 고정폭 라벨 (CVSS 9.8, 에러 코드): 10.5 / 700 / 0.12em */
   capsLabel: { fontFamily: sbFontFamily.monoBold, fontSize: 10.5, lineHeight: 16, letterSpacing: 1.26 },
   /** 스트림 시간 라벨 (09:12 · KISA): 10.5 / 400 / 0.08em */
   timeLabel: { fontFamily: sbFontFamily.monoRegular, fontSize: 10.5, lineHeight: 16, letterSpacing: 0.84 },
@@ -67,7 +71,7 @@ export type SbTextVariant = keyof typeof sbTypography;
 export const sbMaximumFontScale = { text: 1.6, compact: 1.25 } as const;
 
 // 자리가 고정돼 크게 키우면 깨지는 글자 토큰
-const COMPACT_SCALE_VARIANTS: SbTextVariant[] = ['masthead', 'capsLabel', 'timeLabel', 'tabLabel', 'tabLabelSelected', 'statValue', 'gaugeValue'];
+const COMPACT_SCALE_VARIANTS: SbTextVariant[] = ['masthead', 'capsLabel', 'badgeLabel', 'timeLabel', 'tabLabel', 'tabLabelSelected', 'statValue', 'gaugeValue'];
 
 /** 글자 토큰 > 확대 한도 */
 export function toSbMaximumFontScale(variant: SbTextVariant): number {
