@@ -11,6 +11,9 @@
     const THEME_DARK = 'dark';
     // 토스트 표시 시간 (밀리초): 오류는 2배
     const TOAST_VISIBLE_MILLISECONDS = 3500;
+    // 좁은 화면 사이드바 열고 닫는 움직임 시간 (daisyUI 0.3초 + 지연 0.1초, admin.css 와 함께 바꿈)
+    const DRAWER_ANIMATION_MILLISECONDS = 450;
+    const DRAWER_ANIMATING_CLASS = 'admin-drawer-animating';
     // 서버가 본문 없이 실패했을 때 상태 코드별 문구와 화면 에러 코드
     const DEFAULT_ERROR_BY_STATUS = {
         401: { message: '로그인이 풀렸어요. 다시 로그인해 주세요.', errorCode: 'ADMIN_SESSION_EXPIRED' },
@@ -252,6 +255,20 @@
         });
     }
 
+    // ── 사이드바 ──
+
+    // 메뉴 버튼·바깥 누름으로 바뀐 때만 움직임을 켬 (폭 변화로 닫힐 때는 바로 닫힘)
+    function animateDrawerToggle(changeEvent) {
+        const toggle = changeEvent.target;
+        if (!(toggle instanceof HTMLInputElement) || !toggle.classList.contains('drawer-toggle')) return;
+        const drawer = toggle.closest('.drawer');
+        if (!drawer) return;
+        drawer.classList.add(DRAWER_ANIMATING_CLASS);
+        clearTimeout(drawer.drawerAnimationTimer);
+        drawer.drawerAnimationTimer = setTimeout(() => drawer.classList.remove(DRAWER_ANIMATING_CLASS),
+            DRAWER_ANIMATION_MILLISECONDS);
+    }
+
     // ── 화면 준비 뒤 ──
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -263,6 +280,7 @@
             if (event.target.closest && event.target.closest('[data-theme-toggle]')) toggleTheme();
         });
         document.addEventListener('submit', confirmBeforeSubmit);
+        document.addEventListener('change', animateDrawerToggle);
     });
 
     window.AdminApi = {

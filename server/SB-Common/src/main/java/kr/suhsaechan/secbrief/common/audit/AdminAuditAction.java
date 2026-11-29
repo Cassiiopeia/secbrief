@@ -25,10 +25,12 @@ public enum AdminAuditAction {
     NOTICE_UPDATE("공지사항 고치기", "NOTICE"),
     NOTICE_PIN("공지사항 고정 바꾸기", "NOTICE"),
     NOTICE_DELETE("공지사항 삭제", "NOTICE"),
+    NOTICE_IMAGE_CLEANUP("공지 이미지 정리", "NOTICE"),
     CATALOG_TAG_CREATE("분류 항목 추가", "CATALOG_TAG"),
     CATALOG_TAG_UPDATE("분류 항목 고치기", "CATALOG_TAG"),
     CATALOG_TAG_VISIBILITY("분류 항목 보이기·숨기기", "CATALOG_TAG"),
     CATALOG_RECLASSIFY("기사 전체 다시 분류", "CATALOG_TAG"),
+    ARTICLE_RESUMMARIZE("기사 다시 요약", "ARTICLE"),
     LOG_DOWNLOAD("로그 내려받기", "LOG");
 
     private final String label;

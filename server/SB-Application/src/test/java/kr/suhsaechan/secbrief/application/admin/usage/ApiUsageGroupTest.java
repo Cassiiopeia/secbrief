@@ -8,7 +8,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * 요청 경로 > 이용 묶음: 공개 API 10종, 집계 대상이 아닌 경로(알림 점 확인 포함)는 빈 값
+ * 요청 경로 > 이용 묶음: 공개 API 10종, 집계 대상이 아닌 경로(알림 점 확인·알림 누름·공유 버튼 기록 포함)는 빈 값
  */
 class ApiUsageGroupTest {
 
@@ -32,7 +32,7 @@ class ApiUsageGroupTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/health", "/api/v1/", "/api/v1/unknown", "/api/v1/articles/1/image/extra",
-            "/api/v1/today/extra", "/api/v1/notifications/latest", "/admin", "/actuator/health", ""})
+            "/api/v1/today/extra", "/api/v1/notifications/latest", "/api/v1/notifications/42/opens", "/api/v1/share-events", "/admin", "/actuator/health", ""})
     void ignoresPathsOutsideUsageGroups(String requestPath) {
         assertThat(ApiUsageGroup.fromRequestPath(requestPath)).isEmpty();
     }
@@ -43,9 +43,16 @@ class ApiUsageGroupTest {
     }
 
     @Test
-    void screenViewGroupsExcludeImageRequests() {
+    void screenViewGroupsExcludeImageAndEventCounts() {
         assertThat(ApiUsageGroup.screenViewGroups())
-                .hasSize(ApiUsageGroup.values().length - 1)
-                .doesNotContain(ApiUsageGroup.ARTICLE_IMAGE);
+                .hasSize(9)
+                .doesNotContain(ApiUsageGroup.ARTICLE_IMAGE, ApiUsageGroup.SHARE_PAGE_VIEW, ApiUsageGroup.NOTIFICATION_OPEN,
+                        ApiUsageGroup.PUSH_ACCEPTED);
+    }
+
+    // api_usage_daily.usage_group varchar(32)
+    @Test
+    void everyGroupNameFitsUsageGroupColumn() {
+        assertThat(ApiUsageGroup.values()).allSatisfy(group -> assertThat(group.name().length()).isLessThanOrEqualTo(32));
     }
 }

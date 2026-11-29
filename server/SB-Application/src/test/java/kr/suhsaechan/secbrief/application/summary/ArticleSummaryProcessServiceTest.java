@@ -3,6 +3,8 @@ package kr.suhsaechan.secbrief.application.summary;
 import static kr.suhsaechan.secbrief.advisory.support.SourceFixtures.createSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -98,7 +100,7 @@ class ArticleSummaryProcessServiceTest {
         SummaryProcessResult summaryProcessResult = service.processPendingSummaries();
 
         assertThat(summaryProcessResult).isEqualTo(new SummaryProcessResult(1, 1, false));
-        verify(recorder).recordFailure(1L, SOURCE_TEXT);
+        verify(recorder).recordFailure(eq(1L), eq(SOURCE_TEXT), anyString());
         verify(recorder).recordSuccess(2L, SOURCE_TEXT, BRIEF);
     }
 
@@ -112,7 +114,7 @@ class ArticleSummaryProcessServiceTest {
         SummaryProcessResult summaryProcessResult = service.processPendingSummaries();
 
         assertThat(summaryProcessResult).isEqualTo(new SummaryProcessResult(0, 1, false));
-        verify(recorder).recordFailure(1L, SOURCE_TEXT);
+        verify(recorder).recordFailure(eq(1L), eq(SOURCE_TEXT), anyString());
         verify(recorder, never()).recordSuccess(anyLong(), any(), any());
     }
 
@@ -137,7 +139,7 @@ class ArticleSummaryProcessServiceTest {
         doThrow(new IllegalStateException("db")).when(recorder).recordSuccess(1L, SOURCE_TEXT, BRIEF);
 
         assertThat(service.processPendingSummaries()).isEqualTo(new SummaryProcessResult(0, 1, false));
-        verify(recorder).recordFailure(1L, SOURCE_TEXT);
+        verify(recorder).recordFailure(eq(1L), eq(SOURCE_TEXT), anyString());
     }
 
     @Test
@@ -147,7 +149,7 @@ class ArticleSummaryProcessServiceTest {
         when(recorder.recordSuccess(anyLong(), any(), any())).thenReturn(false);
 
         assertThat(service.processPendingSummaries()).isEqualTo(new SummaryProcessResult(0, 0, false));
-        verify(recorder, never()).recordFailure(anyLong(), any());
+        verify(recorder, never()).recordFailure(anyLong(), any(), any());
     }
 
     @Test
@@ -158,7 +160,7 @@ class ArticleSummaryProcessServiceTest {
 
         assertThat(service.processPendingSummaries()).isEqualTo(new SummaryProcessResult(0, 1, false));
         assertThat(fakeSummarizer.getReceivedRequests()).isEmpty();
-        verify(recorder).recordFailure(1L, null);
+        verify(recorder).recordFailure(eq(1L), eq(null), anyString());
     }
 
     @Test

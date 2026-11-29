@@ -25,6 +25,9 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 성공 응답은 `ApiResponse.of(data)`, 실패 응답은 전역 예외 처리가 `ErrorResponse`로 만든다.
 - 스키마 변경은 Flyway 파일로만 한다 (`ddl-auto: validate`). 파일명은 `V{version.yml 버전}__설명.sql`.
 - 주기 작업은 `SB-Web`의 `web.scheduler` 패키지에 둔다.
+- JSON·HTML 응답은 Spring 이 gzip 한다 (`server.compression`, 1KB 이상). 앞단 DSM nginx·Traefik 은 압축하지 않는다 (#134).
+- 기사 이미지 `GET /api/v1/articles/{id}/image?width=` 는 240·480 사본 또는 저장본(800)으로 맞춘다 (`ArticleImageWidthPolicy`, 거부 없음). 사본은 처음 요청 때 만들어 MinIO `{저장본 키}_w{폭}.jpg` 에 1번 저장하고, 응답은 메모리 캐시(32MB)·ETag(304) (#134).
+- 검색은 글자 일치를 먼저 찾고, 의미 검색 준비(질의 임베딩 캐시 2천 건·하루 + 임베딩 캐시 최신화)를 검색 시작부터 800ms 까지만 기다린다. 늦으면 글자 결과만 응답하고 준비는 계속돼 같은 질의 다음 검색에 쓴다. 의미 결과가 있으면 그 뒤에 글자 결과를 이어 붙인다 (`ArticleSearchService`, #135).
 - 비밀값은 환경변수로만 받는다. `application-dev.yml`, `application-prod.yml`은 커밋하지 않는다.
 - 로그는 영어로 쓰고 기능 접두사를 붙인다 (`[advisory collect] failed 502 : ...`). 외부에서 들어온 값은 정리한 뒤 넣는다.
 - 클라이언트가 끊은 연결(Broken pipe, `ClientAbortException`, `AsyncRequestNotUsableException`)은 전역 예외 처리가 debug 한 줄만 남기고 응답을 쓰지 않는다 (판정은 Spring `DisconnectedClientHelper`, #58).
@@ -91,6 +94,25 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 방해 금지 시간이면 그 기기가 받을 글을 `push_device_held_push` 에 보류하고 (KEV 도 예외 없음), 끝난 뒤 첫 알림 틱에 1건이면 그대로, 여러 건이면 모음 1건을 보낸다. 실패하면 보류분을 남긴다.
 - 공지사항은 관리자 화면(`/admin/notices`)에서 쓰고, 올릴 때 "푸시도 보내기"를 고르면 알림을 켠 기기 전체에 보낸다 (방해 금지면 보류). 고칠 때는 다시 보내지 않는다. 발송 기록 화면은 `/admin/alerts`.
 
+## 공지 모달 · 이미지 · 버튼 (#130)
+
+공지 1건의 표시 설정은 `notice_display` 1행이다 (V0.10.4). 행이 없는 공지(배포 전환 중 이전 서버가 올림)는 `NoticeDisplay.defaultsFor` 값(모달 꺼짐)으로 읽고, 고칠 때 행을 만든다.
+
+| API (인증 없음) | 응답 |
+|---|---|
+| `GET /api/v1/notices/modal?platform=IOS\|ANDROID` | `{notices[{id, contentVersion, title, body, image{path, width, height, altText}, callToAction{kind, label, target}, displayEndsAt}]}` 켜짐·기간 [시작, 끝) 안·대상(ALL + 그 플랫폼, 그 밖은 ALL 만) > 우선순위 큰 순 > 최신, 최대 5건, `no-store` |
+| `GET /api/v1/notices/{id}/image` | 줄인 JPEG, 1년 캐시 (주소의 `?v=` 가 올릴 때마다 바뀜, 경로 원본 `NoticeImagePaths`) |
+| `POST /api/v1/notices/{id}/modal-events` | `{event: SHOWN\|CLOSED\|SNOOZED\|CTA_TAPPED}` 횟수 +1 (기기 정보 없음) |
+| `GET /api/v1/notifications/{id}` (NOTICE) | `image`, `callToAction` 추가. 웹 주소 버튼은 `linkUrl` 에도 같은 값 (이전 앱 빌드의 "자세히 보기") |
+
+- 버튼: 앱 화면(`notice_display.cta_app_route`, 규칙 `NoticeAppRoutePolicy`: 화면 9개 = 앱 `APP_ROUTES` + `/articles/{번호}`·`/notices/{번호}` + 쿼리) 또는 웹 주소(`notification.link_url`, http·https). 글자를 비우면 응답은 "자세히 보기".
+- 노출 시작(`display_starts_at`)은 공개 시점이다: 그 전에는 모달뿐 아니라 알림함 목록·최근 번호(`/latest`)·상세도 숨긴다 (상세는 RESOURCE_NOT_FOUND, 모달을 켜지 않아도 같음). 비우면 바로. 예약 공지는 푸시를 함께 보낼 수 없다 (`NOTICE_PUSH_SCHEDULED`). 목록 순서는 올린 시각 그대로다.
+- 내용 판(`content_version`): 관리자가 고칠 때 "다시 보여 주기"를 켜면 +1. 앱 "일주일간 보지 않기"는 번호+판 기준이라 다시 보인다.
+- 이미지: 관리자 업로드 > 5MB·내용 판정(JPEG·PNG·WebP·GIF) > 긴 변 1200px JPEG(메타데이터 제거, 투명은 흰색) > 긴 변 300px 미만 거부 > MinIO `notices/yyyy/MM/{uuid}.jpg`. DB 저장보다 먼저 올리고 DB 가 실패하면 지운다.
+- 밀려난 이미지(공지 삭제·교체·빼기)는 같은 트랜잭션에 `notice_image_orphan` 으로 남기고 커밋 뒤 저장소에서 지운다. 실패하면 행이 남아 `/admin/notices` 의 "남은 이미지 정리"로 다시 지운다.
+- 관리자 `/admin/notices`: 노출 상태 필터(전체·노출 중·예약·종료·알림함만, 쪽 20행), 행마다 모달 집계·모달 내리기(모달만 끔). `/admin/notices/new`·`/{id}/edit` 는 모달·이미지·버튼 입력과 모달·상세 미리보기(밝게·어둡게).
+- 업로드 상한 `spring.servlet.multipart` 20MB 는 판정 상한(5MB)보다 넉넉히 둔다 (넘으면 CSRF 토큰을 읽기 전에 버려져 403).
+
 ## 분류 태그 · 관심 기술 알림 · 아침 요약 (#93, #97)
 
 설계: [docs/superpowers/specs/2026-11-27-interest-alerts-tag-catalog-design.md](../docs/superpowers/specs/2026-11-27-interest-alerts-tag-catalog-design.md)
@@ -148,6 +170,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `GET /api/v1/notifications/{id}` | `articleGuides[{articleId, actions, officialCount, factCount, newsCount, leadOfficialItem}]` (알린 순서 앞 20건, NOTICE 는 빈 목록) |
 
 - 구역은 출처 종류로만 정한다: ADVISORY 공식 대응(`OFFICIAL`), VULNERABILITY 확인된 취약점 정보(`FACT`), NEWS 관련 기사(`NEWS`). `KISA_ALERT_LEVEL` 은 넣지 않는다. 새 출처는 `source.kind` 만 맞으면 자동으로 들어간다.
+- 같은 CVE 는 `article_cve` 표로 찾는다 (V0.10.5 트리거가 `cve_id`·제목의 CVE ID 를 채움, 정규식으로 전체를 훑지 않음). 관련 기사는 흔한 키워드(기간 기사 3%·최소 20건 이상)를 겹친 키워드로 세지 않고, GENERAL·VULNERABILITY 주제만 같은 기사로 채우지 않는다 (`RelatedArticlePolicy`, #136).
 - 묶는 규칙 3개 (확실한 순): 같은 CVE(전용 열·제목, 1년) > 같은 제품 이름(소문자·문장부호 정리 후 같음, 게시일 ±14일) > KISA 보안공지 제조사 이름 = 상대 이름의 앞 낱말(±14일).
 - 잘못 묶이지 않게: 행사·정책·개인정보 주제는 제품으로 묶지 않음, 양쪽 모두 CVE 가 있는데 겹치지 않으면 버림, CVE 가 있는 기사에는 다른 CVE 항목을 제품 이름만으로 붙이지 않음, 제조사 앞 낱말 일치는 KISA 보안공지에만.
 - 조치 기한은 KEV 사실 값(`조치 기한`) 원문 그대로, 기사 본문은 싣지 않는다 (기사는 목록과 같은 `ArticleResponse`).
@@ -193,7 +216,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 키는 제공자(Anthropic·OpenAI·Google)별 목록의 우선순위대로 쓰고 401·402·403·429·529·5xx·연결 실패·크레딧 부족이면 다음 키로 넘어간다 (실패한 키는 5분 뒤로 미룸). 호출마다 `ai_call_log` 에 제공자·모델·키 별명과 함께 1행이 남는다. 이 순회·기록은 `AiApiKeyCallRunner` 한 곳이 맡는다.
 - 관리자 화면 주소는 제공자 코드를 담는다 (`/admin/ai-keys/{providerCode}/...`). OpenAI 는 Responses API(`/v1/responses`), Google 은 Interactions API(`/v1beta/interactions`)를 부르고, 출력 스키마는 제공자별 변환기(`advisory.ai.schema`)가 각 제공자가 받는 부분집합으로 바꾼다.
 
-새 제공자를 붙일 때: AI 는 `StructuredCompletionClient` 구현 1개 (제목 분석·기사 요약이 같이 씀, 키 목록으로 부르는 제공자는 `KeyedAiProvider` 값 1개 + `AiApiKeyCallRunner` 사용), 푸시는 `PushSender` 구현 1개, 수집 방식은 `ArticleCollector` 구현 1개 + `FeedFormat` 값, 이미지 저장소는 `ArticleImageStorage` 구현 1개, 임베딩은 `TextEmbeddingProvider` 구현 1개.
+새 제공자를 붙일 때: AI 는 `StructuredCompletionClient` 구현 1개 (제목 분석·기사 요약이 같이 씀, 키 목록으로 부르는 제공자는 `KeyedAiProvider` 값 1개 + `AiApiKeyCallRunner` 사용), 푸시는 `PushSender` 구현 1개, 수집 방식은 `ArticleCollector` 구현 1개 + `FeedFormat` 값, 이미지 저장소는 `ArticleImageStorage` 구현 1개 (기사·공지 이미지 공용: 저장·읽기·지우기), 임베딩은 `TextEmbeddingProvider` 구현 1개.
 
 ## 검증
 

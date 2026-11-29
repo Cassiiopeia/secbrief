@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -38,8 +39,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
- * 기사 검색 흐름: 의미 검색 결과가 있으면 SEMANTIC(유사도 순), 없거나 제공자 미설정·실패·시간 초과·CVE 번호 질의면 KEYWORD
- * 질의·크기 검증 (가짜 제공자·캐시·저장소, 글자 일치 조건 자체는 DB 테스트가 확인)
+ * 기사 검색 흐름: 의미 검색 결과가 있으면 SEMANTIC(유사도 순 + 빈 자리 글자 일치), 없거나 제공자 미설정·실패·시간 초과·CVE 번호 질의면 KEYWORD
+ * 질의 임베딩 캐시(같은 질의 1회 호출, 실패는 캐시 안 함), 질의·크기 검증 (가짜 제공자·캐시·저장소, 글자 일치 조건 자체는 DB 테스트가 확인, #135)
  */
 class ArticleSearchServiceTest {
 
@@ -75,9 +76,65 @@ class ArticleSearchServiceTest {
 
         ArticleSearchResponse response = service.search("  병원 해킹  ", null);
 
+        // 의미 검색 결과 앞 (유사도 순) + 그 안에 없는 글자 일치 결과 뒤
         assertThat(response.searchMode()).isEqualTo(ArticleSearchMode.SEMANTIC);
-        assertThat(response.items()).extracting(ArticleResponse::id).containsExactly(3L, 2L);
+        assertThat(response.items()).extracting(ArticleResponse::id).containsExactly(3L, 2L, 1L);
         verify(index).refreshIfStale(MODEL);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void doesNotRepeatKeywordMatchAlreadyFoundBySemanticSearch() {
+        when(articleRepository.findBy(any(Specification.class), any())).thenReturn(List.of(firstSemanticArticle, keywordMatchedArticle));
+        when(index.findMostSimilarArticleIds(QUERY_VECTOR, 2, MINIMUM_SIMILARITY)).thenReturn(List.of(2L));
+        when(articleRepository.findAllById(List.of(2L))).thenReturn(List.of(firstSemanticArticle));
+
+        assertThat(service.search("병원 해킹", 2).items()).extracting(ArticleResponse::id).containsExactly(2L, 1L);
+    }
+
+    @Test
+    void embedsSameQueryOnlyOnce() {
+        when(index.findMostSimilarArticleIds(QUERY_VECTOR, 30, MINIMUM_SIMILARITY)).thenReturn(List.of(2L));
+        when(articleRepository.findAllById(List.of(2L))).thenReturn(List.of(firstSemanticArticle));
+
+        service.search("병원 해킹", null);
+        ArticleSearchResponse secondResponse = service.search(" 병원 해킹 ", null);
+
+        assertThat(secondResponse.searchMode()).isEqualTo(ArticleSearchMode.SEMANTIC);
+        verify(provider, times(1)).embed(List.of("병원 해킹"));
+    }
+
+    @Test
+    void retriesProviderAfterFailedEmbedding() {
+        when(provider.embed(any()))
+                .thenThrow(new CustomException(ErrorCode.AI_API_ERROR, "status=503"))
+                .thenReturn(List.<float[]>of(QUERY_VECTOR));
+        when(index.findMostSimilarArticleIds(QUERY_VECTOR, 30, MINIMUM_SIMILARITY)).thenReturn(List.of(2L));
+        when(articleRepository.findAllById(List.of(2L))).thenReturn(List.of(firstSemanticArticle));
+
+        assertThat(service.search("병원 해킹", null).searchMode()).isEqualTo(ArticleSearchMode.KEYWORD);
+        assertThat(service.search("병원 해킹", null).searchMode()).isEqualTo(ArticleSearchMode.SEMANTIC);
+        verify(provider, times(2)).embed(any());
+    }
+
+    @Test
+    void usesEmbeddingFinishedAfterTimeoutForNextSearch() throws Exception {
+        CountDownLatch releaseProvider = new CountDownLatch(1);
+        CountDownLatch providerFinished = new CountDownLatch(1);
+        when(provider.embed(any())).thenAnswer(invocation -> {
+            releaseProvider.await(5, TimeUnit.SECONDS);
+            providerFinished.countDown();
+            return List.<float[]>of(QUERY_VECTOR);
+        });
+        when(index.findMostSimilarArticleIds(QUERY_VECTOR, 30, MINIMUM_SIMILARITY)).thenReturn(List.of(2L));
+        when(articleRepository.findAllById(List.of(2L))).thenReturn(List.of(firstSemanticArticle));
+
+        // 첫 검색은 글자 일치만 바로 응답 > 그동안 끝난 임베딩은 캐시에 남아 다음 검색이 의미 검색
+        assertThat(service.search("병원 해킹", null).searchMode()).isEqualTo(ArticleSearchMode.KEYWORD);
+        releaseProvider.countDown();
+        assertThat(providerFinished.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(service.search("병원 해킹", null).searchMode()).isEqualTo(ArticleSearchMode.SEMANTIC);
+        verify(provider, times(1)).embed(any());
     }
 
     @Test
@@ -124,11 +181,16 @@ class ArticleSearchServiceTest {
             return List.<float[]>of(QUERY_VECTOR);
         });
 
+        long startedNanos = System.nanoTime();
         ArticleSearchResponse response = service.search("병원 해킹", null);
+        long elapsedMilliseconds = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos);
 
         releaseProvider.countDown();
         assertThat(response.searchMode()).isEqualTo(ArticleSearchMode.KEYWORD);
-        verifyNoInteractions(index);
+        assertThat(response.items()).extracting(ArticleResponse::id).containsExactly(1L);
+        // 대기 상한(300ms)을 넘겨 붙잡지 않음
+        assertThat(elapsedMilliseconds).isLessThan(2_000);
+        verify(index, never()).findMostSimilarArticleIds(any(), anyInt(), anyDouble());
     }
 
     @Test
@@ -149,7 +211,7 @@ class ArticleSearchServiceTest {
         when(index.findMostSimilarArticleIds(eq(QUERY_VECTOR), eq(5), eq(MINIMUM_SIMILARITY))).thenReturn(List.of(2L));
         when(articleRepository.findAllById(List.of(2L))).thenReturn(List.of(firstSemanticArticle));
 
-        assertThat(service.search("병원 해킹", 5).items()).extracting(ArticleResponse::id).containsExactly(2L);
+        assertThat(service.search("병원 해킹", 5).items()).extracting(ArticleResponse::id).containsExactly(2L, 1L);
     }
 
     @Test
@@ -157,7 +219,7 @@ class ArticleSearchServiceTest {
         when(index.findMostSimilarArticleIds(eq(QUERY_VECTOR), eq(50), eq(MINIMUM_SIMILARITY))).thenReturn(List.of(2L));
         when(articleRepository.findAllById(List.of(2L))).thenReturn(List.of(firstSemanticArticle));
 
-        assertThat(service.search("병원 해킹", 51).items()).extracting(ArticleResponse::id).containsExactly(2L);
+        assertThat(service.search("병원 해킹", 51).items()).extracting(ArticleResponse::id).containsExactly(2L, 1L);
     }
 
     private static Article createArticle(Long id, String title) {

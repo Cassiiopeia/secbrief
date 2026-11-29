@@ -96,3 +96,10 @@
         border-right: 0;
     }
 }
+
+/* 사이드바 열고 닫는 움직임은 메뉴 버튼을 눌렀을 때만 (admin-ui.js 가 admin-drawer-animating 을 잠시 붙임) */
+/* 폭이 lg 밑으로 줄 때(창 크기·화면 회전) 사이드바가 미끄러지며 회색 막이 0.3초 남지 않게 (#154) */
+.drawer:not(.admin-drawer-animating) > .drawer-side,
+.drawer:not(.admin-drawer-animating) > .drawer-side > * {
+    transition: none;
+}

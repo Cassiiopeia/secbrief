@@ -71,7 +71,8 @@ class StructuredOutputArticleSummarizerTest {
         assertThat(outcome).isEqualTo(ArticleSummaryOutcome.succeeded(BRIEF));
         assertThat(client.receivedRequests).hasSize(1);
         StructuredCompletionRequest completionRequest = client.receivedRequests.get(0);
-        assertThat(completionRequest.callType()).isEqualTo(AiCallType.SUMMARY);
+        // 고쳐 쓰기는 따로 기록 (관리자 화면 고쳐 쓰기 비율, #129)
+        assertThat(completionRequest.callType()).isEqualTo(AiCallType.SUMMARY_REPAIR);
         assertThat(completionRequest.systemInstruction())
                 .isEqualTo(ArticleSummaryPrompt.toRepairSystemInstruction(SummaryWritingKind.NEWS_ARTICLE));
         assertThat(completionRequest.userMessage())

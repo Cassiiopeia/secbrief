@@ -151,7 +151,7 @@ public class ArticleSummaryProcessService {
     private SummaryStep recordFailure(Long articleId, String summarizedSourceText, String failureReason) {
         log.warn("[article summary] failed : articleId={}, cause={}", articleId, failureReason);
         try {
-            articleSummaryResultRecorder.recordFailure(articleId, summarizedSourceText);
+            articleSummaryResultRecorder.recordFailure(articleId, summarizedSourceText, failureReason);
         } catch (RuntimeException recordException) {
             log.error("[article summary] failure record failed : articleId={}", articleId);
         }

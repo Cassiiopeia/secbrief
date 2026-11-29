@@ -7,23 +7,39 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 공개 API 이용 묶음 (api_usage_daily.usage_group 값 = 이름): 화면 표시 이름, 화면 요청 여부
- * 개인 식별값 없이 요청 경로만 보고 묶음을 정함
+ * 일별 집계 묶음 (api_usage_daily.usage_group 값 = 이름, 32자 안): 표시 이름, 집계 종류 (ApiUsageKind)
+ * 개인 식별값 없이 건수만: 공개 API 화면 요청은 요청 경로로, 그 밖의 종류는 기록하는 곳이 직접 더함
  */
 @Getter
 @RequiredArgsConstructor
 public enum ApiUsageGroup {
-    TODAY("오늘", true),
-    ARTICLE_LIST("소식 목록", true),
-    ARTICLE_DETAIL("소식 상세", true),
+    TODAY("오늘", ApiUsageKind.SCREEN_VIEW),
+    ARTICLE_LIST("소식 목록", ApiUsageKind.SCREEN_VIEW),
+    ARTICLE_DETAIL("소식 상세", ApiUsageKind.SCREEN_VIEW),
     // 화면 안 이미지 내려받기: 화면 요청 수에는 넣지 않음 (목록 1번에 여러 번 불림)
-    ARTICLE_IMAGE("소식 이미지", false),
-    SEARCH("검색", true),
-    KEYWORD("키워드", true),
-    TREND("주간 추이", true),
-    SOURCE("출처 상태", true),
-    PUSH_DEVICE("알림 기기 등록", true),
-    NOTIFICATION("알림함", true);
+    ARTICLE_IMAGE("소식 이미지", ApiUsageKind.IMAGE),
+    SEARCH("검색", ApiUsageKind.SCREEN_VIEW),
+    KEYWORD("키워드", ApiUsageKind.SCREEN_VIEW),
+    TREND("주간 추이", ApiUsageKind.SCREEN_VIEW),
+    SOURCE("출처 상태", ApiUsageKind.SCREEN_VIEW),
+    PUSH_DEVICE("알림 기기 등록", ApiUsageKind.SCREEN_VIEW),
+    NOTIFICATION("알림함", ApiUsageKind.SCREEN_VIEW),
+    // 공유 링크 /a/{id} (ShareLinkVisitCountInterceptor): 사람 방문(일반 + 인앱 브라우저), 링크 미리보기 봇, 없는 기사
+    SHARE_PAGE_VIEW("공유 페이지 방문", ApiUsageKind.SHARE_LINK),
+    SHARE_PAGE_IN_APP_BROWSER("그중 인앱 브라우저", ApiUsageKind.SHARE_LINK),
+    SHARE_PREVIEW_BOT("링크 미리보기 봇", ApiUsageKind.SHARE_LINK),
+    SHARE_PAGE_NOT_FOUND("없는 기사 링크", ApiUsageKind.SHARE_LINK),
+    // 공유 페이지 버튼 누름 (POST /api/v1/share-events)
+    SHARE_OPEN_APP_CLICK("앱에서 열기 누름", ApiUsageKind.SHARE_LINK),
+    SHARE_STORE_CLICK("스토어 버튼 누름", ApiUsageKind.SHARE_LINK),
+    // 앱이 알림을 눌러 연 횟수 (POST /api/v1/notifications/{id}/opens)
+    NOTIFICATION_OPEN("알림 누름", ApiUsageKind.NOTIFICATION_OPEN),
+    // 푸시 발송 결과 (PushDeliveryRecorder·PushReceiptCheckService): 기기 1대 = 1건
+    PUSH_ACCEPTED("푸시 접수", ApiUsageKind.PUSH_DELIVERY),
+    PUSH_FAILED("푸시 발송 실패", ApiUsageKind.PUSH_DELIVERY),
+    PUSH_DEVICE_UNREGISTERED("무효 기기 (지움)", ApiUsageKind.PUSH_DELIVERY),
+    PUSH_HELD("방해 금지로 보류", ApiUsageKind.PUSH_DELIVERY),
+    PUSH_RECEIPT_FAILED("접수증 전달 실패", ApiUsageKind.PUSH_DELIVERY);
 
     // 집계 대상 경로 앞부분 (그 밖의 경로는 세지 않음: 상태 확인 등)
     private static final String API_PATH_PREFIX = "/api/v1/";
@@ -34,14 +50,24 @@ public enum ApiUsageGroup {
     // 알림 점 확인 (앱을 열 때마다 불림): 화면 요청이 아니라 세지 않음
     private static final String NOTIFICATION_LATEST_SEGMENT = "latest";
 
+    // 알림 누름 기록 (POST /api/v1/notifications/{id}/opens): 화면 요청이 아니라 경로로 세지 않음
+    private static final String NOTIFICATION_OPEN_SEGMENT = "opens";
+
     private final String label;
-    private final boolean isScreenView;
+    private final ApiUsageKind usageKind;
 
     /**
      * 화면 요청 묶음 목록 (이용 추이 그래프의 줄 순서)
      */
     public static List<ApiUsageGroup> screenViewGroups() {
-        return Arrays.stream(values()).filter(ApiUsageGroup::isScreenView).toList();
+        return groupsOf(ApiUsageKind.SCREEN_VIEW);
+    }
+
+    /**
+     * 종류 1개의 묶음 목록 (선언 순서 = 화면 표 순서)
+     */
+    public static List<ApiUsageGroup> groupsOf(ApiUsageKind usageKind) {
+        return Arrays.stream(values()).filter(group -> group.usageKind == usageKind).toList();
     }
 
     /**
@@ -62,8 +88,7 @@ public enum ApiUsageGroup {
             case "trends" -> Optional.of(TREND);
             case "sources" -> onlyWhenSingleSegment(segments, SOURCE);
             case "push-devices" -> onlyWhenSingleSegment(segments, PUSH_DEVICE);
-            case "notifications" -> segments.length == 2 && NOTIFICATION_LATEST_SEGMENT.equals(segments[1])
-                    ? Optional.empty() : Optional.of(NOTIFICATION);
+            case "notifications" -> isNotificationScreenRequest(segments) ? Optional.of(NOTIFICATION) : Optional.empty();
             default -> Optional.empty();
         };
     }
@@ -78,6 +103,13 @@ public enum ApiUsageGroup {
         }
         return segments.length == 3 && ARTICLE_IMAGE_SEGMENT.equals(segments[2])
                 ? Optional.of(ARTICLE_IMAGE) : Optional.empty();
+    }
+
+    // 알림 점 확인(notifications/latest)·알림 누름 기록(notifications/{번호}/opens)은 화면 요청이 아님
+    private static boolean isNotificationScreenRequest(String[] segments) {
+        boolean isLatestCheck = segments.length == 2 && NOTIFICATION_LATEST_SEGMENT.equals(segments[1]);
+        boolean isOpenRecord = segments.length == 3 && NOTIFICATION_OPEN_SEGMENT.equals(segments[2]);
+        return !isLatestCheck && !isOpenRecord;
     }
 
     private static Optional<ApiUsageGroup> onlyWhenSingleSegment(String[] segments, ApiUsageGroup group) {
