@@ -51,7 +51,8 @@ class AdvisorySchemaTest extends PostgresContainerTestSupport {
     @Test
     void flywayMigratesAndJpaValidatesSchema() {
         // 컨텍스트가 뜨면 ddl-auto=validate 통과
-        assertThat(sourceRepository.count()).isEqualTo(15);
+        // 출처 시드 29건: 공지·취약점·뉴스 15건 + 보안 전문 매체 14건 (#192)
+        assertThat(sourceRepository.count()).isEqualTo(29);
     }
 
     @Test
@@ -65,7 +66,13 @@ class AdvisorySchemaTest extends PostgresContainerTestSupport {
                 Map.entry("THE_HACKER_NEWS", 30), Map.entry("BLEEPING_COMPUTER", 30), Map.entry("GHSA", 120),
                 Map.entry("KISA_VULNERABILITY", 60), Map.entry("KISA_REPORT", 120), Map.entry("KISA_ALERT_LEVEL", 60),
                 Map.entry("UBUNTU_USN", 120), Map.entry("DEBIAN_DSA", 120), Map.entry("REDHAT_RHSA", 120),
-                Map.entry("NODEJS_SECURITY", 360), Map.entry("GHSA_HIGH", 120)));
+                Map.entry("NODEJS_SECURITY", 360), Map.entry("GHSA_HIGH", 120),
+                // 보안 전문 매체 14곳 (#192): 하루 1건 안팎인 곳 60분
+                Map.entry("BOANNEWS", 30), Map.entry("SECURITY_WEEK", 30), Map.entry("DARK_READING", 30),
+                Map.entry("THE_RECORD", 30), Map.entry("HELP_NET_SECURITY", 30), Map.entry("KREBS_ON_SECURITY", 60),
+                Map.entry("CYBERSCOOP", 30), Map.entry("SANS_ISC", 60), Map.entry("THE_REGISTER_SECURITY", 30),
+                Map.entry("ARS_TECHNICA_SECURITY", 60), Map.entry("WIRED_SECURITY", 60), Map.entry("CSO_ONLINE", 30),
+                Map.entry("INFOSECURITY_MAGAZINE", 30), Map.entry("SCHNEIER_ON_SECURITY", 60)));
     }
 
     @Test

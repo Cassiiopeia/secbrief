@@ -21,9 +21,10 @@ public enum SourceTextRefetchMethod {
     KISA_BOARD_VIEW_PAGE,
     // 기사·공지 페이지 본문의 문단 (BleepingComputer, Node.js)
     ARTICLE_PAGE_BODY,
-    // 기사 페이지의 게시자 요약(meta description)만: 데일리시큐 (저작권 고지에 AI 활용 금지, 본문은 읽지 않음)
+    // 기사 페이지의 게시자 요약(meta description)만: 데일리시큐·보안뉴스(저작권 고지에 AI 활용 금지), 해외 보안 매체 12곳 (본문은 읽지 않음, #192)
     ARTICLE_PAGE_DESCRIPTION,
-    // 다시 받지 않음: 피드·카탈로그로 충분 (KEV, GitHub 권고), 기사 페이지가 봇 확인으로 막힘 (The Hacker News 403)
+    // 다시 받지 않음: 피드·카탈로그로 충분 (KEV, GitHub 권고), 기사 페이지가 봇 확인으로 막힘 (The Hacker News·Dark Reading 403),
+    // 기사 페이지에 게시자 요약이 없음 (Krebs on Security)
     NOT_SUPPORTED;
 
     // 출처 코드 > 다시 받는 곳 (없는 출처는 NOT_SUPPORTED)
@@ -38,7 +39,19 @@ public enum SourceTextRefetchMethod {
             Map.entry(SourceCode.KISA_ALERT_LEVEL, KISA_BOARD_VIEW_PAGE),
             Map.entry(SourceCode.BLEEPING_COMPUTER, ARTICLE_PAGE_BODY),
             Map.entry(SourceCode.NODEJS_SECURITY, ARTICLE_PAGE_BODY),
-            Map.entry(SourceCode.DAILYSECU, ARTICLE_PAGE_DESCRIPTION));
+            Map.entry(SourceCode.DAILYSECU, ARTICLE_PAGE_DESCRIPTION),
+            Map.entry(SourceCode.BOANNEWS, ARTICLE_PAGE_DESCRIPTION),
+            Map.entry(SourceCode.SECURITY_WEEK, ARTICLE_PAGE_DESCRIPTION),
+            Map.entry(SourceCode.THE_RECORD, ARTICLE_PAGE_DESCRIPTION),
+            Map.entry(SourceCode.HELP_NET_SECURITY, ARTICLE_PAGE_DESCRIPTION),
+            Map.entry(SourceCode.CYBERSCOOP, ARTICLE_PAGE_DESCRIPTION),
+            Map.entry(SourceCode.SANS_ISC, ARTICLE_PAGE_DESCRIPTION),
+            Map.entry(SourceCode.THE_REGISTER_SECURITY, ARTICLE_PAGE_DESCRIPTION),
+            Map.entry(SourceCode.ARS_TECHNICA_SECURITY, ARTICLE_PAGE_DESCRIPTION),
+            Map.entry(SourceCode.WIRED_SECURITY, ARTICLE_PAGE_DESCRIPTION),
+            Map.entry(SourceCode.CSO_ONLINE, ARTICLE_PAGE_DESCRIPTION),
+            Map.entry(SourceCode.INFOSECURITY_MAGAZINE, ARTICLE_PAGE_DESCRIPTION),
+            Map.entry(SourceCode.SCHNEIER_ON_SECURITY, ARTICLE_PAGE_DESCRIPTION));
 
     public static SourceTextRefetchMethod of(String sourceCode) {
         return METHOD_BY_SOURCE_CODE.getOrDefault(sourceCode, NOT_SUPPORTED);
