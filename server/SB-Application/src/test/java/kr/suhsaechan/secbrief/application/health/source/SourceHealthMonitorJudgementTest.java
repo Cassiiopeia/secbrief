@@ -143,7 +143,7 @@ class SourceHealthMonitorJudgementTest {
 
     @Test
     void recordsWithoutItemCountsAreNotJudged() {
-        // V0.19.0 이전 기록: 항목 수 null
+        // V0.18.3 이전 기록: 항목 수 null
         SourceHealthSnapshot snapshot = snapshot(SourceHealthFixtures.uniformBaseline(48), NOW,
                 List.of(success(10, 1, null, null), success(40, 1, null, null), success(70, 1, null, null)), QUIET_STATISTICS);
 

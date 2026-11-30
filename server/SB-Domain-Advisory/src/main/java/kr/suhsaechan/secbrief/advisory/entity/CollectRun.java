@@ -58,7 +58,7 @@ public class CollectRun {
     @Column(length = 500)
     private String errorMessage;
 
-    // 항목 수·응답 코드 (V0.19.0 이전 기록·이전 서버가 끝낸 기록은 null, #167)
+    // 항목 수·응답 코드 (V0.18.3 이전 기록·이전 서버가 끝낸 기록은 null, #167)
     private Integer fetchedCount;
     private Integer rejectedCount;
     private Integer duplicateCount;

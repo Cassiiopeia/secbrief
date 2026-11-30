@@ -81,20 +81,24 @@
                 <span class="text-xs text-base-content/50" th:text="${deviceRow.pushServiceHost}">fcm.googleapis.com</span>
               </td>
               <td class="whitespace-nowrap text-sm" data-label="등록">
-                <div th:text="${deviceRow.adminUsername}">admin</div>
-                <div class="admin-number text-base-content/60" th:text="${@adminDateTimeFormatter.format(deviceRow.registeredAt)}">-</div>
+                <div class="min-w-0 space-y-0.5">
+                  <div th:text="${deviceRow.adminUsername}">admin</div>
+                  <div class="admin-number text-base-content/60" th:text="${@adminDateTimeFormatter.format(deviceRow.registeredAt)}">-</div>
+                </div>
               </td>
               <td class="whitespace-nowrap text-sm" data-label="마지막 전달">
-                <div class="admin-number" th:text="${@adminDateTimeFormatter.format(deviceRow.lastSuccessAt)}">-</div>
-                <th:block th:if="${deviceRow.failureCount > 0}">
-                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge('error', |연속 실패 ${deviceRow.failureCount}번|)}"></span>
-                </th:block>
+                <div class="min-w-0 space-y-0.5">
+                  <div class="admin-number" th:text="${@adminDateTimeFormatter.format(deviceRow.lastSuccessAt)}">-</div>
+                  <th:block th:if="${deviceRow.failureCount > 0}">
+                    <span th:replace="~{admin/fragments/admin-ui :: toneBadge('error', |연속 실패 ${deviceRow.failureCount}번|)}"></span>
+                  </th:block>
+                </div>
               </td>
               <td class="text-right" data-label="작업">
                 <form method="post" th:action="@{/admin/health/operator-alert/devices/{subscriptionId}/remove(subscriptionId=${deviceRow.id})}"
                       data-confirm-title="이 기기의 알림을 해제할까요?" data-confirm-label="해제" data-confirm-tone="danger"
                       th:attr="data-confirm-message=|「${deviceRow.deviceLabel}」로 더는 운영자 알림을 보내지 않아요.|">
-                  <button type="submit" class="btn btn-ghost btn-sm text-error"
+                  <button type="submit" class="btn btn-ghost btn-sm whitespace-nowrap text-error"
                           th:attr="aria-label=${deviceRow.deviceLabel} + ' 알림 해제'">해제</button>
                 </form>
               </td>
@@ -121,13 +125,15 @@
             <tr th:each="dispatch : ${overview.recentDispatches}">
               <td class="admin-stack-primary admin-number whitespace-nowrap text-sm" th:text="${@adminDateTimeFormatter.format(dispatch.sentAt)}">-</td>
               <td data-label="내용">
-                <div class="flex flex-wrap items-center gap-1">
-                  <span class="font-medium" th:text="${dispatch.title}">제목</span>
-                  <th:block th:if="${dispatch.isTest()}">
-                    <span th:replace="~{admin/fragments/admin-ui :: toneBadge('ghost', '시험')}"></span>
-                  </th:block>
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-1">
+                    <span class="font-medium" th:text="${dispatch.title}">제목</span>
+                    <th:block th:if="${dispatch.isTest()}">
+                      <span th:replace="~{admin/fragments/admin-ui :: toneBadge('ghost', '시험')}"></span>
+                    </th:block>
+                  </div>
+                  <div class="whitespace-pre-line text-xs text-base-content/60" th:text="${dispatch.body}">내용</div>
                 </div>
-                <div class="whitespace-pre-line text-xs text-base-content/60" th:text="${dispatch.body}">내용</div>
               </td>
               <td class="admin-number whitespace-nowrap text-right text-sm" data-label="전달"
                   th:text="|성공 ${dispatch.successCount} · 실패 ${dispatch.failureCount}|">성공 0</td>
@@ -191,15 +197,19 @@
       </td>
       <td class="whitespace-nowrap" data-label="감시 항목" th:text="${incidentRow.monitorLabel}">출처 멈춤</td>
       <td class="max-w-md" data-label="내용">
-        <div class="text-sm" th:text="${incidentRow.summary}">요약</div>
-        <div class="text-xs text-base-content/50 break-words" th:text="${incidentRow.evidence}">근거</div>
+        <div class="min-w-0 space-y-0.5">
+          <div class="text-sm" th:text="${incidentRow.summary}">요약</div>
+          <div class="text-xs text-base-content/50 break-words" th:text="${incidentRow.evidence}">근거</div>
+        </div>
       </td>
       <td class="admin-number whitespace-nowrap text-sm" data-label="감지">
-        <div th:text="|처음 ${@adminDateTimeFormatter.format(incidentRow.firstSeenAt)}|">처음</div>
-        <div class="text-base-content/60" th:text="|마지막 ${@adminDateTimeFormatter.format(incidentRow.lastSeenAt)}|">마지막</div>
-        <div class="text-base-content/60" th:if="${incidentRow.resolvedAt != null}"
-             th:text="|회복 ${@adminDateTimeFormatter.format(incidentRow.resolvedAt)}|">회복</div>
-        <div class="text-base-content/60" th:if="${incidentRow.notifiedCount > 0}" th:text="|알림 ${incidentRow.notifiedCount}번|">알림</div>
+        <div class="min-w-0 space-y-0.5">
+          <div th:text="|처음 ${@adminDateTimeFormatter.format(incidentRow.firstSeenAt)}|">처음</div>
+          <div class="text-base-content/60" th:text="|마지막 ${@adminDateTimeFormatter.format(incidentRow.lastSeenAt)}|">마지막</div>
+          <div class="text-base-content/60" th:if="${incidentRow.resolvedAt != null}"
+               th:text="|회복 ${@adminDateTimeFormatter.format(incidentRow.resolvedAt)}|">회복</div>
+          <div class="text-base-content/60" th:if="${incidentRow.notifiedCount > 0}" th:text="|알림 ${incidentRow.notifiedCount}번|">알림</div>
+        </div>
       </td>
       <td class="whitespace-nowrap text-sm" data-label="처리">
         <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${incidentRow.isReviewPending()} ? 'error' : 'ghost', ${incidentRow.reviewStatusLabel})}"></span>

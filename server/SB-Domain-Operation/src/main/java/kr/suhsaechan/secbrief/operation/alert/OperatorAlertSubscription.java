@@ -23,7 +23,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OperatorAlertSubscription extends BaseEntity {
 
-    // operator_alert_subscription 열 길이 (V0.19.0 과 같은 값)
+    // operator_alert_subscription 열 길이 (V0.18.3 과 같은 값)
     public static final int MAXIMUM_ENDPOINT_LENGTH = 1000;
     public static final int MAXIMUM_DEVICE_LABEL_LENGTH = 100;
     private static final int MAXIMUM_ADMIN_USERNAME_LENGTH = 50;

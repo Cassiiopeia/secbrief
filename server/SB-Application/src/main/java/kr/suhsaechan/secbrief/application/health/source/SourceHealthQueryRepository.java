@@ -109,16 +109,24 @@ public class SourceHealthQueryRepository {
             group by recent.source_id
             """;
 
-    // 출처 1곳 14일 그래프: 서울 날짜별 새 글·실패·받은 항목·못 읽은 항목
+    // 출처 1곳 14일 그래프: 서울 날짜별 새 글(기사 수집 시각: 수집 기록이 없던 날도 셈), 실패·받은 항목·못 읽은 항목(수집 기록)
     private static final String DAILY_RUN_SQL = """
-            select (started_at at time zone 'Asia/Seoul')::date as collect_date,
-                   coalesce(sum(new_count) filter (where status = :successStatus), 0) as new_count,
-                   count(*) filter (where status = :failedStatus) as failure_count,
-                   coalesce(sum(fetched_count), 0) as fetched_count,
-                   coalesce(sum(rejected_count), 0) as rejected_count
-            from collect_run
-            where source_id = :sourceId and finished_at is not null and started_at >= :start
-            group by collect_date
+            select coalesce(runs.collect_date, articles.collect_date) as collect_date,
+                   coalesce(articles.new_count, 0) as new_count,
+                   coalesce(runs.failure_count, 0) as failure_count,
+                   coalesce(runs.fetched_count, 0) as fetched_count,
+                   coalesce(runs.rejected_count, 0) as rejected_count
+            from (select (started_at at time zone 'Asia/Seoul')::date as collect_date,
+                         count(*) filter (where status = :failedStatus) as failure_count,
+                         sum(fetched_count) as fetched_count,
+                         sum(rejected_count) as rejected_count
+                  from collect_run
+                  where source_id = :sourceId and finished_at is not null and started_at >= :start
+                  group by 1) runs
+            full outer join (select (collected_at at time zone 'Asia/Seoul')::date as collect_date, count(*) as new_count
+                             from article
+                             where source_id = :sourceId and collected_at >= :start
+                             group by 1) articles on articles.collect_date = runs.collect_date
             """;
 
     private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
@@ -209,7 +217,6 @@ public class SourceHealthQueryRepository {
         MapSqlParameterSource parameters = new MapSqlParameterSource()
                 .addValue("sourceId", sourceId)
                 .addValue("start", toOffsetDateTime(start))
-                .addValue("successStatus", CollectStatus.SUCCESS.name())
                 .addValue("failedStatus", CollectStatus.FAILED.name());
         Map<LocalDate, SourceDailyCollectCount> countByDate = new HashMap<>();
         namedParameterJdbcTemplate.query(DAILY_RUN_SQL, parameters, resultSet -> {

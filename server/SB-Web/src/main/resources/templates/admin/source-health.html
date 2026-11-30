@@ -67,31 +67,35 @@
               <span class="font-mono text-xs text-base-content/50" th:text="${monitorCode}">CODE</span>
             </td>
             <td class="max-w-md" data-label="지금 판정">
-              <th:block th:if="${!preview.isEnabled()}">
-                <span th:replace="~{admin/fragments/admin-ui :: toneBadge('ghost', '꺼 둠')}"></span>
-              </th:block>
-              <th:block th:if="${preview.isEnabled() and preview.result() == null}">
-                <span th:replace="~{admin/fragments/admin-ui :: toneBadge('ghost', '판정 없음')}"></span>
-              </th:block>
-              <th:block th:if="${preview.result() != null}">
-                <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${preview.isAbnormal()} ? 'error' : 'success', ${preview.isAbnormal()} ? '이상' : '정상')}"></span>
-                <div class="text-sm" th:text="${preview.result().summary()}">요약</div>
-                <div class="text-xs break-words text-base-content/50" th:text="${preview.result().evidence()}">근거</div>
-              </th:block>
+              <div class="min-w-0 space-y-0.5">
+                <th:block th:if="${!preview.isEnabled()}">
+                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge('ghost', '꺼 둠')}"></span>
+                </th:block>
+                <th:block th:if="${preview.isEnabled() and preview.result() == null}">
+                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge('ghost', '판정 없음')}"></span>
+                </th:block>
+                <th:block th:if="${preview.result() != null}">
+                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${preview.isAbnormal()} ? 'error' : 'success', ${preview.isAbnormal()} ? '이상' : '정상')}"></span>
+                  <div class="text-sm" th:text="${preview.result().summary()}">요약</div>
+                  <div class="text-xs break-words text-base-content/50" th:text="${preview.result().evidence()}">근거</div>
+                </th:block>
+              </div>
             </td>
             <td data-label="기준">
-              <div class="flex flex-wrap items-center gap-3">
-                <label class="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="enabled" value="true" class="toggle toggle-sm toggle-primary"
-                         th:checked="${preview.isEnabled()}"
-                         th:attr="form='ruleForm' + ${monitorCode},aria-label=${preview.monitor().monitorLabel()} + ' 감시 켜기'"/>켜기
-                </label>
-                <input type="text" inputmode="decimal" name="threshold" class="input input-sm admin-number w-24"
-                       th:value="${preview.adjustedThresholdText()}" th:placeholder="${preview.appliedThresholdText()}"
-                       th:attr="form='ruleForm' + ${monitorCode},aria-label=${preview.monitor().thresholdConfigKey().label}"/>
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-3">
+                  <label class="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="enabled" value="true" class="toggle toggle-sm toggle-primary"
+                           th:checked="${preview.isEnabled()}"
+                           th:attr="form='ruleForm' + ${monitorCode},aria-label=${preview.monitor().monitorLabel()} + ' 감시 켜기'"/>켜기
+                  </label>
+                  <input type="text" inputmode="decimal" name="threshold" class="input input-sm admin-number w-24"
+                         th:value="${preview.adjustedThresholdText()}" th:placeholder="${preview.appliedThresholdText()}"
+                         th:attr="form='ruleForm' + ${monitorCode},aria-label=${preview.monitor().thresholdConfigKey().label}"/>
+                </div>
+                <div class="mt-1 text-xs text-base-content/50"
+                     th:text="|${preview.monitor().thresholdConfigKey().label} · 지금 ${preview.appliedThresholdText()}${preview.adjustedThreshold() == null ? ' (기본값)' : ' (조정함)'}|">기준 설명</div>
               </div>
-              <div class="mt-1 text-xs text-base-content/50"
-                   th:text="|${preview.monitor().thresholdConfigKey().label} · 지금 ${preview.appliedThresholdText()}${preview.adjustedThreshold() == null ? ' (기본값)' : ' (조정함)'}|">기준 설명</div>
             </td>
             <td class="text-right" data-label="저장">
               <form method="post" th:id="'ruleForm' + ${monitorCode}"
@@ -107,7 +111,7 @@
     </div>
   </section>
 
-  <div class="grid gap-6 xl:grid-cols-3">
+  <div class="grid gap-6">
     <!--/* 요일별 기준선 */-->
     <section class="card border border-base-300 bg-base-100">
       <div class="card-body p-0 py-4">
@@ -118,24 +122,19 @@
             <span th:replace="~{admin/fragments/admin-ui :: toneBadge('info', '기준선 학습 중 (7일 미만)')}"></span>
           </th:block>
         </div>
-        <div class="overflow-x-auto">
-          <table class="table table-sm admin-stack-table">
-            <thead>
-            <tr><th>요일</th><th class="text-right">하루 평균</th></tr>
-            </thead>
-            <tbody>
-            <tr th:each="weekdayRow : ${detail.weekdayRows}">
-              <td class="admin-stack-primary" th:text="${weekdayRow.dayLabel}">월</td>
-              <td class="admin-number text-right" data-label="하루 평균" th:text="|${weekdayRow.dailyAverage}건|">0건</td>
-            </tr>
-            </tbody>
-          </table>
-        </div>
+        <!--/* 요일 7칸 한 줄 (월~일) */-->
+        <dl class="grid grid-cols-7 gap-1 px-4 pt-2 text-center">
+          <div class="rounded-box bg-base-200 py-2" th:each="weekdayRow : ${detail.weekdayRows}">
+            <dt class="text-xs text-base-content/60" th:text="${weekdayRow.dayLabel}">월</dt>
+            <dd class="admin-number text-sm font-semibold" th:text="${weekdayRow.dailyAverage}">0</dd>
+          </div>
+        </dl>
+        <p class="px-4 pt-2 text-xs text-base-content/50">하루 평균 새 글 (건)</p>
       </div>
     </section>
 
     <!--/* 감지 기록 */-->
-    <section class="card border border-base-300 bg-base-100 xl:col-span-2">
+    <section class="card border border-base-300 bg-base-100">
       <div class="card-body p-0 py-4">
         <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('감지 기록', '최근 30건이에요. 확인·무시는 검토할 일 화면에서 해요.')}"></div></div>
         <div class="overflow-x-auto">
@@ -148,8 +147,10 @@
               <td class="admin-stack-primary whitespace-nowrap" th:text="${alertRow.monitorLabel}">출처 멈춤</td>
               <td class="max-w-md text-sm" data-label="내용" th:text="${alertRow.summary}">요약</td>
               <td class="admin-number whitespace-nowrap text-sm" data-label="기간">
-                <div th:text="${@adminDateTimeFormatter.format(alertRow.firstSeenAt)}">처음</div>
-                <div class="text-base-content/60" th:text="|~ ${@adminDateTimeFormatter.format(alertRow.resolvedAt != null ? alertRow.resolvedAt : alertRow.lastSeenAt)}|">끝</div>
+                <div class="min-w-0 space-y-0.5">
+                  <div th:text="${@adminDateTimeFormatter.format(alertRow.firstSeenAt)}">처음</div>
+                  <div class="text-base-content/60" th:text="|~ ${@adminDateTimeFormatter.format(alertRow.resolvedAt != null ? alertRow.resolvedAt : alertRow.lastSeenAt)}|">끝</div>
+                </div>
               </td>
               <td data-label="상태">
                 <span th:replace="~{admin/fragments/admin-ui :: toneBadge(

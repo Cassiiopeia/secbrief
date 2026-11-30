@@ -21,7 +21,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OperatorAlertDispatch {
 
-    // operator_alert_dispatch 열 길이 (V0.19.0 과 같은 값)
+    // operator_alert_dispatch 열 길이 (V0.18.3 과 같은 값)
     public static final int MAXIMUM_TITLE_LENGTH = 100;
     public static final int MAXIMUM_BODY_LENGTH = 1000;
 
