@@ -6,7 +6,9 @@ import { PAPER_SUMMARY_PENDING_TEXT, toPaperCardView, toPaperTopicNameByCode } f
 import { toPaperDetailView, toPaperSummarySection } from '@/features/papers/paper-detail-view';
 import {
   isPaperTrendEmpty,
+  isPaperTrendWeekCollecting,
   toPaperTrendChange,
+  toPaperTrendCollectingMessage,
   toPaperTrendTopicViews,
   toPaperTrendTotalDetail,
   toPaperWeekChipOptions,
@@ -134,5 +136,26 @@ describe('주간 트렌드', () => {
   test('트렌드가 하나도 없으면 빈 상태', () => {
     expect(isPaperTrendEmpty(trend)).toBe(false);
     expect(isPaperTrendEmpty(toPaperTrend(EMPTY_PAPER_TREND_RESPONSE))).toBe(true);
+  });
+
+  test('0편 분야는 막대·구역에서 뺌, 막대 비율은 남은 분야 기준', () => {
+    const zeroTopic = { ...PAPER_TREND_RESPONSE.topics[1], topicCode: 'NETWORK', topicName: '네트워크', paperCount: 0, changeCount: 0 };
+    const topicViews = toPaperTrendTopicViews(toPaperTrend({ ...PAPER_TREND_RESPONSE, topics: [...PAPER_TREND_RESPONSE.topics, zeroTopic] }));
+    expect(topicViews.map((topicView) => topicView.topicCode)).toEqual(['AI_SECURITY', 'CRYPTOGRAPHY']);
+    expect(topicViews[0].representativePapers).toHaveLength(1);
+  });
+
+  test('주는 있는데 총 0편이면 모으는 중 한 줄 (#209)', () => {
+    const collectingTrend = toPaperTrend({
+      ...PAPER_TREND_RESPONSE,
+      totalPaperCount: 0,
+      previousWeekTotalCount: 0,
+      topics: PAPER_TREND_RESPONSE.topics.map((topic) => ({ ...topic, paperCount: 0, previousWeekCount: 0, changeCount: 0 })),
+    });
+    expect(isPaperTrendWeekCollecting(collectingTrend)).toBe(true);
+    expect(toPaperTrendTopicViews(collectingTrend)).toEqual([]);
+    expect(toPaperTrendCollectingMessage(collectingTrend)).toBe('11.23 ~ 11.29 논문을 모으고 있어요');
+    expect(isPaperTrendWeekCollecting(trend)).toBe(false);
+    expect(isPaperTrendWeekCollecting(toPaperTrend(EMPTY_PAPER_TREND_RESPONSE))).toBe(false);
   });
 });

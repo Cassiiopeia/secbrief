@@ -12,7 +12,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * 보안 논문 틱 4개 (#193): 출처 수집(10분), 초록 요약(5분), 지난주 트렌드(1시간), 논문 묶음 알림(15분)
+ * 보안 논문 틱 4개 (#193): 출처 수집(10분), 초록 요약(5분), 지난주 트렌드 다시 계산(1시간), 논문 묶음 알림(15분)
  * secbrief.paper.enabled=false 면 빈을 만들지 않음 (테스트), 묶음 알림은 secbrief.push.enabled 도 켜져 있어야 보냄
  */
 @Slf4j
@@ -44,7 +44,7 @@ public class PaperScheduler {
             initialDelayString = "${secbrief.paper.trend-initial-delay-milliseconds}")
     public void generateLastWeekTrend() {
         try {
-            paperTrendService.generateLastWeekIfMissing();
+            paperTrendService.refreshLastWeek();
         } catch (RuntimeException exception) {
             log.warn("[paper trend] tick failed : cause={}", exception.getClass().getSimpleName());
         }

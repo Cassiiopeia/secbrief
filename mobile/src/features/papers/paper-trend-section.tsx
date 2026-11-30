@@ -14,7 +14,13 @@ import {
 } from '@/design';
 
 import { toPaperTrendRoute } from '../navigation/app-routes';
-import { isPaperTrendEmpty, toPaperTrendTopicViews, toPaperWeekRangeLabel } from './paper-trend-view';
+import {
+  isPaperTrendEmpty,
+  isPaperTrendWeekCollecting,
+  toPaperTrendCollectingMessage,
+  toPaperTrendTopicViews,
+  toPaperWeekRangeLabel,
+} from './paper-trend-view';
 import type { usePaperTrend } from './use-paper-queries';
 
 const SECTION_TITLE = '주간 연구 흐름';
@@ -25,7 +31,7 @@ const SKELETON_ROW_COUNT = VISIBLE_TOPIC_COUNT;
 
 /**
  * 논문 탭 위 주간 연구 흐름: 구역 제목(기간 · 총 편수) > 많은 분야 3개 막대(지난주 대비 증감) > 1위 분야 트렌드 단락
- * 로딩 뼈대 / 오류(에러 코드·다시 시도) / 아직 정리한 주 없음 안내. 자세히 보기 > 트렌드 화면
+ * 로딩 뼈대 / 오류(에러 코드·다시 시도) / 아직 정리한 주 없음·모으는 중(0편) 한 줄 안내. 자세히 보기 > 트렌드 화면
  */
 export function PaperTrendSection({ paperTrendQuery }: { paperTrendQuery: ReturnType<typeof usePaperTrend> }) {
   if (paperTrendQuery.isPending) {
@@ -51,6 +57,15 @@ export function PaperTrendSection({ paperTrendQuery }: { paperTrendQuery: Return
       <View>
         <SbSectionHeader title={SECTION_TITLE} />
         <SbInlineNotice message="한 주가 지나면 분야별 연구 흐름을 정리해 드릴게요." />
+      </View>
+    );
+  }
+  // 0편 주: 빈 막대 대신 한 줄 안내 (#209)
+  if (isPaperTrendWeekCollecting(trend)) {
+    return (
+      <View>
+        <SbSectionHeader title={SECTION_TITLE} />
+        <SbInlineNotice message={toPaperTrendCollectingMessage(trend)} />
       </View>
     );
   }
