@@ -1,4 +1,12 @@
-import type { ArticleImportance, ArticleKind, ArticleRegion, BriefingItem, BriefingTopic } from '../models/briefing-item';
+import {
+  type ArticleImportance,
+  type ArticleKind,
+  type ArticleStorySummary,
+  type ArticleRegion,
+  type BriefingItem,
+  type BriefingTopic,
+  GENERAL_TOPIC,
+} from '../models/briefing-item';
 import type { ArticlePage } from '../models/article-page';
 import type { ArticleSearchMode, ArticleSearchResult } from '../models/article-search-result';
 import type { CollectSourceStatus } from '../models/collect-source-status';
@@ -39,6 +47,11 @@ export interface ArticleApiResponse {
   packageName?: string | null;
   productCode?: string | null;
   isNotable?: boolean | null;
+  /** 원문 변경 (#153). 이 필드가 생기기 전 서버는 아예 안 줌 */
+  sourceChangedAt?: string | null;
+  isWithdrawn?: boolean | null;
+  /** 같은 사건 묶음 (#163). 묶음 없으면 null, 이 필드가 생기기 전 서버는 아예 안 줌 */
+  story?: { id: number; articleCount: number } | null;
 }
 
 export interface TrendTopicApiResponse {
@@ -96,18 +109,9 @@ export interface SourceStatusApiResponse {
   lastStatus: string | null;
 }
 
-// 서버 enum 이름 <-> 앱 값 (단일 원본)
-const TOPIC_BY_API_NAME: Record<string, BriefingTopic> = {
-  VULNERABILITY: 'vulnerability',
-  RANSOMWARE: 'ransomware',
-  PRIVACY: 'privacy',
-  REMOTE_ACCESS: 'remoteAccess',
-  DATABASE: 'database',
-  SUPPLY_CHAIN: 'supplyChain',
-  POLICY: 'policy',
-  EVENT: 'event',
-  GENERAL: 'general',
-};
+// 서버 주제 code 모양 (UPPER_SNAKE, 서버 ArticleTopicCode.CODE_PATTERN)
+const API_TOPIC_PATTERN = /^[A-Z][A-Z0-9_]*$/;
+const API_TOPIC_WORD_SEPARATOR = '_';
 const KIND_BY_API_NAME: Record<string, ArticleKind> = {
   NEWS: 'news',
   ADVISORY: 'advisory',
@@ -127,13 +131,13 @@ const SEMANTIC_SEARCH_MODE = 'SEMANTIC';
 // 수집 성공 상태 이름 (서버 CollectStatus.SUCCESS)
 const COLLECT_SUCCESS_STATUS = 'SUCCESS';
 
-/** 기사 응답 > 소식 (모르는 주제 general, 모르는 종류 news, 모르는 지역 overseas, 모르는·없는 중요도 routine, null·빈 글·공백만 > undefined) */
+/** 기사 응답 > 소식 (모양이 다른 주제 general, 모르는 종류 news, 모르는 지역 overseas, 모르는·없는 중요도 routine, null·빈 글·공백만 > undefined) */
 export function toBriefingItem(response: ArticleApiResponse): BriefingItem {
   return {
     id: String(response.id),
     kind: KIND_BY_API_NAME[response.kind] ?? 'news',
     region: REGION_BY_API_NAME[response.region] ?? 'overseas',
-    topic: TOPIC_BY_API_NAME[response.topic] ?? 'general',
+    topic: toBriefingTopic(response.topic),
     importance: IMPORTANCE_BY_API_NAME[response.importance ?? ''] ?? 'routine',
     subjectName: toNonBlankText(response.subjectName),
     sourceCode: toNonBlankText(response.sourceCode),
@@ -156,7 +160,24 @@ export function toBriefingItem(response: ArticleApiResponse): BriefingItem {
     packageName: toNonBlankText(response.packageName),
     productCode: toNonBlankText(response.productCode),
     isNotable: response.isNotable === true,
+    sourceChangedAt: toOptionalDate(response.sourceChangedAt),
+    isWithdrawn: response.isWithdrawn === true,
+    story: toArticleStorySummary(response.story),
   };
+}
+
+// 없거나 깨진 날짜 글 > 없음
+function toOptionalDate(value: string | null | undefined): Date | undefined {
+  if (value === null || value === undefined) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+// 묶음 요약: 번호·기사 수(2 이상)가 맞을 때만 (모양이 다르면 묶음 없이)
+function toArticleStorySummary(story: ArticleApiResponse['story']): ArticleStorySummary | undefined {
+  if (story === null || story === undefined || typeof story !== 'object') return undefined;
+  if (typeof story.id !== 'number' || typeof story.articleCount !== 'number' || story.articleCount < 2) return undefined;
+  return { id: String(story.id), articleCount: story.articleCount };
 }
 
 /** 기사 응답으로 읽을 수 있는 최소 모양 (번호·제목·원문 주소·게시일): 모양을 믿지 않는 응답(알림함·대응 모아보기)용 */
@@ -174,7 +195,7 @@ export function isArticleApiResponse(value: unknown): value is ArticleApiRespons
 
 export function toTrendTopic(response: TrendTopicApiResponse): TrendTopic {
   return {
-    topic: TOPIC_BY_API_NAME[response.topic] ?? 'general',
+    topic: toBriefingTopic(response.topic),
     weeklyCount: response.weeklyCount,
     previousWeekCount: response.previousWeekCount,
     changePercent: response.changePercent ?? undefined,
@@ -228,9 +249,16 @@ export function toCollectSourceStatus(response: SourceStatusApiResponse): Collec
   };
 }
 
-/** 앱 주제 > 서버 enum 이름 (supplyChain > SUPPLY_CHAIN) */
+/** 서버 주제 code > 앱 주제 (SUPPLY_CHAIN > supplyChain, 모양이 다르거나 없으면 general). 새 주제도 표 없이 바뀜 */
+export function toBriefingTopic(apiTopic: string | undefined): BriefingTopic {
+  if (apiTopic === undefined || !API_TOPIC_PATTERN.test(apiTopic)) return GENERAL_TOPIC;
+  const [firstWord, ...restWords] = apiTopic.toLowerCase().split(API_TOPIC_WORD_SEPARATOR);
+  return firstWord + restWords.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('');
+}
+
+/** 앱 주제 > 서버 주제 code (supplyChain > SUPPLY_CHAIN) */
 export function toApiTopic(topic: BriefingTopic): string {
-  return toApiName(TOPIC_BY_API_NAME, topic);
+  return topic.replace(/([a-z0-9])([A-Z])/g, `$1${API_TOPIC_WORD_SEPARATOR}$2`).toUpperCase();
 }
 
 export function toApiKind(kind: ArticleKind): string {

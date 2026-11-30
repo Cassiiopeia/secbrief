@@ -1,5 +1,5 @@
 /*
- * 관리자 화면 공통: 테마(라이트·다크, 저장), CSRF 헤더, JSON 요청(AdminApi), 토스트, 확인 모달, flash 토스트
+ * 관리자 화면 공통: 테마(라이트·다크, 저장), CSRF 헤더, JSON 요청(AdminApi), 토스트, 확인 모달, flash 토스트, 글자 복사
  * admin-head 조각이 <head> 에서 화면 스크립트보다 먼저 읽음 (화면이 그려지기 전에 테마를 정해 번쩍임 방지)
  */
 (function () {
@@ -22,6 +22,9 @@
     };
     const NETWORK_ERROR_CODE = 'ADMIN_NETWORK_ERROR';
     const UNKNOWN_ERROR_CODE = 'ADMIN_REQUEST_FAILED';
+    // 복사 실패 (http 화면·권한 거부로 클립보드를 못 씀)
+    const CLIPBOARD_ERROR_MESSAGE = '복사하지 못했어요. 글자를 직접 골라 복사해 주세요.';
+    const CLIPBOARD_ERROR_CODE = 'ADMIN_CLIPBOARD_UNAVAILABLE';
 
     // ── 테마 ──
 
@@ -255,6 +258,18 @@
         });
     }
 
+    // data-copy-text 가 있는 버튼: 그 글자를 복사하고 토스트 (예: 제보 상세의 요청 id)
+    function copyTextOf(copyButton) {
+        const copyText = copyButton.dataset.copyText;
+        if (!copyText || !navigator.clipboard) {
+            showError({ message: CLIPBOARD_ERROR_MESSAGE, errorCode: CLIPBOARD_ERROR_CODE });
+            return;
+        }
+        navigator.clipboard.writeText(copyText)
+            .then(() => toast('복사했어요: ' + copyText, 'success'))
+            .catch(() => showError({ message: CLIPBOARD_ERROR_MESSAGE, errorCode: CLIPBOARD_ERROR_CODE }));
+    }
+
     // ── 사이드바 ──
 
     // 메뉴 버튼·바깥 누름으로 바뀐 때만 움직임을 켬 (폭 변화로 닫힐 때는 바로 닫힘)
@@ -278,6 +293,8 @@
         showServerFlash();
         document.addEventListener('click', event => {
             if (event.target.closest && event.target.closest('[data-theme-toggle]')) toggleTheme();
+            const copyButton = event.target.closest && event.target.closest('[data-copy-text]');
+            if (copyButton) copyTextOf(copyButton);
         });
         document.addEventListener('submit', confirmBeforeSubmit);
         document.addEventListener('change', animateDrawerToggle);
@@ -291,5 +308,5 @@
         delete: (url, body) => request(url, { method: 'DELETE', body }),
         AdminApiError
     };
-    window.AdminUi = { toast, showError, confirm, currentTheme };
+    window.AdminUi = { toast, showError, confirm, currentTheme, request };
 })();

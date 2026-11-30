@@ -61,6 +61,58 @@ public final class CatalogTermMatcher {
         return strongTerms.stream().anyMatch(term -> term.text().equals(lowerCaseValue));
     }
 
+    /** 강한 낱말 목록 (원래 표기, ~ 약한 낱말 제외) */
+    public List<String> getStrongTerms() {
+        return strongTerms.stream().map(CompiledTerm::text).toList();
+    }
+
+    /** 낱말 글 끝에 낱말 1개 더하기: 같은 낱말(대소문자 무시)이 이미 있거나 빈 낱말이면 그대로 */
+    public static String appendTerm(String matchTerms, String term) {
+        String bareTerm = term == null ? "" : term.strip().replace(TERM_DELIMITER, " ");
+        String currentTerms = matchTerms == null ? "" : matchTerms.strip();
+        if (bareTerm.isEmpty() || of(currentTerms).hasExactTerm(bareTerm)) {
+            return currentTerms;
+        }
+        return currentTerms.isEmpty() ? bareTerm : currentTerms + TERM_DELIMITER + " " + bareTerm;
+    }
+
+    /** 글에 든 낱말 목록 (약한 낱말은 ~ 를 붙인 원래 모양, 강한 > 약한 순, 관리자 별칭 빼기 기본값) */
+    public List<String> findMatchedTerms(String lowerCaseText) {
+        if (lowerCaseText == null || lowerCaseText.isEmpty()) {
+            return List.of();
+        }
+        List<String> matchedTerms = new ArrayList<>();
+        strongTerms.stream().filter(term -> term.pattern().matcher(lowerCaseText).find())
+                .forEach(term -> matchedTerms.add(term.text()));
+        weakTerms.stream().filter(term -> term.pattern().matcher(lowerCaseText).find())
+                .forEach(term -> matchedTerms.add(WEAK_TERM_PREFIX + term.text()));
+        return List.copyOf(matchedTerms);
+    }
+
+    /** 낱말 글에 낱말 1개가 그대로 있는지 (대소문자 무시, ~ 약한 낱말은 ~ 까지) */
+    public static boolean hasTerm(String matchTerms, String term) {
+        String targetTerm = term == null ? "" : term.strip().toLowerCase(Locale.ROOT);
+        for (String rawTerm : (matchTerms == null ? "" : matchTerms).split(TERM_DELIMITER)) {
+            if (!targetTerm.isEmpty() && rawTerm.strip().toLowerCase(Locale.ROOT).equals(targetTerm)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 낱말 글에서 낱말 1개 빼기 (대소문자 무시, ~ 약한 낱말은 ~ 까지 같아야 함): 없으면 그대로 */
+    public static String removeTerm(String matchTerms, String term) {
+        String targetTerm = term == null ? "" : term.strip().toLowerCase(Locale.ROOT);
+        List<String> keptTerms = new ArrayList<>();
+        for (String rawTerm : (matchTerms == null ? "" : matchTerms).split(TERM_DELIMITER)) {
+            String keptTerm = rawTerm.strip();
+            if (!keptTerm.isEmpty() && !keptTerm.toLowerCase(Locale.ROOT).equals(targetTerm)) {
+                keptTerms.add(keptTerm);
+            }
+        }
+        return String.join(TERM_DELIMITER + " ", keptTerms);
+    }
+
     public boolean isEmpty() {
         return strongTerms.isEmpty() && weakTerms.isEmpty();
     }

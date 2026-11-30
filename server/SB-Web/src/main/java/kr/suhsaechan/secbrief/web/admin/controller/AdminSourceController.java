@@ -2,6 +2,7 @@ package kr.suhsaechan.secbrief.web.admin.controller;
 
 import java.security.Principal;
 import java.util.List;
+import kr.suhsaechan.secbrief.application.admin.health.AdminHealthService;
 import kr.suhsaechan.secbrief.application.admin.source.AdminSourceRow;
 import kr.suhsaechan.secbrief.application.admin.source.AdminSourceService;
 import kr.suhsaechan.secbrief.application.admin.source.SourceSettingChange;
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * 출처 관리: 전체 출처 표, 켜기·끄기와 수집 주기 변경 (바뀐 내용은 감사 기록)
+ * 출처 관리: 전체 출처 표(이상 감지 배지, #167), 켜기·끄기와 수집 주기 변경 (바뀐 내용은 감사 기록)
  */
 @Slf4j
 @Controller
@@ -35,12 +36,14 @@ public class AdminSourceController {
 
     private final AdminSourceService adminSourceService;
     private final AdminAuditService adminAuditService;
+    private final AdminHealthService adminHealthService;
 
     @GetMapping(SOURCES_PATH)
     public String showSources(Model model) {
         List<AdminSourceRow> sourceRows = adminSourceService.findAllSources();
         model.addAttribute("sourceRows", sourceRows);
         model.addAttribute("sourceHealth", AdminSourceHealth.of(sourceRows));
+        model.addAttribute("activeIncidentsBySourceCode", adminHealthService.findActiveIncidentsByTarget());
         return SOURCES_VIEW;
     }
 

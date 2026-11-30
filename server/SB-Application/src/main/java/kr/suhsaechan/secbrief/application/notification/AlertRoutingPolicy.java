@@ -1,7 +1,10 @@
 package kr.suhsaechan.secbrief.application.notification;
 
+import java.util.ArrayList;
+import java.util.List;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.AlertDeliveryMode;
+import kr.suhsaechan.secbrief.member.constant.InterestKind;
 import kr.suhsaechan.secbrief.member.entity.AlertInterests;
 
 /**
@@ -38,11 +41,25 @@ public final class AlertRoutingPolicy {
 
     /** 관심 일치: 제품 code 일치, 또는 주요이면서 분야·생태계 code 일치 */
     public static boolean isInterestMatched(AlertCandidate candidate, AlertInterests interests) {
-        if (candidate.productCode() != null && interests.productCodes().contains(candidate.productCode())) {
-            return true;
+        return !findMatchedInterests(candidate.productCode(), candidate.fieldCode(), candidate.ecosystemCode(),
+                candidate.isNotable(), interests).isEmpty();
+    }
+
+    /**
+     * 기사 분류 값 x 기기 관심 기술 > 맞은 관심 기술 (제품 > 분야 > 생태계, 알림 피드백의 "이 관심 기술 때문에 왔어요"와 같은 규칙, #165)
+     */
+    public static List<AlertInterestLink> findMatchedInterests(String productCode, String fieldCode, String ecosystemCode,
+                                                               boolean isNotable, AlertInterests interests) {
+        List<AlertInterestLink> matchedInterests = new ArrayList<>();
+        if (productCode != null && interests.productCodes().contains(productCode)) {
+            matchedInterests.add(new AlertInterestLink(InterestKind.PRODUCT, productCode));
         }
-        return candidate.isNotable()
-                && ((candidate.fieldCode() != null && interests.fieldCodes().contains(candidate.fieldCode()))
-                || (candidate.ecosystemCode() != null && interests.ecosystemCodes().contains(candidate.ecosystemCode())));
+        if (isNotable && fieldCode != null && interests.fieldCodes().contains(fieldCode)) {
+            matchedInterests.add(new AlertInterestLink(InterestKind.FIELD, fieldCode));
+        }
+        if (isNotable && ecosystemCode != null && interests.ecosystemCodes().contains(ecosystemCode)) {
+            matchedInterests.add(new AlertInterestLink(InterestKind.ECOSYSTEM, ecosystemCode));
+        }
+        return List.copyOf(matchedInterests);
     }
 }

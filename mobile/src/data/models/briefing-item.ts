@@ -1,17 +1,13 @@
 /**
- * 소식 주제 9종 (서버 ArticleTopic 과 같은 값, 커버 그림 고르는 기준): 취약점, 랜섬웨어, 개인정보, 원격 접속, 데이터베이스, 공급망, 정책·규제,
- * event 행사(컨퍼런스·세미나·교육·CFP), general 일반(분류 전·분류 실패)
+ * 소식 주제 (앱 값: 서버 주제 code 의 lowerCamel, 예: REMOTE_ACCESS > remoteAccess). 목록·이름은 서버 카탈로그 TOPIC (#144)
+ * 늘어날 수 있는 값이라 고정 목록을 두지 않음. 코드가 뜻을 거는 주제 2개만 상수
  */
-export type BriefingTopic =
-  | 'vulnerability'
-  | 'ransomware'
-  | 'privacy'
-  | 'remoteAccess'
-  | 'database'
-  | 'supplyChain'
-  | 'policy'
-  | 'event'
-  | 'general';
+export type BriefingTopic = string;
+
+/** 맞는 주제가 없을 때 기본값 (모아 보기·배지에서 뺌) */
+export const GENERAL_TOPIC: BriefingTopic = 'general';
+/** 행사 소식 (소식 탭 행사 카테고리) */
+export const EVENT_TOPIC: BriefingTopic = 'event';
 
 /** 소식 종류: news 뉴스, advisory 보안 공지, vulnerability 취약점(KEV·NVD·GHSA) */
 export type ArticleKind = 'news' | 'advisory' | 'vulnerability';
@@ -66,6 +62,18 @@ export interface BriefingItem {
   productCode?: string;
   /** 주요 (KEV·널리 쓰는 제품·CVSS 9.0 이상이면서 AI 일반 아님·AI 헤드라인). 이전 서버면 false */
   isNotable: boolean;
+  /** 화면에 보일 원문 변경을 서버가 마지막으로 반영한 시각 (#153, 목록 업데이트 배지). 없거나 이전 서버면 없음 */
+  sourceChangedAt?: Date;
+  /** 원문에서 철회됨 (#153, NVD Rejected). 없으면 철회 아님 */
+  isWithdrawn?: boolean;
+  /** 같은 사건 묶음 (#163). 묶음 없음·이전 서버면 없음 */
+  story?: ArticleStorySummary;
+}
+
+/** 같은 사건 묶음 요약: 묶음 번호 + 묶음 기사 수 (이 기사 포함, 2 이상) */
+export interface ArticleStorySummary {
+  id: string;
+  articleCount: number;
 }
 
 /** 목록 필터 (값이 없으면 전체) */

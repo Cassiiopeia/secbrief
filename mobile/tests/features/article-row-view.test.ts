@@ -5,6 +5,10 @@ import { apiConfig } from '@/core/config/api-config';
 import { toArticleRowView, toArticleSecondaryLine, toCvssSeverityTone, toTopicLabel } from '@/features/articles/article-row-view';
 
 import { NOW, kisaItem, nvdItem, overseasNewsItem } from './briefing-item-fixtures';
+import { loadSeedTopicCatalog } from '../support/seed-topic-catalog';
+
+// 주제 이름·목록은 서버 카탈로그 (시드 주제를 받은 상태)
+beforeAll(loadSeedTopicCatalog);
 
 test('KEV 등재 항목도 메타는 게시자 이름만 (등재는 악용 중 배지로)', () => {
   const view = toArticleRowView({ ...nvdItem, isKev: true }, NOW);
@@ -107,4 +111,9 @@ test('한 줄 결론이 있어도 상세 머리의 원문 제목은 그대로', 
 test('읽기 도우미 문구: 한 줄 결론은 제목 다음에 AI 요약으로 읽음', () => {
   const view = toArticleRowView({ ...kisaItem, oneLine: '예시 결론이에요' }, NOW);
   expect(view.accessibilityLabel).toBe(`${kisaItem.title}, AI 요약, 예시 결론이에요, ${view.metaLabel}, 자세히 보기`);
+});
+
+test('머리 줄은 분류 · 게시자 · 짧은 날짜 한 줄, 분류가 없으면 게시자부터 (#137)', () => {
+  expect(toArticleRowView({ ...nvdItem, isKev: true }, NOW).kicker).toEqual({ statusBadge: { label: '악용 중', tone: 'exploited' }, label: '원격 접속 · NVD · 2시간 전' });
+  expect(toArticleRowView({ ...overseasNewsItem, subjectName: undefined }, NOW).kicker.label).toBe(toArticleRowView({ ...overseasNewsItem, subjectName: undefined }, NOW).compactMetaLabel);
 });

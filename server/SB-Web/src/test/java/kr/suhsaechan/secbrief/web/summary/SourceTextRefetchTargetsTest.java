@@ -76,9 +76,9 @@ class SourceTextRefetchTargetsTest extends PostgresContainerTestSupport {
         jdbcTemplate.update("update article set summary_status = 'DONE', summary = '이전 구조 요약' where id = ?", legacyDoneId);
         Long pendingId = saveArticle(SourceCode.BLEEPING_COMPUTER, "pending", SOURCE_TEXT);
 
-        boolean isLegacyRecorded = recorder.recordRefetchedBrief(legacyDoneId, BRIEF);
-        boolean isPendingRecorded = recorder.recordRefetchedBrief(pendingId, BRIEF);
-        boolean isRecordedTwice = recorder.recordRefetchedBrief(legacyDoneId, BRIEF);
+        boolean isLegacyRecorded = recorder.recordRefetchedBrief(legacyDoneId, "refetched text", BRIEF);
+        boolean isPendingRecorded = recorder.recordRefetchedBrief(pendingId, "refetched text", BRIEF);
+        boolean isRecordedTwice = recorder.recordRefetchedBrief(legacyDoneId, "refetched text", BRIEF);
 
         assertThat(isLegacyRecorded).isTrue();
         assertThat(isPendingRecorded).isFalse();

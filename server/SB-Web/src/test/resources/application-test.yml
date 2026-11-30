@@ -6,7 +6,15 @@ secbrief:
   usage:
     # 이용 집계는 테스트가 직접 저장을 부름 (틱이 카운터를 먼저 비우지 않게)
     flush-enabled: false
+  search-query:
+    # 검색어 집계는 테스트가 직접 저장을 부름 (틱이 카운터를 먼저 비우지 않게)
+    flush-enabled: false
+  review:
+    retention-enabled: false
   collect:
+    enabled: false
+  source-change:
+    # 원문 변경 추적은 테스트가 서비스를 직접 부름 (실제 NVD·FIRST 호출 방지)
     enabled: false
   alert-level:
     # 해외 지표는 테스트가 보관소를 직접 부름 (실제 외부 호출 방지)
@@ -32,3 +40,12 @@ secbrief:
   notification:
     # 보관 정리는 테스트가 서비스를 직접 부름
     retention-enabled: false
+  story:
+    # 같은 사건 묶기는 테스트가 서비스를 직접 부름
+    enabled: false
+  feedback:
+    # 제보 보관 정리는 테스트가 서비스를 직접 부름
+    retention-enabled: false
+  health:
+    # 이상 감지 판정은 테스트가 HealthCheckRunner 를 직접 부름
+    enabled: false

@@ -19,7 +19,6 @@ import kr.suhsaechan.secbrief.advisory.classification.ArticleClassificationServi
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
@@ -224,7 +223,7 @@ class InterestAlertFlowTest extends PostgresContainerTestSupport {
         Article article = Article.create(source, new ArticleDraft(ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, title,
                 "https://example.test/" + System.nanoTime(), source.getDisplayName(), now, false, null, score, "3.1", false,
                 isUrgent, null, null, sourceFacts), now);
-        article.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, importance, null);
+        article.applyAiAnalysis("VULNERABILITY", null, importance, null);
         articleClassificationService.classify(article);
         return articleRepository.save(article);
     }

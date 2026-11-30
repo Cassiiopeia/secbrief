@@ -33,6 +33,17 @@ export async function isPushPermissionGranted(): Promise<boolean> {
   return isGrantedStatus(await Notifications.getPermissionsAsync());
 }
 
+/** 알림 권한 상태 글자 (제보 진단, #149): granted·denied·undetermined·provisional, 쓸 수 없는 환경은 unavailable */
+export async function readPushPermissionStatusText(): Promise<string> {
+  if (getPushUnavailableReason() === 'WEB') return 'unavailable';
+  try {
+    const permissions = await Notifications.getPermissionsAsync();
+    return permissions.ios?.status === IosAuthorizationStatus.PROVISIONAL ? 'provisional' : permissions.status;
+  } catch {
+    return 'unavailable';
+  }
+}
+
 /** OS 알림 권한 요청 (이미 거부해 다시 물을 수 없으면 창 없이 false) */
 export async function requestPushPermission(): Promise<boolean> {
   return isGrantedStatus(await Notifications.requestPermissionsAsync());

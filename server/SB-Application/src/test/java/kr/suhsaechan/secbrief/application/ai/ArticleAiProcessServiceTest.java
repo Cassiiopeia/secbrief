@@ -18,7 +18,6 @@ import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
@@ -40,7 +39,7 @@ class ArticleAiProcessServiceTest {
     private static final Instant NOW = Instant.parse("2026-11-23T00:00:00Z");
     private static final int BATCH_SIZE = 20;
     private static final int REQUEST_BATCH_SIZE = 2;
-    private static final ArticleTitleAnalysis ANALYSIS = new ArticleTitleAnalysis(ArticleTopic.RANSOMWARE, "랜섬웨어 공격", ArticleImportance.ROUTINE, null);
+    private static final ArticleTitleAnalysis ANALYSIS = new ArticleTitleAnalysis("RANSOMWARE", "랜섬웨어 공격", ArticleImportance.ROUTINE, null);
 
     private final FakeArticleTitleAnalyzer fakeAnalyzer = new FakeArticleTitleAnalyzer();
     private final ArticleRepository articleRepository = mock(ArticleRepository.class);
@@ -217,7 +216,7 @@ class ArticleAiProcessServiceTest {
     }
 
     private static ArticleTitleAnalysis analysisTranslatedAs(String translatedTitle) {
-        return new ArticleTitleAnalysis(ArticleTopic.VULNERABILITY, translatedTitle, ArticleImportance.ROUTINE, null);
+        return new ArticleTitleAnalysis("VULNERABILITY", translatedTitle, ArticleImportance.ROUTINE, null);
     }
 
     private void givenPendingArticles(Article... articles) {

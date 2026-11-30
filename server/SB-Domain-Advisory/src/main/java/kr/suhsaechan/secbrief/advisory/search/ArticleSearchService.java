@@ -18,6 +18,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import kr.suhsaechan.secbrief.advisory.catalog.TagCatalogProvider;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleSearchMode;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchResponse;
@@ -31,10 +32,11 @@ import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 /**
- * 기사 검색: 요청 확인 > 의미 검색 준비(질의 임베딩 캐시·제공자 + 임베딩 캐시 최신화)를 띄움 > 글자 일치 검색 > 대기 상한 안에 준비되면 의미 검색 결과 앞 + 글자 일치 결과 뒤 (#135)
+ * 기사 검색: 요청 확인 > 의미 검색 준비(질의 임베딩 캐시·제공자 + 임베딩 캐시 최신화)를 띄움 > 글자 일치 검색(카탈로그 별칭 넓히기, #166) > 대기 상한 안에 준비되면 의미 검색 결과 앞 + 글자 일치 결과 뒤 (#135)
  * 대기 상한을 넘기면 글자 일치 결과만 바로 응답 (준비는 계속돼 같은 질의의 다음 검색은 캐시로), 질의 문자열은 로그에 남기지 않음 (길이만)
  */
 @Slf4j
@@ -50,6 +52,7 @@ public class ArticleSearchService {
     private final TextEmbeddingProvider textEmbeddingProvider;
     private final ArticleEmbeddingIndex articleEmbeddingIndex;
     private final ArticleRepository articleRepository;
+    private final TagCatalogProvider tagCatalogProvider;
     // 의미 검색 결과로 받아들일 최소 코사인 유사도 (모델마다 분포가 달라 설정값)
     private final double minimumSimilarity;
     private final Duration semanticWaitLimit;
@@ -65,18 +68,20 @@ public class ArticleSearchService {
 
     @Autowired
     public ArticleSearchService(TextEmbeddingProvider textEmbeddingProvider, ArticleEmbeddingIndex articleEmbeddingIndex,
-                                ArticleRepository articleRepository,
+                                ArticleRepository articleRepository, TagCatalogProvider tagCatalogProvider,
                                 @Value("${secbrief.embedding.minimum-similarity}") double minimumSimilarity) {
-        this(textEmbeddingProvider, articleEmbeddingIndex, articleRepository, minimumSimilarity,
+        this(textEmbeddingProvider, articleEmbeddingIndex, articleRepository, tagCatalogProvider, minimumSimilarity,
                 Duration.ofMillis(SEMANTIC_WAIT_LIMIT_MILLISECONDS));
     }
 
     // 대기 상한을 줄여 확인하는 테스트용
     ArticleSearchService(TextEmbeddingProvider textEmbeddingProvider, ArticleEmbeddingIndex articleEmbeddingIndex,
-                         ArticleRepository articleRepository, double minimumSimilarity, Duration semanticWaitLimit) {
+                         ArticleRepository articleRepository, TagCatalogProvider tagCatalogProvider, double minimumSimilarity,
+                         Duration semanticWaitLimit) {
         this.textEmbeddingProvider = textEmbeddingProvider;
         this.articleEmbeddingIndex = articleEmbeddingIndex;
         this.articleRepository = articleRepository;
+        this.tagCatalogProvider = tagCatalogProvider;
         this.minimumSimilarity = minimumSimilarity;
         this.semanticWaitLimit = semanticWaitLimit;
     }
@@ -89,7 +94,7 @@ public class ArticleSearchService {
 
         // 의미 검색 준비 시작 (다른 스레드) > 그동안 글자 일치 검색 (최신순)
         Optional<CompletableFuture<float[]>> semanticPreparation = startSemanticPreparation(searchText);
-        List<Article> keywordArticles = articleRepository.findBy(ArticleSpecifications.containsSearchText(searchText),
+        List<Article> keywordArticles = articleRepository.findBy(toKeywordSpecification(searchText),
                 fluentQuery -> fluentQuery.sortBy(ArticleSpecifications.NEWEST_FIRST).limit(searchSize).all());
 
         // 남은 대기 시간 안에 준비된 의미 검색 결과 (있을 때만 채택, 빈 자리는 글자 일치 결과로)
@@ -100,6 +105,16 @@ public class ArticleSearchService {
             return toResponse(keywordArticles, ArticleSearchMode.KEYWORD, searchText);
         }
         return toResponse(toBlendedArticles(semanticArticles, keywordArticles, searchSize), ArticleSearchMode.SEMANTIC, searchText);
+    }
+
+    /** 글자 일치 결과 수 (별칭 넓히기 포함, 의미 검색 없음): 검토 큐 처리 뒤 "이제 N건" 확인 (#166) */
+    public long countKeywordMatches(String query) {
+        return articleRepository.count(toKeywordSpecification(ArticleSearchQueryPolicy.toSearchText(query)));
+    }
+
+    // 글자 일치 조건: 검색어 포함 + 검색어가 가리키는 카탈로그 제품·분야 (별칭 = 분류 카탈로그 원본)
+    private Specification<Article> toKeywordSpecification(String searchText) {
+        return CatalogSearchExpansion.of(tagCatalogProvider.getCatalog(), searchText).toSpecification(searchText);
     }
 
     /**
@@ -198,7 +213,10 @@ public class ArticleSearchService {
     private static ArticleSearchResponse toResponse(List<Article> articles, ArticleSearchMode searchMode, String searchText) {
         log.info("[article search] searched : mode={}, queryLength={}, results={}",
                 searchMode, searchText.length(), articles.size());
-        return new ArticleSearchResponse(articles.stream().map(ArticleResponse::from).toList(), searchMode);
+        // 원문에서 철회된 기사는 검색 결과에서 뺌 (#153, 글자·의미 검색 공통)
+        return new ArticleSearchResponse(articles.stream()
+                .filter(article -> !article.getSourceChangeState().isWithdrawn())
+                .map(ArticleResponse::from).toList(), searchMode);
     }
 
     private record QueryEmbeddingKey(String embeddingModel, String searchText) {

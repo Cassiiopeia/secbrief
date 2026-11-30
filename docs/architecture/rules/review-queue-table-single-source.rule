@@ -1,0 +1,5 @@
+description=후보·큐 표는 공통 검토 큐 review_* 만 (새 큐는 review_kind 행 추가, #168)
+paths=server/SB-Web/src/main/resources/db/migration/
+extensions=.sql
+exclude=server/SB-Web/src/main/resources/db/migration/V0.11.0__add_topic_catalog_and_tag_proposal.sql
+pattern=(?i)create\s+table\s+(?!review_)\w*(proposal|candidate|_queue)\w*

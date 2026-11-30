@@ -15,15 +15,15 @@ import java.util.function.Function;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchCondition;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleTagFilter;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
+import kr.suhsaechan.secbrief.advisory.story.ArticleStoryMember;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 /**
- * 기사 조회 조건: 종류·지역·주제·최소 중요도·출처·키워드·분류(#93) 필터, 검색어 포함, 커서 이전, 긴급, 게시일 이후 + 최신순·중요도순 정렬
+ * 기사 조회 조건: 철회 제외(항상), 종류·지역·주제·최소 중요도·출처·키워드·분류(#93) 필터, 검색어 포함, 커서 이전, 긴급, 게시일 이후 + 최신순·중요도순 정렬
  */
 public final class ArticleSpecifications {
 
@@ -48,6 +48,8 @@ public final class ArticleSpecifications {
      */
     public static Specification<Article> toSearchSpecification(ArticleSearchCondition condition, ArticleCursor cursor) {
         List<Specification<Article>> specifications = new ArrayList<>();
+        // 원문에서 철회된 기사는 목록·검색에서 뺌 (#153, 상세는 열림)
+        specifications.add(isNotWithdrawn());
         if (condition.kind() != null) {
             specifications.add(hasKind(condition.kind()));
         }
@@ -131,7 +133,7 @@ public final class ArticleSpecifications {
         return (root, query, builder) -> builder.equal(root.get("region"), region);
     }
 
-    public static Specification<Article> hasTopic(ArticleTopic topic) {
+    public static Specification<Article> hasTopic(String topic) {
         return (root, query, builder) -> builder.equal(root.get("aiAnalysisState").get("topic"), topic);
     }
 
@@ -169,6 +171,16 @@ public final class ArticleSpecifications {
         };
     }
 
+    /** 분류 제품 code 가 목록 안 (검색어가 카탈로그 제품을 가리킬 때, #166) */
+    public static Specification<Article> hasProductCodeIn(List<String> productCodes) {
+        return (root, query, builder) -> root.get(CLASSIFICATION_STATE).get("productCode").in(productCodes);
+    }
+
+    /** 분류 기술 분야 code 가 목록 안 (검색어가 카탈로그 분야를 가리킬 때, #166) */
+    public static Specification<Article> hasFieldCodeIn(List<String> fieldCodes) {
+        return (root, query, builder) -> root.get(CLASSIFICATION_STATE).get("fieldCode").in(fieldCodes);
+    }
+
     public static Specification<Article> isPublishedSince(Instant start) {
         return (root, query, builder) -> builder.greaterThanOrEqualTo(root.get("publishedAt"), start);
     }
@@ -182,6 +194,11 @@ public final class ArticleSpecifications {
                 builder.and(
                         builder.equal(root.get("publishedAt"), cursor.publishedAt()),
                         builder.lessThan(root.get("id"), cursor.id())));
+    }
+
+    /** 원문에서 철회되지 않은 기사 (#153) */
+    public static Specification<Article> isNotWithdrawn() {
+        return (root, query, builder) -> builder.isNull(root.get("sourceChangeState").get("withdrawnAt"));
     }
 
     public static Specification<Article> isUrgent() {
@@ -205,6 +222,35 @@ public final class ArticleSpecifications {
                         builder.equal(root.get("kind"), ArticleKind.ADVISORY),
                         builder.equal(root.get("region"), ArticleRegion.DOMESTIC)),
                 root.get("importance").in(ArticleImportance.NOTABLE.toLevelsAtLeast()));
+    }
+
+    /**
+     * 같은 사건 묶음 대표만 (#163): 같은 묶음에 같은 조건(filterSpecification, 커서 제외)에 맞는 더 최근 기사가 있으면 뺌
+     * 더 최근 = 커서 순서(게시일 > id)와 같은 기준이라 쪽이 바뀌어도 묶음마다 1건만, 중복·누락 없음
+     */
+    public static Specification<Article> isStoryRepresentative(Specification<Article> filterSpecification) {
+        return (root, query, builder) -> {
+            Subquery<Integer> newerSiblingSubquery = query.subquery(Integer.class);
+            Root<ArticleStoryMember> selfMember = newerSiblingSubquery.from(ArticleStoryMember.class);
+            Root<ArticleStoryMember> siblingMember = newerSiblingSubquery.from(ArticleStoryMember.class);
+            Root<Article> sibling = newerSiblingSubquery.from(Article.class);
+            List<Predicate> predicates = new ArrayList<>(List.of(
+                    builder.equal(selfMember.get("articleId"), root.get("id")),
+                    builder.equal(siblingMember.get("storyId"), selfMember.get("storyId")),
+                    builder.notEqual(siblingMember.get("articleId"), selfMember.get("articleId")),
+                    builder.equal(sibling.get("id"), siblingMember.get("articleId")),
+                    builder.or(
+                            builder.greaterThan(sibling.get("publishedAt"), root.get("publishedAt")),
+                            builder.and(
+                                    builder.equal(sibling.get("publishedAt"), root.get("publishedAt")),
+                                    builder.greaterThan(sibling.get("id"), root.get("id"))))));
+            Predicate siblingFilter = filterSpecification.toPredicate(sibling, query, builder);
+            if (siblingFilter != null) {
+                predicates.add(siblingFilter);
+            }
+            return builder.not(builder.exists(newerSiblingSubquery.select(builder.literal(1))
+                    .where(predicates.toArray(Predicate[]::new))));
+        };
     }
 
     public static Specification<Article> hasIdOtherThan(Long id) {

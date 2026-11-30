@@ -6,7 +6,6 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryRequest;
@@ -16,7 +15,7 @@ import kr.suhsaechan.secbrief.advisory.summary.SummaryWritingKind;
  * 적재 대상 기사 1건 (운영 DB 에서 내보낸 행): 기사 값 + 출처 값 + 요약 입력(없으면 null) + 되찾지 못한 사유(recover 가 적음, 없으면 null)
  * 내보내기 열 이름(snake_case)은 SB-Tool/run-summary-backfill.sh 의 내보내기 SQL 과 같아야 함
  */
-public record BackfillTarget(long id, String title, ArticleRegion region, ArticleKind kind, ArticleTopic topic,
+public record BackfillTarget(long id, String title, ArticleRegion region, ArticleKind kind, String topic,
                              String sourceCode, String sourceDisplayName, FeedFormat feedFormat, String feedUrl,
                              String originalUrl, String cveId, Instant publishedAt, String summaryStatus,
                              String sourceText, String recoveryFailureReason) {
@@ -31,7 +30,7 @@ public record BackfillTarget(long id, String title, ArticleRegion region, Articl
                 row.path("title").asText(),
                 ArticleRegion.valueOf(row.path("region").asText()),
                 ArticleKind.valueOf(row.path("kind").asText()),
-                ArticleTopic.valueOf(row.path("topic").asText()),
+                row.path("topic").asText(),
                 row.path("source_code").asText(),
                 row.path("source_display_name").asText(),
                 FeedFormat.valueOf(row.path("feed_format").asText()),

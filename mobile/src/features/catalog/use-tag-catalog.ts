@@ -6,6 +6,8 @@ import { EMPTY_TAG_CATALOG, type TagCatalog } from '@/data/models/catalog-tag';
 import { readStoredTagCatalog, refreshTagCatalog } from '@/data/sources/catalog-tag-source';
 
 import { type TagCatalogIndex, toTagCatalogIndex } from './tag-catalog-view';
+import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
+import { replaceTopicCatalog } from './topic-catalog';
 
 // React Query 캐시 키: 서버 분류 태그 카탈로그
 export const TAG_CATALOG_QUERY_KEY = ['tag-catalog'] as const;
@@ -19,11 +21,18 @@ async function loadTagCatalog(): Promise<TagCatalog> {
   }
 }
 
-/** 카탈로그 색인 (분야·생태계·제품 묶음·제품). 아직 못 받았으면 빈 색인 (태그·칩 없이 그림) */
+/**
+ * 카탈로그 색인 (주제·분야·생태계·제품 묶음·제품). 아직 못 받았으면 빈 색인 (태그·칩 없이 그림)
+ * 주제 이름 조회(topic-catalog)도 같은 값으로 채움: 주제 목록을 그리는 화면은 이 훅을 불러 카탈로그가 오면 다시 그림
+ */
 export function useTagCatalogIndex(): TagCatalogIndex {
-  const catalogQuery = useQuery({ queryKey: TAG_CATALOG_QUERY_KEY, queryFn: loadTagCatalog, staleTime: Infinity });
+  const catalogQuery = useQuery({ queryKey: TAG_CATALOG_QUERY_KEY, queryFn: loadTagCatalog, staleTime: QUERY_STALE_MILLISECONDS.manual });
   const catalog = catalogQuery.data ?? EMPTY_TAG_CATALOG;
-  return useMemo(() => toTagCatalogIndex(catalog), [catalog]);
+  return useMemo(() => {
+    const catalogIndex = toTagCatalogIndex(catalog);
+    replaceTopicCatalog(catalogIndex.topics);
+    return catalogIndex;
+  }, [catalog]);
 }
 
 /**
@@ -32,6 +41,8 @@ export function useTagCatalogIndex(): TagCatalogIndex {
  */
 export function TagCatalogSyncEffect() {
   const queryClient = useQueryClient();
+  // 루트에서 색인을 늘 최신으로 (주제 이름 조회가 화면보다 먼저 채워지게)
+  useTagCatalogIndex();
   useEffect(() => {
     void readStoredTagCatalog().then((storedCatalog) => {
       if (queryClient.getQueryData(TAG_CATALOG_QUERY_KEY) === undefined && storedCatalog.tags.length > 0) {

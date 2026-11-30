@@ -6,6 +6,10 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/secbrief}
     username: ${DATABASE_USERNAME:secbrief}
     password: ${DATABASE_PASSWORD:}
+    hikari:
+      # 연결 최대 10, 쉴 때 2개만 유지 (기본은 늘 10개: 블루그린 전환 중 두 컨테이너가 20개를 쥠, #150)
+      maximum-pool-size: 10
+      minimum-idle: 2
   jpa:
     open-in-view: false
     hibernate:
@@ -23,6 +27,9 @@ spring:
       # 여기 값을 넘으면 CSRF 토큰을 읽기 전에 요청이 버려져 403 이라, 판정 상한보다 넉넉히 둠
       max-file-size: 20MB
       max-request-size: 25MB
+      # 제보 사진 (#149): 장당 5MB 판정은 FeedbackSubmissionPolicy 가 FEEDBACK_IMAGE_TOO_LARGE 로 거부
+      # 컨트롤러 인자를 읽을 때 풀기: 위 상한을 넘는 요청도 전역 예외 처리(표준 에러 응답 FEEDBACK_UPLOAD_TOO_LARGE)로 가게
+      resolve-lazily: true
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -38,6 +45,10 @@ server:
     # 이보다 작은 응답은 압축 이득보다 비용이 큼 (1KB)
     min-response-size: 1KB
   tomcat:
+    threads:
+      # 요청 처리 스레드 최대 50 (기본 200: 운영 동시 요청이 적어 스레드 스택만 차지, #150)
+      max: 50
+      min-spare: 5
     # 이동 주소를 상대 경로로 보냄 (HTTPS 프록시 뒤에서 관리자 로그인 이동이 http:// 로 나가지 않게)
     use-relative-redirects: true
   servlet:
@@ -56,6 +67,16 @@ management:
         include: health
 
 secbrief:
+  logging:
+    # 파일 로그 폴더 (운영: Dockerfile SECBRIEF_LOG_DIRECTORY=/mnt/logs/app, 호스트 볼륨이라 두 색 컨테이너가 서로의 로그를 읽음)
+    # 로컬·테스트는 모듈 build/logs (gradle clean 으로 지워짐). 로그 설정 원본은 logback-spring.xml
+    directory: ${SECBRIEF_LOG_DIRECTORY:build/logs}
+    # 인스턴스 이름 = 하위 폴더 (운영: 배포 워크플로가 blue·green 을 넣음)
+    instance: ${SECBRIEF_INSTANCE:local}
+    # 파일 1개 최대 크기, 보관 일수, 인스턴스당 전체 상한 (넘으면 오래된 것부터 지움)
+    file-max-size: 20MB
+    file-max-history-days: 30
+    file-total-size-cap: 300MB
   secret:
     # 설정 저장소 비밀값(관리자 화면에서 넣는 AI 키 목록) 암호화 마스터 키: 임의의 긴 문자열 (운영 설정 파일에서만 채움, 레포·로그에 넣지 않음)
     # 비어 있으면 서버는 뜨고 비밀 설정 저장만 거부함. 값을 바꾸면 이미 저장한 비밀값은 못 읽으니 다시 등록해야 함
@@ -93,6 +114,18 @@ secbrief:
     flush-enabled: true
     # 이용 집계 저장 틱 (60초): 메모리 카운터를 api_usage_daily 에 더함
     flush-tick-milliseconds: 60000
+  search-query:
+    # 검색어 집계 저장 스케줄러 켜기 (#166, false: 메모리에만 세고 저장·검토 큐 안 함)
+    flush-enabled: true
+    # 검색어 집계 저장 틱 (60초): 메모리 칸을 search_query_daily 에 더하고 실패 신호를 검토 큐에
+    flush-tick-milliseconds: 60000
+  review:
+    # 검토 근거 보관 정리 켜기 (#168, 기간은 review_kind.evidence_retention_days, 검색어 일별 집계도 같은 기간)
+    retention-enabled: true
+    # 보관 정리 틱 (6시간)
+    retention-tick-milliseconds: 21600000
+    # 기동 후 첫 정리까지 대기 (20분)
+    retention-initial-delay-milliseconds: 1200000
   feed-http:
     # 출처 호출의 IPv4 주소를 먼저 시도 (IPv6 경로가 응답 없이 멈추는 망 대비). 주소가 여러 개면 연결 실패 시 다음 주소로 (#77)
     prefer-ipv4: true
@@ -110,6 +143,19 @@ secbrief:
     # KISA 게시판 새 글의 게시글 본문(표는 행 단위)을 요약 입력으로 받기 (RSS 에 요약문이 없음, #57). 요약이 끝나면 지움
     # false: KISA 글은 요약 입력 없이 저장 (상세는 제목·원문 링크로 열림). 지난 글 채우기는 이 값과 무관하게 본문을 읽지 않음
     kisa-page-text-enabled: true
+  source-change:
+    # 원문 변경 추적 틱 켜기 (#153: NVD 수정분 대조·EPSS 받기, AI 호출 없음)
+    enabled: true
+    # NVD 수정분 대조 (2시간): 수정은 받은 뒤 하루 안에 몰림, 요청은 수집기와 같은 6초 간격
+    tick-milliseconds: 7200000
+    # 기동 후 첫 대조까지 대기 (4분: 수집 틱의 NVD 요청과 겹치지 않게)
+    initial-delay-milliseconds: 240000
+    # EPSS 확인 (1시간마다, 직전 성공 12시간 안이면 건너뜀)
+    epss-tick-milliseconds: 3600000
+    # 기동 후 첫 EPSS 확인까지 대기 (6분)
+    epss-initial-delay-milliseconds: 360000
+    # FIRST EPSS 공개 API (인증 없음)
+    epss-base-url: https://api.first.org/data/v1/epss
   alert-level:
     # 경보단계 틱 켜기 (해외 지표 읽기, 지난 경보단계 글 긴급 해제)
     enabled: true
@@ -230,6 +276,43 @@ secbrief:
     batches-per-tick: 10
     # 기동 후 첫 틱까지 대기 (45초)
     initial-delay-milliseconds: 45000
+  story:
+    # 같은 사건 묶기 틱 켜기 (#163, false: 묶기 스케줄러를 만들지 않음, 이미 묶은 묶음은 그대로 보임)
+    enabled: ${STORY_ENABLED:true}
+    # 묶기 틱 (5분, 임베딩 틱과 같은 간격)
+    tick-milliseconds: 300000
+    # 기동 후 첫 틱까지 대기 (270초: 첫 임베딩 틱 이후)
+    initial-delay-milliseconds: 270000
+  feedback:
+    # 제보 보관 정리 켜기 (보관 일수 지난 제보·사진 삭제, #149)
+    retention-enabled: true
+    # 제보 보관 일수 (180일)
+    retention-days: 180
+    # 보관 정리 틱 (6시간)
+    retention-tick-milliseconds: 21600000
+    # 기동 후 첫 정리까지 대기 (15분)
+    retention-initial-delay-milliseconds: 900000
+    # 속도 제한: 기기당 1시간 5건, 기기당 하루 20건, 전체 1시간 300건 (넘으면 429 FEEDBACK_RATE_LIMITED)
+    per-device-hourly-limit: 5
+    per-device-daily-limit: 20
+    global-hourly-limit: 300
+    # 사진 저장본 긴 변 최대 크기 (픽셀, 글자가 읽히는 크기)
+    image-long-side-pixels: 1600
+  health:
+    # 이상 감지 틱 켜기 (출처 수집 이상 판정·운영자 알림, #167. 관리자 설정 HEALTH_CHECK_ENABLED 로도 쉼)
+    enabled: true
+    # 판정 틱 (10분): 회복 판정이 정상 20분 유지를 보므로 틱을 늘리면 회복도 늦어짐
+    tick-milliseconds: 600000
+    # 기동 후 첫 판정까지 대기 (5분: 기동 직후 수집이 한 바퀴 돌고 나서)
+    initial-delay-milliseconds: 300000
+  operator-alert:
+    web-push:
+      # 받는 구독 주소 호스트 끝부분 4개: Chrome·Android(FCM), Firefox, Edge(WNS), Safari·iOS (서버가 임의 주소를 부르지 않게)
+      allowed-endpoint-host-suffixes: fcm.googleapis.com,push.services.mozilla.com,notify.windows.com,push.apple.com
+      # http 구독 주소 허용 (로컬 점검용 가짜 푸시 서비스만, 운영은 false)
+      is-http-endpoint-allowed: false
+      # 푸시 서비스가 볼 연락처 (VAPID sub: https 주소, 개인 메일 대신 서비스 안내 페이지)
+      subject: https://cassiiopeia.github.io/secbrief/
   notification:
     # 알림함 보관 정리 켜기 (30일 지난 긴급 알림 기록 삭제, 공지사항은 지우지 않음)
     retention-enabled: true

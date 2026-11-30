@@ -5,7 +5,6 @@ import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.dto.ArticlePageResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchCondition;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleTagFilter;
@@ -45,7 +44,7 @@ public class ArticleController {
     public ApiResponse<ArticlePageResponse> getArticles(
             @RequestParam(required = false) ArticleKind kind,
             @RequestParam(required = false) ArticleRegion region,
-            @RequestParam(required = false) ArticleTopic topic,
+            @RequestParam(required = false) String topic,
             @RequestParam(required = false) ArticleImportance minimumImportance,
             @RequestParam(required = false) String sourceCode,
             @RequestParam(required = false) String keyword,
@@ -62,11 +61,13 @@ public class ArticleController {
             @RequestParam(required = false) List<String> interestEcosystemCodes,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant collectedSince,
             // 악용 중만 (#128): true 면 KEV 등재 기사만, false·없음은 조건 없음
-            @RequestParam(required = false) Boolean isKev) {
+            @RequestParam(required = false) Boolean isKev,
+            // 같은 사건 묶음 접기 (#163): true 면 묶음마다 조건에 맞는 가장 최근 1건만, 없음은 이전과 같음 (이전 앱 빌드)
+            @RequestParam(required = false) Boolean isStoryCollapsed) {
         ArticleTagFilter tagFilter = new ArticleTagFilter(sourceCodes, fieldCode, ecosystemCode, isNotable,
                 interestProductCodes, interestFieldCodes, interestEcosystemCodes, collectedSince, Boolean.TRUE.equals(isKev));
         return ApiResponse.of(articleQueryService.findArticles(new ArticleSearchCondition(kind, region, topic,
-                minimumImportance, sourceCode, keyword, isUrgent, cursor, size, tagFilter)));
+                minimumImportance, sourceCode, keyword, isUrgent, cursor, size, tagFilter), Boolean.TRUE.equals(isStoryCollapsed)));
     }
 
     /**

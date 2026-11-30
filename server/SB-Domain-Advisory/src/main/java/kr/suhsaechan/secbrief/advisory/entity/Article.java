@@ -15,14 +15,16 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
+import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
 import kr.suhsaechan.secbrief.advisory.constant.SummaryStatus;
+import kr.suhsaechan.secbrief.advisory.change.NvdRecordRefresh;
 import kr.suhsaechan.secbrief.advisory.classification.ArticleClassification;
 import kr.suhsaechan.secbrief.advisory.fact.SourceFact;
 import kr.suhsaechan.secbrief.advisory.fact.SourceFactJson;
@@ -36,8 +38,8 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.DynamicUpdate;
 
 /**
- * 수집한 기사 1건: 제목, 원문 링크, 게시자, 게시일, 주제·중요도·키워드, AI 처리 상태, 분류·대표 이미지·요약 상태, 사실 값 (본문은 저장 안 함)
- * 생성 > CVE 병합(KEV 표시, NVD 링크로 교체) > AI 결과 반영 순으로 상태가 바뀜, 대표 이미지·요약은 따로 대기 > 저장
+ * 수집한 기사 1건: 제목, 원문 링크, 게시자, 게시일, 주제·중요도·키워드, AI 처리 상태, 분류·대표 이미지·요약 상태, 사실 값, 원문 변경·EPSS (본문은 저장 안 함)
+ * 생성 > CVE 병합(KEV 표시, NVD 링크로 교체) > AI 결과 반영 순으로 상태가 바뀜, 대표 이미지·요약은 따로 대기 > 저장, 원문이 바뀌면 변경 추적이 규칙으로 갱신
  */
 @Entity
 @Table(name = "article")
@@ -137,6 +139,14 @@ public class Article extends BaseEntity {
     @Embedded
     private ArticleSummaryState summaryState;
 
+    // 원문 변경 반영 상태: 원문 수정 시각, 화면 변경 시각, 철회 (#153, 모두 null 인 행은 getter 가 빈 상태로)
+    @Embedded
+    private ArticleSourceChangeState sourceChangeState;
+
+    // FIRST EPSS 점수·백분위·기준일 (#153, 모두 null 인 행은 getter 가 빈 상태로)
+    @Embedded
+    private ArticleEpssState epssState;
+
     /** 새 기사: 주제 GENERAL, 중요도 규칙 하한, AI 대기(PENDING), 번역 없음, 이미지 주소·요약 입력이 있으면 각각 대기(PENDING) 없으면 NONE */
     public static Article create(Source source, ArticleDraft draft, Instant collectedAt) {
         Article article = new Article();
@@ -209,6 +219,18 @@ public class Article extends BaseEntity {
         return true;
     }
 
+    /**
+     * 의심 브리핑 다시 쓰기 (#164 검토 큐): 저장된 브리핑이 있는 행만 다시 받은 입력으로 대기 (지금 브리핑은 지움)
+     * 새 브리핑은 저장 직후 다시 품질 점검. 반환: 대기로 바꿨는지 (브리핑이 없거나 이미 대기 중이면 false)
+     */
+    public boolean requestQualityRewrite(String refetchedSourceText) {
+        if (!summaryState.hasStoredBrief()) {
+            return false;
+        }
+        summaryState.restart(refetchedSourceText);
+        return true;
+    }
+
     /** 관리자 다시 요약 대상인지: 실패(FAILED)·입력 없음(NONE) (보이는 요약을 지우지 않게 DONE·PENDING 은 제외) */
     public boolean canResummarize() {
         return summaryState.getStatus() == SummaryStatus.FAILED || summaryState.getStatus() == SummaryStatus.NONE;
@@ -231,12 +253,72 @@ public class Article extends BaseEntity {
         return hasNewFacts || hasNewSourceText || hasNewImageSourceUrl;
     }
 
+    /** 원문 변경 상태 (열이 모두 null 이면 Hibernate 가 null 로 읽어 빈 상태로 바꿈) */
+    public ArticleSourceChangeState getSourceChangeState() {
+        if (sourceChangeState == null) {
+            sourceChangeState = ArticleSourceChangeState.unchecked();
+        }
+        return sourceChangeState;
+    }
+
+    /** EPSS 값 (열이 모두 null 이면 빈 값) */
+    public ArticleEpssState getEpssState() {
+        if (epssState == null) {
+            epssState = ArticleEpssState.empty();
+        }
+        return epssState;
+    }
+
+    /**
+     * NVD 지금 값 반영 (변경 추적, AI 안 씀): 사실 값·점수 열 > 철회(알림 처리 표시·다시 요약 대기 해제) > 원문 설명(제목 + 다시 요약 대기 또는 해시 기준값)
+     * > 원문 수정 시각 > 화면 변경 시각. 반환: 다시 요약을 요청했는지
+     */
+    public boolean applyNvdRecordRefresh(NvdRecordRefresh refresh, Instant recordModifiedAt, Instant detectedAt) {
+        this.sourceFactsJson = SourceFactJson.toJson(refresh.refreshedFacts());
+        this.cvssScore = refresh.cvssScore();
+        this.cvssVersion = refresh.cvssVersion();
+        if (refresh.isNewlyWithdrawn()) {
+            getSourceChangeState().markWithdrawn(detectedAt);
+            summaryState.cancelRefresh();
+            // 아직 알리지 않았으면 알리지 않음
+            if (urgentNotifiedAt == null) {
+                this.urgentNotifiedAt = detectedAt;
+            }
+        }
+        boolean isRefreshRequested = false;
+        if (refresh.changedSourceText() != null) {
+            if (refresh.changedTitle() != null) {
+                // 제목이 바뀌면 AI 제목 분석·분류를 다시 (번역 제목의 버전도 원문을 따라가게)
+                this.title = refresh.changedTitle();
+                resetAiState();
+            }
+            isRefreshRequested = summaryState.acceptChangedSourceText(refresh.changedSourceText(), detectedAt);
+        } else if (refresh.unchangedSourceText() != null) {
+            summaryState.markInputHashBaseline(refresh.unchangedSourceText());
+        }
+        getSourceChangeState().recordSourceModifiedAt(recordModifiedAt);
+        if (!refresh.visibleChanges().isEmpty()) {
+            getSourceChangeState().markVisibleChange(detectedAt);
+        }
+        return isRefreshRequested;
+    }
+
+    /** 바뀐 원문으로 브리핑을 다시 쓴 시각을 화면 변경으로 (목록 업데이트 표시) */
+    public void markBriefRewritten(Instant rewrittenAt) {
+        getSourceChangeState().markVisibleChange(rewrittenAt);
+    }
+
+    /** EPSS 반영 (FIRST 원문 값 그대로) */
+    public void applyEpss(BigDecimal epssScore, BigDecimal epssPercentile, LocalDate scoredOn) {
+        getEpssState().apply(epssScore, epssPercentile, scoredOn);
+    }
+
     public List<SourceFact> getSourceFacts() {
         return SourceFactJson.toSourceFacts(sourceFactsJson);
     }
 
     /** AI 결과 반영: 주제 + 검증 통과한 번역·회사·제품 이름(없으면 null) + 중요도(규칙 하한보다 낮으면 하한) > DONE */
-    public void applyAiAnalysis(ArticleTopic topic, String acceptedTranslatedTitle,
+    public void applyAiAnalysis(String topic, String acceptedTranslatedTitle,
                                 ArticleImportance aiImportance, String acceptedSubjectName) {
         aiAnalysisState.apply(topic, acceptedTranslatedTitle, acceptedSubjectName);
         this.importance = ArticleImportance.higherOf(aiImportance, toImportanceFloor());
@@ -250,6 +332,11 @@ public class Article extends BaseEntity {
     /** 분류 결과 반영: 분야·생태계·제품·패키지·근거 + 주요 + 분류 시각 */
     public void applyClassification(ArticleClassification classification, boolean isNotable, Instant classifiedAt) {
         classificationState.apply(classification, isNotable, classifiedAt);
+    }
+
+    /** 분류 code 1개 빼기 (알림 오탐 처리, #165): 제품·생태계는 비우고 분야는 대체 code (other, 없으면 null) */
+    public void removeClassificationCode(CatalogTagKind kind, String replacementFieldCode) {
+        classificationState.removeCode(kind, replacementFieldCode);
     }
 
     /** 다시 분류 대기로 (관리자 다시 분류, 제목이 바뀜) */

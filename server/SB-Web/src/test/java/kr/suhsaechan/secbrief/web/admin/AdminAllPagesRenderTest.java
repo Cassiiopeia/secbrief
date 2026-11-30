@@ -10,7 +10,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
@@ -41,7 +40,15 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     // 수집 실패로 바꿨다가 되돌릴 출처
     private static final String FAILING_SOURCE_CODE = "UBUNTU_USN";
     private static final String HISTORY_CONFIG_KEY = "SUMMARY_DAILY_LIMIT";
+    // 사이드바 메뉴 전체 (admin-layout.html 순서): 현황 4 · 수집 9 · 알림 3 · 사용자 2 · 설정 3 · 관리자 2
+    private static final List<String> SIDEBAR_MENU_PATHS = List.of("/admin", "/admin/reviews", "/admin/alert-level",
+            "/admin/logs", "/admin/sources", "/admin/health", "/admin/briefings", "/admin/source-changes",
+            "/admin/catalog-tags", "/admin/interests", "/admin/classification", "/admin/stories", "/admin/notices",
+            "/admin/alerts", "/admin/share-links", "/admin/feedback", "/admin/search-queries", "/admin/settings",
+            "/admin/ai-keys", "/admin/ai-calls", "/admin/audit", "/admin/password");
     // 행 있는 화면 확인용 값 (요약 실패 사유, 다시 분류 기록)
+    // 같은 사건 묶음 렌더 확인 기사 제목 (#163)
+    private static final String RENDER_STORY_TITLE = "렌더 확인 같은 사건 보도";
     private static final String RENDER_FAILURE_REASON = "render failure reason";
     private static final String RENDER_RECLASSIFY_DETAIL = "articles=4242";
 
@@ -59,6 +66,7 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     @BeforeEach
     void clearAdminListTables() {
         jdbcTemplate.update("delete from notification");
+        jdbcTemplate.update("delete from review_item");
         jdbcTemplate.update("delete from ai_call_log");
         jdbcTemplate.update("delete from push_device");
         jdbcTemplate.update("delete from system_config_history where config_key = ?", HISTORY_CONFIG_KEY);
@@ -72,9 +80,11 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
                 originalFailingSourceState.get("is_enabled"), originalFailingSourceState.get("last_status"), FAILING_SOURCE_CODE);
         jdbcTemplate.update("delete from collect_run where error_code = 'RENDER_TEST_FAILURE'");
         jdbcTemplate.update("delete from admin_audit_log where detail = ?", RENDER_RECLASSIFY_DETAIL);
-        // 다른 테스트 클래스가 보는 표는 비워 둠 (알림 기록·기기)
+        // 다른 테스트 클래스가 보는 표는 비워 둠 (알림 기록·기기·분류 후보)
         jdbcTemplate.update("delete from notification");
+        jdbcTemplate.update("delete from review_item");
         jdbcTemplate.update("delete from push_device");
+        jdbcTemplate.update("delete from source_change_check");
     }
 
     @Test
@@ -93,6 +103,8 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin/ai-calls").andExpect(content().string(containsString("아직 남은 호출 기록이 없어요")));
         getAsAdmin("/admin/settings/" + HISTORY_CONFIG_KEY + "/history")
                 .andExpect(content().string(containsString("아직 바꾼 적이 없어요")));
+        getAsAdmin("/admin/source-changes").andExpect(content().string(containsString("아직 추적한 적이 없어요")))
+                .andExpect(content().string(containsString("아직 바뀐 원문이 없어요")));
     }
 
     @Test
@@ -103,9 +115,23 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         long alertId = jdbcTemplate.queryForObject(
                 "select id from notification where kind = 'ALERT' and push_device_id is null order by id limit 1", Long.class);
 
+        // 원문 변경 (#153): 성공한 NVD 추적 1번, 실패한 EPSS 1번, 점수 변경 1건
+        jdbcTemplate.update("insert into source_change_check (check_kind, status, window_start, window_end, read_count, "
+                + "changed_article_count, refresh_skipped_count, started_at, finished_at) "
+                + "values ('NVD_MODIFIED', 'SUCCESS', now() - interval '3 hours', now(), 7676, 12, 5, now(), now())");
+        jdbcTemplate.update("insert into source_change_check (check_kind, status, error_code, started_at, finished_at) "
+                + "values ('EPSS', 'FAILED', 'EXTERNAL_API_ERROR', now(), now())");
+        jdbcTemplate.update("insert into article_change (article_id, change_kind, previous_value, current_value, source_code, "
+                + "is_backfill, detected_at) values (?, 'CVSS_SCORE', '9.3', '8.7', 'NVD', false, now())", failedArticleId);
+
         for (String pagePath : listPagePaths(noticeId)) {
             expectAdminPage(pagePath);
         }
+        getAsAdmin("/admin/source-changes").andExpect(content().string(containsString("NVD 수정분")))
+                .andExpect(content().string(containsString("EXTERNAL_API_ERROR")))
+                .andExpect(content().string(containsString("8.7")))
+                .andExpect(content().string(containsString("href=\"/admin/briefings/" + failedArticleId + "\"")));
+        getAsAdmin("/admin/briefings").andExpect(content().string(containsString("원문 변경 다시 쓰기 대기")));
         for (String pagePath : List.of("/admin/briefings/" + failedArticleId, "/admin/alerts/" + alertId,
                 "/admin/alerts?scope=device", "/admin/alerts?scope=digest")) {
             expectAdminPage(pagePath);
@@ -134,15 +160,46 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin/alerts").andExpect(content().string(containsString("렌더 확인 긴급 알림")))
                 .andExpect(content().string(containsString("방해 금지로 보류 중")));
         getAsAdmin("/admin/ai-calls").andExpect(content().string(containsString("render-model")));
+        getAsAdmin("/admin/classification?tab=proposals").andExpect(content().string(containsString("렌더 확인 주제")))
+                .andExpect(content().string(containsString("렌더 확인 제품")));
+        // 검토할 일: 종류 카드(대기 수) + 공통 목록 (#168)
+        getAsAdmin("/admin/reviews").andExpect(content().string(containsString("새 주제 후보")))
+                .andExpect(content().string(containsString("검색 실패 검색어")));
+        getAsAdmin("/admin/reviews/CATALOG_TOPIC").andExpect(content().string(containsString("렌더 확인 주제")))
+                .andExpect(content().string(containsString("/admin/reviews/items/")));
         getAsAdmin("/admin/settings/" + HISTORY_CONFIG_KEY + "/history").andExpect(content().string(containsString("렌더 확인 이유")));
+        for (String storyPagePath : List.of("/admin/stories", "/admin/stories?tab=proposals", "/admin/stories?tab=stories")) {
+            getAsAdmin(storyPagePath).andExpect(content().string(containsString(RENDER_STORY_TITLE)));
+        }
+        getAsAdmin("/admin/stories?tab=stories").andExpect(content().string(containsString("대표로")));
     }
 
     // 목록 화면마다 1행 이상: 공지, 긴급 알림(보냄·보류·기기 전용·아침 요약), AI 호출(성공·실패), 알림 기기·관심 기술, 설정 이력, 수집 실패 출처, 요약 실패 기사(사유), 다시 분류 기록
     private long seedRows() {
         // @Import 로 테스트 컨텍스트를 하나 더 만들지 않게 직접 생성 (DB 연결 수 한도)
-        Article article = new ArticleTestWriter(articleRepository, sourceRepository).saveNews(Instant.now(), ArticleTopic.GENERAL);
+        Article article = new ArticleTestWriter(articleRepository, sourceRepository).saveNews(Instant.now(), "GENERAL");
         jdbcTemplate.update("update article set summary_status = 'FAILED', summary_failure_reason = ? where id = ?",
                 RENDER_FAILURE_REASON, article.getId());
+        // 분류 후보: 대기 1개(근거 기사 1건) + 무시 1개
+        jdbcTemplate.update("insert into review_item (kind_code, target_key, display_name, origin, status, resolution_action, "
+                + "evidence_count, first_seen_at, last_seen_at, resolved_at) "
+                + "values ('CATALOG_TOPIC', '렌더확인주제', '렌더 확인 주제', 'AI', 'PENDING', null, 1, now(), now(), null), "
+                + "('CATALOG_PRODUCT', '렌더확인제품', '렌더 확인 제품', 'SUBJECT', 'IGNORED', 'ignore', 1, now(), now(), now())");
+        jdbcTemplate.update("insert into review_item_evidence (item_id, evidence_key, article_id, first_seen_at, last_seen_at) "
+                + "select id, 'article:' || ?, ?, now(), now() from review_item", article.getId(), article.getId());
+        // 같은 사건 묶음 (#163): 자동 묶음 1개(기사 2건) + 대기 후보 1개 + 무시한 후보 1개 (공통 검토 큐 STORY_PAIR)
+        Article storyArticle = new ArticleTestWriter(articleRepository, sourceRepository).saveNews(Instant.now(), "GENERAL");
+        jdbcTemplate.update("update article set title = ? where id = ?", RENDER_STORY_TITLE, storyArticle.getId());
+        long storyId = jdbcTemplate.queryForObject("insert into article_story (lead_article_id, article_count, first_published_at, "
+                + "last_published_at) values (?, 2, now(), now()) returning id", Long.class, article.getId());
+        jdbcTemplate.update("insert into article_story_member (article_id, story_id, match_reason, match_score, joined_by, joined_at) "
+                + "values (?, ?, 'FIRST', 0.850, 'AUTO', now()), (?, ?, 'SAME_SUBJECT', 0.850, 'AUTO', now())",
+                article.getId(), storyId, storyArticle.getId(), storyId);
+        jdbcTemplate.update("insert into review_item (kind_code, target_key, display_name, origin, status, resolution_action, "
+                + "evidence_count, first_seen_at, last_seen_at, resolved_at) "
+                + "values ('STORY_PAIR', '1:2', ?, 'SIMILAR_TITLE:0.780', 'PENDING', null, 2, now(), now(), null), "
+                + "('STORY_PAIR', '3:4', ?, 'SAME_SUBJECT:0.720', 'IGNORED', 'ignore', 2, now(), now(), now())",
+                RENDER_STORY_TITLE, RENDER_STORY_TITLE);
         jdbcTemplate.update("insert into notification (kind, title, body, link_url, is_pinned, pushed_at) "
                 + "values ('NOTICE', '렌더 확인 공지', '줄 1\n줄 2', 'https://example.test', true, now())");
         jdbcTemplate.update("insert into notification (kind, alert_category, title, body, pushed_at, open_count) "
@@ -180,19 +237,28 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         List<String> pagePaths = new ArrayList<>(List.of("/admin", "/admin/sources", "/admin/notices", "/admin/alerts",
                 "/admin/settings", "/admin/settings/" + HISTORY_CONFIG_KEY + "/history", "/admin/ai-keys", "/admin/ai-calls",
                 "/admin/audit", "/admin/password", "/admin/catalog-tags", "/admin/catalog-tags?kind=PRODUCT",
-                "/admin/briefings", "/admin/interests", "/admin/share-links", "/admin/alert-level", "/admin/notices/new"));
+                "/admin/briefings", "/admin/interests", "/admin/share-links", "/admin/alert-level", "/admin/notices/new",
+                "/admin/classification", "/admin/classification?tab=proposals", "/admin/classification?tab=proposals&kind=PRODUCT",
+                "/admin/classification?tab=topics", "/admin/logs", "/admin/logs?tab=errors", "/admin/source-changes",
+                "/admin/reviews", "/admin/reviews/SEARCH_MISS", "/admin/reviews/CATALOG_TOPIC", "/admin/search-queries",
+                "/admin/search-queries?days=30", "/admin/stories", "/admin/stories?tab=proposals", "/admin/stories?tab=stories",
+                "/admin/stories?tab=stories&page=1",
+                "/admin/health", "/admin/sources/KISA/health"));
         if (noticeId != null) {
             pagePaths.add("/admin/notices/" + noticeId + "/edit");
         }
         return pagePaths;
     }
 
-    // 공통: 200, 틀(사이드바·본문 건너뛰기), 화면 제목 h1
+    // 공통: 200, 틀(사이드바·본문 건너뛰기), 사이드바 메뉴 전체 (병합 때 빠지지 않게), 화면 제목 h1
     private void expectAdminPage(String pagePath) throws Exception {
-        getAsAdmin(pagePath).andExpect(status().isOk())
+        ResultActions pageResult = getAsAdmin(pagePath).andExpect(status().isOk())
                 .andExpect(content().string(containsString("본문으로 건너뛰기")))
                 .andExpect(content().string(containsString("id=\"adminMainContent\"")))
                 .andExpect(content().string(containsString("<h1 class=\"text-2xl font-bold\">")));
+        for (String menuPath : SIDEBAR_MENU_PATHS) {
+            pageResult.andExpect(content().string(containsString("href=\"" + menuPath + "\"")));
+        }
     }
 
     private ResultActions getAsAdmin(String path) throws Exception {

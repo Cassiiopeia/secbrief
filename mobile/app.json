@@ -2,7 +2,7 @@
   "expo": {
     "name": "시큐브리프",
     "slug": "secbrief",
-    "version": "0.11.0",
+    "version": "0.12.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "secbrief",
@@ -26,7 +26,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "kr.suhsaechan.secbrief",
-      "versionCode": 24,
+      "versionCode": 25,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -52,6 +52,20 @@
     "plugins": [
       "expo-router",
       [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/SecBriefSans-Regular.ttf",
+            "./assets/fonts/SecBriefSans-Medium.ttf",
+            "./assets/fonts/SecBriefSans-SemiBold.ttf",
+            "./assets/fonts/SecBriefSans-Bold.ttf",
+            "./assets/fonts/SecBriefSans-ExtraBold.otf",
+            "./assets/fonts/SecBriefMono-Regular.ttf",
+            "./assets/fonts/SecBriefMono-Bold.ttf"
+          ]
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#F4F4F0",
@@ -60,6 +74,14 @@
           "dark": {
             "backgroundColor": "#131313"
           }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "의견 보내기에 붙일 사진을 고를 때 사진 보관함을 열어요.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       [

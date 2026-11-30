@@ -6,7 +6,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.web.support.ArticleTestWriter;
@@ -42,9 +41,9 @@ class ArticleAiQueueOrderTest extends PostgresContainerTestSupport {
     @Test
     void readsNewestPublishedArticleFirst() {
         // 먼저 수집한(= id 가 작은) 기사가 더 새 소식일 수 있음: id 가 아니라 게시일로 정렬
-        Article newestArticle = articleTestWriter.saveNews(NOW, ArticleTopic.GENERAL);
-        Article oldestArticle = articleTestWriter.saveNews(NOW.minus(Duration.ofDays(3)), ArticleTopic.GENERAL);
-        Article middleArticle = articleTestWriter.saveNews(NOW.minus(Duration.ofHours(2)), ArticleTopic.GENERAL);
+        Article newestArticle = articleTestWriter.saveNews(NOW, "GENERAL");
+        Article oldestArticle = articleTestWriter.saveNews(NOW.minus(Duration.ofDays(3)), "GENERAL");
+        Article middleArticle = articleTestWriter.saveNews(NOW.minus(Duration.ofHours(2)), "GENERAL");
 
         List<Article> pendingArticles =
                 articleRepository.findByAiAnalysisState_StatusOrderByPublishedAtDescIdDesc(AiStatus.PENDING, Limit.of(20));
@@ -55,8 +54,8 @@ class ArticleAiQueueOrderTest extends PostgresContainerTestSupport {
 
     @Test
     void breaksPublishedAtTieWithLargerIdFirst() {
-        Article firstSavedArticle = articleTestWriter.saveNews(NOW, ArticleTopic.GENERAL);
-        Article secondSavedArticle = articleTestWriter.saveNews(NOW, ArticleTopic.GENERAL);
+        Article firstSavedArticle = articleTestWriter.saveNews(NOW, "GENERAL");
+        Article secondSavedArticle = articleTestWriter.saveNews(NOW, "GENERAL");
 
         assertThat(articleRepository.findByAiAnalysisState_StatusOrderByPublishedAtDescIdDesc(AiStatus.PENDING, Limit.of(20)))
                 .extracting(Article::getId).containsExactly(secondSavedArticle.getId(), firstSavedArticle.getId());
@@ -64,11 +63,11 @@ class ArticleAiQueueOrderTest extends PostgresContainerTestSupport {
 
     @Test
     void readsOnlyPendingArticlesUpToLimit() {
-        Article newestArticle = articleTestWriter.saveNews(NOW, ArticleTopic.GENERAL);
+        Article newestArticle = articleTestWriter.saveNews(NOW, "GENERAL");
         // 분석이 끝난 기사 (주제가 정해짐): 대기열에서 빠짐
-        articleTestWriter.saveNews(NOW.minus(Duration.ofMinutes(1)), ArticleTopic.RANSOMWARE);
-        articleTestWriter.saveNews(NOW.minus(Duration.ofHours(1)), ArticleTopic.GENERAL);
-        articleTestWriter.saveNews(NOW.minus(Duration.ofHours(2)), ArticleTopic.GENERAL);
+        articleTestWriter.saveNews(NOW.minus(Duration.ofMinutes(1)), "RANSOMWARE");
+        articleTestWriter.saveNews(NOW.minus(Duration.ofHours(1)), "GENERAL");
+        articleTestWriter.saveNews(NOW.minus(Duration.ofHours(2)), "GENERAL");
 
         assertThat(articleRepository.findByAiAnalysisState_StatusOrderByPublishedAtDescIdDesc(AiStatus.PENDING, Limit.of(20))).hasSize(3);
         assertThat(articleRepository.findByAiAnalysisState_StatusOrderByPublishedAtDescIdDesc(AiStatus.PENDING, Limit.of(1)))

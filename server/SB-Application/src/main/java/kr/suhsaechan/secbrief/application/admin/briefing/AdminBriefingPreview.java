@@ -6,10 +6,11 @@ import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.ArticleSummaryState;
 import kr.suhsaechan.secbrief.advisory.fact.SourceFact;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
+import kr.suhsaechan.secbrief.application.admin.briefing.quality.AdminBriefingQuality;
 
 /**
- * 브리핑 미리보기 1건: 기사(제목·번역 제목·출처·원문·시각), 요약 상태, 브리핑(없으면 null) 또는 이전 구조 요약, 원문 사실 값
- * 앱 상세와 같은 값을 읽음 (화면 모양은 관리자 화면 것)
+ * 브리핑 미리보기 1건: 기사(제목·번역 제목·출처·원문·시각), 요약 상태, 브리핑(없으면 null) 또는 이전 구조 요약, 원문 사실 값,
+ * 숨김 여부·품질 점검 결과 (#164). 앱 상세와 같은 값을 읽되 숨긴 브리핑도 보여 줌 (화면 모양은 관리자 화면 것)
  */
 public record AdminBriefingPreview(
         long articleId,
@@ -28,19 +29,23 @@ public record AdminBriefingPreview(
         String legacySummary,
         List<String> legacyKeyPoints,
         List<SourceFact> sourceFacts,
-        boolean canResummarize
+        boolean canResummarize,
+        // 관리자가 숨긴 브리핑 (앱은 원문 링크만)
+        boolean isBriefHidden,
+        // 지금 브리핑의 품질 점검 결과 (점검 전이면 null)
+        AdminBriefingQuality quality
 ) {
 
-    public static AdminBriefingPreview of(Article article) {
+    public static AdminBriefingPreview of(Article article, AdminBriefingQuality quality) {
         ArticleSummaryState summaryState = article.getSummaryState();
         String translatedTitle = article.getAiAnalysisState().getTranslatedTitle();
-        boolean hasBrief = summaryState.hasBrief();
+        boolean hasBrief = summaryState.hasStoredBrief();
         return new AdminBriefingPreview(article.getId(), article.getTitle(),
                 translatedTitle == null || translatedTitle.equals(article.getTitle()) ? null : translatedTitle,
                 article.getSource().getDisplayName(), article.getOriginalUrl(), article.getPublishedAt(),
                 article.getCollectedAt(), AdminBriefingStatus.of(summaryState), summaryState.getAttemptCount(),
                 summaryState.getFailureReason(), hasBrief ? summaryState.getBrief() : null,
                 hasBrief ? null : summaryState.getSummary(), hasBrief ? List.of() : summaryState.getKeyPoints(),
-                article.getSourceFacts(), article.canResummarize());
+                article.getSourceFacts(), article.canResummarize(), summaryState.isBriefHidden(), quality);
     }
 }

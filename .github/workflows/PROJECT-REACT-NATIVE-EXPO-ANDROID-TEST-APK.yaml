@@ -48,9 +48,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      # 전체 이력: 테스터 노트가 기준 브랜치 이후 커밋을 나열함
       - name: 레포 체크아웃
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           ref: ${{ inputs.branch || github.ref }}
 
       - name: Node 준비
@@ -145,6 +147,30 @@ jobs:
           echo "has_key=true" >> "$GITHUB_OUTPUT"
           echo "path=$CREDENTIALS_PATH" >> "$GITHUB_OUTPUT"
 
+      # 테스터 노트: projectops 공통 형식 (projectops#1303, version.yml 언어). 스크립트 실패 시 고정 머리글
+      - name: Firebase 테스터 노트 만들기
+        id: firebase_notes
+        if: steps.firebase_credentials.outputs.has_key == 'true'
+        env:
+          BRANCH_NAME: ${{ inputs.branch || github.ref_name }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          NOTES_FILE="$RUNNER_TEMP/firebase-release-notes.txt"
+          VERSION=$(sed -nE 's/^version:[[:space:]]*"?([0-9][0-9.]*)"?.*/\1/p' version.yml | head -n 1)
+          python3 .github/scripts/test_build_notes.py write --target firebase --output "$NOTES_FILE" \
+            --branch "$BRANCH_NAME" --commit HEAD --build-number "$BUILD_NUMBER" --version "$VERSION" \
+            --default-branch "$BASE_BRANCH" || true
+          if [ ! -s "$NOTES_FILE" ]; then
+            printf '테스트 빌드 #%s\n브랜치: %s\n커밋: %s\n' "$BUILD_NUMBER" "$BRANCH_NAME" "${GITHUB_SHA:0:7}" > "$NOTES_FILE"
+          fi
+          cat "$NOTES_FILE"
+          {
+            echo "notes<<__PROJECTOPS_NOTES__"
+            cat "$NOTES_FILE"
+            echo "__PROJECTOPS_NOTES__"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Firebase App Distribution 에 올리기
         if: steps.firebase_credentials.outputs.has_key == 'true'
         uses: wzieba/Firebase-Distribution-Github-Action@v1
@@ -153,10 +179,7 @@ jobs:
           serviceCredentialsFile: ${{ steps.firebase_credentials.outputs.path }}
           groups: ${{ env.FIREBASE_TESTER_GROUP }}
           file: ${{ steps.apk_path.outputs.path }}
-          releaseNotes: |
-            테스트 빌드 #${{ github.run_number }}
-            브랜치: ${{ inputs.branch || github.ref_name }}
-            커밋: ${{ github.sha }}
+          releaseNotes: ${{ steps.firebase_notes.outputs.notes }}
 
       - name: Firebase 서비스 계정 키 지우기
         if: always()

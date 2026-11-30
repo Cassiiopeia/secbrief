@@ -8,6 +8,7 @@ import * as path from 'path';
 import { toTagCatalog } from '@/data/mappers/catalog-tag-mapper';
 import { toNewArticleCounts } from '@/data/mappers/new-article-counts-mapper';
 import { toNoticeModals } from '@/data/mappers/notice-modal-mapper';
+import { toNotificationFeedbackReasons, toNotificationFeedbackResult } from '@/data/mappers/notification-feedback-mapper';
 import { toAppNotificationDetail } from '@/data/mappers/notification-response-mapper';
 import { toAlertEstimate } from '@/data/models/alert-estimate';
 
@@ -68,4 +69,15 @@ test('공지 상세 GET /api/v1/notifications/{id} (NOTICE): 이미지 + 웹 주
   expect(detail?.kind).toBe('NOTICE');
   expect(detail?.image?.width).toBe(1200);
   expect(detail?.callToAction).toEqual({ kind: 'WEB_URL', label: '자세히 보기', target: detail?.linkUrl });
+});
+
+test('알림 피드백 사유 GET /api/v1/notification-feedback/reasons: code·이름 (#165)', () => {
+  const reasons = toNotificationFeedbackReasons(readContract('notification-feedback-reasons.json'));
+  expect(reasons?.[0]).toEqual({ code: expect.any(String), label: expect.any(String) });
+});
+
+test('알림 피드백 POST /api/v1/notifications/{id}/feedback: 보내게 한 관심 기술(종류·code·이름) + 관심 기술 밖 종류 (#165)', () => {
+  const feedbackResult = toNotificationFeedbackResult(readContract('notification-feedback.json'), 'NOT_RELEVANT');
+  expect(feedbackResult?.interestLinks[0]).toEqual({ kind: 'PRODUCT', code: expect.any(String), name: expect.any(String), isSubscribed: true });
+  expect(feedbackResult?.alertCategories).toEqual([]);
 });

@@ -14,6 +14,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `SB-Common` | ErrorCode, CustomException, 표준 응답(ApiResponse, ErrorResponse), BaseEntity |
 | `SB-Domain-Member` | 푸시 기기(토큰, 켠 알림 종류, 방해 금지 시간), 알림함 기록(긴급 알림·공지사항), 보류 푸시, 푸시 발송 규약과 Expo 구현 |
 | `SB-Domain-Advisory` | 수집한 보안 공지·뉴스, 취약점, 관심 제품 |
+| `SB-Domain-Operation` | 운영 감시: 감지 기록·대상별 기준, 운영자 알림 기기·보낸 기록, 웹 알림 발송(RFC 8291 암호화·RFC 8292 VAPID, JDK HTTP) (#167) |
 | `SB-Application` | 여러 도메인을 묶는 유스케이스 (수집, AI 제목 분석·요약, 임베딩, 긴급 알림·알림함·공지·방해 금지, 이미지 저장) |
 | `SB-Web` | 시작점, Controller, 전역 예외 처리, 스케줄러, Flyway 마이그레이션 |
 | `SB-Tool` | 로컬 전용 도구 (요약 하네스 평가, 밀린 요약 적재). 서버 이미지에 들어가지 않음 |
@@ -39,6 +40,26 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
   상세 응답 `isSummaryPending` 은 `summary_status = PENDING` 일 때만 true 다 (입력 없음·실패·완료는 false, 앱은 true 일 때만 "준비 중" 카드, #87).
 - 제목 번역은 한글로만 쓴다 (`ArticleTitleAnalysisPrompt` 지시). 원문에 없는 한자가 섞이면(`ArticleTitleAnalysisPolicy.findHanjaNotInOriginal`) 그 건만 묶어 고쳐 쓰기를 1번 부르고(`TranslatedTitleRepairPrompt`, 호출 기록 `TITLE_TRANSLATION_REPAIR`), 그래도 남으면 번역을 버려 원문 제목으로 보인다 (#87).
 - 취약점 기록 제목(NVD `CVE-…: 설명`, GHSA `패키지: 결함`)은 번역하지 않고 제품 + 결함 종류만 45자 안팎으로 쓴다. CVE 번호(배지·확인된 정보에 있음)·경로·함수명은 빼고 버전은 원문에 있을 때만 (`ArticleTitleAnalysisPrompt.VULNERABILITY_RECORD_TITLE_RULES`, 고쳐 쓰기 지시도 같은 원본, #123). 이미 저장된 제목은 다시 쓰지 않는다.
+
+## 공통 검토 큐 (#168) · 검색 실패 검색어 (#166)
+
+설계: [docs/superpowers/specs/2026-11-29-review-queue-foundation-design.md](../docs/superpowers/specs/2026-11-29-review-queue-foundation-design.md)
+
+- 자동으로 찾은 후보(분류 후보, 검색 실패 검색어, 앞으로 보도 묶음·출처 이상·요약 품질·알림 오탐)는 모두 `review_*` 표 하나로 쌓는다. 새 큐가 자기 표·상태 enum 을 만들면 규칙 테스트(`docs/architecture/rules/review-*`)가 막는다.
+- 새 큐 붙이기: (1) 마이그레이션으로 `review_kind` 행 (이름·근거 이름·단위·추천 기준·무시 기한·근거 보관·전용 화면) (2) 감지 지점에서 `ReviewItemRecorder.record(new ReviewSignal(종류, 대상 키, 표기, 나온 곳, ReviewEvidence.ofArticle(id) 또는 ofCount(키, 예시, 횟수)))` (3) `@Component ReviewKindHandler` (동작 목록 + 실행). 대기 확인·잠금·무시 기한·처리 기록·감사·관리자 표는 공통이 한다.
+- 관리자: `/admin/reviews` (종류별 대기·추천 + 처리 기록, 대시보드 신호), `/admin/reviews/{kind}` (전용 화면 없는 종류), 처리 POST 는 `/admin/reviews/items/{id}/actions/{code}` 한 곳 (`returnTo` 는 `/admin/` 아래만).
+- #144 `catalog_proposal` 은 V0.17.0 이 `review_*` 로 옮겼다 (id 그대로). 배포 전환 중 이전 서버가 쓰는 값은 트리거가 `review_*` 에 더한다. 이전 표·트리거는 다음 배포에서 지운다.
+- 검색 API `previousQuery`(선택): 앱이 30초 안 이어 찾을 때 앞 검색어. 검색어는 메모리에서 세고 1분마다 `search_query_daily`(서울 날짜 + 정규화 키, 기기·IP·시각 없음)에 더한다. 메일·전화번호·IP 꼴 검색어는 세지 않는다. 0건·바로 다시 검색은 `SEARCH_MISS` 큐 근거, 보관 기간은 그 종류의 근거 보관 기간(90일) 한 곳.
+- 검색 글자 일치는 검색어가 카탈로그 제품·분야를 가리키면(`CatalogEntry.isNamedAs`) 그 code 기사와 항목 이름·강한 낱말도 찾는다. 별칭 원본은 분류 카탈로그 `match_terms` 하나다.
+
+## AI 브리핑 품질 자동 점검 (#164)
+
+설계: [docs/superpowers/specs/2026-11-30-brief-quality-check-design.md](../docs/superpowers/specs/2026-11-30-brief-quality-check-design.md)
+
+- 점검은 규칙만 쓴다 (AI 호출 없음, `BriefQualityPolicy`): 원문 제목 + 원문 글 + 사실 값 + CVE·CVSS 열과 대조해 원문에 없는 버전·숫자·CVE 번호·영향 대상 이름, 사실 값과 다른 CVSS 점수, 원문에 없는 한자·가나, 너무 짧은 무슨 일(30자 미만), 일반 문구를 의심으로 본다. 원문 글이 없으면 원문 글이 필요 없는 3개(CVSS·짧음·일반 문구)만 (`FACTS_ONLY`).
+- 시점 2개: 새 브리핑 저장 커밋 뒤(`ArticleSummaryResultRecorder` > `BriefQualityCheckService.checkSavedBrief`, 저장할 때 쓴 원문 글로, 실패는 로그만) + 관리자 일괄 점검(`/admin/briefings/quality`, 원문 글 다시 받기, 하루 상한 `BRIEF_QUALITY_DAILY_CHECK_LIMIT` 기본 200). 데일리시큐는 게시자 요약만 다시 받아서 일괄 점검에서는 사실 값만 대조한다.
+- 의심 브리핑은 공통 검토 큐 종류 `BRIEF_QUALITY` (대상 키 `article:{id}:{브리핑 해시}`, 의심 값 1개 = 근거 1개). 처리 3개: 다시 쓰기(원문 글 다시 받아 대기, 새 브리핑은 다시 점검), 숨기고 원문 링크만(`summary_hidden_at`, 앱·공유·알림은 요약 없음과 같음), 문제 없음. 그 사이 브리핑이 바뀌면 다시 쓰기·숨기기는 `ARTICLE_BRIEF_CHANGED`.
+- 점검 기록은 `brief_quality_check` (출처별 주별 의심률), 지금 브리핑의 점검 시각은 `article.summary_quality_checked_at` (새 브리핑이면 비움).
 
 ## 외부 연동 설정 (환경변수 또는 운영 설정 파일)
 
@@ -77,7 +98,9 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | 기사 분류 (백필·다시 분류·AI 대기 초과) | `classification.enabled`(`CLASSIFICATION_ENABLED`), `classification.tick-milliseconds`, `classification.batches-per-tick`, `classification.initial-delay-milliseconds` | 켜짐, 1분, 10번(x200건), 45초 |
 | KISA 지난 글 채우기 | `collect.kisa-backfill-tick-milliseconds`, `collect.kisa-backfill-initial-delay-milliseconds` | 6시간, 3분 (`collect.enabled=false` 면 함께 꺼짐) |
 | KISA 새 글 본문을 요약 입력으로 (#57) | `collect.kisa-page-text-enabled` | 켜짐 (`false` 면 KISA 글은 요약 입력 없이 저장) |
+| 원문 변경 추적 (NVD 수정분 대조, EPSS, #153) | `source-change.enabled`, `source-change.tick-milliseconds`, `source-change.initial-delay-milliseconds`, `source-change.epss-tick-milliseconds`, `source-change.epss-initial-delay-milliseconds`, `source-change.epss-base-url` | 켜짐, 2시간, 4분, 1시간(12시간에 1번), 6분, `https://api.first.org/data/v1/epss` |
 | 경보단계 (해외 지표 읽기, 지난 경보단계 글 긴급 해제) | `alert-level.enabled`, `alert-level.tick-milliseconds`, `alert-level.initial-delay-milliseconds` | 켜짐, 1시간, 20초 |
+| 이상 감지 (#167) | `health.enabled`, `health.tick-milliseconds`, `health.initial-delay-milliseconds`, `operator-alert.web-push.allowed-endpoint-host-suffixes`, `operator-alert.web-push.subject` | 켜짐, 10분, 5분, 푸시 서비스 4곳(FCM·Mozilla·WNS·Apple), 서비스 안내 주소 |
 
 ## 알림함 · 공지사항 · 방해 금지 시간 (#70)
 
@@ -93,6 +116,20 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 방해 금지 시간은 기기 시간대 기준 `[시작, 끝)`, 끝이 이르면 자정을 넘긴다. 켰을 때 시작 == 끝은 `QUIET_HOURS_SAME_TIME`, 모르는 시간대는 `INVALID_TIME_ZONE`. 기존·새 기기 모두 기본 꺼짐.
 - 방해 금지 시간이면 그 기기가 받을 글을 `push_device_held_push` 에 보류하고 (KEV 도 예외 없음), 끝난 뒤 첫 알림 틱에 1건이면 그대로, 여러 건이면 모음 1건을 보낸다. 실패하면 보류분을 남긴다.
 - 공지사항은 관리자 화면(`/admin/notices`)에서 쓰고, 올릴 때 "푸시도 보내기"를 고르면 알림을 켠 기기 전체에 보낸다 (방해 금지면 보류). 고칠 때는 다시 보내지 않는다. 발송 기록 화면은 `/admin/alerts`.
+
+## 알림 받은 기기 수 (#148) · 알림 피드백과 관심 기술 오탐 (#165)
+
+설계: [docs/superpowers/specs/2026-11-30-notification-feedback-and-delivery-counts-design.md](../docs/superpowers/specs/2026-11-30-notification-feedback-and-delivery-counts-design.md)
+
+| API (인증 없음) | 응답 `data` |
+|---|---|
+| `GET /api/v1/notification-feedback/reasons` | `{reasons[{code, label}]}` (`notification_feedback_reason` 켜진 행, 순서 그대로) |
+| `POST /api/v1/notifications/{id}/feedback` | 요청 `{kind HELPFUL\|NOT_RELEVANT, reasonCode(관련 없어요 필수), pushToken(선택), articleId(선택)}` > `{kind, reasonCode, interestLinks[{kind, code, name, isSubscribed}], alertCategories[]}`. 없는 기록 404, 공지 `INVALID_REQUEST`, 모르는 사유 `NOTIFICATION_FEEDBACK_REASON_NOT_FOUND` |
+
+- 받은 기기 수: `notification.target/accepted/failed/unregistered_device_count`. 발송 경로 4곳(긴급 알림·공지·방해 금지 보류분·아침 요약)이 `NotificationDeliveryTally` > `PushDeliveryRecorder.addDeliveryCounts` 한 곳으로 더한다. 대상 = 받음 + 실패 + 무효 + 지금 보류 중 (보류분은 보낼 때 받음·무효만 더하고, 보류분 실패는 다시 보내 세지 않음). 관리자 알림 기록 표·상세에 받은 기기와 누름률(누름 ÷ 받은 기기).
+- 피드백은 기기·알림 1쌍에 1행(`notification_feedback.push_device_id`, 토큰·IP 없음, 다시 누르면 바뀜). 토큰이 없으면 건수만 남긴다.
+- 관심 기술 연결 = 관심 기술로 보낸 기사(`notification_article.alert_category = INTEREST`) x 기기 관심 기술 (`AlertRoutingPolicy.findMatchedInterests`, 알림 판정과 같은 규칙). 앱은 응답의 연결을 `PUT /api/v1/push-devices/interest` 로 끈다.
+- 오탐 신호 사유(`is_mismatch_signal`)를 그 기기가 처음 내면 연결마다 공통 검토 큐 `ALERT_MISMATCH` 근거(대상 키 `{종류}:{code}:article:{번호}`, 근거 = 사유별 횟수). 처리(`AlertMismatchReviewKindHandler`): 별칭 빼기(분류 낱말에서 빼고 그 기사 다시 분류) · 기사에서 태그 빼기 · 무시(30일).
 
 ## 공지 모달 · 이미지 · 버튼 (#130)
 
@@ -157,8 +194,25 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 기기별 앱 열기 (`ShareVisitor`, User-Agent 낱말 판별 `InAppBrowser`): Android 는 `intent://articles/{id}#Intent;scheme=secbrief;package=...;S.browser_fallback_url=<Play>;end` 자동 시도, iOS 앱 안 브라우저(카카오톡·인스타그램·페이스북·라인·네이버)는 `secbrief://articles/{id}` 자동 시도 후 1.5초 뒤 화면이 보이면 App Store 버튼 강조(스토어 자동 이동 없음), iOS Safari 는 자동 시도 없음(유니버설 링크·스마트 앱 배너 담당), 데스크톱은 앱 열기 버튼 대신 휴대폰 안내. 자동 시도는 기사·탭마다 1번(sessionStorage).
 - 버튼 누름 기록: 앱에서 열기 `OPEN_APP`, 스토어 `STORE` 를 `navigator.sendBeacon(SharePaths.SHARE_EVENTS + '?type=...')` 로 보냄. 받는 쪽(#129)이 없거나 실패해도 화면 동작은 그대로.
 - 기사 본문은 싣지 않는다 (한 줄 결론만). 템플릿은 `templates/share/`, 색 값을 직접 쓰지 않는다 (`ShareTemplateRuleTest`). 미리보기 그림에 기사 대표 이미지를 쓰지 않는다 (대비·제3자 사진 재배포).
-- 빌드 때 레포 원본에서 복사한다 (`SB-Web/build.gradle` processResources): `brand/brand-colors.json` > `share/brand-colors.json`, `mobile/assets/images/icon.png` > `static/share/app-icon.png`, `mobile/assets/fonts/Pretendard-{Bold,Medium}.ttf`·`Pretendard-OFL.txt` > `share/fonts/` (운영 이미지 temurin alpine 에 한글 글꼴 없음, OFL 1.1 라이선스 함께). 사본을 커밋하지 않는다.
+- 빌드 때 레포 원본에서 복사한다 (`SB-Web/build.gradle` processResources): `brand/brand-colors.json` > `share/brand-colors.json`, `mobile/assets/images/icon.png` > `static/share/app-icon.png`, `brand/fonts/source/Pretendard-{Bold,Medium}.ttf`·`Pretendard-OFL.txt`(원본, 앱은 서브셋) > `share/fonts/` (운영 이미지 temurin alpine 에 한글 글꼴 없음, OFL 1.1 라이선스 함께). 사본을 커밋하지 않는다.
 - Play 서명 키를 바꾸거나 업로드 키를 재설정하면 지문 목록도 바꾼다 (Play Console > 앱 무결성 > 앱 서명).
+
+## 원문 변경 추적 (#153)
+
+설계: [docs/superpowers/specs/2026-11-29-source-change-tracking-design.md](../docs/superpowers/specs/2026-11-29-source-change-tracking-design.md)
+
+- NVD 변경 추적 틱(`NvdChangeTrackService`, AI 없음): 직전 성공 범위 끝 - 1시간 ~ 지금을 마지막 수정일(`lastModStartDate`)로, 성공 기록이 없거나 120일 넘었으면 가장 오래된 NVD 기사 게시일 - 1일 ~ 지금을 게시일로 읽는다. 요청 간격은 수집기와 같은 `NvdRequestThrottle` 빈 하나.
+- 대상은 링크 원본이 NVD 인 기사만 (`NvdRecordChangePolicy`): 사실 값 6개(CVSS 점수·버전·벡터, 심각도, CWE, 영향 제품)는 NVD 값으로 바꾸고 빠진 라벨은 기존 유지, 점수가 없으면 기존 점수 유지, 점수가 내려가도 긴급 표시는 그대로. 이력은 `article_change` (사실 값이 없던 예전 행의 첫 채우기는 `is_backfill`, 화면에 안 보임).
+- 브리핑은 요약 입력(정규화한 NVD 설명)이 바뀔 때만 다시 쓴다: 해시(`SummaryInputHash`, 공백 정리 SHA-256)가 같으면 건너뜀, 해시 없는 예전 행은 같은 규칙으로 만든 제목 비교. 브리핑이 있으면 지우지 않고 `summary_refresh_requested_at` 만 (상태 DONE 유지), 마지막 변경 6시간 뒤 · 하루 `SUMMARY_REFRESH_DAILY_LIMIT`(기본 20) · 요약 하루 상한 안에서 새 기사 요약 다음에, 실패하면 1번으로 끝.
+- Rejected: `withdrawn_at` + 알림 처리 표시, 목록·검색·홈에서 뺌, 상세는 열림 (`isWithdrawn`).
+- 게시 뒤 9.0 이상이 된 CVE (30일 안 게시)는 수집 저장 경로(`ArticleCollectService.saveCollectedArticles`)로 새 기사. 새 알림 경로는 없다 (KEV 등재·새 기사의 기존 규칙만).
+- EPSS: 12시간에 1번, CVE 있는 기사(철회 제외) 100건씩 FIRST API, 원문 값 그대로 `epss_*` 열.
+- 관리자: `/admin/source-changes`, AI 브리핑 화면 "원문 변경 다시 쓰기 대기", 대시보드 확인할 일(NVD 추적 실패·6시간 넘게 성공 없음). 실행 기록은 `source_change_check`.
+
+| 응답 | 추가 필드 |
+|---|---|
+| 기사 (`ArticleResponse`) | `sourceChangedAt`, `isWithdrawn` |
+| 상세 (`GET /api/v1/articles/{id}`) | `changes[{kind, label, previousValue, currentValue, detectedAt}]`(최근 10건), `isBriefRefreshPending`, `epss{score, percentile, scoredOn, sourceUrl}` |
 
 ## 대응 모아보기 (#71)
 
@@ -239,3 +293,14 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 | 운영 설정 | Secret `APPLICATION_PROD_YML` > NAS `/volume1/projects/secbrief/backend/config/application-prod.yml` > `/app/config` |
 | DB | NAS 공용 PostgreSQL, DB `secbrief` + NAS 공용 계정 (프로젝트별 계정 없음, 접속 정보는 운영 설정에만) |
 | 롤백 | 워크플로 수동 실행 `rollback_image_tag` 에 이전 태그 입력 |
+
+## 출처 수집 이상 감지 · 운영자 알림 (#167)
+
+설계: [docs/superpowers/specs/2026-11-29-source-health-monitoring-design.md](../docs/superpowers/specs/2026-11-29-source-health-monitoring-design.md)
+
+- 감시 항목은 `HealthMonitor` 빈 하나로 더한다 (code·이름·기준값 설정 키·판정). 감지 기록·쿨다운·회복·알림은 공통 틀(`HealthCheckRunner` > `HealthIncidentLifecycle` > `OperatorAlertNotifier`), 운영자 처리는 공통 검토 큐가 맡는다. 판정 1회 안에서 같은 재료는 `HealthCheckTickCache` 로 한 번만 읽는다.
+- 출처 감시 4종(`SOURCE_STALLED`, `SOURCE_COLLECT_FAILING`, `SOURCE_FORMAT_CHANGED`, `SOURCE_SURGE`)은 기사 게시 시각 최근 8주 기준선(요일 평균 + 시간대 비중)과 `collect_run` 항목 수·응답 코드(V0.18.3, 이전 기록은 null 이라 판정에서 뺌)로 판정한다.
+- 감지 기록(`health_incident`, 이상 1번 = 1행)은 감지 원천 데이터다 (처음·마지막 감지, 회복, 알림 시각). 운영자 처리는 공통 검토 큐 종류 `OPERATION_HEALTH`(V0.18.3 review_kind 행, `HealthReviewKindHandler`: 확인·무시 1일)이고, 감지 기록 1건이 검토 대상 1개다. 정상이 20분 이어지면 회복이고, 대기로 남은 대상은 시스템이 `recover` 로 처리한다.
+- 운영자 알림은 관리자 웹 알림(Web Push)이다. 서버 키(VAPID)는 설정 저장소 비밀값(`OPERATOR_ALERT_VAPID_KEY_PAIR`, 마스터 키로 암호화)에 처음 등록 때 만들어 둔다. 새 외부 비밀값은 없다. 구독 주소는 허용한 푸시 서비스 호스트만 받는다.
+- 과다 알림 방지: 한 판정의 항목은 한 통으로 묶고, 같은 항목은 쿨다운(기본 360분)마다 1번, 한 시간 상한(기본 6통)을 넘으면 다음 판정으로 미룬다. 확인·무시한 대상(검토 큐 대기 아님)은 보내지 않는다. NVD 원문 변경 추적 실패(#153)도 감시 항목 `SOURCE_CHANGE_TRACKING_FAILING` 으로 같은 판정을 재사용한다.
+- 관리자: `/admin/health`(진행 중·최근 회복 기록·알림 기기·시험 알림), 확인·무시는 `/admin/reviews/OPERATION_HEALTH`(대시보드 "검토할 일"에 함께 셈), `/admin/sources/{code}/health`(14일 그래프·요일별 기준선·지금 판정·출처별 기준 조정), 출처 표 배지. 서비스 워커는 `/admin/js/operator-alert-worker.js`(범위 `/admin/`).

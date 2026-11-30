@@ -2,10 +2,13 @@
  * 디자인 시스템 진입점: 화면(app, features)은 이 파일 하나만 import 한다
  */
 export * from './components/sb-article-image';
+export * from './components/sb-article-footnote';
+export * from './components/sb-article-kicker';
 export * from './components/sb-article-row';
 export * from './components/sb-article-secondary-line';
 export * from './components/sb-badge';
 export * from './components/sb-bottom-action-bar';
+export * from './components/sb-bottom-sheet';
 export * from './components/sb-bottom-tab-bar';
 export * from './components/sb-brief-card';
 export * from './components/sb-brief-lists';
@@ -15,6 +18,7 @@ export * from './components/sb-cover-art';
 export * from './components/sb-cvss-gauge';
 export * from './components/sb-entrance';
 export * from './components/sb-filled-button';
+export * from './components/sb-filter-bar';
 export * from './components/sb-filter-chips';
 export * from './components/sb-haptics';
 export * from './components/sb-hashtag-chips';
@@ -50,6 +54,7 @@ export * from './components/sb-unread-dot';
 export * from './components/sb-urgent-tile';
 export * from './theme/use-is-motion-reduced';
 export * from './theme/use-sb-font-scale';
+export * from './theme/use-sb-fonts';
 export * from './theme/use-sb-theme';
 export * from './tokens';
 
@@ -76,3 +81,11 @@ export * from './components/sb-dialog';
 
 // 보고 있는 자리에서 알림 받기 (#128): 알림 받기 알약
 export * from './components/sb-subscribe-pill';
+
+// 의견 보내기·버그 제보 (#149): 오류 신고 연결, 입력칸, 사진 썸네일
+export * from './components/sb-attachment-thumbnail';
+export * from './components/sb-error-report-context';
+export * from './components/sb-text-field';
+
+// 긴 목록 (#142): FlashList 재활용
+export * from './components/sb-virtual-list';

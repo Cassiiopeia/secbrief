@@ -20,6 +20,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import kr.suhsaechan.secbrief.advisory.catalog.TagCatalog;
+import kr.suhsaechan.secbrief.advisory.catalog.TagCatalogProvider;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleSearchMode;
@@ -52,8 +54,9 @@ class ArticleSearchServiceTest {
     private final TextEmbeddingProvider provider = mock(TextEmbeddingProvider.class);
     private final ArticleEmbeddingIndex index = mock(ArticleEmbeddingIndex.class);
     private final ArticleRepository articleRepository = mock(ArticleRepository.class);
+    private final TagCatalogProvider tagCatalogProvider = mock(TagCatalogProvider.class);
     private final ArticleSearchService service = new ArticleSearchService(
-            provider, index, articleRepository, MINIMUM_SIMILARITY, Duration.ofMillis(300));
+            provider, index, articleRepository, tagCatalogProvider, MINIMUM_SIMILARITY, Duration.ofMillis(300));
 
     private final Article keywordMatchedArticle = createArticle(1L, "병원 랜섬웨어 피해");
     private final Article firstSemanticArticle = createArticle(2L, "의료기관 해킹 사고");
@@ -63,6 +66,7 @@ class ArticleSearchServiceTest {
     @SuppressWarnings("unchecked")
     void givenKeywordResultAndAvailableProvider() {
         when(articleRepository.findBy(any(Specification.class), any())).thenReturn(List.of(keywordMatchedArticle));
+        when(tagCatalogProvider.getCatalog()).thenReturn(TagCatalog.empty());
         when(provider.isAvailable()).thenReturn(true);
         when(provider.getModelName()).thenReturn(MODEL);
         when(provider.embed(List.of("병원 해킹"))).thenReturn(List.<float[]>of(QUERY_VECTOR));

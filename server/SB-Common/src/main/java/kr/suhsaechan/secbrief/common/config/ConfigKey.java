@@ -49,6 +49,14 @@ public enum ConfigKey {
     SUMMARY_DAILY_LIMIT(ConfigGroup.AI_PROCESSING, "요약 하루 상한",
             "하루(서울 날짜)에 요약할 수 있는 최대 건수예요. 넘으면 남은 소식은 다음 날 요약해요.",
             ConfigValueRule.integerBetween(0, 100000), "300", "secbrief.summary.daily-limit", false),
+    // 원문 설명이 바뀐 기사의 브리핑 다시 쓰기 (#153): 요약 하루 상한 안에서 새 기사 요약이 먼저
+    SUMMARY_REFRESH_DAILY_LIMIT(ConfigGroup.AI_PROCESSING, "원문 변경 다시 요약 하루 상한",
+            "원문 설명이 바뀐 소식의 브리핑을 하루(서울 날짜)에 다시 쓰는 최대 건수예요. 0 이면 다시 쓰지 않아요.",
+            ConfigValueRule.integerBetween(0, 1000), "20", null, false),
+    // 저장한 브리핑 일괄 품질 점검 (#164, AI 호출 없음): 원문 글 다시 받기가 2~6초라 하루 상한
+    BRIEF_QUALITY_DAILY_CHECK_LIMIT(ConfigGroup.AI_PROCESSING, "브리핑 일괄 점검 하루 상한",
+            "관리자 일괄 점검이 하루(서울 날짜)에 원문과 대조하는 최대 브리핑 수예요. 원문 글을 다시 받느라 1건에 2~6초 걸려요. 0 이면 점검하지 않아요.",
+            ConfigValueRule.integerBetween(0, 2000), "200", null, false),
 
     // -1: 예산 확인 끔
     AI_DAILY_BUDGET_USD(ConfigGroup.AI_COST, "하루 AI 예산 (USD)",
@@ -76,7 +84,67 @@ public enum ConfigKey {
 
     URGENT_ALERT_ENABLED(ConfigGroup.ALERT, "긴급 알림 보내기",
             "끄면 긴급 알림 발송을 쉬어요. 다시 켜면 그동안 쌓인 긴급 소식을 묶어서 알려요.",
-            ConfigValueRule.toggle(), "true", null, false);
+            ConfigValueRule.toggle(), "true", null, false),
+
+    // 이상 감지 (#167): 출처별 기준 조정은 출처 상태 화면 (여기 값은 기본값)
+    HEALTH_CHECK_ENABLED(ConfigGroup.HEALTH, "이상 감지 켜기",
+            "끄면 출처 수집 이상 판정을 쉬어요. 이미 있는 감지 항목은 그대로 남아요.",
+            ConfigValueRule.toggle(), "true", null, false),
+    HEALTH_STALL_EXPECTED_COUNT(ConfigGroup.HEALTH, "멈춤 판정 기대 건수 (건)",
+            "평소라면 이만큼 새 글이 왔어야 하는데 하나도 없으면 멈춤으로 봐요. 5건이면 우연히 0건일 확률이 약 0.7%예요.",
+            ConfigValueRule.decimalBetween("1", "100"), "5", null, false),
+    HEALTH_STALL_MINIMUM_HOURS(ConfigGroup.HEALTH, "멈춤 판정 최소 시간 (시간)",
+            "새 글이 없는 시간이 이보다 짧으면 멈춤으로 보지 않아요. 수집 주기의 3배보다 짧아도 보지 않아요.",
+            ConfigValueRule.integerBetween(1, 168), "6", null, false),
+    HEALTH_STALL_MAXIMUM_HOURS(ConfigGroup.HEALTH, "멈춤 최대 대기 시간 (시간)",
+            "기준선이 아직 없거나 드문 출처도 이 시간 동안 새 글이 없으면 멈춤으로 봐요. 0 이면 이 기준을 쓰지 않아요.",
+            ConfigValueRule.integerBetween(0, 8760), "720", null, false),
+    HEALTH_FAILURE_CONSECUTIVE_COUNT(ConfigGroup.HEALTH, "수집 실패 연속 횟수 (회)",
+            "형식 오류·배포 중단을 뺀 수집 실패가 이만큼 이어지면 알려요.",
+            ConfigValueRule.integerBetween(2, 100), "3", null, false),
+    HEALTH_FORMAT_REJECT_PERCENT(ConfigGroup.HEALTH, "못 읽은 항목 비율 (%)",
+            "최근 수집 3회에서 받은 항목 중 제목·링크·날짜를 못 읽은 비율이 이 값 이상이면 형식 변경으로 봐요.",
+            ConfigValueRule.integerBetween(1, 100), "50", null, false),
+    HEALTH_SURGE_MULTIPLIER(ConfigGroup.HEALTH, "새 글 폭증 배수 (배)",
+            "최근 6시간 새 글이 평소 기대 건수의 이 배수 이상이면 폭증으로 봐요.",
+            ConfigValueRule.decimalBetween("2", "100"), "5", null, false),
+    HEALTH_SURGE_MINIMUM_COUNT(ConfigGroup.HEALTH, "새 글 폭증 최소 건수 (건)",
+            "최근 6시간 새 글이 이보다 적으면 배수가 커도 폭증으로 보지 않아요.",
+            ConfigValueRule.integerBetween(5, 10000), "30", null, false),
+    OPERATOR_ALERT_ENABLED(ConfigGroup.HEALTH, "운영자 알림 보내기",
+            "끄면 등록한 기기로 알림을 보내지 않아요. 관리자 화면 신호는 그대로 보여요.",
+            ConfigValueRule.toggle(), "true", null, false),
+    OPERATOR_ALERT_COOLDOWN_MINUTES(ConfigGroup.HEALTH, "같은 항목 다시 알림 간격 (분)",
+            "확인하지 않은 항목은 이 간격마다 한 번씩만 다시 알려요. 회복했다가 이 시간 안에 다시 생겨도 바로 알리지 않아요.",
+            ConfigValueRule.integerBetween(10, 10080), "360", null, false),
+    OPERATOR_ALERT_HOURLY_LIMIT(ConfigGroup.HEALTH, "한 시간 알림 상한 (통)",
+            "한 시간에 보내는 운영자 알림 수의 상한이에요. 넘으면 다음 판정 때 묶어서 보내요.",
+            ConfigValueRule.integerBetween(1, 60), "6", null, false),
+    // 저장 값: "공개키.개인키" (P-256 base64url), 서버가 처음 등록 때 만듦. 바꾸면 등록한 기기를 다시 등록해야 함
+    OPERATOR_ALERT_VAPID_KEY_PAIR(ConfigGroup.HEALTH, "운영자 알림 서버 키",
+            "브라우저 알림을 보낼 때 서버를 증명하는 키예요. 이상 감지 화면에서 처음 기기를 등록할 때 서버가 만들어요.",
+            ConfigValueRule.secret(400), "", null, true),
+
+
+    // 같은 사건 묶기 (#163): 기본값 근거는 운영 사본 실측 (docs/superpowers/specs/2026-11-29-story-clustering-design.md)
+    STORY_CLUSTERING_ENABLED(ConfigGroup.STORY, "같은 사건 자동 묶기",
+            "끄면 새 기사를 묶지도, 후보로 올리지도 않아요. 이미 묶은 묶음은 그대로 보여요.",
+            ConfigValueRule.toggle(), "true", null, false),
+    STORY_AUTO_SAME_SUBJECT_SIMILARITY(ConfigGroup.STORY, "같은 이름 바로 묶기 기준",
+            "제목 속 회사·제품 이름이 같고 제목 유사도가 이 값 이상이면 바로 묶어요 (0~1).",
+            ConfigValueRule.decimalBetween("0", "1"), "0.80", null, false),
+    STORY_AUTO_SIMILARITY(ConfigGroup.STORY, "제목만으로 바로 묶기 기준",
+            "이름이 달라도 제목 유사도가 이 값 이상이면 바로 묶어요 (0~1).",
+            ConfigValueRule.decimalBetween("0", "1"), "0.92", null, false),
+    STORY_CANDIDATE_SAME_SUBJECT_SIMILARITY(ConfigGroup.STORY, "같은 이름 후보 기준",
+            "이름이 같고 제목 유사도가 이 값 이상이면 후보로 올려요 (0~1).",
+            ConfigValueRule.decimalBetween("0", "1"), "0.70", null, false),
+    STORY_CANDIDATE_SIMILARITY(ConfigGroup.STORY, "같은 매체 후보 기준",
+            "같은 매체 기사끼리 제목 유사도가 이 값 이상이면 후보로 올려요 (0~1).",
+            ConfigValueRule.decimalBetween("0", "1"), "0.80", null, false),
+    STORY_CANDIDATE_OTHER_PUBLISHER_SIMILARITY(ConfigGroup.STORY, "다른 매체 후보 기준",
+            "다른 매체 기사끼리 제목 유사도가 이 값 이상이면 후보로 올려요 (0~1). 영어·한글 이름이 달라도 같은 사건을 찾아요.",
+            ConfigValueRule.decimalBetween("0", "1"), "0.75", null, false);
 
     private final ConfigGroup group;
     // 화면 표시 이름·설명 (해요체)

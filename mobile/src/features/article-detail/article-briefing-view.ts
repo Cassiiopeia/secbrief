@@ -12,9 +12,6 @@ export const BRIEFING_SECTION_TITLES = {
   actions: '이렇게 대응해요',
 } as const;
 
-// 원문에 대응이 없을 때의 안내 (대응을 지어내지 않고 원문 보기로 안내)
-const EMPTY_ACTION_MESSAGE = '원문에 따로 안내된 대응이 없어요. 자세한 내용은 아래 원문 보기에서 확인해 주세요.';
-
 /** 영향을 받는 대상 한 줄 표시 내용 (값은 서버가 준 그대로) */
 export interface AffectedTargetView {
   target: string;
@@ -24,7 +21,8 @@ export interface AffectedTargetView {
 }
 
 /**
- * AI 브리핑 표시 내용: 구역 5개 중 한 줄 결론·대응은 항상, 나머지 3개(무슨 일, 왜 중요, 영향 대상)는 값이 있을 때만 보임
+ * AI 브리핑 표시 내용: 구역 5개 중 한 줄 결론은 항상, 나머지 4개(무슨 일, 왜 중요, 영향 대상, 대응)는 값이 있을 때만 보임
+ * 대응이 없으면 '없어요' 문구 대신 구역째 숨김 (뉴스 대부분이 같은 문구를 반복하던 것 정리, 원문은 아래 원문 보기, #139)
  */
 export interface ArticleBriefingView {
   aiNoticeLabel: string;
@@ -35,14 +33,13 @@ export interface ArticleBriefingView {
   whyItMatters?: string;
   /** 비면 구역을 숨김 */
   affectedTargets: AffectedTargetView[];
+  /** 비면 구역을 숨김 */
   actions: string[];
-  /** 대응이 한 건도 없을 때만 있음 (대응 목록 대신 보임) */
-  emptyActionMessage?: string;
   /** 기사의 카탈로그 제품 code (영향 대상에 알림 받기 알약, #128). 분류 전이면 없음 */
   productCode?: string;
 }
 
-/** 브리핑 > 표시 내용: 한 줄 결론 > 무슨 일 > 왜 중요 > 영향 대상 > 대응(없으면 원문 안내) */
+/** 브리핑 > 표시 내용: 한 줄 결론 > 무슨 일 > 왜 중요 > 영향 대상 > 대응 */
 export function toArticleBriefingView(brief: ArticleBrief, productCode?: string): ArticleBriefingView {
   return {
     aiNoticeLabel: AI_SUMMARY_NOTICE_LABEL,
@@ -55,7 +52,6 @@ export function toArticleBriefingView(brief: ArticleBrief, productCode?: string)
       accessibilityLabel: detail === undefined ? target : `${target}, ${detail}`,
     })),
     actions: brief.actions,
-    emptyActionMessage: brief.actions.length === 0 ? EMPTY_ACTION_MESSAGE : undefined,
     productCode,
   };
 }

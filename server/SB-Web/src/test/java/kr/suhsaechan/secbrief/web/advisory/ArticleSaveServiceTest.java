@@ -13,7 +13,6 @@ import java.util.stream.IntStream;
 import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.constant.SummaryStatus;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
@@ -128,7 +127,7 @@ class ArticleSaveServiceTest extends PostgresContainerTestSupport {
         saveOrMerge(dailysecuSource, createNewsDraft("https://www.dailysecu.com/news/articleView.html?idxno=2"));
 
         Article article = articleRepository.findAll().get(0);
-        assertThat(article.getAiAnalysisState().getTopic()).isEqualTo(ArticleTopic.GENERAL);
+        assertThat(article.getAiAnalysisState().getTopic()).isEqualTo("GENERAL");
         assertThat(article.getAiAnalysisState().getStatus()).isEqualTo(AiStatus.PENDING);
         assertThat(article.getAiAnalysisState().getAttemptCount()).isZero();
         assertThat(article.getAiAnalysisState().getTranslatedTitle()).isNull();

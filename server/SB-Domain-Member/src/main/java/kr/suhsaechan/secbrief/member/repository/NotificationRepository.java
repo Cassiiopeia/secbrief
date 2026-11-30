@@ -81,4 +81,14 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Modifying
     @Query(nativeQuery = true, value = "delete from notification where kind in ('ALERT', 'DIGEST') and created_at < :createdBefore")
     int deleteAlertsCreatedBefore(@Param("createdBefore") Instant createdBefore);
+
+    // 기록별 받은 기기 수 더하기 (#148, 엔티티에 없는 열이라 한 줄 update)
+    @Modifying
+    @Query(nativeQuery = true, value = "update notification set target_device_count = target_device_count + :targetCount, "
+            + "accepted_device_count = accepted_device_count + :acceptedCount, "
+            + "failed_device_count = failed_device_count + :failedCount, "
+            + "unregistered_device_count = unregistered_device_count + :unregisteredCount where id = :notificationId")
+    int addDeliveryCounts(@Param("notificationId") long notificationId, @Param("targetCount") int targetCount,
+                          @Param("acceptedCount") int acceptedCount, @Param("failedCount") int failedCount,
+                          @Param("unregisteredCount") int unregisteredCount);
 }

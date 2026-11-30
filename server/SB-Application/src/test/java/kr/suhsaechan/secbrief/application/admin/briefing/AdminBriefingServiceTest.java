@@ -27,6 +27,7 @@ import kr.suhsaechan.secbrief.advisory.refetch.SourceTextRefetchResult;
 import kr.suhsaechan.secbrief.advisory.refetch.SourceTextRefetcher;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.application.ai.AiDailyBudgetGuard;
+import kr.suhsaechan.secbrief.application.admin.briefing.quality.AdminBriefingQualityService;
 import kr.suhsaechan.secbrief.application.summary.ArticleSummaryResultRecorder;
 import kr.suhsaechan.secbrief.common.config.SystemConfigService;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
@@ -47,7 +48,8 @@ class AdminBriefingServiceTest {
     private final ArticleSummaryResultRecorder recorder = mock(ArticleSummaryResultRecorder.class);
     private final AdminBriefingService adminBriefingService = new AdminBriefingService(
             mock(AdminBriefingQueryRepository.class), articleRepository, sourceTextRefetcher, recorder,
-            mock(SystemConfigService.class), mock(AiDailyBudgetGuard.class), Clock.fixed(NOW, ZoneOffset.UTC),
+            mock(SystemConfigService.class), mock(AiDailyBudgetGuard.class), mock(AdminBriefingQualityService.class),
+            Clock.fixed(NOW, ZoneOffset.UTC),
             false, 5, 20, 3_600_000L);
 
     @Test

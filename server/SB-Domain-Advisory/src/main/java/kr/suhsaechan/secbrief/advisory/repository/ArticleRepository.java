@@ -1,11 +1,15 @@
 package kr.suhsaechan.secbrief.advisory.repository;
 
 import jakarta.persistence.LockModeType;
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import kr.suhsaechan.secbrief.advisory.catalog.proposal.ProductProposalTargetRow;
 import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ImageStatus;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import org.springframework.data.domain.Limit;
@@ -226,4 +230,88 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
                                                              @Param("vendorNoticeSourceCode") String vendorNoticeSourceCode,
                                                              @Param("isViewedVendorNotice") boolean isViewedVendorNotice,
                                                              @Param("maximumCount") int maximumCount);
+
+    // 제품 후보 모으기 대상: 뉴스 밖, 분류 마침, 제품 미연결, 제목 속 이름 있음
+    @Query("select new kr.suhsaechan.secbrief.advisory.catalog.proposal.ProductProposalTargetRow(a.id, a.source.code, "
+            + "a.aiAnalysisState.subjectName) from Article a where a.kind <> :newsKind "
+            + "and a.classificationState.classifiedAt is not null and a.classificationState.productCode is null "
+            + "and a.aiAnalysisState.subjectName is not null order by a.id")
+    List<ProductProposalTargetRow> findProductProposalTargets(@Param("newsKind") ArticleKind newsKind);
+
+    // 주제 후보 승인·합치기: 아직 일반 주제인 기사만 새 주제로 (그 사이 다시 판단돼 다른 주제가 된 기사는 그대로)
+    @Modifying
+    @Query("update Article a set a.aiAnalysisState.topic = :topic where a.id in :articleIds "
+            + "and a.aiAnalysisState.topic = :generalTopic")
+    int changeGeneralTopic(@Param("articleIds") Collection<Long> articleIds, @Param("topic") String topic,
+                           @Param("generalTopic") String generalTopic);
+
+    // 분야 후보 승인·합치기: AI 분야를 그 code 로 + 다시 분류 대기 (분류 틱이 규칙 > AI 분야 순으로 다시 정함)
+    @Modifying
+    @Query("update Article a set a.classificationState.aiFieldCode = :aiFieldCode, a.classificationState.classifiedAt = null "
+            + "where a.id in :articleIds")
+    int requestReclassificationWithAiField(@Param("articleIds") Collection<Long> articleIds,
+                                           @Param("aiFieldCode") String aiFieldCode);
+
+    // 제품 후보 승인·합치기: 다시 분류 대기 (새 낱말로 제품을 다시 찾음)
+    @Modifying
+    @Query("update Article a set a.classificationState.classifiedAt = null where a.id in :articleIds")
+    int requestReclassification(@Param("articleIds") Collection<Long> articleIds);
+
+    // 주제 다시 판단 대상: 게시일 since 이후 + 그 주제 + AI 마침, 최신순
+    @Query("select a.id from Article a where a.publishedAt >= :since and a.aiAnalysisState.topic = :topic "
+            + "and a.aiAnalysisState.status = :doneStatus order by a.publishedAt desc, a.id desc")
+    List<Long> findAiReanalysisTargetIds(@Param("since") Instant since, @Param("topic") String topic,
+                                         @Param("doneStatus") AiStatus doneStatus, Limit limit);
+
+    // AI 다시 판단 대기로 (결과는 유지, 시도 0회, 분류도 다시): 알림 처리 시각은 그대로라 다시 알리지 않음
+    @Modifying
+    @Query("update Article a set a.aiAnalysisState.status = :pendingStatus, a.aiAnalysisState.attemptCount = 0, "
+            + "a.classificationState.classifiedAt = null where a.id in :articleIds")
+    int requestAiReanalysis(@Param("articleIds") Collection<Long> articleIds, @Param("pendingStatus") AiStatus pendingStatus);
+
+    // 변경 추적 (#153): 받은 NVD 기록의 CVE 중 우리에게 있는 기사 (cve_id 유일)
+    @Query("select a from Article a join fetch a.source where a.cveId in :cveIds")
+    List<Article> findByCveIdIn(@Param("cveIds") Collection<String> cveIds);
+
+    // 변경 추적 첫 대조 범위: 출처의 가장 이른 게시일 (기사가 없으면 null)
+    @Query("select min(a.publishedAt) from Article a where a.source.code = :sourceCode")
+    Instant findEarliestPublishedAtBySourceCode(@Param("sourceCode") String sourceCode);
+
+    // 다시 요약 대기열 (#153): 마지막 변경이 settledBefore 이전(같은 날 여러 번 고침을 한 번으로) + 철회 아님, 중요도 높은 순 > 오래 기다린 순
+    @Query("select a from Article a "
+            + "where a.summaryState.refreshRequestedAt is not null and a.summaryState.refreshRequestedAt <= :settledBefore "
+            + "and a.summaryState.sourceText is not null and a.sourceChangeState.withdrawnAt is null "
+            + "order by case when a.importance = kr.suhsaechan.secbrief.advisory.constant.ArticleImportance.HEADLINE then 0 "
+            + "when a.importance = kr.suhsaechan.secbrief.advisory.constant.ArticleImportance.NOTABLE then 1 else 2 end, "
+            + "a.summaryState.refreshRequestedAt asc, a.id asc")
+    List<Article> findSummaryRefreshTargets(@Param("settledBefore") Instant settledBefore, Limit limit);
+
+    // 관리자: 다시 요약 대기 수 (기다리는 중 포함)
+    @Query("select count(a) from Article a where a.summaryState.refreshRequestedAt is not null")
+    long countSummaryRefreshPending();
+
+    // 관리자: 철회 기사 수
+    @Query("select count(a) from Article a where a.sourceChangeState.withdrawnAt is not null")
+    long countWithdrawn();
+
+    // EPSS 대상 (#153): CVE 가 있고 철회되지 않은 기사의 CVE (중복 없음, cve_id 유일)
+    @Query("select a.cveId from Article a where a.cveId is not null and a.sourceChangeState.withdrawnAt is null order by a.id desc")
+    List<String> findEpssTargetCveIds();
+
+    // EPSS 반영: CVE 1건의 점수·백분위·기준일 (FIRST 원문 값)
+    @Modifying
+    @Query("update Article a set a.epssState.score = :score, a.epssState.percentile = :percentile, "
+            + "a.epssState.scoredOn = :scoredOn where a.cveId = :cveId")
+    int updateEpss(@Param("cveId") String cveId, @Param("score") BigDecimal score,
+                   @Param("percentile") BigDecimal percentile, @Param("scoredOn") LocalDate scoredOn);
+
+    // 관리자: 가장 최근 EPSS 기준일 (받은 적 없으면 null)
+    @Query("select max(a.epssState.scoredOn) from Article a")
+    LocalDate findLatestEpssScoredOn();
+
+    // 브리핑 일괄 품질 점검 대상 (#164): 저장된 브리핑(DONE + 한 줄 결론) 중 아직 점검 안 한 것, 최신 id 부터
+    @Query("select a from Article a join fetch a.source "
+            + "where a.summaryState.status = kr.suhsaechan.secbrief.advisory.constant.SummaryStatus.DONE "
+            + "and a.summaryState.oneLine is not null and a.summaryState.qualityCheckedAt is null order by a.id desc")
+    List<Article> findBriefQualityCheckTargets(Limit limit);
 }

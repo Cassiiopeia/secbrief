@@ -6,13 +6,14 @@ import { type AppNotificationReadState, EMPTY_NOTIFICATION_READ_STATE } from '@/
 import { readNotificationReadState, saveNotificationReadState } from '@/data/sources/notification-read-storage';
 
 import { toReadStateWithOpened, toReadStateWithSeen } from './notification-read-state';
+import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 
 // React Query 캐시 키: 기기에 저장된 알림함 읽음 기록
 const NOTIFICATION_READ_STATE_QUERY_KEY = ['notification-read-state'] as const;
 
 /** 알림함 읽음 기록 (기기 저장값, 앱이 켜져 있는 동안 캐시). isLoaded: 저장값을 다 읽었는지 (새 글 기준을 정하기 전에 확인) */
 export function useNotificationReadState(): { readState: AppNotificationReadState; isLoaded: boolean } {
-  const readStateQuery = useQuery({ queryKey: NOTIFICATION_READ_STATE_QUERY_KEY, queryFn: readNotificationReadState, staleTime: Infinity });
+  const readStateQuery = useQuery({ queryKey: NOTIFICATION_READ_STATE_QUERY_KEY, queryFn: readNotificationReadState, staleTime: QUERY_STALE_MILLISECONDS.manual });
   return { readState: readStateQuery.data ?? EMPTY_NOTIFICATION_READ_STATE, isLoaded: readStateQuery.isSuccess };
 }
 

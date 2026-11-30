@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, Text, type TextStyle } from 'react-native';
 
-import { type SbTextVariant, sbTypography, toSbMaximumFontScale } from '../tokens';
+import { type SbTextVariant, sbFontFamily, sbTypography, toSbMaximumFontScale } from '../tokens';
+import { type SbMonoHangulWeight, toMonoHangulWeight, toMonoTextRuns } from './sb-mono-hangul-runs';
 
 interface SbTextProps {
   variant: SbTextVariant;
@@ -43,6 +44,24 @@ function toUnbrokenKoreanWords(text: string): string {
     .join(ZERO_WIDTH_SPACE);
 }
 
+/**
+ * 글 > 그릴 내용: 말줄임 뒤 줄바꿈 자리 > (고정폭 글꼴이면 한글 덩어리만 비례폭 글꼴로 감싼 안쪽 글) > 한글 낱말 단위 줄바꿈
+ * hangulWeight: 고정폭 글자의 한글 굵기 (없으면 글 그대로)
+ */
+function toTextContent(text: string, hangulWeight: SbMonoHangulWeight | undefined): ReactNode {
+  const breakableText = toBreakableAfterEllipsis(text);
+  if (hangulWeight === undefined) return toUnbrokenKoreanWords(breakableText);
+  return toMonoTextRuns(breakableText).map((run, runIndex) =>
+    run.isHangul ? (
+      <Text key={runIndex} style={hangulRunStyles[hangulWeight]}>
+        {toUnbrokenKoreanWords(run.text)}
+      </Text>
+    ) : (
+      run.text
+    ),
+  );
+}
+
 // 웹 전용 CSS 값이라 React Native 타입에 없음
 const webKeepAllStyle = { wordBreak: 'keep-all' } as unknown as TextStyle;
 
@@ -50,7 +69,7 @@ const webKeepAllStyle = { wordBreak: 'keep-all' } as unknown as TextStyle;
  * 앱 공통 글자: 글자 토큰 + 색 + 한글 낱말 단위 줄바꿈(말줄임 기호 뒤는 줄바꿈 허용). 화면은 Text 를 직접 쓰지 않고 이것만 쓴다
  */
 export function SbText({ variant, color, children, numberOfLines, isCentered = false }: SbTextProps) {
-  const content = typeof children === 'string' ? toUnbrokenKoreanWords(toBreakableAfterEllipsis(children)) : children;
+  const content = typeof children === 'string' ? toTextContent(children, toMonoHangulWeight(sbTypography[variant].fontFamily)) : children;
   return (
     <Text
       numberOfLines={numberOfLines}
@@ -63,6 +82,12 @@ export function SbText({ variant, color, children, numberOfLines, isCentered = f
     </Text>
   );
 }
+
+// 고정폭 글자 안 한글 덩어리 글꼴 (자간은 바깥 글자 그대로)
+const hangulRunStyles = StyleSheet.create({
+  regular: { fontFamily: sbFontFamily.sansRegular },
+  bold: { fontFamily: sbFontFamily.sansBold },
+});
 
 const styles = StyleSheet.create({
   base: Platform.OS === 'web' ? webKeepAllStyle : {},

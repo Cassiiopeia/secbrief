@@ -9,10 +9,15 @@ import { APP_ROUTES } from '../navigation/app-routes';
 import { toNewsHref } from '../news/news-feed-filter';
 import { type VulnerabilityFeedSelection, toVulnerabilityRouteParameters } from '../vulnerability/vulnerability-feed-selection';
 
+// 새 소식 건수 앞 글자 (+3)
+export const NEW_COUNT_PREFIX = '+';
+
 /** 오늘 새 소식 타일 1개 표시 내용 */
 export interface TodayNewArticleTileView {
   key: string;
   valueLabel: string;
+  /** 큰 값의 건수 (바뀔 때 세어 올리기, #140) */
+  count: number;
   title: string;
   detail?: string;
   tone: SbCountTileTone;
@@ -81,7 +86,8 @@ function toTagTiles(tagCounts: TagCount[], toName: (code: string) => string | un
 function toTile(key: string, count: number, title: string, detail: string | undefined, tone: SbCountTileTone, href: Href): TodayNewArticleTileView {
   return {
     key,
-    valueLabel: `+${count}`,
+    valueLabel: `${NEW_COUNT_PREFIX}${count}`,
+    count,
     title,
     detail,
     tone,

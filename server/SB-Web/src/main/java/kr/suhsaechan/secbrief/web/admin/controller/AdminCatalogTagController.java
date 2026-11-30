@@ -31,14 +31,20 @@ public class AdminCatalogTagController {
 
     private static final String CATALOG_PATH = "/admin/catalog-tags";
     private static final String CATALOG_VIEW = "admin/catalog-tags";
+    // 주제는 분류 현황 화면의 주제 목록 탭 (catalog_topic)
+    private static final String TOPIC_MANAGEMENT_REDIRECT = "redirect:/admin/classification?tab=topics";
 
     private final AdminCatalogTagService adminCatalogTagService;
     private final AdminAuditService adminAuditService;
 
     @GetMapping(CATALOG_PATH)
     public String showCatalogTags(@RequestParam(defaultValue = "FIELD") CatalogTagKind kind, Model model) {
+        if (!kind.isStoredInCatalogTag()) {
+            return TOPIC_MANAGEMENT_REDIRECT;
+        }
         model.addAttribute("selectedKind", kind);
         model.addAttribute("kindTabs", Arrays.stream(CatalogTagKind.values())
+                .filter(CatalogTagKind::isStoredInCatalogTag)
                 .map(tabKind -> new KindTab(tabKind, AdminDisplayLabels.ofCatalogTagKind(tabKind)))
                 .toList());
         model.addAttribute("selectedKindLabel", AdminDisplayLabels.ofCatalogTagKind(kind));

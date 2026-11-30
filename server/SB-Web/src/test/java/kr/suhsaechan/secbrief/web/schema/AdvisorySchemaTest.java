@@ -4,9 +4,11 @@ import static java.util.stream.Collectors.toMap;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.List;
+
 import java.util.Map;
 import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleTopicCode;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
 import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
@@ -83,7 +85,7 @@ class AdvisorySchemaTest extends PostgresContainerTestSupport {
                 "select topic, ai_status, ai_attempt_count from article where original_url = ?",
                 "https://example.kr/default");
 
-        assertThat(row.get("topic")).isEqualTo(ArticleTopic.GENERAL.name());
+        assertThat(row.get("topic")).isEqualTo("GENERAL");
         assertThat(row.get("ai_status")).isEqualTo(AiStatus.PENDING.name());
         assertThat(row.get("ai_attempt_count")).isEqualTo(0);
     }
@@ -107,10 +109,15 @@ class AdvisorySchemaTest extends PostgresContainerTestSupport {
         assertThat(articleCount).isEqualTo(2);
     }
 
+    // 주제 code 는 article.topic 값 그대로 (예전 enum 이름), 일반은 늘 보임 (#144)
     @Test
-    void topicApiValuesRoundTrip() {
-        assertThat(ArticleTopic.SUPPLY_CHAIN.getApiValue()).isEqualTo("supplyChain");
-        assertThat(ArticleTopic.fromApiValue("remoteAccess")).contains(ArticleTopic.REMOTE_ACCESS);
-        assertThat(ArticleTopic.fromApiValue("malware")).isEmpty();
+    void topicCatalogKeepsExistingTopicValues() {
+        List<String> topicCodes = jdbcTemplate.queryForList("select code from catalog_topic", String.class);
+        Boolean isGeneralVisible = jdbcTemplate.queryForObject(
+                "select is_visible from catalog_topic where code = 'GENERAL'", Boolean.class);
+
+        assertThat(topicCodes).contains("VULNERABILITY", "REMOTE_ACCESS", "SUPPLY_CHAIN", "EVENT", "GENERAL");
+        assertThat(topicCodes).allMatch(ArticleTopicCode::isValidCode);
+        assertThat(isGeneralVisible).isTrue();
     }
 }

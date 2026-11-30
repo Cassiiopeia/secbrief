@@ -63,6 +63,24 @@ public enum ErrorCode {
     // 자체 저장소 (기사 대표 이미지)
     IMAGE_STORAGE_ERROR(HttpStatus.BAD_GATEWAY, "이미지를 불러오지 못했어요."),
 
+    // 앱 의견 보내기·버그 제보 (#149)
+    FEEDBACK_MESSAGE_LENGTH(HttpStatus.BAD_REQUEST, "내용은 1자에서 2000자 사이로 써 주세요."),
+    FEEDBACK_REPLY_EMAIL_INVALID(HttpStatus.BAD_REQUEST, "회신받을 이메일 주소를 다시 확인해 주세요."),
+    FEEDBACK_INSTALLATION_ID_INVALID(HttpStatus.BAD_REQUEST, "앱 정보를 읽지 못했어요. 앱을 다시 열어 주세요."),
+    FEEDBACK_CATEGORY_NOT_FOUND(HttpStatus.BAD_REQUEST, "없는 제보 종류예요. 화면을 새로 고친 뒤 다시 골라 주세요."),
+    FEEDBACK_IMAGE_COUNT_EXCEEDED(HttpStatus.BAD_REQUEST, "사진은 3장까지 보낼 수 있어요."),
+    FEEDBACK_IMAGE_TOO_LARGE(HttpStatus.BAD_REQUEST, "사진은 1장에 5MB 이하로 보내 주세요."),
+    FEEDBACK_IMAGE_INVALID(HttpStatus.BAD_REQUEST, "JPEG, PNG, WebP 사진으로 보내 주세요."),
+    FEEDBACK_DIAGNOSTICS_INVALID(HttpStatus.BAD_REQUEST, "진단 정보 형식을 다시 확인해 주세요."),
+    FEEDBACK_DIAGNOSTICS_TOO_LARGE(HttpStatus.BAD_REQUEST, "진단 정보가 너무 커요. 진단 정보 없이 보내 주세요."),
+    FEEDBACK_UPLOAD_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "보내는 내용이 너무 커요. 사진 수를 줄여 주세요."),
+    FEEDBACK_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "제보를 많이 보냈어요. 잠시 후 다시 보내 주세요."),
+    FEEDBACK_REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 제보예요. 보관 기간이 지났을 수 있어요."),
+    FEEDBACK_MEMO_LENGTH(HttpStatus.BAD_REQUEST, "메모는 2000자 안으로 써 주세요."),
+    FEEDBACK_CATEGORY_CODE_INVALID(HttpStatus.BAD_REQUEST, "종류 코드는 영어 소문자·숫자·- 로 32자 안에서 정해 주세요."),
+    FEEDBACK_CATEGORY_CODE_DUPLICATED(HttpStatus.BAD_REQUEST, "같은 코드의 종류가 이미 있어요."),
+    FEEDBACK_CATEGORY_NAME_INVALID(HttpStatus.BAD_REQUEST, "이름은 1자에서 40자, 설명은 200자 안으로 써 주세요."),
+
     // 관리자 설정 저장소 (system_config)
     CONFIG_KEY_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 설정이에요."),
     CONFIG_VALUE_REQUIRED(HttpStatus.BAD_REQUEST, "값을 입력해 주세요."),
@@ -89,6 +107,35 @@ public enum ErrorCode {
     CATALOG_TAG_CODE_DUPLICATED(HttpStatus.BAD_REQUEST, "같은 종류에 같은 코드가 이미 있어요."),
     CATALOG_TAG_NAME_INVALID(HttpStatus.BAD_REQUEST, "이름은 1자에서 80자, 짧은 이름은 1자에서 40자 사이로 써 주세요."),
     CATALOG_TAG_REFERENCE_INVALID(HttpStatus.BAD_REQUEST, "묶음·분야는 있는 코드로 골라 주세요."),
+    CATALOG_TOPIC_CODE_INVALID(HttpStatus.BAD_REQUEST, "주제 코드는 영어 대문자·숫자·_ 로 32자 안에서 정해 주세요."),
+    CATALOG_TOPIC_DESCRIPTION_TOO_LONG(HttpStatus.BAD_REQUEST, "AI 설명은 300자 안으로 써 주세요."),
+    CATALOG_TOPIC_GENERAL_REQUIRED(HttpStatus.BAD_REQUEST, "일반 주제는 숨길 수 없어요. 맞는 주제가 없을 때 쓰는 기본값이에요."),
+    CATALOG_PROPOSAL_TARGET_INVALID(HttpStatus.BAD_REQUEST, "합칠 항목을 같은 종류의 목록에서 골라 주세요."),
+
+    // 이상 감지 · 운영자 알림 (#167)
+    HEALTH_MONITOR_UNKNOWN(HttpStatus.BAD_REQUEST, "모르는 감시 항목이에요. 화면을 새로 고쳐 주세요."),
+    HEALTH_RULE_THRESHOLD_INVALID(HttpStatus.BAD_REQUEST, "기준값을 안내한 범위 안의 숫자로 정해 주세요."),
+    OPERATOR_ALERT_SUBSCRIPTION_INVALID(HttpStatus.BAD_REQUEST, "이 브라우저의 알림 등록 값을 읽지 못했어요. 다시 등록해 주세요."),
+    OPERATOR_ALERT_ENDPOINT_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "지원하는 브라우저 알림 서비스가 아니에요. Chrome·Edge·Firefox·Safari 로 등록해 주세요."),
+    OPERATOR_ALERT_SUBSCRIPTION_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 알림 기기예요. 화면을 새로 고쳐 주세요."),
+    OPERATOR_ALERT_KEY_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "운영자 알림 서버 키를 만들거나 읽지 못했어요. 암호화 마스터 키 설정을 확인해 주세요."),
+    OPERATOR_ALERT_NO_RECIPIENT(HttpStatus.BAD_REQUEST, "알림 받을 기기를 먼저 등록해 주세요."),
+
+    // 같은 사건 묶음 (#163, 관리자 화면)
+    STORY_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 묶음이에요. 화면을 새로 고쳐 주세요."),
+    STORY_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "이 묶음에 없는 기사예요. 화면을 새로 고쳐 주세요."),
+    STORY_MERGE_TARGET_INVALID(HttpStatus.BAD_REQUEST, "합칠 묶음은 다른 묶음 번호로 골라 주세요."),
+    // 공통 검토 큐 (#168, 모든 종류 공통)
+    REVIEW_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 후보예요. 화면을 새로 고쳐 주세요."),
+    REVIEW_ITEM_ALREADY_RESOLVED(HttpStatus.CONFLICT, "이미 처리한 후보예요. 화면을 새로 고쳐 주세요."),
+    REVIEW_ACTION_NOT_FOUND(HttpStatus.BAD_REQUEST, "이 후보에 할 수 없는 처리예요. 화면을 새로 고쳐 주세요."),
+    REVIEW_ACTION_INPUT_REQUIRED(HttpStatus.BAD_REQUEST, "처리에 필요한 값을 모두 넣어 주세요."),
+    SEARCH_ALIAS_TARGET_INVALID(HttpStatus.BAD_REQUEST, "별칭을 더할 제품·기술 분야를 목록에서 골라 주세요."),
+    ALERT_MISMATCH_TERM_NOT_FOUND(HttpStatus.BAD_REQUEST, "그 항목의 분류 낱말에 없는 별칭이에요. 분류 낱말에 있는 그대로 써 주세요."),
+    ALERT_MISMATCH_ARTICLE_NOT_FOUND(HttpStatus.NOT_FOUND, "연결된 기사가 지워졌어요. 무시로 정리해 주세요."),
+
+    // 알림 피드백 (#165)
+    NOTIFICATION_FEEDBACK_REASON_NOT_FOUND(HttpStatus.BAD_REQUEST, "고를 수 없는 사유예요. 화면을 새로 고친 뒤 다시 골라 주세요."),
 
     // 관심 기술 1개 켜기 (지금 카탈로그에 없는 code, #128)
     INTEREST_TAG_NOT_FOUND(HttpStatus.NOT_FOUND, "찾는 관심 기술이 없어요. 목록을 새로 고친 뒤 다시 골라 주세요."),
@@ -96,7 +143,9 @@ public enum ErrorCode {
     // 관리자 다시 요약 (#129)
     ARTICLE_RESUMMARY_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "요약이 있거나 이미 요약을 기다리는 기사예요."),
     ARTICLE_SOURCE_TEXT_REFETCH_NOT_SUPPORTED(HttpStatus.BAD_REQUEST, "이 출처는 요약할 글을 다시 받지 않아요. 원문 링크로 확인해 주세요."),
-    ARTICLE_SOURCE_TEXT_NOT_RECOVERED(HttpStatus.BAD_GATEWAY, "원문에서 요약할 글을 받지 못했어요. 잠시 뒤 다시 해 주세요.");
+    ARTICLE_SOURCE_TEXT_NOT_RECOVERED(HttpStatus.BAD_GATEWAY, "원문에서 요약할 글을 받지 못했어요. 잠시 뒤 다시 해 주세요."),
+    ARTICLE_BRIEF_NOT_FOUND(HttpStatus.BAD_REQUEST, "브리핑이 없는 기사예요. 화면을 새로 고쳐 주세요."),
+    ARTICLE_BRIEF_CHANGED(HttpStatus.CONFLICT, "그 사이 브리핑이 바뀌었어요. 새 브리핑은 따로 점검해요. 이 항목은 '문제 없음'으로 닫아 주세요.");
 
     private final HttpStatus status;
     private final String message;

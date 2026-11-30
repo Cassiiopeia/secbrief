@@ -22,7 +22,6 @@ import kr.suhsaechan.secbrief.advisory.classification.ArticleClassificationServi
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
@@ -53,6 +52,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -94,6 +94,8 @@ class NotificationRecordDispatchTest extends PostgresContainerTestSupport {
     private TransactionTemplate transactionTemplate;
     @Autowired
     private ArticleClassificationService articleClassificationService;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
     @MockitoBean
     private PushSender pushSender;
 
@@ -208,6 +210,9 @@ class NotificationRecordDispatchTest extends PostgresContainerTestSupport {
             assertThat(heldPush.getArticleId()).isEqualTo(kevArticle.getId());
             assertThat(heldPush.getTitle()).isEqualTo("악용 중인 취약점이 확인됐어요");
         });
+        // 받은 기기 수 (#148): 대상 2대 = 받음 1 + 보류 1
+        long notificationId = findOnlyNotification().getId();
+        assertThat(findDeliveryCounts(notificationId)).containsExactly(2, 1, 0, 0);
         // 아직 방해 금지 시간: 보내지 않음
         clearInvocations(pushSender);
         assertThat(quietHoursDigestService.sendHeldPushesAfterQuietHours()).isZero();
@@ -220,6 +225,8 @@ class NotificationRecordDispatchTest extends PostgresContainerTestSupport {
         assertThat(heldMessage.title()).isEqualTo("악용 중인 취약점이 확인됐어요");
         assertThat(heldMessage.data()).containsEntry("articleId", String.valueOf(kevArticle.getId()));
         assertThat(heldPushRepository.count()).isZero();
+        // 보류분이 나가면 받음에 더하고 대상은 그대로
+        assertThat(findDeliveryCounts(notificationId)).containsExactly(2, 2, 0, 0);
     }
 
     @Test
@@ -238,6 +245,9 @@ class NotificationRecordDispatchTest extends PostgresContainerTestSupport {
         given(pushSender.send(anyList())).willReturn(List.of(PushSendOutcome.failed(QUIET_TOKEN)));
         assertThat(quietHoursDigestService.sendHeldPushesAfterQuietHours()).isZero();
         assertThat(heldPushRepository.count()).isEqualTo(2);
+        // 보류분 실패는 다시 보내므로 실패로 세지 않음 (#148)
+        assertThat(notificationRepository.findAll()).allSatisfy(notification ->
+                assertThat(findDeliveryCounts(notification.getId())).containsExactly(1, 0, 0, 0));
 
         given(pushSender.send(anyList())).willAnswer(invocation -> List.of(PushSendOutcome.accepted(QUIET_TOKEN, "ticket-digest")));
         clearInvocations(pushSender);
@@ -247,6 +257,9 @@ class NotificationRecordDispatchTest extends PostgresContainerTestSupport {
         assertThat(digestMessage.data()).containsEntry("notificationKind", "QUIET_HOURS_DIGEST");
         assertThat(heldPushRepository.count()).isZero();
         assertThat(notificationRepository.findAll()).allSatisfy(notification -> assertThat(notification.getPushedAt()).isNotNull());
+        // 모음 1건이 기록 2건을 함께 전함
+        assertThat(notificationRepository.findAll()).allSatisfy(notification ->
+                assertThat(findDeliveryCounts(notification.getId())).containsExactly(1, 1, 0, 0));
     }
 
     @Test
@@ -298,6 +311,14 @@ class NotificationRecordDispatchTest extends PostgresContainerTestSupport {
         return new QuietHoursRequest(true, nowTime.plusHours(2), nowTime.plusHours(3), UTC_ZONE);
     }
 
+    // 받은 기기 수 4개: 대상, 받음, 실패, 무효
+    private List<Integer> findDeliveryCounts(long notificationId) {
+        return jdbcTemplate.queryForObject("select target_device_count, accepted_device_count, failed_device_count, "
+                        + "unregistered_device_count from notification where id = ?",
+                (resultSet, rowNumber) -> List.of(resultSet.getInt(1), resultSet.getInt(2), resultSet.getInt(3),
+                        resultSet.getInt(4)), notificationId);
+    }
+
     private Map<String, PushMessage> captureSentMessagesByToken() {
         ArgumentCaptor<List<PushMessage>> sentMessages = ArgumentCaptor.captor();
         verify(pushSender, atLeastOnce()).send(sentMessages.capture());
@@ -310,7 +331,7 @@ class NotificationRecordDispatchTest extends PostgresContainerTestSupport {
         Article article = Article.create(source, new ArticleDraft(ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS,
                 cveId + ": Example flaw", "https://example.test/cve/" + cveId, source.getDisplayName(), collectedAt,
                 false, cveId, isKev ? null : new BigDecimal("9.8"), isKev ? null : "3.1", isKev, true), collectedAt);
-        article.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.NOTABLE, null);
+        article.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.NOTABLE, null);
         articleClassificationService.classify(article);
         return articleRepository.save(article);
     }

@@ -60,3 +60,14 @@ describe('날짜만 있는 게시일', () => {
     expect(toDateTimeLabel(utcMidnight, NOW)).toMatch(/^2026\.11\.2\d \d{2}:\d{2} · /);
   });
 });
+
+describe('오래된 글의 전체 표기 (#139)', () => {
+  test('30일보다 오래되면 상대 표기 없이 날짜만 (6349일 전 같은 표기 없음)', () => {
+    expect(toArticleDateLabel(new Date(Date.UTC(2009, 6, 11, 15, 0, 0)), NOW)).toBe('2009.07.12');
+    expect(toArticleDateLabel(new Date(2009, 6, 12, 10, 30), NOW)).toBe('2009.07.12 10:30');
+    expect(toDateTimeLabel(new Date(2026, 9, 1, 9, 0), NOW)).toBe('2026.10.01 09:00');
+  });
+  test('30일 안은 상대 표기를 함께', () => {
+    expect(toDateTimeLabel(new Date(2026, 10, 1, 9, 12), NOW)).toMatch(/ · \d+일 전$/);
+  });
+});

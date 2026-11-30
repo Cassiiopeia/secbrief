@@ -3,6 +3,8 @@ package kr.suhsaechan.secbrief.advisory.collector;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import org.apache.hc.client5.http.DnsResolver;
@@ -35,6 +37,10 @@ public class FeedHttpClient {
 
     // 출처 주소의 IPv4 를 먼저 시도 (운영 설정 secbrief.feed-http.prefer-ipv4, 로컬 도구 --prefer-ipv4 의 기본값)
     public static final boolean SHOULD_PREFER_IPV4_BY_DEFAULT = true;
+
+    // 2xx 가 아닌 응답의 실패 상세 앞머리 (뒤에 응답 코드 3자리: 수집 기록 http_status 로 읽음, #167)
+    private static final String STATUS_DETAIL_PREFIX = "status=";
+    private static final Pattern STATUS_DETAIL_PATTERN = Pattern.compile(STATUS_DETAIL_PREFIX + "(\\d{3})");
 
     private final RestClient restClient;
 
@@ -108,7 +114,7 @@ public class FeedHttpClient {
                         // 2xx 가 아니면 본문을 읽지 않고 상태 코드만 남김
                         if (!response.getStatusCode().is2xxSuccessful()) {
                             throw new CustomException(ErrorCode.EXTERNAL_API_ERROR,
-                                    "status=" + response.getStatusCode().value());
+                                    STATUS_DETAIL_PREFIX + response.getStatusCode().value());
                         }
                         return FeedFetchResult.modified(response.getBody().readAllBytes(), responseValidators);
                     });
@@ -120,6 +126,17 @@ public class FeedHttpClient {
             throw new CustomException(ErrorCode.EXTERNAL_API_ERROR,
                     "unreachable : " + exception.getMostSpecificCause().getClass().getSimpleName());
         }
+    }
+
+    /**
+     * 실패 메시지 > 출처 응답 코드 ("status=503" 이 들어 있으면 503, 연결 실패·형식 오류는 null)
+     */
+    public static Integer findHttpStatusInFailureMessage(String failureMessage) {
+        if (failureMessage == null) {
+            return null;
+        }
+        Matcher matcher = STATUS_DETAIL_PATTERN.matcher(failureMessage);
+        return matcher.find() ? Integer.valueOf(matcher.group(1)) : null;
     }
 
     private static void setConditionalHeaders(HttpHeaders headers, FeedValidators previousValidators) {

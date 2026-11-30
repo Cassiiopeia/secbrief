@@ -14,7 +14,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleTopicCode;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -31,9 +31,9 @@ public class ArticleAiAnalysisState {
     // AI 최대 시도 횟수 (넘으면 FAILED, 다시 부르지 않음)
     public static final int MAXIMUM_ATTEMPT_COUNT = 3;
 
-    @Enumerated(EnumType.STRING)
+    // 주제 code (catalog_topic, 못 정하면 GENERAL)
     @Column(name = "topic", nullable = false, length = 32)
-    private ArticleTopic topic;
+    private String topic;
 
     // AI 한국어 제목: 해외 항목이고 검증 통과한 경우만
     @Column(name = "translated_title", length = 500)
@@ -72,7 +72,7 @@ public class ArticleAiAnalysisState {
     }
 
     /** AI 결과 반영: 주제 + 검증 통과한 번역·회사·제품 이름(없으면 null) > DONE (키워드는 replaceKeywords) */
-    void apply(ArticleTopic topic, String acceptedTranslatedTitle, String acceptedSubjectName) {
+    void apply(String topic, String acceptedTranslatedTitle, String acceptedSubjectName) {
         this.topic = topic;
         this.translatedTitle = acceptedTranslatedTitle;
         this.subjectName = acceptedSubjectName;
@@ -107,7 +107,7 @@ public class ArticleAiAnalysisState {
 
     // 결과 4개 비움 (주제 GENERAL, 번역·이름 null, 키워드 없음)
     private void clearResult() {
-        this.topic = ArticleTopic.GENERAL;
+        this.topic = ArticleTopicCode.GENERAL;
         this.translatedTitle = null;
         this.subjectName = null;
         this.keywords.clear();

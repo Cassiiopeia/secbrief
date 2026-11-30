@@ -5,6 +5,7 @@ import java.util.List;
 import kr.suhsaechan.secbrief.advisory.collector.FeedValidators;
 import kr.suhsaechan.secbrief.advisory.constant.CollectStatus;
 import kr.suhsaechan.secbrief.advisory.entity.CollectRun;
+import kr.suhsaechan.secbrief.advisory.entity.CollectRunCounts;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
 import kr.suhsaechan.secbrief.advisory.repository.CollectRunRepository;
 import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
@@ -30,22 +31,26 @@ public class CollectRunRecorder {
     }
 
     /**
+     * counts: 항목 수·응답 코드 (이상 감지 기준선, #167)
      * feedValidators: 다음 조건부 수집에 쓸 값 (항목 저장이 끝난 뒤에만 저장: 먼저 저장하면 다음 수집이 304 로 항목을 놓침)
      */
     @Transactional
-    public void finishSuccess(Long runId, Long sourceId, Instant finishedAt, int newCount, FeedValidators feedValidators) {
-        collectRunRepository.findById(runId).orElseThrow().finishSuccess(finishedAt, newCount);
+    public void finishSuccess(Long runId, Long sourceId, Instant finishedAt, CollectRunCounts counts,
+                              FeedValidators feedValidators) {
+        collectRunRepository.findById(runId).orElseThrow().finishSuccess(finishedAt, counts);
         Source source = sourceRepository.findById(sourceId).orElseThrow();
         source.recordCollectResult(CollectStatus.SUCCESS, finishedAt);
         source.replaceFeedValidators(feedValidators.etag(), feedValidators.lastModified());
     }
 
     /**
-     * sanitizedErrorMessage: 호출부가 정리한 값 (ArticleNormalizer.toSanitizedErrorMessage)
+     * sanitizedErrorMessage: 호출부가 정리한 값 (ArticleNormalizer.toSanitizedErrorMessage), httpStatus: 출처 응답 코드 (없으면 null)
      */
     @Transactional
-    public void finishFailed(Long runId, Long sourceId, Instant finishedAt, String errorCode, String sanitizedErrorMessage) {
-        collectRunRepository.findById(runId).orElseThrow().finishFailed(finishedAt, errorCode, sanitizedErrorMessage);
+    public void finishFailed(Long runId, Long sourceId, Instant finishedAt, String errorCode, String sanitizedErrorMessage,
+                             Integer httpStatus) {
+        collectRunRepository.findById(runId).orElseThrow()
+                .finishFailed(finishedAt, errorCode, sanitizedErrorMessage, httpStatus);
         sourceRepository.findById(sourceId).orElseThrow().recordCollectResult(CollectStatus.FAILED, finishedAt);
     }
 

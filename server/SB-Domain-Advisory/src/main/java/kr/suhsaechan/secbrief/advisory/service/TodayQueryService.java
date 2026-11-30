@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleTopicCode;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
 import kr.suhsaechan.secbrief.advisory.dto.TodayResponse;
 import kr.suhsaechan.secbrief.advisory.dto.TrendTopicResponse;
@@ -60,20 +60,22 @@ public class TodayQueryService {
     private List<Article> findHeadlines(Instant now) {
         Specification<Article> headlineSpecification = Specification.allOf(
                 ArticleSpecifications.hasImportanceAtLeast(ArticleImportance.NOTABLE),
-                ArticleSpecifications.isPublishedSince(now.minus(HEADLINE_VISIBLE_DURATION)));
+                ArticleSpecifications.isPublishedSince(now.minus(HEADLINE_VISIBLE_DURATION)),
+                ArticleSpecifications.isNotWithdrawn());
         return articleRepository.findBy(headlineSpecification,
                 query -> query.sortBy(ArticleSpecifications.MOST_IMPORTANT_FIRST).limit(TODAY_HEADLINE_SIZE).all());
     }
 
+    // 원문에서 철회된 기사는 홈에 보이지 않음 (#153)
     private List<Article> findLatest(Specification<Article> specification, int limit) {
-        return articleRepository.findBy(specification,
+        return articleRepository.findBy(specification.and(ArticleSpecifications.isNotWithdrawn()),
                 query -> query.sortBy(ArticleSpecifications.NEWEST_FIRST).limit(limit).all());
     }
 
     // 주간 동향 중 general 제외, 이번 주 1건 이상인 첫 주제
     private Optional<TrendTopicResponse> findTopTrend() {
         return weeklyTrendQueryService.findWeeklyTrend().topics().stream()
-                .filter(trend -> trend.topic() != ArticleTopic.GENERAL && trend.weeklyCount() > 0)
+                .filter(trend -> !ArticleTopicCode.GENERAL.equals(trend.topic()) && trend.weeklyCount() > 0)
                 .findFirst();
     }
 }

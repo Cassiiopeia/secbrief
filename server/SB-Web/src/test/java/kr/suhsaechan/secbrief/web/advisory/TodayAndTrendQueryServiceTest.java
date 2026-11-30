@@ -10,7 +10,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
 import kr.suhsaechan.secbrief.advisory.dto.TodayResponse;
 import kr.suhsaechan.secbrief.advisory.dto.TrendTopicResponse;
@@ -29,6 +28,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -42,6 +42,8 @@ class TodayAndTrendQueryServiceTest extends PostgresContainerTestSupport {
     // 테스트마다 바꾸는 현재 시각
     private static final AtomicReference<Instant> NOW = new AtomicReference<>();
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
     @Autowired
     private TodayQueryService todayQueryService;
     @Autowired
@@ -60,8 +62,8 @@ class TodayAndTrendQueryServiceTest extends PostgresContainerTestSupport {
     @Test
     void todayCountsUseSeoulMidnight() {
         // now = 11-24 01:30 KST > 오늘 시작 = 11-23 15:00Z
-        articleTestWriter.saveNews(Instant.parse("2026-11-23T15:10:00Z"), ArticleTopic.GENERAL);
-        articleTestWriter.saveNews(Instant.parse("2026-11-23T14:50:00Z"), ArticleTopic.GENERAL);
+        articleTestWriter.saveNews(Instant.parse("2026-11-23T15:10:00Z"), "GENERAL");
+        articleTestWriter.saveNews(Instant.parse("2026-11-23T14:50:00Z"), "GENERAL");
 
         TodayResponse today = todayQueryService.findToday();
 
@@ -72,7 +74,7 @@ class TodayAndTrendQueryServiceTest extends PostgresContainerTestSupport {
     @Test
     void urgentItemExpiresAfterSeventyTwoHours() {
         Article oldUrgent = articleTestWriter.saveArticle(NOW.get().minus(Duration.ofHours(73)),
-                ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, ArticleTopic.VULNERABILITY, true);
+                ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, "VULNERABILITY", true);
 
         TodayResponse today = todayQueryService.findToday();
 
@@ -83,14 +85,14 @@ class TodayAndTrendQueryServiceTest extends PostgresContainerTestSupport {
 
     @Test
     void streamShowsNewsDomesticAdvisoriesAndNotableItemsOnly() {
-        Article news = articleTestWriter.saveNews(NOW.get().minus(Duration.ofHours(1)), ArticleTopic.GENERAL);
+        Article news = articleTestWriter.saveNews(NOW.get().minus(Duration.ofHours(1)), "GENERAL");
         Article kisaAdvisory = articleTestWriter.saveArticle(NOW.get().minus(Duration.ofHours(2)),
-                ArticleKind.ADVISORY, ArticleRegion.DOMESTIC, ArticleTopic.GENERAL, false);
+                ArticleKind.ADVISORY, ArticleRegion.DOMESTIC, "GENERAL", false);
         Article routineVulnerability = articleTestWriter.saveArticle(NOW.get().minus(Duration.ofHours(3)),
-                ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, ArticleTopic.GENERAL, false);
+                ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, "GENERAL", false);
         Article notableVulnerability = articleTestWriter.saveArticle(NOW.get().minus(Duration.ofHours(4)),
-                ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, ArticleTopic.GENERAL, false);
-        notableVulnerability.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, ArticleImportance.NOTABLE, null);
+                ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, "GENERAL", false);
+        notableVulnerability.applyAiAnalysis("VULNERABILITY", null, ArticleImportance.NOTABLE, null);
         articleRepository.save(notableVulnerability);
 
         assertThat(todayQueryService.findToday().streamItems()).extracting(ArticleResponse::id)
@@ -101,9 +103,9 @@ class TodayAndTrendQueryServiceTest extends PostgresContainerTestSupport {
     @Test
     void streamExcludesUrgentItem() {
         Article urgent = articleTestWriter.saveArticle(NOW.get().minus(Duration.ofHours(1)),
-                ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, ArticleTopic.VULNERABILITY, true);
-        articleTestWriter.saveNews(NOW.get().minus(Duration.ofHours(2)), ArticleTopic.GENERAL);
-        articleTestWriter.saveNews(NOW.get().minus(Duration.ofHours(3)), ArticleTopic.GENERAL);
+                ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, "VULNERABILITY", true);
+        articleTestWriter.saveNews(NOW.get().minus(Duration.ofHours(2)), "GENERAL");
+        articleTestWriter.saveNews(NOW.get().minus(Duration.ofHours(3)), "GENERAL");
 
         TodayResponse today = todayQueryService.findToday();
 
@@ -115,12 +117,12 @@ class TodayAndTrendQueryServiceTest extends PostgresContainerTestSupport {
     void topTrendSkipsGeneral() {
         Instant thisWeek = NOW.get().minus(Duration.ofHours(1));
         for (int index = 0; index < 5; index++) {
-            articleTestWriter.saveNews(thisWeek, ArticleTopic.GENERAL);
+            articleTestWriter.saveNews(thisWeek, "GENERAL");
         }
-        articleTestWriter.saveNews(thisWeek, ArticleTopic.RANSOMWARE);
-        articleTestWriter.saveNews(thisWeek, ArticleTopic.RANSOMWARE);
+        articleTestWriter.saveNews(thisWeek, "RANSOMWARE");
+        articleTestWriter.saveNews(thisWeek, "RANSOMWARE");
 
-        assertThat(todayQueryService.findToday().topTrend().topic()).isEqualTo(ArticleTopic.RANSOMWARE);
+        assertThat(todayQueryService.findToday().topTrend().topic()).isEqualTo("RANSOMWARE");
     }
 
     @Test
@@ -129,19 +131,19 @@ class TodayAndTrendQueryServiceTest extends PostgresContainerTestSupport {
         NOW.set(Instant.parse("2026-11-25T03:00:00Z"));
         Instant mondayStart = Instant.parse("2026-11-22T15:00:00Z");
         for (int hours : new int[]{1, 20, 40}) {
-            articleTestWriter.saveNews(mondayStart.plus(Duration.ofHours(hours)), ArticleTopic.RANSOMWARE);
+            articleTestWriter.saveNews(mondayStart.plus(Duration.ofHours(hours)), "RANSOMWARE");
         }
         Instant previousMondayStart = mondayStart.minus(Duration.ofDays(7));
-        articleTestWriter.saveNews(previousMondayStart.plus(Duration.ofHours(5)), ArticleTopic.RANSOMWARE);
-        articleTestWriter.saveNews(previousMondayStart.plus(Duration.ofHours(30)), ArticleTopic.RANSOMWARE);
+        articleTestWriter.saveNews(previousMondayStart.plus(Duration.ofHours(5)), "RANSOMWARE");
+        articleTestWriter.saveNews(previousMondayStart.plus(Duration.ofHours(30)), "RANSOMWARE");
         // 지난주 목요일 (같은 경과 구간 밖)
-        articleTestWriter.saveNews(previousMondayStart.plus(Duration.ofDays(3)), ArticleTopic.RANSOMWARE);
+        articleTestWriter.saveNews(previousMondayStart.plus(Duration.ofDays(3)), "RANSOMWARE");
 
         WeeklyTrendResponse trend = weeklyTrendQueryService.findWeeklyTrend();
 
         TrendTopicResponse ransomware = trend.topics().get(0);
         assertThat(trend.weekStartDate()).hasToString("2026-11-23");
-        assertThat(ransomware.topic()).isEqualTo(ArticleTopic.RANSOMWARE);
+        assertThat(ransomware.topic()).isEqualTo("RANSOMWARE");
         assertThat(ransomware.weeklyCount()).isEqualTo(3);
         assertThat(ransomware.previousWeekCount()).isEqualTo(2);
         assertThat(ransomware.changePercent()).isEqualTo(50);
@@ -151,7 +153,10 @@ class TodayAndTrendQueryServiceTest extends PostgresContainerTestSupport {
     void weeklyTrendListsAllNineTopics() {
         WeeklyTrendResponse trend = weeklyTrendQueryService.findWeeklyTrend();
 
-        assertThat(trend.topics()).hasSize(ArticleTopic.values().length).hasSize(9).allSatisfy(topic -> {
+        Integer visibleTopicCount = jdbcTemplate.queryForObject(
+                "select count(*) from catalog_topic where is_visible", Integer.class);
+
+        assertThat(trend.topics()).hasSize(visibleTopicCount).allSatisfy(topic -> {
             assertThat(topic.weeklyCount()).isZero();
             assertThat(topic.changePercent()).isNull();
         });

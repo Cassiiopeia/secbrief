@@ -6,6 +6,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import { sbDarkColors, sbLightColors } from '../../src/design/tokens/sb-colors';
+import { sbSize } from '../../src/design/tokens/sb-size';
 
 const SOURCE_ROOT = path.join(__dirname, '../../src');
 const BRAND_COLORS_PATH = path.join(__dirname, '../../../brand/brand-colors.json');
@@ -240,6 +241,34 @@ describe('날짜·시각 표기는 core/format 한 곳', () => {
   });
 });
 
+describe('조회 캐시·긴 목록은 공통 지점 한 곳 (#142)', () => {
+  test('new QueryClient( 는 features/query/query-cache-policy.ts 에만 있다', () => {
+    expect(listSourceFiles('').filter((file) => /new QueryClient\(/.test(readSource(file)))).toEqual([
+      path.join('features', 'query', 'query-cache-policy.ts'),
+    ]);
+  });
+
+  test('staleTime 은 QUERY_STALE_MILLISECONDS 단계로만 준다 (숫자·Infinity 직접 금지)', () => {
+    const violations = listSourceFiles('')
+      .filter((file) => file !== path.join('features', 'query', 'query-cache-policy.ts'))
+      .filter((file) => /staleTime:(?!\s*QUERY_STALE_MILLISECONDS\.)/.test(readSource(file)));
+    expect(violations).toEqual([]);
+  });
+
+  test('@shopify/flash-list 는 design/components/sb-virtual-list.tsx 에서만 import 한다', () => {
+    expect(listSourceFiles('').filter((file) => /from '@shopify\/flash-list'/.test(readSource(file)))).toEqual([
+      path.join('design', 'components', 'sb-virtual-list.tsx'),
+    ]);
+  });
+
+  test('화면(app, features)은 FlatList·SectionList 대신 SbVirtualList 를 쓴다', () => {
+    const violations = [...listSourceFiles('app'), ...listSourceFiles('features')].filter((file) =>
+      /import\s*\{[^}]*\b(FlatList|SectionList)\b[^}]*\}\s*from 'react-native'/.test(readSource(file)),
+    );
+    expect(violations).toEqual([]);
+  });
+});
+
 // 계층별 금지 라이브러리: 서버 상태(react-query)·화면 이동(expo-router)은 features·app 에서만
 const LAYER_FORBIDDEN_LIBRARIES: { library: string; forbiddenLayers: string[] }[] = [
   { library: '@tanstack/react-query', forbiddenLayers: ['core', 'data', 'design'] },
@@ -264,10 +293,13 @@ describe('계층별 금지 라이브러리', () => {
   });
 });
 
-// 분류 태그 시드 원본: 서버 마이그레이션의 catalog_tag 분야·생태계 행 (#93)
+// 분류 태그 시드 원본: 서버 마이그레이션의 catalog_tag 분야·생태계 행 (#93), catalog_topic 주제 행 (#144)
 const SERVER_MIGRATION_ROOT = path.join(__dirname, '../../../server/SB-Web/src/main/resources/db/migration');
 
-/** 서버 시드의 분야·생태계 이름·짧은 이름·code (code 는 '-' 가 든 것만: os·network 같은 흔한 낱말은 다른 뜻으로도 씀) */
+/**
+ * 서버 시드의 분야·생태계 이름·짧은 이름·code (code 는 '-' 가 든 것만: os·network 같은 흔한 낱말은 다른 뜻으로도 씀)
+ * + 주제 code·이름·짧은 이름 (주제 목록·이름표를 앱에 두지 않게)
+ */
 function readSeededCatalogLiterals(): string[] {
   const literals = new Set<string>();
   for (const fileName of fs.readdirSync(SERVER_MIGRATION_ROOT).filter((name) => name.endsWith('.sql'))) {
@@ -277,21 +309,30 @@ function readSeededCatalogLiterals(): string[] {
       literals.add(match[2]);
       literals.add(match[3]);
     }
+    for (const match of migrationSource.matchAll(/\('([A-Z][A-Z0-9_]*)', '([^']+)', '([^']+)', \d+, '/g)) {
+      literals.add(match[1]);
+      literals.add(match[2]);
+      literals.add(match[3]);
+    }
   }
   return [...literals];
 }
 
 // 예외: 파일 > 글자 > 이유 (분류 태그가 아닌 다른 개념이 같은 낱말을 씀)
 const SEEDED_CATALOG_LITERAL_EXCEPTIONS: Record<string, string> = {
-  'features/articles/article-labels.ts > 데이터베이스': '소식 주제(topic) 이름: 기술 분야와 다른 분류',
+  'app/(tabs)/_layout.tsx > 취약점': '탭 이름 (화면 구역)',
+  'features/vulnerability/vulnerability-screen.tsx > 취약점': '탭 머리 이름 (화면 구역)',
+  'features/articles/article-labels.ts > 취약점': '기사 종류(kind) 이름: 주제와 다른 분류',
+  'features/news/news-filter-bar.tsx > 행사': '소식 탭 카테고리 칩 (종류를 가리지 않는 묶음)',
 };
 
-describe('분류 태그는 서버 카탈로그가 단일 원본 (#93)', () => {
-  test('서버 시드에서 분야·생태계를 읽을 수 있다 (규칙이 비어서 통과하지 않게)', () => {
+describe('분류 태그·주제는 서버 카탈로그가 단일 원본 (#93, #144)', () => {
+  test('서버 시드에서 분야·생태계·주제를 읽을 수 있다 (규칙이 비어서 통과하지 않게)', () => {
     expect(readSeededCatalogLiterals().length).toBeGreaterThan(10);
+    expect(readSeededCatalogLiterals()).toEqual(expect.arrayContaining(['REMOTE_ACCESS', '랜섬웨어', '정책·규제']));
   });
 
-  test('앱 코드에 분야·생태계 이름·code 를 글자로 쓰지 않는다 (목록·이름·묶음은 GET /api/v1/catalog/tags 로만)', () => {
+  test('앱 코드에 분야·생태계·주제 이름·code 를 글자로 쓰지 않는다 (목록·이름·묶음은 GET /api/v1/catalog/tags 로만)', () => {
     const seededLiterals = readSeededCatalogLiterals();
     const violations = listSourceFiles('').flatMap((file) =>
       readSource(file)
@@ -329,5 +370,94 @@ describe('브랜드 색 단일 원본', () => {
       (plugin: unknown) => Array.isArray(plugin) && plugin[0] === 'expo-notifications',
     )[1];
     expect(notificationOptions.color).toBe(brandColors.feature.light);
+  });
+});
+
+// 접근성 기준 최소 터치 크기 (iOS HIG 44pt)
+const MINIMUM_TOUCH_POINTS = 44;
+const PRESSABLE_FILE = path.join('design', 'components', 'sb-pressable.tsx');
+
+describe('터치 영역 44pt 보장 (#141)', () => {
+  test('최소 터치 크기 토큰이 44 이상이다', () => {
+    expect(sbSize.minimumTouchTarget).toBeGreaterThanOrEqual(MINIMUM_TOUCH_POINTS);
+  });
+
+  test('SbPressable 누름 상자는 최소 터치 크기를 가로·세로로 가진다', () => {
+    const pressableSource = readSource(PRESSABLE_FILE);
+    expect(pressableSource).toMatch(/minHeight: sbSize\.minimumTouchTarget/);
+    expect(pressableSource).toMatch(/minWidth: sbSize\.minimumTouchTarget/);
+    expect(pressableSource).toMatch(/style=\{\[styles\.minimumTouchArea/);
+  });
+
+  test('누를 수 있는 것은 모두 SbPressable 을 거친다 (Pressable·Touchable·버튼 직접 사용 없음)', () => {
+    const violations = listSourceFiles('')
+      .filter((file) => file !== PRESSABLE_FILE)
+      .filter((file) => /import\s*\{[^}]*\b(Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|Button)\b[^}]*\}\s*from 'react-native'/.test(readSource(file)));
+    expect(violations).toEqual([]);
+  });
+
+  test('hitSlop 으로 터치 영역을 넓히지 않는다 (이웃 칩과 겹침: 누름 상자 자체가 44)', () => {
+    expect(listSourceFiles('').filter((file) => /hitSlop\s*[=:]/.test(readSource(file)))).toEqual([]);
+  });
+
+  test('스위치(31pt)는 행 전체를 누르는 SbPressable 안에 둔다', () => {
+    const switchFiles = listSourceFiles('').filter((file) => /<Switch[\s>]/.test(readSource(file)));
+    expect(switchFiles.length).toBeGreaterThan(0);
+    expect(switchFiles.filter((file) => !/<SbPressable/.test(readSource(file)))).toEqual([]);
+  });
+
+  test('보이는 높이 상수가 44 보다 작은 부품은 SbPressable 안에 그린다 (칩·알약 높이 상수 이름 규칙)', () => {
+    // 칩·알약처럼 작게 보이는 것은 이름이 ..._HEIGHT 인 상수로 높이를 정함 > 그 파일은 SbPressable 로 감싸야 함
+    const smallVisualFiles = listSourceFiles(path.join('design', 'components')).filter((file) => {
+      const heights = [...readSource(file).matchAll(/const [A-Z_]*CHIP_HEIGHT = (\d+)/g)].map((match) => Number(match[1]));
+      return heights.some((height) => height < MINIMUM_TOUCH_POINTS);
+    });
+    const violations = smallVisualFiles.filter((file) => !/<SbPressable/.test(readSource(file)));
+    expect(violations).toEqual([]);
+  });
+});
+
+// 목록 카드 부품: 소식 한 건을 목록에 그리는 디자인 부품 (#137)
+const ARTICLE_LIST_CARD_FILES = ['sb-article-row.tsx', 'sb-headline-card.tsx'].map((fileName) => path.join('design', 'components', fileName));
+
+describe('기사 카드 위계 (#137)', () => {
+  test.each(ARTICLE_LIST_CARD_FILES)('%s: 해시태그·배지 줄 없이 머리 줄 하나 (상태 배지 1개 + 분류 · 출처 · 시간)', (file) => {
+    const cardSource = readSource(file);
+    expect(cardSource).not.toMatch(/SbHashtagChips|SbBadgeRow/);
+    expect(cardSource).toMatch(/<SbArticleKicker /);
+  });
+
+  test('머리 줄의 상태 배지는 한 개 자리 (배열 아님)', () => {
+    expect(readSource(path.join('design', 'components', 'sb-article-kicker.tsx'))).toMatch(/statusBadge\?: SbBadgeContent;/);
+  });
+});
+
+// 거르기 영역 파일: 소식·취약점 탭 (#138)
+const FILTER_AREA_FILES = ['features/news/news-screen.tsx', 'features/news/news-filter-bar.tsx', 'features/vulnerability/vulnerability-filter-bar.tsx'];
+
+describe('거르기 영역 한 줄 (#138)', () => {
+  test.each(FILTER_AREA_FILES)('%s: 세그먼트 줄 없이, 칩 줄은 거르기 막대 하나 + 나머지 칩은 시트 안 격자', (file) => {
+    const source = readSource(file);
+    expect(source).not.toMatch(/<SbSegmentedControl/);
+    expect((source.match(/<SbFilterBar/g) ?? []).length).toBeLessThanOrEqual(1);
+    // 시트 밖 한 줄 칩(옆으로 넘김)은 막대만: 따로 쓰는 SbFilterChips 는 모두 격자(layout="wrap")
+    const chipElements = source.split('<SbFilterChips').slice(1).map((rest) => rest.slice(0, rest.indexOf('/>')));
+    expect(chipElements.filter((chipElement) => !chipElement.includes('layout="wrap"'))).toEqual([]);
+  });
+});
+
+describe('찾지 못함은 오류 화면과 다르다 (#139)', () => {
+  test('찾지 못함 화면은 다시 시도 없이 돌아가기·홈으로 + 에러 코드', () => {
+    const notFoundSource = readSource(path.join('features', 'navigation', 'not-found-state.tsx'));
+    expect(notFoundSource).not.toMatch(/onRetry|SbErrorState/);
+    expect(notFoundSource).toMatch(/errorCode=\{errorCode\}/);
+  });
+
+  test('찾지 못함 코드를 고르는 화면은 NotFoundState 를 쓴다 (알림 상세는 알림함 보기 전용 화면)', () => {
+    const NOT_FOUND_SCREEN_EXCEPTIONS = ['features/notifications/notification-detail-screen.tsx'];
+    const violations = listSourceFiles('features')
+      .filter((file) => file.endsWith('.tsx') && !NOT_FOUND_SCREEN_EXCEPTIONS.includes(file) && file !== path.join('features', 'navigation', 'not-found-state.tsx'))
+      .filter((file) => /RESOURCE_NOT_FOUND_ERROR_CODE/.test(readSource(file)) && !/<NotFoundState /.test(readSource(file)));
+    expect(violations).toEqual([]);
   });
 });

@@ -1,0 +1,126 @@
+package kr.suhsaechan.secbrief.operation.health;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Duration;
+import java.time.Instant;
+import kr.suhsaechan.secbrief.common.entity.BaseEntity;
+import kr.suhsaechan.secbrief.common.text.TextTruncation;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/**
+ * 감지 기록 1건 (#167, 이상 1번 = 1행, 감지 원천 데이터): 감시 항목 + 대상 + 처음·마지막 감지 + 회복 + 운영자 알림 시각
+ * 운영자 처리(확인·무시)는 공통 검토 큐 review_item (reviewItemId) 이 맡음: 이 행은 처리 상태를 갖지 않음
+ */
+@Entity
+@Table(name = "health_incident")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class HealthIncident extends BaseEntity {
+
+    // health_incident 열 길이 (V0.18.3 과 같은 값)
+    public static final int MAXIMUM_TARGET_KEY_LENGTH = 100;
+    public static final int MAXIMUM_TARGET_LABEL_LENGTH = 100;
+    public static final int MAXIMUM_SUMMARY_LENGTH = 300;
+    public static final int MAXIMUM_EVIDENCE_LENGTH = 1000;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 48)
+    private String monitorCode;
+
+    @Column(nullable = false, length = MAXIMUM_TARGET_KEY_LENGTH)
+    private String targetKey;
+
+    @Column(nullable = false, length = MAXIMUM_TARGET_LABEL_LENGTH)
+    private String targetLabel;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private HealthSeverity severity;
+
+    @Column(nullable = false, length = MAXIMUM_SUMMARY_LENGTH)
+    private String summary;
+
+    @Column(nullable = false, length = MAXIMUM_EVIDENCE_LENGTH)
+    private String evidence;
+
+    @Column(nullable = false)
+    private Instant firstSeenAt;
+
+    @Column(nullable = false)
+    private Instant lastSeenAt;
+
+    private Instant resolvedAt;
+
+    private Long reviewItemId;
+
+    private Instant lastNotifiedAt;
+
+    @Column(nullable = false)
+    private int notifiedCount;
+
+    private Instant recoveryNotifiedAt;
+
+    /**
+     * 새 감지 (진행 중)
+     * inheritedLastNotifiedAt: 쿨다운 안에 회복했다 다시 감지된 경우 이전 기록의 알림 시각 (깜빡임에 바로 다시 알리지 않게, 없으면 null)
+     */
+    public static HealthIncident open(String monitorCode, String targetKey, String targetLabel, HealthSeverity severity,
+                                      String summary, String evidence, Instant seenAt, Instant inheritedLastNotifiedAt) {
+        HealthIncident incident = new HealthIncident();
+        incident.monitorCode = monitorCode;
+        incident.targetKey = TextTruncation.truncateKeepingSurrogatePairs(targetKey, MAXIMUM_TARGET_KEY_LENGTH);
+        incident.firstSeenAt = seenAt;
+        incident.lastNotifiedAt = inheritedLastNotifiedAt;
+        incident.refresh(targetLabel, severity, summary, evidence, seenAt);
+        return incident;
+    }
+
+    /** 아직 이상: 마지막 감지 시각·요약·근거·심각도 갱신 */
+    public void refresh(String targetLabel, HealthSeverity severity, String summary, String evidence, Instant seenAt) {
+        this.targetLabel = TextTruncation.truncateKeepingSurrogatePairs(targetLabel, MAXIMUM_TARGET_LABEL_LENGTH);
+        this.severity = severity;
+        this.summary = TextTruncation.truncateKeepingSurrogatePairs(summary, MAXIMUM_SUMMARY_LENGTH);
+        this.evidence = TextTruncation.truncateKeepingSurrogatePairs(evidence == null ? "" : evidence, MAXIMUM_EVIDENCE_LENGTH);
+        this.lastSeenAt = seenAt;
+    }
+
+    /** 공통 검토 큐 대상 연결 (처음 감지 때 1번) */
+    public void linkReviewItem(long reviewItemId) {
+        this.reviewItemId = reviewItemId;
+    }
+
+    /** 회복 (정상이 이어짐) */
+    public void resolve(Instant resolvedAt) {
+        this.resolvedAt = resolvedAt;
+    }
+
+    public void markNotified(Instant notifiedAt) {
+        this.lastNotifiedAt = notifiedAt;
+        this.notifiedCount++;
+    }
+
+    public void markRecoveryNotified(Instant notifiedAt) {
+        this.recoveryNotifiedAt = notifiedAt;
+    }
+
+    public boolean isActive() {
+        return resolvedAt == null;
+    }
+
+    /** 알림 쿨다운이 지났는지 (아직 안 보냄 포함), 운영자 처리 상태는 부르는 쪽이 검토 큐에서 봄 */
+    public boolean isNotificationCooldownOver(Instant now, Duration cooldown) {
+        return isActive() && (lastNotifiedAt == null || !now.isBefore(lastNotifiedAt.plus(cooldown)));
+    }
+}

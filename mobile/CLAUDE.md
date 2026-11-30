@@ -9,7 +9,7 @@ Expo 는 SDK 마다 API 가 바뀐다. Expo·React Native API 를 쓰기 전에 
 ```
 mobile/
 ├── app.json            앱 이름·패키지 ID·아이콘·시작 화면 (네이티브 폴더는 생성물, 손대지 않음)
-├── assets/             글꼴(Pretendard, D2Coding), 아이콘
+├── assets/             글꼴(SecBriefSans·Mono = Pretendard·D2Coding 서브셋, 원본·생성은 brand/fonts), 아이콘
 ├── src/
 │   ├── app/            라우트만 (Expo Router, 파일 = 화면). 얇게 유지
 │   ├── features/       화면 조립 · 뷰 상태 변환 · 조회 훅 (기능별 폴더)
@@ -49,11 +49,13 @@ mobile/
 - 알림 상세(`notifications/[id]`)·공지 상세(`notices/[id]`)는 받은 글 종류가 경로와 다르면 맞는 경로로 바꿔 연다 (`toDetailRouteForReceivedKind`).
 - 알림을 누르면 `notification-target-route.ts` 가 열 곳을 정한다: `targetScreen=alertLevel` 경보단계 화면 (#87) > `articleId` 기사 상세 > `notificationKind=NOTICE` 공지 상세 > `notificationId` 알림 상세 > `QUIET_HOURS_DIGEST` 알림함 > 이전 서버의 `targetTab`. 이동은 화면 스택이 준비된 뒤 (`use-is-root-navigator-ready`).
 - 알림함 읽음 기록(본 번호·연 글)과 방해 금지 시간은 기기에만 둔다 (`secbrief.notificationReadState`, `secbrief.quietHours`). 방해 금지 시간은 알림 기기 등록(`PUT /api/v1/push-devices` 의 `quietHours`)으로 서버에도 보낸다.
+- 알림 피드백 (#165): 알림 상세(긴급·아침 요약) 맨 아래 "도움됐어요 · 관련 없어요" 줄, 알림함 긴급 알림 행 오른쪽 아래 관련 없어요 버튼. 관련 없어요는 사유 시트(서버 사유 목록, 행 1번 누름 = 보냄) > 결과 시트(보내게 한 관심 기술마다 알림 받기 알약: 서버 `isSubscribed` 연결을 기기 관심 기술에 맞춰 켜진 상태로 보이고, 끄면 문구도 바뀜. 관심 기술 밖 종류면 알림 설정 열기). 토큰은 권한이 있을 때만 붙인다(`findPushTokenWithoutAsking`). 문구는 `notification-feedback-texts.ts` 한 곳.
 - 알림 종류 문구(이름·배지·알린 이유)와 종류 아이콘(`icon`, 공지·아침 요약은 `NOTIFICATION_KIND_ICONS`)은 `features/notifications/alert-category-texts.ts` 가 단일 원본이다. 타일은 디자인 시스템 `SbKindIconTile` 하나, 행·상세 머리 값은 `notification-headline-view.ts` 하나로 만든다 (서버 `highlight`, 이전 서버면 서버 제목·대표 기사 제목, #124).
 - **분류 태그(기술 분야·생태계·제품·제품 묶음)는 서버 카탈로그가 단일 원본이다 (#93).** `GET /api/v1/catalog/tags` 를 ETag 로 받아 기기에 저장(`secbrief.tagCatalog`)하고 앱 시작·앞으로 올 때 다시 묻는다 (`TagCatalogSyncEffect`). 앱에 목록·이름·묶음을 쓰지 않는다 (`tests/architecture` 가 서버 시드 이름·code 를 글자로 쓰면 막음). 모르는 code 는 그리지 않는다.
 - 관심 기술·받는 방식은 기기에 저장(`secbrief.alertInterests`, `secbrief.alertDigest`)하고 기기 등록 때 서버에도 보낸다. 서버가 돌려준 code(지워진 것은 빠짐)로 기기 값을 맞춘다. 알림을 못 쓰는 기기(웹)는 기기에만 저장해 내 기술 칩에만 쓴다.
 - 경보단계 문구(국내 5단계 이름·색조·뜻, 해외 지표 이름·단계별 뜻)는 `features/alert-level/alert-level-texts.ts` 가 단일 원본이다. 뜻은 KISA·CIS·SANS 공개 안내를 짧게 옮긴 것만 쓴다. 단계 색은 `alertLevel*` 토큰 5개(`SbLevelGauge`).
 - 기사 상세는 AI 글(요약·핵심)이 하나도 없으면 요약 카드를 숨기고 확인된 정보·원문 보기로 바로 이어진다. 서버가 `isSummaryPending: true` 를 준 기사만 그 자리에 "AI 요약을 준비하고 있어요" 카드를 보인다 (#87).
+- 원문 변경 문구(바뀐 내용 줄·철회·다시 쓰는 중 안내·EPSS 줄)는 `features/article-detail/article-source-change-view.ts` 가 단일 원본이다 (#153). 변경 라벨·값은 서버가 준 그대로, 앱은 `이전 → 지금 · 날짜`로 잇기만 한다. 목록 "업데이트" 배지는 `sourceChangedAt` 7일 안, 철회면 "철회됨".
 - 대응 모아보기 문구(구역 이름·설명·묶인 이유)는 `features/response-guide/response-guide-texts.ts` 가 단일 원본이다. 행은 `ResponseGuideRow` 하나를 기사 상세와 알림 상세가 함께 쓴다.
 - 시각 선택기는 디자인 시스템 `SbTimePickerRow` 한 곳: iOS 행 안 SwiftUI 선택기(`@expo/ui/swift-ui` `DatePicker`, 읽기 도우미 문구를 선택기에 붙임, #119), Android 시각 창(`@expo/ui/community/datetime-picker`), 웹은 글자만.
 
@@ -98,12 +100,13 @@ python3 brand/generate_platform_assets.py   # 레포 루트에서 실행 (Python
 - 움직임은 디자인 시스템 부품만 쓴다: 등장 `SbEntrance`·`SbListEntrance`, 조건부 구역 `SbReveal`, 누름 `SbPressable`, 로딩 `SbLoadingSkeleton`, 저장 확인 `showSbToast`. 화면에서 Reanimated·`withTiming`·`Easing`·`entering=` 직접 사용 금지. 값은 `sbMotion` 토큰 한 곳, 동작 줄이기가 켜져 있으면 바로 바뀐다.
 - 빈 상태·오류 그림은 `SbEmptyState`(`illustration`)·`SbErrorState`(에러 코드로 연결 끊김/문제 생김 자동 선택)로만 쓴다. 원본은 `assets/illustrations/*.webp` (408px, 밝은·어두운 바탕 공용, 40KB 이하), 목록은 `sb-state-illustration-sources.ts` 한 곳. 새 그림은 `pro-image` 로 같은 세트 그림을 참고로 그린다.
 - 소식 그림: 실제 대표 이미지 우선. 이미지가 없거나 못 불러오면 큰 카드(홈 주요 소식 레일·소식 탭 대표 카드·긴급 타일)는 주제 커버(`SbArticleCover` > `SbTopicCover`: 주제 색조 판 + 3D 주제 그림, 기사 id 로 주제당 3장 중 하나), 목록 행은 글만(제목 전체) (#125). 원본은 `assets/topic-covers/*.webp` (투명 960x480, 60KB 이하), 목록은 `sb-topic-cover-sources.ts` 한 곳, 소식 주제 > 커버 주제는 `features/articles/article-cover.ts` 한 곳.
-- 글자는 `SbText` 만 쓴다 (한글 낱말 단위 줄바꿈이 여기 한 곳에 있다). `Text` 직접 사용 금지.
+- 글자는 `SbText` 만 쓴다 (한글 낱말 단위 줄바꿈이 여기 한 곳에 있다). `Text` 직접 사용 금지. 고정폭 글자(시각 줄 등)의 한글 덩어리는 `SbText` 가 같은 굵기 비례폭 글꼴로 그린다 (D2Coding 한글 여백 때문에 "1시간  전"처럼 벌어짐, #182).
 - 다크 판정은 `useSbTheme` 한 곳. 테마 색이 필요한 스타일은 `useSbStyles(createStyles)`.
 - `style` 에 객체를 직접 쓰지 않는다. `StyleSheet` 로 이름을 붙인다.
 - 화면은 디자인 시스템을 `@/design` 진입점으로만 import 한다.
 - 색을 바꿀 때는 `brand/brand-colors.json`, `src/design/tokens/sb-colors.ts`, `app.json` 을 함께 바꾼다.
 - 글꼴 이름은 굵기마다 따로다 (`sbFontFamily`). `fontWeight` 로 굵기를 고르지 않는다.
+- 글꼴 파일은 `brand/generate_font_subsets.py` 생성물이다. 손으로 바꾸지 않고 원본(`brand/fonts/source`)에서 다시 만든다. 네이티브는 앱에 내장, 웹만 실행 중에 불러온다 (첫 화면을 막지 않음).
 - 화면 문구는 한국어 해요체. 오류 화면에는 에러 코드를 함께 보여 준다.
 - 패키지는 `npx expo install <이름>` 으로만 추가한다 (SDK 에 맞는 버전).
 

@@ -4,7 +4,7 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.Set;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleTopicCode;
 import kr.suhsaechan.secbrief.advisory.constant.ResponseGuideMatchReason;
 import kr.suhsaechan.secbrief.advisory.constant.ResponseGuideSection;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
@@ -27,8 +27,8 @@ public final class ResponseGuidePolicy {
     // 제품 이름 최소 글자 수 (F5 같은 두 글자 제조사까지)
     private static final int MINIMUM_PRODUCT_NAME_LENGTH = 2;
     // 제품 이름으로 묶지 않는 주제 3개: 행사·정책·개인정보 소식은 같은 회사 이름이어도 대응 자료가 아님
-    public static final Set<ArticleTopic> PRODUCT_MATCH_EXCLUDED_TOPICS =
-            Set.of(ArticleTopic.EVENT, ArticleTopic.POLICY, ArticleTopic.PRIVACY);
+    public static final Set<String> PRODUCT_MATCH_EXCLUDED_TOPICS =
+            Set.of(ArticleTopicCode.EVENT, ArticleTopicCode.POLICY, ArticleTopicCode.PRIVACY);
     // 제조사 단위 공지 출처: KISA 보안공지 「X 제품 보안 업데이트 권고」 (회사·제품 이름 = 제조사)
     public static final String VENDOR_NOTICE_SOURCE_CODE = SourceCode.KISA;
 

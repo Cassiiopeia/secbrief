@@ -4,9 +4,12 @@ import type { BriefingTopic } from '@/data/models/briefing-item';
 import type { SbFact } from '@/design';
 
 import { type ArticleRowView, toArticleRowView, toTopicLabel } from '../articles/article-row-view';
-import { BROWSABLE_TOPICS, toTopicBrowseKey } from '../browse/browse-target';
+import { toTopicBrowseKey } from '../browse/browse-target';
+import { isBrowsableTopic } from '../catalog/topic-catalog';
 import { type ResponseGuideSectionView, toResponseGuideSectionViews } from '../response-guide/response-guide-view';
+import { toStoryArticleRowViews } from '../story/story-article-view';
 import { AI_SUMMARY_NOTICE_LABEL, type ArticleBriefingView, toArticleBriefingView } from './article-briefing-view';
+import { BRIEF_REFRESH_NOTICE, WITHDRAWN_NOTICE, toEpssFact, toSourceChangeFacts } from './article-source-change-view';
 
 /** 함께 볼 소식이 없을 때 대신 보여 주는 이동: 버튼 문구 + 모아 보기 묶음 키 (없으면 홈) */
 export interface MoreArticlesLink {
@@ -31,19 +34,27 @@ export interface ArticleDetailView {
   isSummaryMissing: boolean;
   /** 요약이 없고 서버가 대기 중이라고 함: 요약 카드 자리에 준비 중 안내 (입력 없음·실패는 카드 숨김) */
   isSummaryPending: boolean;
-  /** 서버가 준 값 그대로 (앱에서 만들거나 고치지 않음) */
+  /** 서버가 준 값 그대로 (앱에서 만들거나 고치지 않음). 머리 CVSS 게이지와 같은 값 줄은 뺌, EPSS 가 있으면 끝에 한 줄 */
   facts: SbFact[];
+  /** 원문 변경 줄 (#153, 최근순, 없으면 빈 배열) */
+  sourceChangeFacts: SbFact[];
+  /** 원문 철회 안내 (철회된 기사만) */
+  withdrawnNotice?: string;
+  /** 브리핑을 다시 쓰는 중 안내 (브리핑이 있을 때만) */
+  briefRefreshNotice?: string;
   /** 대응 모아보기 구역 (공식 대응 > 확인된 취약점 정보 > 관련 기사, 없으면 빈 배열) */
   responseGuideSections: ResponseGuideSectionView[];
   /** 대응 모아보기가 비었을 때만 채움 (있으면 빈 배열: 같은 자료를 두 번 보여 주지 않음) */
   relatedArticles: ArticleRowView[];
   /** 대응 모아보기도 함께 볼 소식도 없을 때만 있음 */
   moreArticlesLink?: MoreArticlesLink;
+  /** 같은 사건 보도 (#163, 대표 먼저, 묶음 없으면 빈 배열) */
+  storyArticles: ArticleRowView[];
 }
 
 /**
- * 기사 상세 > 표시 내용: 기사 표시 내용 > 브리핑 > 요약 > 핵심 > 대응 > 확인된 정보
- * > 대응 모아보기 (비었으면 함께 볼 소식(자기 자신 제외), 그것도 없으면 다른 소식 이동)
+ * 기사 상세 > 표시 내용: 기사 표시 내용 > 브리핑 > 요약 > 핵심 > 대응 > 확인된 정보(+ EPSS) > 원문 변경·철회·다시 쓰는 중 (#153)
+ * > 같은 사건 보도 (#163) > 대응 모아보기 (비었으면 함께 볼 소식(자기 자신 제외), 그것도 없으면 다른 소식 이동)
  */
 export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDetailView {
   const keyPoints = detail.keyPoints.map((keyPoint) => keyPoint.trim()).filter((keyPoint) => keyPoint !== '');
@@ -62,18 +73,26 @@ export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDe
     aiNoticeLabel: detail.isAiSummarized ? AI_SUMMARY_NOTICE_LABEL : undefined,
     isSummaryMissing,
     isSummaryPending: isSummaryMissing && detail.brief === undefined && detail.isSummaryPending,
-    facts: detail.facts.filter((fact) => fact.label.trim() !== '' && fact.value.trim() !== ''),
+    facts: [
+      ...toShownFacts(detail.facts, detail.article.cvssScore !== undefined),
+      ...(detail.epss === undefined ? [] : [toEpssFact(detail.epss)]),
+    ],
+    sourceChangeFacts: toSourceChangeFacts(detail.sourceChanges),
+    withdrawnNotice: detail.article.isWithdrawn === true ? WITHDRAWN_NOTICE : undefined,
+    briefRefreshNotice: detail.isBriefRefreshPending && detail.brief !== undefined ? BRIEF_REFRESH_NOTICE : undefined,
     responseGuideSections,
     relatedArticles,
     moreArticlesLink:
       responseGuideSections.length === 0 && relatedArticles.length === 0 ? toMoreArticlesLink(detail.article.topic) : undefined,
+    storyArticles: toStoryArticleRowViews(detail.storyArticles, detail.article.id, now),
   };
 }
 
 /** 주제 > 다른 소식 이동: 모아 볼 수 있는 주제면 그 주제 모아 보기, 일반이면 홈 */
 function toMoreArticlesLink(topic: BriefingTopic): MoreArticlesLink {
-  if (!BROWSABLE_TOPICS.includes(topic)) return { label: '다른 소식 보러 가기' };
-  return { label: `다른 ${toTopicLabel(topic)} 소식 보러 가기`, browseKey: toTopicBrowseKey(topic) };
+  const topicLabel = toTopicLabel(topic);
+  if (!isBrowsableTopic(topic) || topicLabel === undefined) return { label: '다른 소식 보러 가기' };
+  return { label: `다른 ${topicLabel} 소식 보러 가기`, browseKey: toTopicBrowseKey(topic) };
 }
 
 // 원문 보기 버튼 (#112): 링크 복사·공유 아이콘 옆 남은 폭에 게시자 이름이 들어가는지 폭 단위로 어림
@@ -137,4 +156,14 @@ export function toArticleShareContent(article: ArticleRowView, platformOs: strin
   const sharedArticleUrl = toSharedArticleUrl(article.id);
   const shareMessage = oneLine !== undefined && oneLine.trim() !== '' ? oneLine.trim() : article.title;
   return platformOs === 'ios' ? { message: shareMessage, url: sharedArticleUrl } : { message: `${shareMessage}\n${sharedArticleUrl}` };
+}
+
+// 머리 CVSS 게이지가 이미 보여 주는 확인된 정보 줄 이름 (서버 SourceFactLabel.CVSS_SCORE·CVSS_VERSION, 벡터는 게이지에 없어 남김)
+const CVSS_FACT_LABELS_SHOWN_IN_HEADER = ['CVSS 점수', 'CVSS 버전'];
+
+/** 확인된 정보 > 보일 줄: 빈 이름·값 제외, 머리에 CVSS 게이지가 있으면 점수·버전 줄 제외 (같은 값 두 번 방지, #139) */
+export function toShownFacts(facts: SbFact[], isCvssShownInHeader: boolean): SbFact[] {
+  return facts
+    .filter((fact) => fact.label.trim() !== '' && fact.value.trim() !== '')
+    .filter((fact) => !isCvssShownInHeader || !CVSS_FACT_LABELS_SHOWN_IN_HEADER.includes(fact.label.trim()));
 }

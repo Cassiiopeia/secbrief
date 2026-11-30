@@ -10,7 +10,6 @@ import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleSearchMode;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchResponse;
@@ -120,7 +119,7 @@ class ArticleKeywordSearchTest extends PostgresContainerTestSupport {
     }
 
     private void applyAiResult(Article article, String translatedTitle, String subjectName, List<String> keywords) {
-        article.applyAiAnalysis(ArticleTopic.GENERAL, translatedTitle, ArticleImportance.ROUTINE, subjectName);
+        article.applyAiAnalysis("GENERAL", translatedTitle, ArticleImportance.ROUTINE, subjectName);
         article.replaceKeywords(keywords);
         articleRepository.save(article);
     }

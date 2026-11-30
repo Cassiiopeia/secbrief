@@ -11,20 +11,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.Iterator;
 import java.util.List;
-import java.util.TreeSet;
 import kr.suhsaechan.secbrief.advisory.classification.ArticleClassificationService;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
-import kr.suhsaechan.secbrief.advisory.constant.ArticleTopic;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
@@ -41,6 +37,7 @@ import kr.suhsaechan.secbrief.member.entity.NotificationArticle;
 import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.repository.NotificationRepository;
 import kr.suhsaechan.secbrief.member.repository.PushDeviceRepository;
+import kr.suhsaechan.secbrief.web.support.ContractShapes;
 import kr.suhsaechan.secbrief.web.support.PostgresContainerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -102,17 +99,28 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
                 .andExpect(header().exists("ETag"))
                 .andReturn().getResponse().getContentAsString();
         JsonNode catalogData = objectMapper.readTree(responseBody).path("data");
-        assertSameShape(catalogData, readContract("catalog-tags.json"));
+        ContractShapes.assertSameShape(catalogData, readContract("catalog-tags.json"));
 
-        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", "\"" + catalogData.path("version").asText() + "\""))
+        // 약한 ETag 응답 (강한 ETag 면 Tomcat 이 gzip 하지 않음, #170)
+        String opaqueTag = "\"" + catalogData.path("version").asText() + "\"";
+        mockMvc.perform(get("/api/v1/catalog/tags"))
+                .andExpect(header().string("ETag", "W/" + opaqueTag));
+        // 이전 앱(강한 "v")·새 W/"v"·쉼표 목록 모두 304
+        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", opaqueTag))
                 .andExpect(status().isNotModified());
+        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", "W/" + opaqueTag))
+                .andExpect(status().isNotModified());
+        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", "\"old\", W/" + opaqueTag))
+                .andExpect(status().isNotModified());
+        mockMvc.perform(get("/api/v1/catalog/tags").header("If-None-Match", "\"old\""))
+                .andExpect(status().isOk());
     }
 
     @Test
     void countsTodayNewArticlesByFieldAndEcosystem() throws Exception {
         JsonNode countsData = getData("/api/v1/articles/new-counts?timeZone=Asia/Seoul");
 
-        assertSameShape(countsData, readContract("new-counts.json"));
+        ContractShapes.assertSameShape(countsData, readContract("new-counts.json"));
         assertThat(countsData.path("totalCount").asInt()).isGreaterThanOrEqualTo(2);
         assertThat(countsData.path("ecosystemCounts").get(0).path("code").asText()).isEqualTo("npm");
         mockMvc.perform(get("/api/v1/articles/new-counts?timeZone=Mars/Base"))
@@ -158,7 +166,7 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
                 .andReturn().getResponse().getContentAsString();
         JsonNode estimateData = objectMapper.readTree(responseBody).path("data");
 
-        assertSameShape(estimateData, readContract("alert-estimate.json"));
+        ContractShapes.assertSameShape(estimateData, readContract("alert-estimate.json"));
     }
 
     @Test
@@ -186,7 +194,7 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
 
         JsonNode digestData = getData("/api/v1/notifications/" + digest.getId());
 
-        assertSameShape(digestData, readContract("digest-notification.json"));
+        ContractShapes.assertSameShape(digestData, readContract("digest-notification.json"));
         assertThat(digestData.path("digest").path("fieldSections")).hasSize(2);
     }
 
@@ -197,7 +205,7 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
         Article article = Article.create(source, new ArticleDraft(ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, title,
                 "https://example.test/" + System.nanoTime(), source.getDisplayName(), collectedAt, false, null, score, "3.1",
                 false, score.compareTo(new BigDecimal("9.0")) >= 0, null, null, sourceFacts), collectedAt);
-        article.applyAiAnalysis(ArticleTopic.VULNERABILITY, null, importance, null);
+        article.applyAiAnalysis("VULNERABILITY", null, importance, null);
         articleClassificationService.classify(article);
         return articleRepository.save(article);
     }
@@ -214,33 +222,6 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
     }
 
     private JsonNode readContract(String fileName) throws IOException {
-        try (InputStream contract = getClass().getResourceAsStream("/contract/" + fileName)) {
-            return objectMapper.readTree(contract);
-        }
-    }
-
-    // 키 모양 비교: 객체는 키 집합이 같아야 함, 배열은 둘 다 비지 않았으면 첫 원소끼리 (값은 비교하지 않음)
-    private static void assertSameShape(JsonNode actual, JsonNode contract) {
-        assertSameShape(actual, contract, "$");
-    }
-
-    private static void assertSameShape(JsonNode actual, JsonNode contract, String path) {
-        if (contract.isObject()) {
-            assertThat(new TreeSet<>(toFieldNames(actual))).as(path).isEqualTo(new TreeSet<>(toFieldNames(contract)));
-            contract.fieldNames().forEachRemaining(name -> {
-                if (!contract.path(name).isNull() && !actual.path(name).isNull()) {
-                    assertSameShape(actual.path(name), contract.path(name), path + "." + name);
-                }
-            });
-        } else if (contract.isArray() && !contract.isEmpty() && !actual.isEmpty()) {
-            assertSameShape(actual.get(0), contract.get(0), path + "[0]");
-        }
-    }
-
-    private static List<String> toFieldNames(JsonNode node) {
-        List<String> names = new ArrayList<>();
-        Iterator<String> iterator = node.fieldNames();
-        iterator.forEachRemaining(names::add);
-        return names;
+        return ContractShapes.readContract(objectMapper, fileName);
     }
 }

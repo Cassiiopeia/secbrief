@@ -22,6 +22,10 @@ import {
 } from '@/features/vulnerability/vulnerability-feed-selection';
 
 import { NOW, kisaItem, nvdItem } from './briefing-item-fixtures';
+import { loadSeedTopicCatalog } from '../support/seed-topic-catalog';
+
+// 주제 이름·목록은 서버 카탈로그 (시드 주제를 받은 상태)
+beforeAll(loadSeedTopicCatalog);
 
 describe('소식 탭', () => {
   test('주요만은 뉴스 + 주요 보기, 국내·해외는 지역, 주제 칩은 주제', () => {
@@ -150,7 +154,7 @@ describe('기사 상세', () => {
     isSummaryPending: false,
     facts: [{ label: '영향 버전', value: '원문에 없음' }, { label: ' ', value: '값' }],
     relatedItems: [nvdItem, kisaItem],
-    responseGuideSections: [],
+    responseGuideSections: [], sourceChanges: [], isBriefRefreshPending: false, storyArticles: [],
   };
   test('요약·핵심·확인된 정보는 받은 값 그대로, AI 가 썼으면 표시, 자기 자신은 함께 볼 소식에서 뺌', () => {
     const view = toArticleDetailView(detail, NOW);
