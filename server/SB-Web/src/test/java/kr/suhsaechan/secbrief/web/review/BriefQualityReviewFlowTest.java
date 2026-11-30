@@ -63,7 +63,7 @@ class BriefQualityReviewFlowTest extends PostgresContainerTestSupport {
             List.of(new AffectedTarget("Example Router", "4.8.2 미만")), List.of("4.8.2 이상으로 올리세요."));
     private static final ArticleBrief SUSPICIOUS_BRIEF = new ArticleBrief("Example Router 결함이 악용되고 있어요.",
             "공격자가 Example Router 4.9.1 이전 버전의 CVE-2026-1001 결함을 악용하고 있어요.", null,
-            List.of(new AffectedTarget("Example Router", "4.9.1 미만")), List.of("4.8.2 이상으로 올리세요."));
+            List.of(new AffectedTarget("Example Router", "4.9.0 미만")), List.of("4.8.2 이상으로 올리세요."));
 
     @Autowired
     private MockMvc mockMvc;
@@ -103,7 +103,7 @@ class BriefQualityReviewFlowTest extends PostgresContainerTestSupport {
         assertThat(reviewItem).containsEntry("status", "PENDING").containsEntry("origin", "SAVE").containsEntry("evidence_count", 2);
         assertThat(jdbcTemplate.queryForList("select sample_text from review_item_evidence where item_id = ? order by sample_text",
                 String.class, reviewItem.get("id"))).containsExactly("[버전] 무슨 일 「4.9.1」 · 원문·사실 값에 없음",
-                "[버전] 영향 대상 조건 「4.9.1」 · 원문·사실 값에 없음");
+                "[버전] 영향 대상 조건 「4.9.0」 · 원문·사실 값에 없음");
         assertThat(jdbcTemplate.queryForMap("select check_trigger, check_scope, suspicion_count, suspicion_kinds "
                 + "from brief_quality_check where article_id = ?", articleId))
                 .containsEntry("check_trigger", "SAVE").containsEntry("check_scope", "FULL")
@@ -115,7 +115,7 @@ class BriefQualityReviewFlowTest extends PostgresContainerTestSupport {
                 .andExpect(content().string(containsString("[버전] 무슨 일 「4.9.1」")))
                 .andExpect(content().string(containsString("숨기고 원문 링크만")));
         getAsAdmin("/admin/briefings/" + articleId).andExpect(content().string(containsString("의심 2개")))
-                .andExpect(content().string(containsString("[버전] 영향 대상 조건 「4.9.1」 · 원문·사실 값에 없음")));
+                .andExpect(content().string(containsString("[버전] 영향 대상 조건 「4.9.0」 · 원문·사실 값에 없음")));
         getAsAdmin("/admin/briefings").andExpect(content().string(containsString("의심 브리핑 검토 대기")));
 
         reviewQueueService.process(itemId(reviewItem), "hide", ReviewActionInput.empty(), ADMIN_USERNAME);
@@ -127,6 +127,20 @@ class BriefQualityReviewFlowTest extends PostgresContainerTestSupport {
                 .andExpect(jsonPath("$.data.article.originalUrl").exists());
         getAsAdmin("/admin/briefings/" + articleId).andExpect(content().string(containsString("앱에서 숨김")))
                 .andExpect(content().string(containsString("다시 보이기")));
+    }
+
+    @Test
+    void sameValueInSeveralFieldsIsOneEvidenceAndNotRecommended() throws Exception {
+        // 같은 값 4.9.1 이 무슨 일·영향 대상 조건 2곳 > 근거 1개 (#184)
+        long articleId = saveBriefedArticle("same-value", new ArticleBrief(SUSPICIOUS_BRIEF.oneLine(),
+                SUSPICIOUS_BRIEF.whatHappened(), null, List.of(new AffectedTarget("Example Router", "4.9.1 미만")),
+                SUSPICIOUS_BRIEF.actions()));
+
+        assertThat(findReviewItem(articleId)).containsEntry("evidence_count", 1);
+        assertThat(jdbcTemplate.queryForObject("select suspicion_count from brief_quality_check where article_id = ?",
+                Integer.class, articleId)).isEqualTo(1);
+        getAsAdmin("/admin/briefings/" + articleId).andExpect(content().string(containsString("의심 1개")))
+                .andExpect(content().string(containsString("[버전] 무슨 일·영향 대상 조건 「4.9.1」 · 원문·사실 값에 없음")));
     }
 
     @Test

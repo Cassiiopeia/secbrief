@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 브리핑 품질 점검 (#164): 원문에 없는 버전·숫자·CVE·제품, 다른 CVSS 점수, 번역 이상, 너무 짧음, 일반 문구
  * 원문 글이 없으면 원문 글이 필요한 사유는 보지 않음, 원문과 맞는 브리핑은 의심 없음
+ * 버전 낱말은 낱말째 근거 1개, 같은 값은 필드가 여러 개여도 1건 (#184)
  */
 class BriefQualityPolicyTest {
 
@@ -41,7 +42,7 @@ class BriefQualityPolicyTest {
                 BriefSuspicionKind.CVE_NOT_IN_SOURCE, BriefSuspicionKind.NUMBER_NOT_IN_SOURCE,
                 BriefSuspicionKind.PRODUCT_NOT_IN_SOURCE);
         assertThat(report.suspicions()).extracting(BriefSuspicion::toSampleText)
-                .contains("[버전] 무슨 일 「4.9.1」 · 원문·사실 값에 없음", "[CVE 번호] 무슨 일 「CVE-2026-2002」 · 원문·사실 값에 없음",
+                .contains("[버전] 무슨 일·영향 대상 조건 「4.9.1」 · 원문·사실 값에 없음", "[CVE 번호] 무슨 일 「CVE-2026-2002」 · 원문·사실 값에 없음",
                         "[숫자] 무슨 일 「12」 · 원문·사실 값에 없음", "[제품] 영향 대상 「Other Switch」 · 원문에 이 이름이 없음");
         assertThat(report.toKindCodes()).isEqualTo("CVE_NOT_IN_SOURCE,VERSION_NOT_IN_SOURCE,NUMBER_NOT_IN_SOURCE,PRODUCT_NOT_IN_SOURCE");
     }
@@ -99,12 +100,37 @@ class BriefQualityPolicyTest {
     }
 
     @Test
-    void numberInsidePackageVersionShowsContainingWord() {
-        BriefQualityReport report = BriefQualityPolicy.inspect(brief("Example Router 수정판은 4.8.2-1~deb13u2 이에요. 바로 올리세요.", null),
+    void packageVersionWordIsOneVersionSuspicionAcrossFields() {
+        // DSA-6637-1 needrestart: 3.11-1.1~deb13u2 가 무슨 일·영향 대상 조건·대응 3곳 (원문은 deb13u1)
+        ArticleBrief brief = new ArticleBrief("needrestart 취약점을 고친 수정판이 나왔어요.",
+                "needrestart 수정판 3.11-1.1~deb13u2 가 나왔어요. 바로 올리세요.", null,
+                List.of(new AffectedTarget("needrestart", "3.11-1.1~deb13u2 미만")), List.of("3.11-1.1~deb13u2 로 올리세요."));
+        BriefQualitySource source = new BriefQualitySource("DSA-6637-1 needrestart - security update", null,
+                "needrestart is vulnerable. Fixed in version 3.11-1.1~deb13u1.", List.of(), null, null);
+
+        BriefQualityReport report = BriefQualityPolicy.inspect(brief, source);
+
+        assertThat(report.suspicions()).extracting(BriefSuspicion::kind)
+                .doesNotContain(BriefSuspicionKind.NUMBER_NOT_IN_SOURCE);
+        assertThat(report.suspicions()).extracting(BriefSuspicion::toSampleText)
+                .containsExactly("[버전] 무슨 일·영향 대상 조건·대응 「3.11-1.1~deb13u2」 · 원문·사실 값에 없음");
+    }
+
+    @Test
+    void groundedPackageVersionWordHasNoSuspicion() {
+        BriefQualityReport report = BriefQualityPolicy.inspect(brief("Example Router 수정판은 4.8.2-1~deb13u1 이에요. 바로 올리세요.", null),
                 source(SOURCE_TEXT + " Package 4.8.2-1~deb13u1.", null));
 
+        assertThat(report.isSuspicious()).isFalse();
+    }
+
+    @Test
+    void numberInsideWordWithoutDottedNumberShowsContainingWord() {
+        BriefQualityReport report = BriefQualityPolicy.inspect(brief("Example Router 수정판은 deb13u2 꾸러미예요. 바로 올리세요.", null),
+                source(SOURCE_TEXT + " Package deb13u1.", null));
+
         assertThat(report.suspicions()).extracting(BriefSuspicion::toSampleText)
-                .containsExactly("[숫자] 무슨 일 「2」 · 「4.8.2-1~deb13u2」 속 값, 원문·사실 값에 없음");
+                .containsExactly("[숫자] 무슨 일 「2」 · 「deb13u2」 속 값, 원문·사실 값에 없음");
     }
 
     @Test
@@ -113,6 +139,9 @@ class BriefQualityPolicyTest {
 
         assertThat(suspicion.toEvidenceKey()).isEqualTo(new BriefSuspicion(BriefSuspicionKind.VERSION_NOT_IN_SOURCE, "무슨 일",
                 "4.9.1", null).toEvidenceKey()).startsWith("VERSION_NOT_IN_SOURCE:").hasSizeLessThanOrEqualTo(64);
+        // 필드가 달라도 같은 값이면 같은 근거
+        assertThat(new BriefSuspicion(BriefSuspicionKind.VERSION_NOT_IN_SOURCE, "무슨 일·대응", "4.9.1", null).toEvidenceKey())
+                .isEqualTo(suspicion.toEvidenceKey());
     }
 
     private static ArticleBrief brief(String whatHappened, String affectedDetail) {
