@@ -33,8 +33,14 @@ import kr.suhsaechan.secbrief.advisory.story.StoryMatch;
 import kr.suhsaechan.secbrief.advisory.story.StoryMatchLevel;
 import kr.suhsaechan.secbrief.advisory.story.StoryMatchPolicy;
 import kr.suhsaechan.secbrief.advisory.story.StoryMatchThresholds;
+import kr.suhsaechan.secbrief.advisory.story.StoryPairKey;
+import kr.suhsaechan.secbrief.application.review.story.StoryPairReviewKindHandler;
+import kr.suhsaechan.secbrief.application.review.story.StoryPairReviewRecorder;
+import kr.suhsaechan.secbrief.common.exception.CustomException;
+import kr.suhsaechan.secbrief.common.review.ReviewActionInput;
+import kr.suhsaechan.secbrief.common.review.ReviewActionLog;
+import kr.suhsaechan.secbrief.common.review.ReviewQueueService;
 import kr.suhsaechan.secbrief.advisory.story.StorySnapshotRow;
-import kr.suhsaechan.secbrief.advisory.story.proposal.StoryProposalRecorder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Limit;
@@ -42,7 +48,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 같은 사건 묶기 틱 (#163): 판정 대상 > 비교 대상(±7일, 판정 끝) > 가장 강한 짝 1개 > 바로 묶음 / 후보 / 없음 > 판정 끝 표시
+ * 같은 사건 묶기 틱 (#163): 판정 대상 > 비교 대상(±7일, 판정 끝) > 가장 강한 짝 1개 > 바로 묶음 / 후보(공통 검토 큐 STORY_PAIR) / 없음 > 판정 끝 표시
  * AI 를 부르지 않음 (CVE·제목 속 이름·카탈로그 제품·이미 있는 제목 임베딩만), 기사 제목은 로그에 남기지 않음
  */
 @Slf4j
@@ -63,7 +69,8 @@ public class ArticleStoryClusterService {
     private final ArticleStorySeparationRepository articleStorySeparationRepository;
     private final ArticleEmbeddingRepository articleEmbeddingRepository;
     private final ArticleStoryWriter articleStoryWriter;
-    private final StoryProposalRecorder storyProposalRecorder;
+    private final StoryPairReviewRecorder storyPairReviewRecorder;
+    private final ReviewQueueService reviewQueueService;
     private final StoryClusterSettings storyClusterSettings;
     private final Clock clock;
 
@@ -77,7 +84,7 @@ public class ArticleStoryClusterService {
         List<StorySnapshotRow> targetRows = articleStoryRepository.findClusterTargets(now.minus(CLUSTER_LOOKBACK),
                 now.minus(EMBEDDING_WAIT_DURATION), StoryMatchPolicy.EXCLUDED_SOURCE_CODES, Limit.of(MAXIMUM_TARGETS_PER_TICK));
         if (targetRows.isEmpty()) {
-            articleStoryMemberRepository.resolveProposalsAlreadyInSameStory(now);
+            resolvePendingPairsAlreadyInSameStory();
             return new StoryClusterResult(0, 0, 0, false);
         }
         ClusterState state = loadClusterState(targetRows);
@@ -91,16 +98,31 @@ public class ArticleStoryClusterService {
                 joinAutomatically(target, partner.get(), state, now);
                 joinedCount++;
             } else if (partner.isPresent()) {
-                storyProposalRecorder.record(target.articleId(), partner.get().snapshot().articleId(), partner.get().match(), now);
+                storyPairReviewRecorder.record(target.articleId(), partner.get().snapshot().articleId(), partner.get().match());
                 proposedCount++;
             }
             articleStoryCheckRepository.save(ArticleStoryCheck.of(target.articleId(), now));
             state.checkedSnapshots().add(target);
         }
-        int mergedProposalCount = articleStoryMemberRepository.resolveProposalsAlreadyInSameStory(now);
-        log.info("[article story] clustered : checked={}, joined={}, proposed={}, proposalsMerged={}",
-                targetRows.size(), joinedCount, proposedCount, mergedProposalCount);
+        int alreadyJoinedPairCount = resolvePendingPairsAlreadyInSameStory();
+        log.info("[article story] clustered : checked={}, joined={}, proposed={}, pairsAlreadyJoined={}",
+                targetRows.size(), joinedCount, proposedCount, alreadyJoinedPairCount);
         return new StoryClusterResult(targetRows.size(), joinedCount, proposedCount, false);
+    }
+
+    // 대기 후보 중 두 기사가 이미 같은 묶음이면 묶기로 처리 (처리한 사람 system, 관리자 합치기·다른 후보 묶기로 이어진 경우)
+    private int resolvePendingPairsAlreadyInSameStory() {
+        int resolvedCount = 0;
+        for (long itemId : articleStoryMemberRepository.findPendingPairItemIdsInSameStory(StoryPairKey.REVIEW_KIND_CODE)) {
+            try {
+                reviewQueueService.process(itemId, StoryPairReviewKindHandler.JOIN_ACTION, ReviewActionInput.empty(),
+                        ReviewActionLog.SYSTEM_ACTOR);
+                resolvedCount++;
+            } catch (CustomException exception) {
+                log.warn("[article story] pair resolve skipped 409 : itemId={}, code={}", itemId, exception.getErrorCode().name());
+            }
+        }
+        return resolvedCount;
     }
 
     // 비교 대상 중 가장 강한 짝 (묶지 않기로 한 쌍 제외, 묶음 제약에 걸리는 바로 묶음은 후보로 낮춤)
@@ -172,6 +194,10 @@ public class ArticleStoryClusterService {
         articleStorySeparationRepository.findAllTouching(targetRows.stream().map(StorySnapshotRow::articleId).toList())
                 .forEach(separation -> separatedPairs.add(new ArticleStorySeparationId(separation.getArticleIdLow(),
                         separation.getArticleIdHigh())));
+        // 관리자가 무시한 후보 쌍 (공통 검토 큐, 영구)
+        articleStoryRepository.findIgnoredPairTargetKeys(StoryPairKey.REVIEW_KIND_CODE).stream()
+                .flatMap(targetKey -> StoryPairKey.parse(targetKey).stream())
+                .forEach(pairKey -> separatedPairs.add(pairKey.toSeparationId()));
 
         Map<Long, Long> storyIdByArticleId = new HashMap<>();
         Map<Long, StoryProgress> progressByStoryId = loadStoryProgress(checkedRows, snapshotById, storyIdByArticleId);

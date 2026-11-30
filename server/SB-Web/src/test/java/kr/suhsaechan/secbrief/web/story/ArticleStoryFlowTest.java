@@ -22,9 +22,18 @@ import kr.suhsaechan.secbrief.advisory.story.ArticleStory;
 import kr.suhsaechan.secbrief.advisory.story.ArticleStoryMemberRepository;
 import kr.suhsaechan.secbrief.advisory.story.ArticleStoryRepository;
 import kr.suhsaechan.secbrief.advisory.story.StoryMatchReason;
-import kr.suhsaechan.secbrief.advisory.story.proposal.StoryProposal;
-import kr.suhsaechan.secbrief.advisory.story.proposal.StoryProposalRepository;
-import kr.suhsaechan.secbrief.advisory.story.proposal.StoryProposalStatus;
+import kr.suhsaechan.secbrief.advisory.story.ArticleStoryWriter;
+import kr.suhsaechan.secbrief.advisory.story.StoryJoinSource;
+import kr.suhsaechan.secbrief.advisory.story.StoryMatch;
+import kr.suhsaechan.secbrief.advisory.story.StoryMatchLevel;
+import kr.suhsaechan.secbrief.advisory.story.StoryPairKey;
+import kr.suhsaechan.secbrief.application.review.story.StoryPairReviewKindHandler;
+import kr.suhsaechan.secbrief.common.review.ReviewAction;
+import kr.suhsaechan.secbrief.common.review.ReviewActionInput;
+import kr.suhsaechan.secbrief.common.review.ReviewItem;
+import kr.suhsaechan.secbrief.common.review.ReviewItemRepository;
+import kr.suhsaechan.secbrief.common.review.ReviewItemStatus;
+import kr.suhsaechan.secbrief.common.review.ReviewQueueService;
 import kr.suhsaechan.secbrief.application.admin.story.AdminStoryQueryService;
 import kr.suhsaechan.secbrief.application.admin.story.AdminStoryService;
 import kr.suhsaechan.secbrief.application.admin.story.AdminStorySummary;
@@ -38,11 +47,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
  * 같은 사건 묶기 흐름 (DB, #163): 묶기 틱(같은 CVE·같은 이름 + 유사도 바로 묶음, 낮은 유사도 후보) > 목록 접기·상세 같은 사건 보도
- * > 관리자 후보 묶기·무시(다시 올리지 않음), 나누기·합치기·대표 바꾸기·판정 다시 하기
+ * > 관리자 후보 묶기·무시(공통 검토 큐, 다시 올리지 않음)·이미 묶였으면 system 처리, 나누기·합치기·대표 바꾸기·판정 다시 하기
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -64,7 +74,13 @@ class ArticleStoryFlowTest extends PostgresContainerTestSupport {
     @Autowired
     private ArticleStoryMemberRepository articleStoryMemberRepository;
     @Autowired
-    private StoryProposalRepository storyProposalRepository;
+    private ReviewItemRepository reviewItemRepository;
+    @Autowired
+    private ReviewQueueService reviewQueueService;
+    @Autowired
+    private ArticleStoryWriter articleStoryWriter;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
     @Autowired
     private ArticleQueryService articleQueryService;
     @Autowired
@@ -78,8 +94,9 @@ class ArticleStoryFlowTest extends PostgresContainerTestSupport {
 
     @BeforeEach
     void clearArticles() {
-        // 묶음·후보·판정 표는 기사 삭제에 따라 지워짐 (on delete cascade)
+        // 묶음·판정 표·후보 근거는 기사 삭제에 따라 지워짐 (on delete cascade), 후보 대상은 직접
         articleRepository.deleteAll();
+        jdbcTemplate.update("delete from review_item where kind_code = ?", StoryPairKey.REVIEW_KIND_CODE);
         now = Instant.now();
     }
 
@@ -143,18 +160,24 @@ class ArticleStoryFlowTest extends PostgresContainerTestSupport {
         assertThat(clusterResult.proposedCount()).isEqualTo(1);
         assertThat(articleStoryMemberRepository.findById(followUpNews.getId()).orElseThrow().getMatchReason())
                 .isIn(StoryMatchReason.SAME_SUBJECT, StoryMatchReason.FIRST);
-        StoryProposal proposal = storyProposalRepository.findAll().getFirst();
-        assertThat(proposal.getStatus()).isEqualTo(StoryProposalStatus.PENDING);
-        assertThat(proposal.getMatchReason()).isEqualTo(StoryMatchReason.SIMILAR_TITLE);
-        assertThat(adminStoryQueryService.loadPendingProposals()).singleElement()
-                .satisfies(row -> assertThat(row.subjectArticle().title()).isNotBlank());
+        // 후보: 공통 검토 큐 STORY_PAIR, 근거는 두 기사, 나온 곳은 이유·유사도
+        ReviewItem proposal = findPairItem(firstNews, similarOtherNews);
+        assertThat(proposal.getStatus()).isEqualTo(ReviewItemStatus.PENDING);
+        assertThat(proposal.getEvidenceCount()).isEqualTo(2);
+        assertThat(proposal.getOrigin()).isEqualTo("SIMILAR_TITLE:0.780");
+        assertThat(adminStoryQueryService.loadPendingProposals()).singleElement().satisfies(itemView -> {
+            assertThat(itemView.originLabel()).isEqualTo("제목 비슷 · 유사도 0.780");
+            assertThat(itemView.row().sampleTexts()).hasSize(2);
+        });
 
         // 관리자 묶기 > 같은 묶음 3건, 다시 처리하면 거절
-        ArticleStory story = adminStoryService.approveProposal(proposal.getId());
+        reviewQueueService.process(proposal.getId(), StoryPairReviewKindHandler.JOIN_ACTION, ReviewActionInput.empty(), "qa");
+        ArticleStory story = articleStoryRepository.findById(
+                articleStoryMemberRepository.findById(similarOtherNews.getId()).orElseThrow().getStoryId()).orElseThrow();
         assertThat(story.getArticleCount()).isEqualTo(3);
-        assertThat(storyProposalRepository.findById(proposal.getId()).orElseThrow().getStatus())
-                .isEqualTo(StoryProposalStatus.APPROVED);
-        assertThatThrownBy(() -> adminStoryService.ignoreProposal(proposal.getId())).isInstanceOf(CustomException.class);
+        assertThat(reviewItemRepository.findById(proposal.getId()).orElseThrow().getStatus()).isEqualTo(ReviewItemStatus.RESOLVED);
+        assertThatThrownBy(() -> reviewQueueService.process(proposal.getId(), ReviewAction.IGNORE_CODE, ReviewActionInput.empty(), "qa"))
+                .isInstanceOf(CustomException.class);
 
         AdminStorySummary summary = adminStoryQueryService.loadSummary();
         assertThat(summary.storyCount()).isEqualTo(1);
@@ -172,17 +195,35 @@ class ArticleStoryFlowTest extends PostgresContainerTestSupport {
         saveEmbedding(firstNews, 1.0f, 0.0f);
         saveEmbedding(otherNews, 0.78f, (float) Math.sqrt(1 - 0.78 * 0.78));
         articleStoryClusterService.clusterPendingArticles();
-        StoryProposal proposal = storyProposalRepository.findAll().getFirst();
+        ReviewItem proposal = findPairItem(firstNews, otherNews);
 
-        adminStoryService.ignoreProposal(proposal.getId());
+        reviewQueueService.process(proposal.getId(), ReviewAction.IGNORE_CODE, ReviewActionInput.empty(), "qa");
         assertThat(adminStoryService.requestRecheck()).isEqualTo(2);
         StoryClusterResult recheckResult = articleStoryClusterService.clusterPendingArticles();
 
         assertThat(recheckResult.checkedCount()).isEqualTo(2);
         assertThat(recheckResult.proposedCount()).isZero();
-        assertThat(storyProposalRepository.findAll()).singleElement()
-                .satisfies(storedProposal -> assertThat(storedProposal.getStatus()).isEqualTo(StoryProposalStatus.IGNORED));
+        assertThat(reviewItemRepository.findById(proposal.getId()).orElseThrow().getStatus()).isEqualTo(ReviewItemStatus.IGNORED);
         assertThat(articleStoryRepository.count()).isZero();
+    }
+
+    @Test
+    void pendingProposalIsResolvedBySystemWhenArticlesAlreadyJoined() {
+        Article firstNews = saveNewsWithSubject(SourceCode.THE_HACKER_NEWS, "Bank hit by DDoS", null, 2);
+        Article otherNews = saveNewsWithSubject(SourceCode.DAILYSECU, "은행 디도스 공격", null, 1);
+        saveEmbedding(firstNews, 1.0f, 0.0f);
+        saveEmbedding(otherNews, 0.78f, (float) Math.sqrt(1 - 0.78 * 0.78));
+        articleStoryClusterService.clusterPendingArticles();
+        ReviewItem proposal = findPairItem(firstNews, otherNews);
+
+        // 다른 처리(관리자 합치기 등)로 두 기사가 이미 같은 묶음 > 다음 틱이 후보를 system 으로 처리
+        articleStoryWriter.join(firstNews.getId(), otherNews.getId(),
+                new StoryMatch(StoryMatchLevel.AUTO, StoryMatchReason.ADMIN, 1.0), StoryJoinSource.ADMIN, now);
+        articleStoryClusterService.clusterPendingArticles();
+
+        ReviewItem resolvedProposal = reviewItemRepository.findById(proposal.getId()).orElseThrow();
+        assertThat(resolvedProposal.getStatus()).isEqualTo(ReviewItemStatus.RESOLVED);
+        assertThat(resolvedProposal.getResolvedBy()).isEqualTo("system");
     }
 
     @Test
@@ -228,6 +269,11 @@ class ArticleStoryFlowTest extends PostgresContainerTestSupport {
         adminStoryService.splitArticle(otherSecondNews.getId());
         assertThat(articleStoryRepository.findById(remainingStoryId)).isEmpty();
         assertThat(articleStoryMemberRepository.count()).isZero();
+    }
+
+    private ReviewItem findPairItem(Article firstArticle, Article secondArticle) {
+        return reviewItemRepository.findByKindCodeAndTargetKey(StoryPairKey.REVIEW_KIND_CODE,
+                StoryPairKey.of(firstArticle.getId(), secondArticle.getId()).toTargetKey()).orElseThrow();
     }
 
     private List<Long> findCollapsedIds(ArticleKind kind) {

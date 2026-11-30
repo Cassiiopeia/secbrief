@@ -171,6 +171,16 @@ public final class ArticleSpecifications {
         };
     }
 
+    /** 분류 제품 code 가 목록 안 (검색어가 카탈로그 제품을 가리킬 때, #166) */
+    public static Specification<Article> hasProductCodeIn(List<String> productCodes) {
+        return (root, query, builder) -> root.get(CLASSIFICATION_STATE).get("productCode").in(productCodes);
+    }
+
+    /** 분류 기술 분야 code 가 목록 안 (검색어가 카탈로그 분야를 가리킬 때, #166) */
+    public static Specification<Article> hasFieldCodeIn(List<String> fieldCodes) {
+        return (root, query, builder) -> root.get(CLASSIFICATION_STATE).get("fieldCode").in(fieldCodes);
+    }
+
     public static Specification<Article> isPublishedSince(Instant start) {
         return (root, query, builder) -> builder.greaterThanOrEqualTo(root.get("publishedAt"), start);
     }

@@ -2,6 +2,7 @@ package kr.suhsaechan.secbrief.web.controller;
 
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -18,6 +19,7 @@ import kr.suhsaechan.secbrief.advisory.dto.ArticleSearchResponse;
 import kr.suhsaechan.secbrief.advisory.dto.TrendingKeywordResponse;
 import kr.suhsaechan.secbrief.advisory.dto.TrendingKeywordsResponse;
 import kr.suhsaechan.secbrief.advisory.search.ArticleSearchService;
+import kr.suhsaechan.secbrief.application.search.SearchQueryStatsCounter;
 import kr.suhsaechan.secbrief.advisory.service.KeywordTrendQueryService;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
@@ -43,6 +45,8 @@ class KeywordAndSearchControllerTest {
     private KeywordTrendQueryService keywordTrendQueryService;
     @MockitoBean
     private ArticleSearchService articleSearchService;
+    @MockitoBean
+    private SearchQueryStatsCounter searchQueryStatsCounter;
 
     @Test
     void returnsTrendingKeywordsWrappedInData() throws Exception {
@@ -99,12 +103,14 @@ class KeywordAndSearchControllerTest {
 
     @Test
     void returnsKeywordModeWithEmptyItems() throws Exception {
-        given(articleSearchService.search("양자 암호", null)).willReturn(new ArticleSearchResponse(List.of(), ArticleSearchMode.KEYWORD));
+        given(articleSearchService.search(" 양자 암호 ", null)).willReturn(new ArticleSearchResponse(List.of(), ArticleSearchMode.KEYWORD));
 
-        mockMvc.perform(get("/api/v1/articles/search").param("query", "양자 암호"))
+        mockMvc.perform(get("/api/v1/articles/search").param("query", " 양자 암호 ").param("previousQuery", "양자"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.searchMode").value("KEYWORD"))
                 .andExpect(jsonPath("$.data.items").isEmpty());
+        // 검색어 집계: 앞뒤 공백 정리한 검색어 + 결과 0건 + 앞 검색어 (#166)
+        verify(searchQueryStatsCounter).record("양자 암호", 0, "양자");
     }
 
     @Test

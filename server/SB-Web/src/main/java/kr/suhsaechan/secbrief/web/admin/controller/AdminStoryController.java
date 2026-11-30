@@ -4,7 +4,6 @@ import java.security.Principal;
 import java.util.List;
 import java.util.Optional;
 import kr.suhsaechan.secbrief.advisory.story.ArticleStory;
-import kr.suhsaechan.secbrief.advisory.story.proposal.StoryProposal;
 import kr.suhsaechan.secbrief.application.admin.story.AdminStoryQueryService;
 import kr.suhsaechan.secbrief.application.admin.story.AdminStoryRow;
 import kr.suhsaechan.secbrief.application.admin.story.AdminStoryService;
@@ -23,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * 같은 사건 묶음 (#163): 탭 3개 (현황 숫자·정확도 표본 / 묶음 후보 묶기·무시 / 묶음 나누기·합치기·대표 바꾸기) + 판정 다시 하기
+ * 같은 사건 묶음 (#163): 탭 3개 (현황 숫자·정확도 표본 / 묶음 후보(공통 검토 큐 STORY_PAIR 의 전용 화면) / 묶음 나누기·합치기·대표 바꾸기) + 판정 다시 하기
  * 바꾼 내용은 감사 기록
  */
 @Slf4j
@@ -55,6 +54,7 @@ public class AdminStoryController {
             case PROPOSALS_TAB -> {
                 model.addAttribute("pendingProposals", adminStoryQueryService.loadPendingProposals());
                 model.addAttribute("resolvedProposals", adminStoryQueryService.loadResolvedProposals());
+                model.addAttribute("proposalsReturnPath", STORIES_PATH + "?tab=" + PROPOSALS_TAB);
             }
             case STORIES_TAB -> {
                 int selectedPage = Math.max(0, page);
@@ -66,31 +66,6 @@ public class AdminStoryController {
             default -> model.addAttribute("autoSampleStories", adminStoryQueryService.loadRecentAutoStories());
         }
         return STORIES_VIEW;
-    }
-
-    @PostMapping(STORIES_PATH + "/proposals/{proposalId}/approve")
-    public String approveProposal(@PathVariable long proposalId, Principal principal, RedirectAttributes redirectAttributes) {
-        try {
-            ArticleStory story = adminStoryService.approveProposal(proposalId);
-            recordAudit(principal, AdminAuditAction.STORY_PROPOSAL_APPROVE, String.valueOf(proposalId), "story=" + story.getId());
-            AdminFlash.addMessage(redirectAttributes, "두 기사를 묶음 #" + story.getId() + " 에 묶었어요");
-        } catch (CustomException exception) {
-            rejectWith(exception, redirectAttributes, "approve");
-        }
-        return redirectTo(PROPOSALS_TAB);
-    }
-
-    @PostMapping(STORIES_PATH + "/proposals/{proposalId}/ignore")
-    public String ignoreProposal(@PathVariable long proposalId, Principal principal, RedirectAttributes redirectAttributes) {
-        try {
-            StoryProposal proposal = adminStoryService.ignoreProposal(proposalId);
-            recordAudit(principal, AdminAuditAction.STORY_PROPOSAL_IGNORE, String.valueOf(proposalId),
-                    "articles=" + proposal.getSubjectArticleId() + "," + proposal.getTargetArticleId());
-            AdminFlash.addMessage(redirectAttributes, "후보를 무시했어요. 두 기사는 다시 묶지 않아요");
-        } catch (CustomException exception) {
-            rejectWith(exception, redirectAttributes, "ignore");
-        }
-        return redirectTo(PROPOSALS_TAB);
     }
 
     /** 기사 1건 나누기 (현황 표본·묶음 탭 공통, 돌아갈 탭은 returnTab) */
@@ -110,7 +85,7 @@ public class AdminStoryController {
         return redirectTo(TAB_KEYS.contains(returnTab) ? returnTab : STORIES_TAB);
     }
 
-    @PostMapping(STORIES_PATH + "/{storyId}/merge")
+    @PostMapping(STORIES_PATH + "/{storyId}/move-to")
     public String mergeStory(@PathVariable long storyId, @RequestParam long targetStoryId, Principal principal,
                              RedirectAttributes redirectAttributes) {
         try {

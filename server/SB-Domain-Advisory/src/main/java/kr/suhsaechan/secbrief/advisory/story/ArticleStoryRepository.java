@@ -35,6 +35,10 @@ public interface ArticleStoryRepository extends JpaRepository<ArticleStory, Long
     @Query(value = "select article_id, cve_id from article_cve where article_id in (:articleIds)", nativeQuery = true)
     List<Object[]> findCveIdRows(@Param("articleIds") Collection<Long> articleIds);
 
+    // 무시한 같은 사건 후보 대상 키 (공통 검토 큐, 영구 무시: 다시 묶지도 올리지도 않음)
+    @Query(value = "select target_key from review_item where kind_code = :kindCode and status = 'IGNORED'", nativeQuery = true)
+    List<String> findIgnoredPairTargetKeys(@Param("kindCode") String kindCode);
+
     // 최근 묶음 (관리자 묶음 탭)
     List<ArticleStory> findAllByOrderByLastPublishedAtDescIdDesc(Limit limit);
 }

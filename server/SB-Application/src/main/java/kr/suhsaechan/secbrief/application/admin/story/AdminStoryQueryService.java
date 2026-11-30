@@ -3,12 +3,15 @@ package kr.suhsaechan.secbrief.application.admin.story;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import kr.suhsaechan.secbrief.advisory.story.StoryPairKey;
+import kr.suhsaechan.secbrief.common.review.query.ReviewItemView;
+import kr.suhsaechan.secbrief.common.review.query.ReviewQueueQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 묶음 화면 값 조립: 숫자(뉴스 30일 기준), 대기·처리한 후보, 최근 묶음 쪽, 최근 자동 묶음 표본
+ * 묶음 화면 값 조립: 숫자(뉴스 30일 기준), 대기·처리한 후보(공통 검토 큐), 최근 묶음 쪽, 최근 자동 묶음 표본
  */
 @Service
 @RequiredArgsConstructor
@@ -24,18 +27,20 @@ public class AdminStoryQueryService {
     static final int AUTO_SAMPLE_STORY_COUNT = 10;
 
     private final AdminStoryQueryRepository adminStoryQueryRepository;
+    private final ReviewQueueQueryService reviewQueueQueryService;
     private final Clock clock;
 
     public AdminStorySummary loadSummary() {
         return adminStoryQueryRepository.loadSummary(clock.instant().minus(RECENT_WINDOW));
     }
 
-    public List<AdminStoryProposalRow> loadPendingProposals() {
-        return adminStoryQueryRepository.loadPendingProposals(PENDING_PROPOSAL_LIMIT);
+    /** 대기 후보 (공통 검토 큐 STORY_PAIR, 처리 메뉴 포함) */
+    public List<ReviewItemView> loadPendingProposals() {
+        return reviewQueueQueryService.loadPendingItemViews(List.of(StoryPairKey.REVIEW_KIND_CODE), PENDING_PROPOSAL_LIMIT);
     }
 
-    public List<AdminStoryProposalRow> loadResolvedProposals() {
-        return adminStoryQueryRepository.loadResolvedProposals(RESOLVED_PROPOSAL_LIMIT);
+    public List<ReviewItemView> loadResolvedProposals() {
+        return reviewQueueQueryService.loadResolvedItemViews(List.of(StoryPairKey.REVIEW_KIND_CODE), RESOLVED_PROPOSAL_LIMIT);
     }
 
     /** 최근 묶음 쪽 (page 0 부터, 음수는 0) */

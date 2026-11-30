@@ -67,85 +67,21 @@
     </section>
   </th:block>
 
-  <!--/* 묶음 후보: 대기 (점수 높은 순) + 최근 처리 */-->
+  <!--/* 묶음 후보: 공통 검토 큐 STORY_PAIR (처리는 /admin/reviews/items/{id}/actions/{code}) */-->
   <th:block th:if="${selectedTab == 'proposals'}">
     <section class="card border border-base-300 bg-base-100">
       <div class="card-body p-0 py-4">
         <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('대기 중인 후보',
-             '두 기사가 같은 사건이면 묶고, 다르면 무시해요. 무시한 쌍은 다시 올라오지 않아요.')}"></div></div>
-        <div class="overflow-x-auto">
-          <table class="table admin-stack-table">
-            <thead>
-            <tr><th>새 기사</th><th>맞춰 본 기사</th><th>이유</th><th class="text-right">유사도</th><th>마지막으로 본 때</th><th class="text-right">처리</th></tr>
-            </thead>
-            <tbody>
-            <tr th:each="proposal : ${pendingProposals}">
-              <td class="admin-stack-primary">
-                <div th:replace="~{admin/stories :: proposalArticle(${proposal.subjectArticle})}"></div>
-              </td>
-              <td data-label="맞춰 본 기사">
-                <div th:replace="~{admin/stories :: proposalArticle(${proposal.targetArticle})}"></div>
-              </td>
-              <td data-label="이유"><span th:replace="~{admin/fragments/admin-ui :: toneBadge('info', ${proposal.matchReasonLabel()})}"></span></td>
-              <td class="admin-number text-right" data-label="유사도" th:text="${proposal.matchScore}">0.800</td>
-              <td class="admin-number whitespace-nowrap text-sm" data-label="마지막으로 본 때"
-                  th:text="${@adminDateTimeFormatter.format(proposal.lastSeenAt)}">-</td>
-              <td class="text-right" data-label="처리">
-                <div class="flex justify-end gap-2">
-                  <form method="post" th:action="@{/admin/stories/proposals/{proposalId}/approve(proposalId=${proposal.id})}"
-                        data-confirm-title="두 기사를 묶을까요?" data-confirm-label="묶기"
-                        data-confirm-message="두 기사를 한 묶음으로 보여요. 이미 묶음이 있으면 그 묶음에 넣어요.">
-                    <button type="submit" class="btn btn-primary btn-sm whitespace-nowrap"
-                            th:attr="aria-label='후보 ' + ${proposal.id} + ' 묶기'">묶기</button>
-                  </form>
-                  <form method="post" th:action="@{/admin/stories/proposals/{proposalId}/ignore(proposalId=${proposal.id})}"
-                        data-confirm-title="후보를 무시할까요?" data-confirm-label="무시"
-                        data-confirm-message="두 기사는 다른 사건으로 보고 다시 묶지 않아요.">
-                    <button type="submit" class="btn btn-ghost btn-sm whitespace-nowrap"
-                            th:attr="aria-label='후보 ' + ${proposal.id} + ' 무시'">무시</button>
-                  </form>
-                </div>
-              </td>
-            </tr>
-            <th:block th:if="${#lists.isEmpty(pendingProposals)}">
-              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, '대기 중인 후보가 없어요')}"></tr>
-            </th:block>
-            </tbody>
-          </table>
-        </div>
+             '이름 아래는 묶인 이유와 유사도, 예시는 두 기사 제목이에요. 같은 사건이면 묶고, 다르면 무시해요. 무시한 쌍은 다시 올라오지 않아요.')}"></div></div>
+        <div th:replace="~{admin/fragments/review-queue :: pendingTable(${pendingProposals}, '새 기사', false, '근거', '두 기사',
+             '대기 중인 후보가 없어요', ${proposalsReturnPath})}"></div>
       </div>
     </section>
 
     <section class="card border border-base-300 bg-base-100">
       <div class="card-body p-0 py-4">
         <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('최근 처리한 후보', '최근 20개')}"></div></div>
-        <div class="overflow-x-auto">
-          <table class="table admin-stack-table">
-            <thead>
-            <tr><th>새 기사</th><th>맞춰 본 기사</th><th>결과</th><th>처리한 때</th></tr>
-            </thead>
-            <tbody>
-            <tr th:each="proposal : ${resolvedProposals}" th:with="statusName=${proposal.status.name()}">
-              <td class="admin-stack-primary">
-                <div th:replace="~{admin/stories :: proposalArticle(${proposal.subjectArticle})}"></div>
-              </td>
-              <td data-label="맞춰 본 기사">
-                <div th:replace="~{admin/stories :: proposalArticle(${proposal.targetArticle})}"></div>
-              </td>
-              <td data-label="결과">
-                <span th:replace="~{admin/fragments/admin-ui :: toneBadge(
-                     ${statusName == 'IGNORED'} ? 'ghost' : 'success',
-                     ${statusName == 'APPROVED'} ? |묶음 #${proposal.resolvedStoryId}| : (${statusName == 'MERGED'} ? |이미 같은 묶음 #${proposal.resolvedStoryId}| : '무시'))}"></span>
-              </td>
-              <td class="admin-number whitespace-nowrap text-sm" data-label="처리한 때"
-                  th:text="${proposal.resolvedAt == null} ? '-' : ${@adminDateTimeFormatter.format(proposal.resolvedAt)}">-</td>
-            </tr>
-            <th:block th:if="${#lists.isEmpty(resolvedProposals)}">
-              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(4, '아직 처리한 후보가 없어요')}"></tr>
-            </th:block>
-            </tbody>
-          </table>
-        </div>
+        <div th:replace="~{admin/fragments/review-queue :: resolvedTable(${resolvedProposals}, '새 기사', '근거', '아직 처리한 후보가 없어요')}"></div>
       </div>
     </section>
   </th:block>
@@ -160,7 +96,7 @@
           <div class="flex flex-wrap items-start justify-between gap-3 px-4">
             <div th:replace="~{admin/fragments/admin-ui :: cardHeader(|묶음 #${story.storyId} · 기사 ${story.articleCount}건|, ${storyPeriodText})}"></div>
             <form method="post" class="flex items-center gap-2"
-                  th:action="@{/admin/stories/{storyId}/merge(storyId=${story.storyId})}"
+                  th:action="@{/admin/stories/{storyId}/move-to(storyId=${story.storyId})}"
                   data-confirm-title="다른 묶음에 합칠까요?" data-confirm-label="합치기"
                   th:attr="data-confirm-message=|묶음 #${story.storyId} 의 기사를 입력한 묶음으로 옮기고 이 묶음은 없어져요.|">
               <input type="number" name="targetStoryId" class="input input-sm admin-number w-28" required min="1" placeholder="묶음 번호"
@@ -189,14 +125,6 @@
     </nav>
   </th:block>
 </main>
-
-<!--/* 후보 칸의 기사 1건: 제목(원문 링크)·게시자·게시일 */-->
-<div th:fragment="proposalArticle(proposalArticle)" class="max-w-md">
-  <a class="link link-hover font-medium" target="_blank" rel="noopener noreferrer"
-     th:href="${proposalArticle.originalUrl}" th:text="${proposalArticle.title}">제목</a>
-  <p class="text-xs text-base-content/50"
-     th:text="|${proposalArticle.publisherName} · ${@adminDateTimeFormatter.format(proposalArticle.publishedAt)}|">게시자 · 게시일</p>
-</div>
 
 <!--/* 묶음 기사 표: 묶음마다 기사 (대표 표시·이유·유사도) + 대표로·나누기 (returnTab: 처리 뒤 돌아갈 탭) */-->
 <div th:fragment="storyArticleTable(storyRows, returnTab, emptyMessage)" class="overflow-x-auto">

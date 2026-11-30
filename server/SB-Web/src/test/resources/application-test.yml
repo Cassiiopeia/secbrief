@@ -6,6 +6,11 @@ secbrief:
   usage:
     # 이용 집계는 테스트가 직접 저장을 부름 (틱이 카운터를 먼저 비우지 않게)
     flush-enabled: false
+  search-query:
+    # 검색어 집계는 테스트가 직접 저장을 부름 (틱이 카운터를 먼저 비우지 않게)
+    flush-enabled: false
+  review:
+    retention-enabled: false
   collect:
     enabled: false
   source-change:

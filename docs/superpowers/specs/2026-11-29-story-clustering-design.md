@@ -48,7 +48,7 @@
 묶음 제약: 첫 게시일부터 7일 안, 최대 30건, 취약점 기록 1건까지 (여러 CVE 공지를 통해 다른 CVE 기록끼리 이어지지 않게).
 기준 값 5개와 켜고 끄기는 `ConfigKey`(묶음 `STORY`)라 관리자 설정 화면에서 바꾼다. 임베딩이 없는 기사는 이름·CVE 규칙만 탄다.
 
-## 4. 저장 (V0.15.0, 새 표만)
+## 4. 저장 (V0.18.0, 새 표 + 공통 검토 큐 종류 1개)
 
 `article` 표에 열을 더하지 않는다: 배포 전환·되돌리기 중 이전 서버가 기사를 저장해도 깨지지 않고, 새 표는 모른 채 그대로 동작한다.
 
@@ -56,14 +56,15 @@
 |---|---|
 | `article_story` | 묶음: 대표 기사, 기사 수, 첫·마지막 게시일 |
 | `article_story_member` | 기사 1건 > 묶음 1개 (`article_id` PK): 묶인 이유(SAME_CVE·SAME_SUBJECT·SIMILAR_TITLE·ADMIN), 점수, 묶은 쪽(AUTO·ADMIN), 시각 |
-| `article_story_separation` | 다시 묶지 않을 기사 쌍 (작은 id, 큰 id): 이유 SPLIT(나누기)·IGNORED(후보 무시), 자동으로 묶였던 쌍인지 (정확도 집계) |
+| `article_story_separation` | 다시 묶지 않을 기사 쌍 (작은 id, 큰 id): 이유 SPLIT(나누기), 자동으로 묶였던 쌍인지 `is_auto_joined_pair`, 뺀 기사 (정확도 집계) |
 | `article_story_check` | 묶기 판정을 마친 기사 (다시 보지 않음) |
-| `story_proposal` | 후보 큐: 새 기사 + 맞춰 본 기사, 이유·점수, 상태, 결과 묶음, 처음·마지막 본 때, 처리한 때 |
-| `story_proposal_article` | 후보의 근거 기사 (예시 제목) |
+| `review_kind` 행 `STORY_PAIR` | 묶음 후보 = 공통 검토 큐(#168) 종류 1개, 전용 화면 `/admin/stories?tab=proposals`, 영구 무시 |
 
-후보 큐는 #144 `catalog_proposal` 과 같은 모양이다: 상태 4개 `PENDING` 대기 · `APPROVED` 묶음 · `MERGED` 다른 처리로 이미 같은 묶음 · `IGNORED` 무시(다시 올리지 않음),
-`first_seen_at`·`last_seen_at`·`resolved_at`, 근거 기사 표 `(proposal_id, article_id, linked_at)`. 처리 기록은 감사 기록(`AdminAuditAction.STORY_*`).
-공통 검토 큐(#168)가 들어오면 저장 모양은 그대로 두고 처리기(`StoryProposalHandler`)만 그 틀에 붙인다.
+후보 큐는 자체 표를 두지 않고 공통 검토 큐 `review_item` 에 쓴다 (`docs/architecture/rules/review-*` 규칙).
+- 대상 키 `{작은 기사 id}:{큰 기사 id}` (`StoryPairKey`), 표기 = 새 기사 제목, 근거 = 두 기사(`ReviewEvidence.ofArticle`), 나온 곳 = `{묶인 이유}:{유사도}`
+- 기록은 `StoryPairReviewRecorder` > `ReviewItemRecorder.record(new ReviewSignal(...))`
+- 처리기 `StoryPairReviewKindHandler`: 묶기(`join`) · 무시(공통). 무시한 쌍은 묶기 틱이 `review_item` IGNORED 를 읽어 다시 묶지도 올리지도 않는다
+- 다른 처리로 두 기사가 이미 같은 묶음이 된 대기 후보는 다음 묶기 틱이 처리한 사람 `system` 으로 묶기 처리한다
 
 ## 5. 처리 흐름
 
@@ -85,7 +86,7 @@
 | 기사 응답 (`ArticleResponse`) | `story {id, articleCount}` (묶음 없으면 null, 목록·상세에서 채움) |
 | `GET /api/v1/articles/{id}` | `storyArticles[{article, isLead, matchReason}]` 대표 먼저 > 최신순, 자기 자신 제외, 최대 20건 |
 
-기사 본문은 싣지 않는다 (목록과 같은 기사 응답, 원문 링크 포함). 묶음 조회가 실패해도 목록·상세는 묶음 없이 열린다.
+기사 본문은 싣지 않는다 (목록과 같은 기사 응답, 원문 링크 포함). `story` 는 묶음이 없으면 응답에 싣지 않는다 (다른 응답 계약은 그대로). 묶음 조회가 실패해도 목록·상세는 묶음 없이 열린다.
 
 ## 7. 알림 중복 방지
 
@@ -97,14 +98,14 @@
 탭 3개, 기존 조각(`pageHeader`·`statCard`·`linkedStatCard`·`cardHeader`·`toneBadge`·`emptyRow`·`data-confirm-*`)만 쓴다.
 
 - **현황**: 묶음 수·묶인 기사·뉴스 중복 비율(30일), 대기 후보, 자동 정확도(자동으로 묶였다가 관리자가 나눈 비율), 정확도 샘플(최근 자동 묶음 10쌍 + 나누기 버튼), 기준 값(설정 화면 링크), "판정 다시 하기"(최근 14일 판정 표시 지우기).
-- **후보**: 대기(점수 높은 순) + 최근 처리 20개. 행마다 두 기사 제목·출처·게시일·이유·점수, 묶기 / 무시.
-- **묶음**: 최근 묶음(쪽 20개), 기사 목록(대표 표시, 이유), 기사 나누기, 대표 바꾸기, 다른 묶음에 합치기(묶음 번호).
+- **후보**: 공통 검토 큐 조각(`review-queue.html`) 대기 표·처리한 표. 이름 아래 이유·유사도, 예시는 두 기사 제목. 처리는 `/admin/reviews/items/{id}/actions/{code}` 한 곳.
+- **묶음**: 최근 묶음(쪽 20개), 기사 목록(대표 표시, 이유), 기사 나누기, 대표 바꾸기, 다른 묶음으로 옮기기(`move-to`, 묶음 번호).
 
 ## 9. 앱
 
 - 목록 조회는 항상 `isStoryCollapsed=true` 를 보낸다 (서버가 조건별 대표를 고르므로 어느 목록이든 안전, 이전 서버는 모르는 값이라 무시).
-- 목록 메타 줄 끝에 "관련 보도 N건" (N = 묶음 기사 수 - 1), 읽기 도우미 문구에도 포함.
-- 상세에 "같은 사건 보도 N건" 구역: 대응 모아보기 위, 행은 기존 목록 행(`ArticleFeedItem` compact), 대표는 "대표" 표시. 문구는 `features/story/story-texts.ts`.
+- 목록 카드 맨 아래 작은 줄(`SbArticleFootnote`)에 "관련 보도 N건" (N = 묶음 기사 수 - 1). 카드 위계(#137)의 머리 줄은 늘리지 않는다. 읽기 도우미 문구에도 포함.
+- 상세에 "같은 사건 보도 N건" 구역: 원문 변경 아래·대응 모아보기 위, 행은 기존 목록 행(`ArticleFeedItem` compact), 대표는 카드 아래 줄 "대표 보도". 문구는 `features/story/story-texts.ts`.
 - 네이티브 모듈을 더하지 않아 JS 갱신만으로 된다.
 
 ## 10. 하지 않는 것

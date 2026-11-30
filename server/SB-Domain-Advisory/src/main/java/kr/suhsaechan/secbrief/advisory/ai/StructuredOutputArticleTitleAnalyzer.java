@@ -9,10 +9,11 @@ import kr.suhsaechan.secbrief.advisory.catalog.CatalogEntry;
 import kr.suhsaechan.secbrief.advisory.catalog.CatalogTermMatcher;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalog;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalogProvider;
-import kr.suhsaechan.secbrief.advisory.catalog.proposal.CatalogProposalRepository;
+import kr.suhsaechan.secbrief.advisory.catalog.proposal.CatalogProposalRecorder;
 import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
+import kr.suhsaechan.secbrief.common.review.ReviewItemRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -38,8 +39,8 @@ public class StructuredOutputArticleTitleAnalyzer implements ArticleTitleAnalyze
     @Autowired
     public StructuredOutputArticleTitleAnalyzer(StructuredCompletionClient structuredCompletionClient,
                                                 TagCatalogProvider tagCatalogProvider,
-                                                CatalogProposalRepository catalogProposalRepository) {
-        this(structuredCompletionClient, () -> toChoices(tagCatalogProvider, catalogProposalRepository));
+                                                ReviewItemRepository reviewItemRepository) {
+        this(structuredCompletionClient, () -> toChoices(tagCatalogProvider, reviewItemRepository));
     }
 
     /** 주제·분야 목록 없이 묻는 분석기 (제공자 연동 시험) */
@@ -116,7 +117,7 @@ public class StructuredOutputArticleTitleAnalyzer implements ArticleTitleAnalyze
 
     // 카탈로그 > 선택지: 주제(AI 설명), 분야(이름 + 강한 낱말 앞 6개), 대기 후보 이름 종류별 10개
     private static TitleAnalysisChoices toChoices(TagCatalogProvider tagCatalogProvider,
-                                                  CatalogProposalRepository catalogProposalRepository) {
+                                                  ReviewItemRepository reviewItemRepository) {
         TagCatalog catalog = tagCatalogProvider.getCatalog();
         List<AiCatalogOption> topicOptions = catalog.findAllByKind(CatalogTagKind.TOPIC).stream()
                 .map(entry -> new AiCatalogOption(entry.code(), entry.aiDescription().isBlank() ? entry.name() : entry.aiDescription(), ""))
@@ -125,8 +126,8 @@ public class StructuredOutputArticleTitleAnalyzer implements ArticleTitleAnalyze
                 .map(entry -> new AiCatalogOption(entry.code(), entry.name(), toExampleTerms(entry)))
                 .toList();
         return new TitleAnalysisChoices(topicOptions, fieldOptions,
-                catalogProposalRepository.findPendingDisplayNames(CatalogTagKind.TOPIC.name(), PENDING_NAME_COUNT),
-                catalogProposalRepository.findPendingDisplayNames(CatalogTagKind.FIELD.name(), PENDING_NAME_COUNT));
+                reviewItemRepository.findPendingDisplayNames(CatalogProposalRecorder.toReviewKindCode(CatalogTagKind.TOPIC), PENDING_NAME_COUNT),
+                reviewItemRepository.findPendingDisplayNames(CatalogProposalRecorder.toReviewKindCode(CatalogTagKind.FIELD), PENDING_NAME_COUNT));
     }
 
     private static String toExampleTerms(CatalogEntry entry) {

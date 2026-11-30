@@ -60,7 +60,7 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     @BeforeEach
     void clearAdminListTables() {
         jdbcTemplate.update("delete from notification");
-        jdbcTemplate.update("delete from catalog_proposal");
+        jdbcTemplate.update("delete from review_item");
         jdbcTemplate.update("delete from ai_call_log");
         jdbcTemplate.update("delete from push_device");
         jdbcTemplate.update("delete from system_config_history where config_key = ?", HISTORY_CONFIG_KEY);
@@ -76,7 +76,7 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         jdbcTemplate.update("delete from admin_audit_log where detail = ?", RENDER_RECLASSIFY_DETAIL);
         // 다른 테스트 클래스가 보는 표는 비워 둠 (알림 기록·기기·분류 후보)
         jdbcTemplate.update("delete from notification");
-        jdbcTemplate.update("delete from catalog_proposal");
+        jdbcTemplate.update("delete from review_item");
         jdbcTemplate.update("delete from push_device");
         jdbcTemplate.update("delete from source_change_check");
     }
@@ -156,6 +156,11 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin/ai-calls").andExpect(content().string(containsString("render-model")));
         getAsAdmin("/admin/classification?tab=proposals").andExpect(content().string(containsString("렌더 확인 주제")))
                 .andExpect(content().string(containsString("렌더 확인 제품")));
+        // 검토할 일: 종류 카드(대기 수) + 공통 목록 (#168)
+        getAsAdmin("/admin/reviews").andExpect(content().string(containsString("새 주제 후보")))
+                .andExpect(content().string(containsString("검색 실패 검색어")));
+        getAsAdmin("/admin/reviews/CATALOG_TOPIC").andExpect(content().string(containsString("렌더 확인 주제")))
+                .andExpect(content().string(containsString("/admin/reviews/items/")));
         getAsAdmin("/admin/settings/" + HISTORY_CONFIG_KEY + "/history").andExpect(content().string(containsString("렌더 확인 이유")));
         for (String storyPagePath : List.of("/admin/stories", "/admin/stories?tab=proposals", "/admin/stories?tab=stories")) {
             getAsAdmin(storyPagePath).andExpect(content().string(containsString(RENDER_STORY_TITLE)));
@@ -170,12 +175,13 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         jdbcTemplate.update("update article set summary_status = 'FAILED', summary_failure_reason = ? where id = ?",
                 RENDER_FAILURE_REASON, article.getId());
         // 분류 후보: 대기 1개(근거 기사 1건) + 무시 1개
-        jdbcTemplate.update("insert into catalog_proposal (kind, normalized_name, display_name, source, status, first_seen_at, last_seen_at) "
-                + "values ('TOPIC', '렌더확인주제', '렌더 확인 주제', 'AI', 'PENDING', now(), now()), "
-                + "('PRODUCT', '렌더확인제품', '렌더 확인 제품', 'SUBJECT', 'IGNORED', now(), now())");
-        jdbcTemplate.update("insert into catalog_proposal_article (proposal_id, article_id, linked_at) "
-                + "select id, ?, now() from catalog_proposal", article.getId());
-        // 같은 사건 묶음 (#163): 자동 묶음 1개(기사 2건) + 대기 후보 1개 + 무시한 후보 1개
+        jdbcTemplate.update("insert into review_item (kind_code, target_key, display_name, origin, status, resolution_action, "
+                + "evidence_count, first_seen_at, last_seen_at, resolved_at) "
+                + "values ('CATALOG_TOPIC', '렌더확인주제', '렌더 확인 주제', 'AI', 'PENDING', null, 1, now(), now(), null), "
+                + "('CATALOG_PRODUCT', '렌더확인제품', '렌더 확인 제품', 'SUBJECT', 'IGNORED', 'ignore', 1, now(), now(), now())");
+        jdbcTemplate.update("insert into review_item_evidence (item_id, evidence_key, article_id, first_seen_at, last_seen_at) "
+                + "select id, 'article:' || ?, ?, now(), now() from review_item", article.getId(), article.getId());
+        // 같은 사건 묶음 (#163): 자동 묶음 1개(기사 2건) + 대기 후보 1개 + 무시한 후보 1개 (공통 검토 큐 STORY_PAIR)
         Article storyArticle = new ArticleTestWriter(articleRepository, sourceRepository).saveNews(Instant.now(), "GENERAL");
         jdbcTemplate.update("update article set title = ? where id = ?", RENDER_STORY_TITLE, storyArticle.getId());
         long storyId = jdbcTemplate.queryForObject("insert into article_story (lead_article_id, article_count, first_published_at, "
@@ -183,10 +189,11 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         jdbcTemplate.update("insert into article_story_member (article_id, story_id, match_reason, match_score, joined_by, joined_at) "
                 + "values (?, ?, 'FIRST', 0.850, 'AUTO', now()), (?, ?, 'SAME_SUBJECT', 0.850, 'AUTO', now())",
                 article.getId(), storyId, storyArticle.getId(), storyId);
-        jdbcTemplate.update("insert into story_proposal (subject_article_id, target_article_id, match_reason, match_score, status, "
-                + "first_seen_at, last_seen_at, resolved_at) values (?, ?, 'SIMILAR_TITLE', 0.780, 'PENDING', now(), now(), null), "
-                + "(?, ?, 'SAME_SUBJECT', 0.720, 'IGNORED', now(), now(), now())",
-                storyArticle.getId(), article.getId(), article.getId(), storyArticle.getId());
+        jdbcTemplate.update("insert into review_item (kind_code, target_key, display_name, origin, status, resolution_action, "
+                + "evidence_count, first_seen_at, last_seen_at, resolved_at) "
+                + "values ('STORY_PAIR', '1:2', ?, 'SIMILAR_TITLE:0.780', 'PENDING', null, 2, now(), now(), null), "
+                + "('STORY_PAIR', '3:4', ?, 'SAME_SUBJECT:0.720', 'IGNORED', 'ignore', 2, now(), now(), now())",
+                RENDER_STORY_TITLE, RENDER_STORY_TITLE);
         jdbcTemplate.update("insert into notification (kind, title, body, link_url, is_pinned, pushed_at) "
                 + "values ('NOTICE', '렌더 확인 공지', '줄 1\n줄 2', 'https://example.test', true, now())");
         jdbcTemplate.update("insert into notification (kind, alert_category, title, body, pushed_at, open_count) "
@@ -227,7 +234,9 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
                 "/admin/briefings", "/admin/interests", "/admin/share-links", "/admin/alert-level", "/admin/notices/new",
                 "/admin/classification", "/admin/classification?tab=proposals", "/admin/classification?tab=proposals&kind=PRODUCT",
                 "/admin/classification?tab=topics", "/admin/logs", "/admin/logs?tab=errors", "/admin/source-changes",
-                "/admin/stories", "/admin/stories?tab=proposals", "/admin/stories?tab=stories", "/admin/stories?tab=stories&page=1"));
+                "/admin/reviews", "/admin/reviews/SEARCH_MISS", "/admin/reviews/CATALOG_TOPIC", "/admin/search-queries",
+                "/admin/search-queries?days=30", "/admin/stories", "/admin/stories?tab=proposals", "/admin/stories?tab=stories",
+                "/admin/stories?tab=stories&page=1"));
         if (noticeId != null) {
             pagePaths.add("/admin/notices/" + noticeId + "/edit");
         }

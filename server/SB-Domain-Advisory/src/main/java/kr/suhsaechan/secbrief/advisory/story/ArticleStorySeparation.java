@@ -35,7 +35,7 @@ public class ArticleStorySeparation {
     @Column(nullable = false)
     private boolean isAutoJoinedPair;
 
-    // 나누기로 뺀 기사 (SPLIT 만, 무시는 null)
+    // 나누기로 뺀 기사
     private Long splitArticleId;
 
     @Column(nullable = false)
@@ -45,11 +45,6 @@ public class ArticleStorySeparation {
     public static ArticleStorySeparation ofSplit(long splitArticleId, long remainingArticleId, boolean isAutoJoinedPair,
                                                  Instant createdAt) {
         return create(splitArticleId, remainingArticleId, StorySeparationReason.SPLIT, isAutoJoinedPair, splitArticleId, createdAt);
-    }
-
-    /** 후보 무시: 두 기사 1쌍 */
-    public static ArticleStorySeparation ofIgnored(long firstArticleId, long secondArticleId, Instant createdAt) {
-        return create(firstArticleId, secondArticleId, StorySeparationReason.IGNORED, false, null, createdAt);
     }
 
     private static ArticleStorySeparation create(long firstArticleId, long secondArticleId, StorySeparationReason reason,
