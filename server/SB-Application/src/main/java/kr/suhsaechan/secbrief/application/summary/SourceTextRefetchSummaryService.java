@@ -110,7 +110,7 @@ public class SourceTextRefetchSummaryService {
                 break;
             }
             finishArticle(article);
-            if (attempt.isAccepted() && isBriefRecorded(article.getId(), attempt)) {
+            if (attempt.isAccepted() && isBriefRecorded(article.getId(), refetchResult.sourceText(), attempt)) {
                 doneCount++;
             } else {
                 rejectedCount++;
@@ -122,9 +122,9 @@ public class SourceTextRefetchSummaryService {
     }
 
     // 기록 실패·그 사이 브리핑이 생긴 건은 반영 안 함 (기사 그대로)
-    private boolean isBriefRecorded(Long articleId, ArticleSummaryAttempt attempt) {
+    private boolean isBriefRecorded(Long articleId, String refetchedSourceText, ArticleSummaryAttempt attempt) {
         try {
-            return articleSummaryResultRecorder.recordRefetchedBrief(articleId, attempt.acceptedBrief());
+            return articleSummaryResultRecorder.recordRefetchedBrief(articleId, refetchedSourceText, attempt.acceptedBrief());
         } catch (RuntimeException exception) {
             log.warn("[summary refetch] record failed : articleId={}, cause={}", articleId, exception.getClass().getSimpleName());
             return false;

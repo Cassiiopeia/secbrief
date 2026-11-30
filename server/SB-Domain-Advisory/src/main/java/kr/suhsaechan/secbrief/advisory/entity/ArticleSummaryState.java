@@ -17,7 +17,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * 기사의 AI 요약 상태 (article 표의 요약 열 14개): 요약 입력, 브리핑 5개, 이전 구조 3개(요약·핵심 정리·대응 안내), 상태, 시도 횟수, 마지막 실패 사유, 입력 해시, 다시 요약 대기
+ * 기사의 AI 요약 상태 (article 표의 요약 열 16개): 요약 입력, 브리핑 5개, 이전 구조 3개(요약·핵심 정리·대응 안내), 상태, 시도 횟수, 마지막 실패 사유, 입력 해시, 다시 요약 대기,
+ * 숨김·품질 점검 시각 (#164)
  * 입력 있음(PENDING) > 브리핑 반영(DONE) 또는 3회 실패(FAILED), 끝나면 요약 입력을 비움 (본문을 보관하지 않음)
  * 원문 설명이 바뀐 DONE 행은 브리핑을 둔 채 다시 요약 대기(refreshRequestedAt) > 성공하면 교체, 실패하면 대기만 풂 (#153)
  * 이전 구조 3개는 브리핑에서 옮긴 값 (ArticleBrief.toLegacySummary): 이전 앱 빌드와 배포 전환·되돌리기 중의 이전 서버 버전이 읽음
@@ -87,6 +88,14 @@ public class ArticleSummaryState {
     @Column(name = "summary_refresh_requested_at")
     private Instant refreshRequestedAt;
 
+    // 관리자가 브리핑을 숨긴 시각 (null: 보임). 숨기면 앱·공유 화면은 요약 없음과 같음 (원문 링크만, #164)
+    @Column(name = "summary_hidden_at")
+    private Instant hiddenAt;
+
+    // 지금 브리핑의 마지막 품질 점검 시각 (null: 아직 점검 안 함, 새 브리핑이면 비움)
+    @Column(name = "summary_quality_checked_at")
+    private Instant qualityCheckedAt;
+
     /**
      * 새 기사: 요약 입력이 있으면 대기(PENDING), 없으면 NONE
      */
@@ -108,6 +117,7 @@ public class ArticleSummaryState {
         this.failureReason = null;
         this.inputHash = SummaryInputHash.of(newSourceText);
         this.refreshRequestedAt = null;
+        clearBriefMarks();
     }
 
     /**
@@ -155,6 +165,28 @@ public class ArticleSummaryState {
         this.sourceText = null;
         this.failureReason = null;
         this.refreshRequestedAt = null;
+        clearBriefMarks();
+    }
+
+    /** 브리핑 숨김 (관리자, 앱은 원문 링크만): 브리핑 열은 그대로 둠 */
+    public void hideBrief(Instant hiddenAt) {
+        this.hiddenAt = hiddenAt;
+    }
+
+    /** 숨긴 브리핑 다시 보이기 */
+    public void showBrief() {
+        this.hiddenAt = null;
+    }
+
+    /** 지금 브리핑 품질 점검 끝 (의심 여부와 상관없이) */
+    public void markQualityChecked(Instant checkedAt) {
+        this.qualityCheckedAt = checkedAt;
+    }
+
+    // 새 브리핑·새 입력: 숨김·점검 표시는 이전 브리핑 것이라 비움
+    private void clearBriefMarks() {
+        this.hiddenAt = null;
+        this.qualityCheckedAt = null;
     }
 
     private void applyBriefFields(ArticleBrief brief) {
@@ -189,9 +221,18 @@ public class ArticleSummaryState {
         }
     }
 
-    /** 화면에 보여 줄 요약이 있는지 (브리핑 또는 이전 구조) */
+    /** 화면에 보여 줄 요약이 있는지 (브리핑 또는 이전 구조, 관리자가 숨긴 요약은 false) */
     public boolean isSummarized() {
-        return status == SummaryStatus.DONE && summary != null;
+        return status == SummaryStatus.DONE && summary != null && hiddenAt == null;
+    }
+
+    public boolean isBriefHidden() {
+        return hiddenAt != null;
+    }
+
+    /** 저장된 브리핑이 있는지 (숨김과 상관없이: 관리자 미리보기·품질 점검용) */
+    public boolean hasStoredBrief() {
+        return status == SummaryStatus.DONE && summary != null && oneLine != null && !oneLine.isBlank();
     }
 
     /** 요약을 기다리는지 (입력 있음 + 실패 3회 전). 입력 없음·실패는 false: 화면이 "준비 중"을 끝없이 보이지 않게 */
@@ -209,7 +250,7 @@ public class ArticleSummaryState {
         return isSummarized() && oneLine != null && !oneLine.isBlank();
     }
 
-    /** 브리핑 (hasBrief 일 때만 부름) */
+    /** 브리핑 (hasBrief·hasStoredBrief 일 때만 부름) */
     public ArticleBrief getBrief() {
         return new ArticleBrief(oneLine, whatHappened, whyItMatters,
                 ArticleBriefJson.toAffectedTargets(affectedJson), ArticleBriefJson.toActions(actionsJson));

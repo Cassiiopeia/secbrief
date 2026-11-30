@@ -9,6 +9,7 @@ import kr.suhsaechan.secbrief.advisory.refetch.SourceTextRefetchResult;
 import kr.suhsaechan.secbrief.advisory.refetch.SourceTextRefetchTarget;
 import kr.suhsaechan.secbrief.advisory.refetch.SourceTextRefetcher;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
+import kr.suhsaechan.secbrief.application.admin.briefing.quality.AdminBriefingQualityService;
 import kr.suhsaechan.secbrief.application.ai.AiDailyBudgetGuard;
 import kr.suhsaechan.secbrief.application.summary.ArticleSummaryResultRecorder;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * AI 브리핑 관리 (#129): 화면 숫자 묶음, 기사 1건 미리보기, 기사별 다시 요약
+ * AI 브리핑 관리 (#129): 화면 숫자 묶음, 기사 1건 미리보기(+ 품질 점검 결과 #164), 기사별 다시 요약, 브리핑 숨기기·다시 보이기
  * 다시 요약은 요약 입력만 다시 받아 대기로 바꿈 > AI 호출은 요약 틱이 하루 예산·하루 호출 상한 안에서 함 (화면 요청에서 부르지 않음)
  */
 @Slf4j
@@ -40,6 +41,7 @@ public class AdminBriefingService {
     private final ArticleSummaryResultRecorder articleSummaryResultRecorder;
     private final SystemConfigService systemConfigService;
     private final AiDailyBudgetGuard aiDailyBudgetGuard;
+    private final AdminBriefingQualityService adminBriefingQualityService;
     private final Clock clock;
     // 운영 설정 summary-refetch.* (화면에는 보여 주기만)
     private final boolean isRefetchJobEnabled;
@@ -50,7 +52,8 @@ public class AdminBriefingService {
     public AdminBriefingService(AdminBriefingQueryRepository adminBriefingQueryRepository,
                                 ArticleRepository articleRepository, SourceTextRefetcher sourceTextRefetcher,
                                 ArticleSummaryResultRecorder articleSummaryResultRecorder,
-                                SystemConfigService systemConfigService, AiDailyBudgetGuard aiDailyBudgetGuard, Clock clock,
+                                SystemConfigService systemConfigService, AiDailyBudgetGuard aiDailyBudgetGuard,
+                                AdminBriefingQualityService adminBriefingQualityService, Clock clock,
                                 @Value("${secbrief.summary-refetch.enabled}") boolean isRefetchJobEnabled,
                                 @Value("${secbrief.summary-refetch.batch-size}") int refetchBatchSize,
                                 @Value("${secbrief.summary-refetch.daily-article-limit}") int refetchDailyArticleLimit,
@@ -61,6 +64,7 @@ public class AdminBriefingService {
         this.articleSummaryResultRecorder = articleSummaryResultRecorder;
         this.systemConfigService = systemConfigService;
         this.aiDailyBudgetGuard = aiDailyBudgetGuard;
+        this.adminBriefingQualityService = adminBriefingQualityService;
         this.clock = clock;
         this.isRefetchJobEnabled = isRefetchJobEnabled;
         this.refetchBatchSize = refetchBatchSize;
@@ -86,7 +90,29 @@ public class AdminBriefingService {
     public AdminBriefingPreview findPreview(long articleId) {
         Article article = articleRepository.findById(articleId)
                 .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
-        return AdminBriefingPreview.of(article);
+        return AdminBriefingPreview.of(article, adminBriefingQualityService.findQuality(articleId,
+                article.getSummaryState().getQualityCheckedAt() != null));
+    }
+
+    /**
+     * 브리핑 숨기기·다시 보이기 (#164): 저장된 브리핑이 있는 기사만 (없으면 ARTICLE_BRIEF_NOT_FOUND), 반환은 바뀌었는지
+     */
+    @Transactional
+    public boolean changeBriefVisibility(long articleId, boolean isVisible) {
+        Article article = articleRepository.findByIdForUpdate(articleId)
+                .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+        if (!article.getSummaryState().hasStoredBrief()) {
+            throw new CustomException(ErrorCode.ARTICLE_BRIEF_NOT_FOUND);
+        }
+        if (article.getSummaryState().isBriefHidden() != isVisible) {
+            return false;
+        }
+        if (isVisible) {
+            article.getSummaryState().showBrief();
+        } else {
+            article.getSummaryState().hideBrief(clock.instant());
+        }
+        return true;
     }
 
     /**

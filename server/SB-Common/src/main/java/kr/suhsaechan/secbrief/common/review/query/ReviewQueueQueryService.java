@@ -63,7 +63,8 @@ public class ReviewQueueQueryService {
             List<ReviewAction> actions = actionsByKindCode.computeIfAbsent(row.kindCode(),
                     kindCode -> handler.map(ReviewKindHandler::getActions).orElse(List.of()));
             return new ReviewItemView(row, handler.map(found -> found.toOriginLabel(row.origin())).orElse(null), null,
-                    handler.map(found -> toActionViews(row, actions, found)).orElse(List.of()));
+                    handler.map(found -> toActionViews(row, actions, found)).orElse(List.of()),
+                    handler.map(found -> found.toDetailPath(row)).orElse(null));
         }).toList();
     }
 
@@ -75,7 +76,8 @@ public class ReviewQueueQueryService {
             ReviewAction action = actionByCodeByKind.computeIfAbsent(row.kindCode(), kindCode -> toActionByCode(handler))
                     .get(row.resolutionAction());
             return new ReviewItemView(row, handler.map(found -> found.toOriginLabel(row.origin())).orElse(null),
-                    action == null ? row.resolutionAction() : action.resultLabel(), List.of());
+                    action == null ? row.resolutionAction() : action.resultLabel(), List.of(),
+                    handler.map(found -> found.toDetailPath(row)).orElse(null));
         }).toList();
     }
 

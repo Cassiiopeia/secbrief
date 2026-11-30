@@ -219,6 +219,18 @@ public class Article extends BaseEntity {
         return true;
     }
 
+    /**
+     * 의심 브리핑 다시 쓰기 (#164 검토 큐): 저장된 브리핑이 있는 행만 다시 받은 입력으로 대기 (지금 브리핑은 지움)
+     * 새 브리핑은 저장 직후 다시 품질 점검. 반환: 대기로 바꿨는지 (브리핑이 없거나 이미 대기 중이면 false)
+     */
+    public boolean requestQualityRewrite(String refetchedSourceText) {
+        if (!summaryState.hasStoredBrief()) {
+            return false;
+        }
+        summaryState.restart(refetchedSourceText);
+        return true;
+    }
+
     /** 관리자 다시 요약 대상인지: 실패(FAILED)·입력 없음(NONE) (보이는 요약을 지우지 않게 DONE·PENDING 은 제외) */
     public boolean canResummarize() {
         return summaryState.getStatus() == SummaryStatus.FAILED || summaryState.getStatus() == SummaryStatus.NONE;
