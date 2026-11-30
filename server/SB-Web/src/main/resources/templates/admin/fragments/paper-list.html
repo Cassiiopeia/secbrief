@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--
+  보안 논문 화면의 논문·요약 검토 탭 (#193): 조건(요약 상태·출처·분야·숨김·제목) + 목록 + 쪽 번호
+  모델: search, paperRows, pagination, paginationBasePath, summaryStatusLabelByName, paperSourceRows, topicRows
+-->
+<body>
+
+<th:block th:fragment="paperListTab">
+  <!--/* 조건 (GET) */-->
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body">
+      <form method="get" th:action="@{/admin/papers}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <input type="hidden" name="tab" value="papers"/>
+        <label class="form-control">
+          <span class="label-text text-sm">요약 상태</span>
+          <select name="status" class="select select-sm w-full">
+            <option value="">전체</option>
+            <option th:each="statusEntry : ${summaryStatusLabelByName}" th:value="${statusEntry.key}"
+                    th:text="${statusEntry.value}"
+                    th:selected="${search.summaryStatus != null and search.summaryStatus.name() == statusEntry.key}">상태</option>
+          </select>
+        </label>
+        <label class="form-control">
+          <span class="label-text text-sm">출처</span>
+          <select name="source" class="select select-sm w-full">
+            <option value="">전체</option>
+            <option th:each="paperSourceRow : ${paperSourceRows}" th:value="${paperSourceRow.code}"
+                    th:text="${paperSourceRow.displayName}" th:selected="${paperSourceRow.code == search.sourceCode}">출처</option>
+          </select>
+        </label>
+        <label class="form-control">
+          <span class="label-text text-sm">분야</span>
+          <select name="topic" class="select select-sm w-full">
+            <option value="">전체</option>
+            <option th:each="topicRow : ${topicRows}" th:value="${topicRow.code}"
+                    th:text="${topicRow.name}" th:selected="${topicRow.code == search.topicCode}">분야</option>
+          </select>
+        </label>
+        <label class="form-control">
+          <span class="label-text text-sm">숨김</span>
+          <select name="visibility" class="select select-sm w-full">
+            <option value="">전체</option>
+            <option value="visible" th:selected="${search.isVisibleOnly()}">보이는 논문</option>
+            <option value="hidden" th:selected="${search.isHiddenOnly()}">숨긴 논문</option>
+          </select>
+        </label>
+        <label class="form-control">
+          <span class="label-text text-sm">제목</span>
+          <input type="search" name="query" class="input input-sm w-full" maxlength="100" placeholder="원문·한국어 제목"
+                 th:value="${search.titleQuery}"/>
+        </label>
+        <div class="flex items-end gap-2">
+          <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="search" class="size-4"></i>찾기</button>
+          <a class="btn btn-ghost btn-sm" th:href="@{/admin/papers(tab='papers')}">처음으로</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!--/* 목록 (최신 게시 먼저) */-->
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body p-0 py-4">
+      <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('논문 목록',
+           '제목을 누르면 상세에서 다시 요약·숨기기·분야 바꾸기를 해요. 요약 실패 검토는 검토할 일에서 처리해요.')}"></div></div>
+      <div class="overflow-x-auto">
+        <table class="table admin-stack-table">
+          <thead>
+          <tr><th>논문</th><th>분야</th><th>요약</th><th>숨김</th><th>수집</th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="paperRow : ${paperRows}" th:classappend="${paperRow.isHidden()} ? 'opacity-60'">
+            <td class="admin-stack-primary">
+              <p class="max-w-xl">
+                <a class="link link-hover font-medium" th:href="@{/admin/papers/{paperId}(paperId=${paperRow.id})}"
+                   th:text="${paperRow.displayTitle}">제목</a>
+                <a class="link link-primary ml-1 inline-flex items-center align-middle" target="_blank" rel="noopener noreferrer"
+                   th:href="${paperRow.landingUrl}" th:attr="aria-label=|${paperRow.displayTitle} 공식 페이지|">
+                  <i data-lucide="external-link" class="size-4"></i>
+                </a>
+              </p>
+              <p class="max-w-xl text-xs text-base-content/50" th:if="${paperRow.hasTranslatedTitle()}" th:text="${paperRow.title}">원문 제목</p>
+              <p class="text-xs text-base-content/50"
+                 th:text="|${paperRow.sourceName} · ${paperRow.venueName} · 게시 ${@adminDateTimeFormatter.format(paperRow.publishedAt)}|">출처 · 출판처 · 게시</p>
+            </td>
+            <td class="text-sm" data-label="분야" th:text="${paperRow.topicName != null} ? ${paperRow.topicName} : '분류 전'">분야</td>
+            <td data-label="요약">
+              <div class="flex flex-col items-end gap-1 sm:items-start">
+                <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${paperRow.summaryStatusTone()}, ${paperRow.summaryStatusLabel()})}"></span>
+                <span class="text-xs text-base-content/50" th:if="${paperRow.summaryAttemptCount > 0}"
+                      th:text="|시도 ${paperRow.summaryAttemptCount}회|">시도</span>
+                <span class="line-clamp-2 max-w-xs break-words text-xs text-error" th:if="${paperRow.summaryFailureReason != null}"
+                      th:text="${paperRow.summaryFailureReason}" th:title="${paperRow.summaryFailureReason}">사유</span>
+              </div>
+            </td>
+            <td data-label="숨김">
+              <th:block th:if="${paperRow.isHidden()}">
+                <span th:replace="~{admin/fragments/admin-ui :: toneBadge('warning', '숨김')}"></span>
+              </th:block>
+              <span class="text-sm text-base-content/40" th:if="${!paperRow.isHidden()}">보임</span>
+            </td>
+            <td class="admin-number whitespace-nowrap text-sm" data-label="수집"
+                th:text="${@adminDateTimeFormatter.format(paperRow.collectedAt)}">-</td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(paperRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(5, '조건에 맞는 논문이 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+      <div class="px-4 pt-3">
+        <nav th:replace="~{admin/fragments/admin-ui :: pagination(${pagination}, ${paginationBasePath})}"></nav>
+      </div>
+    </div>
+  </section>
+</th:block>
+
+</body>
+</html>

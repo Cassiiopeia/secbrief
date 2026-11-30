@@ -40,13 +40,14 @@ public final class ResponseGuidePolicy {
      * KISA 경보단계는 사이버 위기 경보 수준이라 특정 취약점의 대응 자료가 아님 (빈 값)
      */
     public static Optional<ResponseGuideSection> toSection(String sourceCode, ArticleKind sourceKind) {
-        if (SourceCode.KISA_ALERT_LEVEL.equals(sourceCode)) {
+        // 논문 출처는 기사가 없어 구역 없음 (#193)
+        if (SourceCode.KISA_ALERT_LEVEL.equals(sourceCode) || sourceKind == ArticleKind.PAPER) {
             return Optional.empty();
         }
         return Optional.of(switch (sourceKind) {
             case ADVISORY -> ResponseGuideSection.OFFICIAL;
             case VULNERABILITY -> ResponseGuideSection.FACT;
-            case NEWS -> ResponseGuideSection.NEWS;
+            case NEWS, PAPER -> ResponseGuideSection.NEWS;
         });
     }
 

@@ -49,3 +49,6 @@ secbrief:
   health:
     # 이상 감지 판정은 테스트가 HealthCheckRunner 를 직접 부름
     enabled: false
+  paper:
+    # 논문 수집·요약·트렌드·묶음은 테스트가 서비스를 직접 부름 (실제 출처·AI 호출 방지)
+    enabled: false

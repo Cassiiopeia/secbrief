@@ -61,6 +61,8 @@ public class ArticleTestWriter {
             case NEWS -> region == ArticleRegion.DOMESTIC ? SourceCode.DAILYSECU : SourceCode.THE_HACKER_NEWS;
             case ADVISORY -> SourceCode.KISA;
             case VULNERABILITY -> SourceCode.NVD;
+            // 논문 출처는 기사를 쓰지 않음 (#193)
+            case PAPER -> throw new IllegalArgumentException("paper sources have no articles");
         };
     }
 }

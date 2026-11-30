@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<response>
+  <header>
+    <resultCode>00</resultCode>
+    <resultMsg>NORMAL SERVICE</resultMsg>
+  </header>
+  <body>
+    <totalCount>250</totalCount>
+    <items>
+      <item>
+        <ARTI_ID>ART009990001</ARTI_ID>
+        <ARTI_KOR_TITL>가상의 침입 탐지 시험 논문</ARTI_KOR_TITL>
+        <ARTI_ENG_TITL>An Invented Intrusion Detection Test</ARTI_ENG_TITL>
+        <KOR_ABST>시험용으로 지어낸 &lt;p&gt;초록&lt;/p&gt; 이에요.</KOR_ABST>
+        <ENG_ABST>Made-up English abstract.</ENG_ABST>
+        <DOI>10.9999/kci.invented.1</DOI>
+        <URL>https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART009990001</URL>
+        <RESI_DT>20261125093000</RESI_DT>
+        <ISSN>0000-0000</ISSN>
+      </item>
+      <item>
+        <ARTI_ID>ART009990002</ARTI_ID>
+        <ARTI_ENG_TITL>English Only Imaginary Title</ARTI_ENG_TITL>
+        <ENG_ABST>Only English made-up abstract.</ENG_ABST>
+        <URL>not a url</URL>
+        <RESI_DT>20250101000000</RESI_DT>
+      </item>
+      <item>
+        <ARTI_ID>ART009990003</ARTI_ID>
+      </item>
+    </items>
+  </body>
+</response>

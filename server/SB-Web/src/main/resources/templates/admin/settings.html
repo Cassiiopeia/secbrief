@@ -75,8 +75,8 @@
               <option th:each="allowedValue : ${configKey.valueRule.allowedValues}" th:value="${allowedValue}"
                       th:text="${allowedValue}" th:selected="${allowedValue == configView.displayValue}">값</option>
             </select>
-            <input type="text" name="value" class="input input-sm w-52" required th:if="${valueType == 'STRING'}"
-                   th:value="${configView.displayValue}"
+            <input type="text" name="value" class="input input-sm w-52" th:if="${valueType == 'STRING'}"
+                   th:required="${!configKey.valueRule.isBlankAllowed()}" th:value="${configView.displayValue}"
                    th:attr="maxlength=${configKey.valueRule.maximumLength},aria-label=${configKey.label}"/>
             <th:block th:if="${valueType == 'SECRET'}">
               <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${configView.hasSecretValue()} ? 'success' : 'ghost', ${configView.hasSecretValue()} ? '설정됨' : '없음')}"></span>

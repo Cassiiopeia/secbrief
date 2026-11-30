@@ -18,6 +18,8 @@ public final class CollectSchedulePolicy {
     public static final int KEV_FIRST_COLLECT_DAYS = 30;
     public static final int NVD_FIRST_COLLECT_DAYS = 7;
     public static final int GHSA_FIRST_COLLECT_DAYS = 7;
+    // 논문 출처 첫 수집 범위 (#193): 학술지·KCI 는 등재가 몇 주 늦음
+    public static final int PAPER_FIRST_COLLECT_DAYS = 30;
     // RSS 저장 범위 (일): 게시일이 이보다 오래된 항목은 저장하지 않음
     // 과거 글을 한꺼번에 주는 피드(Red Hat 수백 건, Node.js 전체 이력)의 첫 수집이 AI·임베딩 대기열을 채우지 않게
     public static final int RSS_STORED_PUBLISHED_WITHIN_DAYS = 30;
@@ -44,6 +46,8 @@ public final class CollectSchedulePolicy {
             case CISA_KEV_JSON -> toCollectSince(source, now, KEV_FIRST_COLLECT_DAYS);
             case NVD_API -> toCollectSince(source, now, NVD_FIRST_COLLECT_DAYS);
             case GHSA_API -> toCollectSince(source, now, GHSA_FIRST_COLLECT_DAYS);
+            case ARXIV_RSS, IACR_OAI, CROSSREF_API, KCI_API, USENIX_SESSIONS, IEEE_SP_ACCEPTED, NDSS_ACCEPTED ->
+                    toCollectSince(source, now, PAPER_FIRST_COLLECT_DAYS);
         };
     }
 

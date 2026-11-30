@@ -51,13 +51,14 @@ class AdvisorySchemaTest extends PostgresContainerTestSupport {
     @Test
     void flywayMigratesAndJpaValidatesSchema() {
         // 컨텍스트가 뜨면 ddl-auto=validate 통과
-        // 출처 시드 29건: 공지·취약점·뉴스 15건 + 보안 전문 매체 14건 (#192)
-        assertThat(sourceRepository.count()).isEqualTo(29);
+        // 출처 시드 37건: 공지·취약점·뉴스 15건 + 보안 전문 매체 14건 (#192) + 논문 출처 8건 (#193, PaperSchemaTest)
+        assertThat(sourceRepository.count()).isEqualTo(37);
     }
 
     @Test
     void seedsEnabledSourcesWithSpecIntervals() {
         Map<String, Integer> intervalByCode = sourceRepository.findAllByIsEnabledTrueOrderByIdAsc().stream()
+                .filter(source -> !source.isPaperSource())
                 .collect(toMap(Source::getCode, Source::getIntervalMinutes));
 
         // Map.of 는 10쌍까지라 ofEntries 사용

@@ -8,7 +8,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * 요청 경로 > 이용 묶음: 공개 API 10종, 집계 대상이 아닌 경로(알림 점 확인·알림 누름·공유 버튼 기록 포함)는 빈 값
+ * 요청 경로 > 이용 묶음: 공개 API 11종, 집계 대상이 아닌 경로(알림 점 확인·알림 누름·공유 버튼 기록 포함)는 빈 값
  */
 class ApiUsageGroupTest {
 
@@ -24,7 +24,10 @@ class ApiUsageGroupTest {
             "/api/v1/sources, SOURCE",
             "/api/v1/push-devices, PUSH_DEVICE",
             "/api/v1/notifications, NOTIFICATION",
-            "/api/v1/notifications/42, NOTIFICATION"
+            "/api/v1/notifications/42, NOTIFICATION",
+            "/api/v1/papers, PAPER",
+            "/api/v1/papers/7, PAPER",
+            "/api/v1/papers/trends, PAPER"
     })
     void classifiesPublicApiPaths(String requestPath, ApiUsageGroup expectedGroup) {
         assertThat(ApiUsageGroup.fromRequestPath(requestPath)).contains(expectedGroup);
@@ -45,7 +48,7 @@ class ApiUsageGroupTest {
     @Test
     void screenViewGroupsExcludeImageAndEventCounts() {
         assertThat(ApiUsageGroup.screenViewGroups())
-                .hasSize(9)
+                .hasSize(10)
                 .doesNotContain(ApiUsageGroup.ARTICLE_IMAGE, ApiUsageGroup.SHARE_PAGE_VIEW, ApiUsageGroup.NOTIFICATION_OPEN,
                         ApiUsageGroup.PUSH_ACCEPTED);
     }

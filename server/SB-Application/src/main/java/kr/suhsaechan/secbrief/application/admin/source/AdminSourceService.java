@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 출처 관리: 전체 출처 표(꺼진 출처 포함, 최근 실패 사유), 켜기·끄기와 수집 주기 변경
+ * 출처 관리: 전체 출처 표(꺼진 출처 포함, 최근 실패 사유, 종류 거르기), 켜기·끄기와 수집 주기 변경
  */
 @Service
 @RequiredArgsConstructor
@@ -34,6 +34,12 @@ public class AdminSourceService {
         return sourceRepository.findAll(Sort.by(SOURCE_ID_FIELD)).stream()
                 .map(source -> toRow(source, latestFailureBySourceId.get(source.getId())))
                 .toList();
+    }
+
+    /** 종류 거르기 (전체·기사·논문) 한 출처 표 */
+    @Transactional(readOnly = true)
+    public List<AdminSourceRow> findSources(AdminSourceKindFilter kindFilter) {
+        return findAllSources().stream().filter(kindFilter::includes).toList();
     }
 
     /**
@@ -58,6 +64,7 @@ public class AdminSourceService {
                 source.getLastCollectedAt(), source.getLastStatus(), AdminDisplayLabels.ofCollectStatus(source.getLastStatus()),
                 latestFailure == null ? null : latestFailure.toReason(),
                 latestFailure == null ? null : latestFailure.failedAt(),
-                KisaBoard.fromSourceCode(source.getCode()).isPresent(), source.getBackfillCompletedAt());
+                KisaBoard.fromSourceCode(source.getCode()).isPresent(), source.getBackfillCompletedAt(),
+                source.isPaperSource());
     }
 }

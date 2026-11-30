@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--
+  보안 논문 화면의 연구 분야 탭 (#193): 분야 추가 + 전체 분야(숨김 포함) 이름·AI 설명·순서 고치기·보이기
+  모델: topicRows
+-->
+<body>
+
+<th:block th:fragment="paperTopicTab">
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body">
+      <div th:replace="~{admin/fragments/admin-ui :: cardHeader('분야 추가',
+           'AI 설명은 영어 한 줄로 써요. AI 가 논문 분야를 고를 때 이 설명을 읽어요.')}"></div>
+      <form method="post" th:action="@{/admin/papers/topics}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+            data-confirm-title="분야를 추가할까요?" data-confirm-label="추가"
+            data-confirm-message="코드는 나중에 바꿀 수 없어요. 앱 분야 칩과 알림 구독이 이 코드로 연결돼요.">
+        <label class="form-control">
+          <span class="label-text text-sm">코드</span>
+          <input type="text" name="code" class="input input-sm w-full" required maxlength="32" pattern="[A-Z][A-Z0-9_]{0,31}"
+                 placeholder="예: QUANTUM"/>
+        </label>
+        <label class="form-control">
+          <span class="label-text text-sm">이름</span>
+          <input type="text" name="name" class="input input-sm w-full" required maxlength="50"/>
+        </label>
+        <label class="form-control">
+          <span class="label-text text-sm">순서</span>
+          <input type="number" name="displayOrder" class="input input-sm admin-number w-full" value="500" step="1"/>
+        </label>
+        <label class="form-control sm:col-span-2 lg:col-span-4">
+          <span class="label-text text-sm">AI 설명</span>
+          <input type="text" name="aiDescription" class="input input-sm w-full" maxlength="300"
+                 placeholder="예: quantum computing threats and quantum-safe migration"/>
+        </label>
+        <div class="sm:col-span-2 lg:col-span-4">
+          <button type="submit" class="btn btn-primary btn-sm">추가</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body p-0 py-4">
+      <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('분야 목록',
+           |${#lists.size(topicRows)}개 · 숨긴 분야는 AI 선택지·앱 목록·구독 선택지에서 빠져요. 기타 분야는 숨길 수 없어요|)}"></div></div>
+      <div class="overflow-x-auto">
+        <table class="table admin-stack-table">
+          <thead>
+          <tr><th>코드</th><th>이름</th><th>AI 설명</th><th>순서</th><th class="text-right">논문</th><th>보이기</th><th class="text-right">작업</th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="topicRow : ${topicRows}" th:classappend="${!topicRow.isVisible()} ? 'opacity-60'">
+            <td class="admin-stack-primary">
+              <div class="font-mono text-sm" th:text="${topicRow.code}">CODE</div>
+            </td>
+            <td data-label="이름">
+              <input type="text" name="name" class="input input-sm w-36" required maxlength="50" th:value="${topicRow.name}"
+                     th:attr="form='paperTopicForm' + ${topicRow.id},aria-label=${topicRow.code} + ' 이름'"/>
+            </td>
+            <td data-label="AI 설명">
+              <textarea name="aiDescription" class="textarea textarea-sm w-72" rows="2" maxlength="300" th:text="${topicRow.aiDescription}"
+                        th:attr="form='paperTopicForm' + ${topicRow.id},aria-label=${topicRow.code} + ' AI 설명'"></textarea>
+            </td>
+            <td data-label="순서">
+              <input type="number" name="displayOrder" class="input input-sm admin-number w-20" step="1" th:value="${topicRow.displayOrder}"
+                     th:attr="form='paperTopicForm' + ${topicRow.id},aria-label=${topicRow.code} + ' 순서'"/>
+            </td>
+            <td class="admin-number text-right" data-label="논문">
+              <a class="link link-hover" th:href="@{/admin/papers(tab='papers', topic=${topicRow.code})}"
+                 th:text="|${#numbers.formatInteger(topicRow.paperCount, 1, 'COMMA')}건|">0건</a>
+            </td>
+            <td data-label="보이기">
+              <span class="text-sm text-base-content/40" th:if="${topicRow.isOther()}">늘 보여요</span>
+              <form method="post" th:if="${!topicRow.isOther()}"
+                    th:action="@{/admin/papers/topics/{topicId}/visibility(topicId=${topicRow.id})}"
+                    data-confirm-title="보이기를 바꿀까요?" data-confirm-label="바꾸기"
+                    th:attr="data-confirm-message=|「${topicRow.name}」 분야를 ${topicRow.isVisible() ? '숨겨요' : '다시 보여요'}.|">
+                <input type="hidden" name="visible" th:value="${!topicRow.isVisible()}"/>
+                <button type="submit" class="btn btn-ghost btn-sm whitespace-nowrap"
+                        th:text="${topicRow.isVisible()} ? '숨기기' : '보이기'">숨기기</button>
+              </form>
+            </td>
+            <td class="text-right" data-label="작업">
+              <!-- 칸이 나뉜 표라 입력은 form 속성으로 이 폼에 묶음 -->
+              <form method="post" th:id="'paperTopicForm' + ${topicRow.id}"
+                    th:action="@{/admin/papers/topics/{topicId}(topicId=${topicRow.id})}"
+                    data-confirm-title="분야를 저장할까요?" data-confirm-label="저장"
+                    th:attr="data-confirm-message=|「${topicRow.name}」 분야를 저장해요. 새 AI 설명은 다음 요약부터 써요.|">
+                <button type="submit" class="btn btn-primary btn-sm whitespace-nowrap"
+                        th:attr="aria-label=${topicRow.code} + ' 저장'">저장</button>
+              </form>
+            </td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(topicRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(7, '등록한 분야가 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</th:block>
+
+</body>
+</html>
