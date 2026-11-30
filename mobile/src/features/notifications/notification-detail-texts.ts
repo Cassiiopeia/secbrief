@@ -14,6 +14,7 @@ const DETAIL_TEXTS: Record<AppNotificationKind, { headerTitle: string; notFoundT
   ALERT: { headerTitle: '알림', notFoundTitle: '보관 기간이 지난 알림이에요', notFoundDescription: '알림은 30일 동안 보관해요.' },
   NOTICE: { headerTitle: '공지사항', notFoundTitle: '내려간 공지사항이에요', notFoundDescription: '알림함에서 다른 공지사항을 볼 수 있어요.' },
   DIGEST: { headerTitle: '아침 요약', notFoundTitle: '보관 기간이 지난 요약이에요', notFoundDescription: '요약은 30일 동안 보관해요.' },
+  PAPER_DIGEST: { headerTitle: '새 논문 묶음', notFoundTitle: '보관 기간이 지난 묶음이에요', notFoundDescription: '논문 묶음은 30일 동안 보관해요.' },
 };
 
 /** 종류 > 상세 머리 제목 */

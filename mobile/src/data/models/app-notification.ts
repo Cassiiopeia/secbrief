@@ -4,10 +4,11 @@ import type { NoticeCallToAction, NoticeImage } from './notice-modal';
 import type { ResponseGuideItem } from './response-guide';
 
 /**
- * 알림 기록 종류 3개 (서버 NotificationKind 이름): ALERT 긴급 알림 기록, NOTICE 공지사항, DIGEST 아침 요약(기기 1대 전용, #93)
- * 알림함 목록 칸은 ALERT·NOTICE 2개 (아침 요약은 푸시로만 엶)
+ * 알림 기록 종류 4개 (서버 NotificationKind 이름): ALERT 긴급 알림 기록, NOTICE 공지사항, DIGEST 아침 요약(기기 1대 전용, #93),
+ * PAPER_DIGEST 새 논문 묶음(기기 1대 전용, 논문 묶음 화면으로 엶, #193)
+ * 알림함 목록 칸은 ALERT·NOTICE 2개 (아침 요약·논문 묶음은 푸시로만 엶)
  */
-export const APP_NOTIFICATION_KINDS = ['ALERT', 'NOTICE', 'DIGEST'] as const;
+export const APP_NOTIFICATION_KINDS = ['ALERT', 'NOTICE', 'DIGEST', 'PAPER_DIGEST'] as const;
 export type AppNotificationKind = (typeof APP_NOTIFICATION_KINDS)[number];
 export const INBOX_NOTIFICATION_KINDS = ['ALERT', 'NOTICE'] as const satisfies readonly AppNotificationKind[];
 export type InboxNotificationKind = (typeof INBOX_NOTIFICATION_KINDS)[number];

@@ -130,6 +130,9 @@ test('푸시 data 값: 서버 NotificationPushData <-> 앱 notification-target-r
 
   expect(readAppConstant('QUIET_HOURS_DIGEST_NOTIFICATION_KIND')).toBe(serverPushData.QUIET_HOURS_DIGEST_KIND);
   expect(readAppConstant('VULNERABILITY_TARGET_TAB')).toBe(serverPushData.TARGET_TAB_VULNERABILITY);
+  // 논문 묶음 (#193): 논문 탭 값, 묶음 알림 종류는 서버 NotificationKind 이름
+  expect(readAppConstant('PAPERS_TARGET_TAB')).toBe(serverPushData.TARGET_TAB_PAPERS);
+  expect(readJavaEnumNames(`${MEMBER_PACKAGE}/constant/NotificationKind.java`)).toContain(readAppConstant('PAPER_DIGEST_NOTIFICATION_KIND'));
   // 키 이름 4개: 앱이 data 에서 꺼내는 이름
   for (const keyConstant of ['NOTIFICATION_ID_KEY', 'NOTIFICATION_KIND_KEY', 'ARTICLE_ID_KEY', 'TARGET_TAB_KEY']) {
     expect(appRouteSource).toContain(serverPushData[keyConstant]);

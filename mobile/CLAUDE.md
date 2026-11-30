@@ -21,7 +21,7 @@ mobile/
 
 ## 화면 구성
 
-하단 탭 5개 + 탭 밖 스택 화면 7개. 기사를 누르면 브라우저가 아니라 앱 안 상세를 연다 (원문은 상세의 원문 보기 버튼).
+하단 탭 6개 + 탭 밖 스택 화면 10개. 기사를 누르면 브라우저가 아니라 앱 안 상세를 연다 (원문은 상세의 원문 보기 버튼).
 
 | 라우트 | 화면 | 역할 |
 |---|---|---|
@@ -29,7 +29,8 @@ mobile/
 | `(tabs)/news` | 소식 | 뉴스·공지 피드, 카테고리·주제 칩 |
 | `(tabs)/vulnerability` | 취약점 | 주요만 / 악용 중 / 전체, 출처 묶음 칩(내 기술·+N), 생태계·분야 칩, 오픈소스는 주요 카드 + 그 밖 한 줄 행 (#93). `?group=&segment=&fieldCode=&ecosystemCode=&today=1` 로 열 수 있음 |
 | `(tabs)/explore` | 탐색 | 검색 들머리, 키워드 순위, 주제 동향, 행사 소식 |
-| `(tabs)/settings` | 더보기 | 알림 설정, 출처, 문의, 약관, 앱 정보 |
+| `(tabs)/papers` | 논문 | 보안 논문 (#193): 주간 연구 흐름(많은 분야 3개 막대 + 단락, 자세히 보기) > 분야 칩(서버 분야) > 새 논문 묶음 알림 알약 > 최신 논문 무한 목록(cursor) |
+| `(tabs)/settings` | 더보기 | 알림 설정(새 논문 묶음 포함), 출처, 문의, 약관, 앱 정보 |
 | `articles/[articleId]` | 기사 상세 | AI 브리핑(한 줄 결론, 무슨 일, 왜 중요, 영향 대상, 대응 — 없으면 이전 요약 카드), 확인된 정보, 대응 모아보기(공식 대응 > 확인된 취약점 정보 > 관련 기사, 비면 함께 보면 좋은 소식), 아래 줄 원문 보기·원문 링크 복사·공유. `?focus=responseGuide` 면 대응 모아보기로 내려감 |
 | `alert-level` | 사이버위기 경보 | 지금 단계(5단계 막대, 시작일, 한 줄 뜻) > 이번 주 위협 숫자 3개(악용 중 KEV·긴급·KISA 보안공지, 누르면 목록) > 해외 지표(CIS MS-ISAC, SANS InfoCon) > 변경 이력(최근 5건 > 더 보기). KISA 경보단계 글을 누르면 기사 상세 대신 여기로 |
 | `search` | 검색 | 글자·의미 검색, 요즘 키워드 |
@@ -37,6 +38,9 @@ mobile/
 | `notifications` | 알림함 | 알림 \| 공지사항 (`?segment=NOTICE`), 알림은 날짜별 묶음. 행은 종류 아이콘 타일(새 글 점) > 대표 제품·회사 + 외 N건 > 한 줄 결론(없으면 대표 기사 제목) > 지표 배지(종류, 악용 중, 최고 CVSS), 새 글은 행 바탕을 옅게 (#124). 탭 머리 종 아이콘·더보기에서 들어옴 |
 | `notifications/[notificationId]` | 알림 상세 | 왜 알렸는지(종류별 설명) > 담긴 소식 (종류별 구역) > 소식마다 대응 안내 카드 (이렇게 대응해요, 공식 대응 첫 건, 대응 모아보기 N건 보기, 셋 다 없으면 카드 없이 기사 행만). 아침 요약(`DIGEST`)은 타일 > 꼭 볼 것 > 분야별 펼치기 |
 | `interests` | 관심 기술 | 제품(검색 + 인기 묶음)·분야·생태계 고르기, 어제 기준 알림 추정, 저장하기 (#93) |
+| `papers/[paperId]` | 논문 상세 | 분야 배지 > 한국어 제목 > 원문 제목 > 저자 > 학회·날짜 > 요약 칸(한 줄·핵심 3개 / 대기 / 요약 실패·초록 없음은 안내만) > 출판본 보기, 아래 고정 "공식 출판처에서 보기"(외부 브라우저). 초록 원문·PDF 없음 |
+| `papers/trends` | 주간 연구 흐름 | 주 고르기 칩 > 주 전체 편수 타일 > 분야 막대(지난주 대비) > 분야별 트렌드 단락·대표 논문. `?weekStartDate=` |
+| `papers/digest/[notificationId]` | 새 논문 묶음 | 푸시 `PAPER_DIGEST` 를 누르면 열림 (알림함 목록에는 없음) |
 | `notices/[noticeId]` | 공지사항 상세 | 제목, 날짜, 이미지, 본문, 버튼 (앱 화면 또는 웹 주소, #130) |
 
 - 버전·수치는 서버가 준 값만 보여 준다 (앱에서 만들지 않음). AI 가 쓴 부분에는 AI 표시를 붙인다.
@@ -57,6 +61,7 @@ mobile/
 - 기사 상세는 AI 글(요약·핵심)이 하나도 없으면 요약 카드를 숨기고 확인된 정보·원문 보기로 바로 이어진다. 서버가 `isSummaryPending: true` 를 준 기사만 그 자리에 "AI 요약을 준비하고 있어요" 카드를 보인다 (#87).
 - 원문 변경 문구(바뀐 내용 줄·철회·다시 쓰는 중 안내·EPSS 줄)는 `features/article-detail/article-source-change-view.ts` 가 단일 원본이다 (#153). 변경 라벨·값은 서버가 준 그대로, 앱은 `이전 → 지금 · 날짜`로 잇기만 한다. 목록 "업데이트" 배지는 `sourceChangedAt` 7일 안, 철회면 "철회됨".
 - 대응 모아보기 문구(구역 이름·설명·묶인 이유)는 `features/response-guide/response-guide-texts.ts` 가 단일 원본이다. 행은 `ResponseGuideRow` 하나를 기사 상세와 알림 상세가 함께 쓴다.
+- 논문 (#193): API 는 `data/sources/paper-source.ts` 한 곳, 분야 이름은 서버 `GET /api/v1/papers/topics` 만 쓴다 (앱에 분야 목록·이름을 두지 않음). 새 논문 묶음 알림 설정은 기기(`secbrief.paperDigest`)와 `PUT /api/v1/push-devices/paper-digest` 에 저장하고, 문구·켜기 규칙은 `features/papers/paper-digest-view-state.ts` 한 곳 (빈 분야 목록 = 모든 분야, 기본 꺼짐).
 - 시각 선택기는 디자인 시스템 `SbTimePickerRow` 한 곳: iOS 행 안 SwiftUI 선택기(`@expo/ui/swift-ui` `DatePicker`, 읽기 도우미 문구를 선택기에 붙임, #119), Android 시각 창(`@expo/ui/community/datetime-picker`), 웹은 글자만.
 
 의존 방향: `core ← data ← features · design ← app`. 계층 밖은 `@/계층/...` 로만 import 한다.

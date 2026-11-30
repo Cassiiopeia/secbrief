@@ -1,8 +1,10 @@
 package kr.suhsaechan.secbrief.web.admin.controller;
 
 import java.security.Principal;
+import java.util.Arrays;
 import java.util.List;
 import kr.suhsaechan.secbrief.application.admin.health.AdminHealthService;
+import kr.suhsaechan.secbrief.application.admin.source.AdminSourceKindFilter;
 import kr.suhsaechan.secbrief.application.admin.source.AdminSourceRow;
 import kr.suhsaechan.secbrief.application.admin.source.AdminSourceService;
 import kr.suhsaechan.secbrief.application.admin.source.SourceSettingChange;
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * 출처 관리: 전체 출처 표(이상 감지 배지, #167), 켜기·끄기와 수집 주기 변경 (바뀐 내용은 감사 기록)
+ * 출처 관리: 출처 표(종류 거르기 전체·기사·논문 #193, 이상 감지 배지 #167), 켜기·끄기와 수집 주기 변경 (바뀐 내용은 감사 기록)
  */
 @Slf4j
 @Controller
@@ -39,8 +41,11 @@ public class AdminSourceController {
     private final AdminHealthService adminHealthService;
 
     @GetMapping(SOURCES_PATH)
-    public String showSources(Model model) {
-        List<AdminSourceRow> sourceRows = adminSourceService.findAllSources();
+    public String showSources(@RequestParam(required = false) String kind, Model model) {
+        AdminSourceKindFilter kindFilter = AdminSourceKindFilter.fromParameter(kind);
+        List<AdminSourceRow> sourceRows = adminSourceService.findSources(kindFilter);
+        model.addAttribute("kindFilters", Arrays.asList(AdminSourceKindFilter.values()));
+        model.addAttribute("selectedKindFilter", kindFilter);
         model.addAttribute("sourceRows", sourceRows);
         model.addAttribute("sourceHealth", AdminSourceHealth.of(sourceRows));
         model.addAttribute("activeIncidentsBySourceCode", adminHealthService.findActiveIncidentsByTarget());
@@ -55,13 +60,15 @@ public class AdminSourceController {
     public String updateSource(@PathVariable long sourceId,
                                @RequestParam(name = "enabled", defaultValue = "false") boolean isEnabled,
                                @RequestParam(required = false) String intervalMinutes,
+                               @RequestParam(required = false) String kind,
                                Principal principal, RedirectAttributes redirectAttributes) {
+        String redirectToSources = toSourcesRedirect(AdminSourceKindFilter.fromParameter(kind));
         try {
             SourceSettingChange change = adminSourceService.updateCollectSettings(sourceId, isEnabled,
                     parseIntervalMinutes(intervalMinutes));
             if (!change.isChanged()) {
                 AdminFlash.addMessage(redirectAttributes, change.displayName() + " 설정이 그대로예요");
-                return REDIRECT_TO_SOURCES;
+                return redirectToSources;
             }
             adminAuditService.record(principal.getName(), AdminAuditAction.SOURCE_UPDATE, change.sourceCode(),
                     change.toAuditDetail());
@@ -72,7 +79,12 @@ public class AdminSourceController {
                     exception.getErrorCode().name(), sourceId);
             AdminFlash.addError(redirectAttributes, exception.getErrorCode());
         }
-        return REDIRECT_TO_SOURCES;
+        return redirectToSources;
+    }
+
+    // 저장 뒤 보던 종류 거르기로 돌아감 (전체는 ?kind 없음)
+    private static String toSourcesRedirect(AdminSourceKindFilter kindFilter) {
+        return kindFilter == AdminSourceKindFilter.ALL ? REDIRECT_TO_SOURCES : REDIRECT_TO_SOURCES + "?kind=" + kindFilter.name();
     }
 
     // 숫자가 아니면 범위 밖과 같은 안내

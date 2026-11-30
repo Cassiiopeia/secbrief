@@ -152,6 +152,10 @@ public class ArticleCollectService {
             Instant lastAttemptStartedAt = collectRunRepository.findTopBySourceIdOrderByStartedAtDesc(source.getId())
                     .map(CollectRun::getStartedAt)
                     .orElse(null);
+            // 논문 출처는 PaperCollectService 가 맡음 (#193)
+            if (source.isPaperSource()) {
+                continue;
+            }
             if (CollectSchedulePolicy.isCollectDue(lastAttemptStartedAt, source.getIntervalMinutes(), clock.instant())) {
                 dueSources.add(source);
             }

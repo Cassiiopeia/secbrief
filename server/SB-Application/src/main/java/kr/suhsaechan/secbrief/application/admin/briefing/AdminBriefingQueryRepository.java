@@ -32,7 +32,8 @@ public class AdminBriefingQueryRepository {
             """;
     private static final String STATUS_COUNT_SQL = "select " + STATUS_COUNT_COLUMNS + " from article a";
     private static final String SOURCE_STATUS_COUNT_SQL = "select s.code, s.display_name, " + STATUS_COUNT_COLUMNS
-            + " from source s left join article a on a.source_id = s.id group by s.id, s.code, s.display_name order by s.id";
+            + " from source s left join article a on a.source_id = s.id where s.kind <> 'PAPER'"
+            + " group by s.id, s.code, s.display_name order by s.id";
     private static final String RECENT_FAILURE_SQL = """
             select a.id, coalesce(a.translated_title, a.title) as title, s.code as source_code, s.display_name,
                    a.summary_attempt_count, a.summary_failure_reason, a.collected_at

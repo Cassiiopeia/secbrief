@@ -2,7 +2,6 @@ package kr.suhsaechan.secbrief.application.admin.stats;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +47,7 @@ public class AdminTrendService {
             List<AdminTrendBucketCount> counts = adminTrendQueryRepository.countCollectedArticlesByKind(
                     range.unit(), bucketStarts.get(0), range.to().plusDays(1));
             return toChart(range, bucketStarts, toCountSeries(bucketStarts, counts,
-                    Arrays.asList(ArticleKind.values()), ArticleKind::name, AdminDisplayLabels::ofArticleKind));
+                    ArticleKind.articleKinds(), ArticleKind::name, AdminDisplayLabels::ofArticleKind));
         });
     }
 

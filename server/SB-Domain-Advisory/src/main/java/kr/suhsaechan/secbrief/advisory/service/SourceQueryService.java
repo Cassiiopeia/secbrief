@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 출처 상태 목록: 켜진 출처만, id 순
+ * 출처 상태 목록: 켜진 기사 출처만 (논문 출처 제외, #193), id 순
  */
 @Service
 @RequiredArgsConstructor
@@ -18,6 +18,9 @@ public class SourceQueryService {
     private final SourceRepository sourceRepository;
 
     public List<SourceStatusResponse> findEnabledSources() {
-        return sourceRepository.findAllByIsEnabledTrueOrderByIdAsc().stream().map(SourceStatusResponse::from).toList();
+        return sourceRepository.findAllByIsEnabledTrueOrderByIdAsc().stream()
+                .filter(source -> !source.isPaperSource())
+                .map(SourceStatusResponse::from)
+                .toList();
     }
 }

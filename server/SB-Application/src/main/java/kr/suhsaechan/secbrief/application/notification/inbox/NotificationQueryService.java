@@ -16,6 +16,9 @@ import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ResponseGuideItemResponse;
 import kr.suhsaechan.secbrief.advisory.dto.ResponseGuideSectionResponse;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
+import kr.suhsaechan.secbrief.advisory.paper.Paper;
+import kr.suhsaechan.secbrief.advisory.paper.PaperQueryService;
+import kr.suhsaechan.secbrief.advisory.paper.dto.PaperSummaryResponse;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.advisory.service.ResponseGuideQueryService;
 import kr.suhsaechan.secbrief.application.notification.MorningDigestPolicy;
@@ -60,6 +63,7 @@ public class NotificationQueryService {
     private final ResponseGuideQueryService responseGuideQueryService;
     private final TagCatalogProvider tagCatalogProvider;
     private final NoticeDisplayRepository noticeDisplayRepository;
+    private final PaperQueryService paperQueryService;
     private final Clock clock;
 
     /**
@@ -119,7 +123,8 @@ public class NotificationQueryService {
                 toArticleSections(notification.getArticles(), articleById),
                 toArticleGuides(notification.getArticles(), articleById),
                 notification.getKind() == NotificationKind.DIGEST ? toDigest(notification, articleById) : null,
-                summary.highlight(), NoticeImageResponse.from(noticeDisplay), toNoticeCallToAction(notification, noticeDisplay));
+                summary.highlight(), NoticeImageResponse.from(noticeDisplay), toNoticeCallToAction(notification, noticeDisplay),
+                notification.getKind() == NotificationKind.PAPER_DIGEST ? toPaperDigest(notification) : null);
     }
 
     // 공지 버튼: 표시 설정의 앱 화면·글자 + 링크 (행이 없는 공지는 링크만)
@@ -148,6 +153,16 @@ public class NotificationQueryService {
                 .toList();
         return new NotificationDigestResponse(articles.size(),
                 articles.stream().filter(article -> article.getClassificationState().isNotable()).map(ArticleResponse::from).toList(), fieldSections);
+    }
+
+    // 논문 묶음: 보낸 순서대로 남은 논문 (숨기거나 지운 논문은 뺌)
+    private NotificationPaperDigestResponse toPaperDigest(Notification notification) {
+        Map<Long, Paper> paperById = paperQueryService.findVisiblePapersById(notification.getPaperIds());
+        return new NotificationPaperDigestResponse(notification.getPaperIds().size(), notification.getPaperIds().stream()
+                .map(paperById::get)
+                .filter(Objects::nonNull)
+                .map(PaperSummaryResponse::from)
+                .toList());
     }
 
     private List<Notification> findPageAfter(NotificationKind kind, NotificationCursor cursor, int limit) {

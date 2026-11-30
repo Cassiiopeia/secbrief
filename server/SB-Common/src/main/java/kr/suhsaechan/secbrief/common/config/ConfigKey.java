@@ -144,7 +144,23 @@ public enum ConfigKey {
             ConfigValueRule.decimalBetween("0", "1"), "0.80", null, false),
     STORY_CANDIDATE_OTHER_PUBLISHER_SIMILARITY(ConfigGroup.STORY, "다른 매체 후보 기준",
             "다른 매체 기사끼리 제목 유사도가 이 값 이상이면 후보로 올려요 (0~1). 영어·한글 이름이 달라도 같은 사건을 찾아요.",
-            ConfigValueRule.decimalBetween("0", "1"), "0.75", null, false);
+            ConfigValueRule.decimalBetween("0", "1"), "0.75", null, false),
+
+    // 보안 논문 (#193): 초록 요약 처리량, 국내 KCI 수집 설정
+    PAPER_SUMMARY_BATCH_SIZE(ConfigGroup.PAPER, "논문 요약 한 틱 건수",
+            "논문 요약 틱 한 번에 요약할 논문 수예요 (호출 한 번에 1편).",
+            ConfigValueRule.integerBetween(1, 100), "10", null, false),
+    PAPER_SUMMARY_DAILY_LIMIT(ConfigGroup.PAPER, "논문 요약 하루 상한",
+            "하루(서울 날짜)에 논문 초록을 요약하는 AI 호출의 최대 수예요. 넘으면 남은 논문은 다음 날 요약해요. 0 이면 요약하지 않아요.",
+            ConfigValueRule.integerBetween(0, 10000), "200", null, false),
+    // 공공데이터포털 KCI 논문정보서비스 인증키 (개발계정 하루 5,000건)
+    KCI_API_KEY(ConfigGroup.PAPER, "KCI 논문정보 API 키",
+            "공공데이터포털에서 받은 KCI 논문정보서비스 인증키예요. 없으면 KCI 출처는 수집하지 않고 논문 화면에 '키 필요'로 보여요.",
+            ConfigValueRule.secret(500), "", null, false),
+    // KCI 학술지 ID (sereId, 쉼표 구분): KCI 기관정보 서비스의 기관학술지 조회로 확인
+    KCI_JOURNAL_IDS(ConfigGroup.PAPER, "KCI 학술지 ID 목록",
+            "수집할 국내 보안 학술지의 KCI 학술지 ID(sereId)를 쉼표로 적어 주세요. 비어 있으면 KCI 출처는 수집하지 않아요.",
+            ConfigValueRule.optionalText(500), "", null, false);
 
     private final ConfigGroup group;
     // 화면 표시 이름·설명 (해요체)
