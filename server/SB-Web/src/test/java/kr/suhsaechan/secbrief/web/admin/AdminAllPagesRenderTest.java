@@ -58,7 +58,7 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     @BeforeEach
     void clearAdminListTables() {
         jdbcTemplate.update("delete from notification");
-        jdbcTemplate.update("delete from catalog_proposal");
+        jdbcTemplate.update("delete from review_item");
         jdbcTemplate.update("delete from ai_call_log");
         jdbcTemplate.update("delete from push_device");
         jdbcTemplate.update("delete from system_config_history where config_key = ?", HISTORY_CONFIG_KEY);
@@ -74,7 +74,7 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         jdbcTemplate.update("delete from admin_audit_log where detail = ?", RENDER_RECLASSIFY_DETAIL);
         // 다른 테스트 클래스가 보는 표는 비워 둠 (알림 기록·기기·분류 후보)
         jdbcTemplate.update("delete from notification");
-        jdbcTemplate.update("delete from catalog_proposal");
+        jdbcTemplate.update("delete from review_item");
         jdbcTemplate.update("delete from push_device");
         jdbcTemplate.update("delete from source_change_check");
     }
@@ -154,6 +154,11 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin/ai-calls").andExpect(content().string(containsString("render-model")));
         getAsAdmin("/admin/classification?tab=proposals").andExpect(content().string(containsString("렌더 확인 주제")))
                 .andExpect(content().string(containsString("렌더 확인 제품")));
+        // 검토할 일: 종류 카드(대기 수) + 공통 목록 (#168)
+        getAsAdmin("/admin/reviews").andExpect(content().string(containsString("새 주제 후보")))
+                .andExpect(content().string(containsString("검색 실패 검색어")));
+        getAsAdmin("/admin/reviews/CATALOG_TOPIC").andExpect(content().string(containsString("렌더 확인 주제")))
+                .andExpect(content().string(containsString("/admin/reviews/items/")));
         getAsAdmin("/admin/settings/" + HISTORY_CONFIG_KEY + "/history").andExpect(content().string(containsString("렌더 확인 이유")));
     }
 
@@ -164,11 +169,12 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         jdbcTemplate.update("update article set summary_status = 'FAILED', summary_failure_reason = ? where id = ?",
                 RENDER_FAILURE_REASON, article.getId());
         // 분류 후보: 대기 1개(근거 기사 1건) + 무시 1개
-        jdbcTemplate.update("insert into catalog_proposal (kind, normalized_name, display_name, source, status, first_seen_at, last_seen_at) "
-                + "values ('TOPIC', '렌더확인주제', '렌더 확인 주제', 'AI', 'PENDING', now(), now()), "
-                + "('PRODUCT', '렌더확인제품', '렌더 확인 제품', 'SUBJECT', 'IGNORED', now(), now())");
-        jdbcTemplate.update("insert into catalog_proposal_article (proposal_id, article_id, linked_at) "
-                + "select id, ?, now() from catalog_proposal", article.getId());
+        jdbcTemplate.update("insert into review_item (kind_code, target_key, display_name, origin, status, resolution_action, "
+                + "evidence_count, first_seen_at, last_seen_at, resolved_at) "
+                + "values ('CATALOG_TOPIC', '렌더확인주제', '렌더 확인 주제', 'AI', 'PENDING', null, 1, now(), now(), null), "
+                + "('CATALOG_PRODUCT', '렌더확인제품', '렌더 확인 제품', 'SUBJECT', 'IGNORED', 'ignore', 1, now(), now(), now())");
+        jdbcTemplate.update("insert into review_item_evidence (item_id, evidence_key, article_id, first_seen_at, last_seen_at) "
+                + "select id, 'article:' || ?, ?, now(), now() from review_item", article.getId(), article.getId());
         jdbcTemplate.update("insert into notification (kind, title, body, link_url, is_pinned, pushed_at) "
                 + "values ('NOTICE', '렌더 확인 공지', '줄 1\n줄 2', 'https://example.test', true, now())");
         jdbcTemplate.update("insert into notification (kind, alert_category, title, body, pushed_at, open_count) "
@@ -208,7 +214,9 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
                 "/admin/audit", "/admin/password", "/admin/catalog-tags", "/admin/catalog-tags?kind=PRODUCT",
                 "/admin/briefings", "/admin/interests", "/admin/share-links", "/admin/alert-level", "/admin/notices/new",
                 "/admin/classification", "/admin/classification?tab=proposals", "/admin/classification?tab=proposals&kind=PRODUCT",
-                "/admin/classification?tab=topics", "/admin/logs", "/admin/logs?tab=errors", "/admin/source-changes"));
+                "/admin/classification?tab=topics", "/admin/logs", "/admin/logs?tab=errors", "/admin/source-changes",
+                "/admin/reviews", "/admin/reviews/SEARCH_MISS", "/admin/reviews/CATALOG_TOPIC", "/admin/search-queries",
+                "/admin/search-queries?days=30"));
         if (noticeId != null) {
             pagePaths.add("/admin/notices/" + noticeId + "/edit");
         }

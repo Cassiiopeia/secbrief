@@ -66,6 +66,7 @@
       <ul class="menu w-full gap-0.5 p-3">
         <li class="menu-title">현황</li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'dashboard', '/admin', 'layout-dashboard', '대시보드')}"></li>
+        <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'reviews', '/admin/reviews', 'list-checks', '검토할 일')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'alert-level', '/admin/alert-level', 'siren', '경보 관제판')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'logs', '/admin/logs', 'logs', '서버 로그')}"></li>
         <li class="menu-title">수집</li>
@@ -81,6 +82,7 @@
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'share-links', '/admin/share-links', 'share-2', '공유 링크')}"></li>
         <li class="menu-title">사용자</li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'feedback', '/admin/feedback', 'message-square-warning', '의견·제보')}"></li>
+        <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'search-queries', '/admin/search-queries', 'search', '검색어')}"></li>
         <li class="menu-title">설정</li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'settings', '/admin/settings', 'sliders-horizontal', '설정')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'ai-keys', '/admin/ai-keys', 'key-round', 'AI 키')}"></li>

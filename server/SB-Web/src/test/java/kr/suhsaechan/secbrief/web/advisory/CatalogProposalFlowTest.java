@@ -19,9 +19,11 @@ import kr.suhsaechan.secbrief.advisory.policy.ArticleDraft;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
 import kr.suhsaechan.secbrief.application.admin.classification.AdminClassificationService;
-import kr.suhsaechan.secbrief.application.admin.classification.CatalogProposalApproval;
 import kr.suhsaechan.secbrief.application.ai.ArticleAiResultRecorder;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
+import kr.suhsaechan.secbrief.common.review.ReviewActionInput;
+import kr.suhsaechan.secbrief.common.review.ReviewProcessOutcome;
+import kr.suhsaechan.secbrief.common.review.ReviewQueueService;
 import kr.suhsaechan.secbrief.web.support.PostgresContainerTestSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +34,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * 새 분류 후보 흐름 (DB, #144): AI 결과 기록 > 후보 쌓기(같은 이름은 하나로) > 승인·합치기·무시 > 근거 기사 재분류
+ * 새 분류 후보 흐름 (DB, #144 · 공통 검토 큐 #168): AI 결과 기록 > 후보 쌓기(같은 이름은 하나로) > 승인·합치기·무시 > 근거 기사 재분류
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -42,11 +44,14 @@ class CatalogProposalFlowTest extends PostgresContainerTestSupport {
     private static final String NEW_TOPIC_CODE = "MALWARE";
     // 합치기 대상 제품 (테스트 뒤 분류 낱말 되돌림)
     private static final String MERGE_TARGET_PRODUCT_CODE = "oracle-weblogic";
+    private static final String ADMIN_USERNAME = "flow-admin";
 
     @Autowired
     private ArticleAiResultRecorder recorder;
     @Autowired
     private AdminClassificationService adminClassificationService;
+    @Autowired
+    private ReviewQueueService reviewQueueService;
     @Autowired
     private ArticleClassificationService articleClassificationService;
     @Autowired
@@ -63,14 +68,14 @@ class CatalogProposalFlowTest extends PostgresContainerTestSupport {
     @BeforeEach
     void clearProposals() {
         articleRepository.deleteAll();
-        jdbcTemplate.update("delete from catalog_proposal");
+        jdbcTemplate.update("delete from review_item where kind_code like 'CATALOG_%'");
         originalMergeTargetTerms = jdbcTemplate.queryForObject(
                 "select match_terms from catalog_tag where kind = 'PRODUCT' and code = ?", String.class, MERGE_TARGET_PRODUCT_CODE);
     }
 
     @AfterEach
     void restoreCatalog() {
-        jdbcTemplate.update("delete from catalog_proposal");
+        jdbcTemplate.update("delete from review_item where kind_code like 'CATALOG_%'");
         jdbcTemplate.update("delete from catalog_topic where code = ?", NEW_TOPIC_CODE);
         jdbcTemplate.update("update catalog_tag set match_terms = ? where kind = 'PRODUCT' and code = ?",
                 originalMergeTargetTerms, MERGE_TARGET_PRODUCT_CODE);
@@ -86,29 +91,31 @@ class CatalogProposalFlowTest extends PostgresContainerTestSupport {
         recorder.recordSuccess(secondNewsId, analysisWithNewTopic("악성 코드"));
 
         List<Map<String, Object>> proposals = jdbcTemplate.queryForList(
-                "select p.id, p.kind, p.status, count(pa.article_id) as article_count from catalog_proposal p "
-                        + "join catalog_proposal_article pa on pa.proposal_id = p.id group by p.id");
+                "select i.id, i.kind_code, i.status, i.evidence_count, count(e.article_id) as article_count from review_item i "
+                        + "join review_item_evidence e on e.item_id = i.id group by i.id");
         assertThat(proposals).singleElement().satisfies(proposal -> {
-            assertThat(proposal.get("kind")).isEqualTo("TOPIC");
+            assertThat(proposal.get("kind_code")).isEqualTo("CATALOG_TOPIC");
+            assertThat(proposal.get("evidence_count")).isEqualTo(2);
             assertThat(proposal.get("status")).isEqualTo("PENDING");
             assertThat(proposal.get("article_count")).isEqualTo(2L);
         });
         assertThat(topicOf(firstNewsId)).isEqualTo("GENERAL");
 
         long proposalId = ((Number) proposals.get(0).get("id")).longValue();
-        int reassignedCount = adminClassificationService.approve(proposalId,
-                new CatalogProposalApproval(NEW_TOPIC_CODE, "악성코드", null, "malware families, RATs", null, null));
+        ReviewProcessOutcome outcome = process(proposalId, "approve",
+                Map.of("code", NEW_TOPIC_CODE, "name", "악성코드", "aiDescription", "malware families, RATs"));
 
-        assertThat(reassignedCount).isEqualTo(2);
+        assertThat(outcome.result().detail()).isEqualTo("code=" + NEW_TOPIC_CODE + ", articles=2");
         assertThat(topicOf(firstNewsId)).isEqualTo(NEW_TOPIC_CODE);
         assertThat(topicOf(secondNewsId)).isEqualTo(NEW_TOPIC_CODE);
-        assertThat(jdbcTemplate.queryForObject("select status from catalog_proposal where id = ?", String.class, proposalId))
-                .isEqualTo("APPROVED");
+        assertThat(jdbcTemplate.queryForMap("select status, resolution_action, resolved_target from review_item where id = ?",
+                proposalId)).containsEntry("status", "RESOLVED").containsEntry("resolution_action", "approve")
+                .containsEntry("resolved_target", NEW_TOPIC_CODE);
         // 승인한 이름은 별칭: 다음 기사는 후보 없이 바로 새 주제로
         long thirdNewsId = saveNews("SYS010 malware abuses browser management", "https://example.test/rat-3");
         recorder.recordSuccess(thirdNewsId, analysisWithNewTopic("악성코드"));
         assertThat(topicOf(thirdNewsId)).isEqualTo(NEW_TOPIC_CODE);
-        assertThatThrownBy(() -> adminClassificationService.ignore(proposalId)).isInstanceOf(CustomException.class);
+        assertThatThrownBy(() -> process(proposalId, "ignore", Map.of())).isInstanceOf(CustomException.class);
     }
 
     @Test
@@ -118,15 +125,16 @@ class CatalogProposalFlowTest extends PostgresContainerTestSupport {
         recorder.recordSuccess(vulnerabilityId, new ArticleTitleAnalysis("VULNERABILITY", null, ArticleImportance.ROUTINE,
                 "Oracle Hyperion", List.of(), null));
 
-        Map<String, Object> proposal = jdbcTemplate.queryForMap("select id, kind, source, display_name from catalog_proposal");
-        assertThat(proposal).containsEntry("kind", "PRODUCT").containsEntry("source", "SUBJECT")
+        Map<String, Object> proposal = jdbcTemplate.queryForMap("select id, kind_code, origin, display_name from review_item");
+        assertThat(proposal).containsEntry("kind_code", "CATALOG_PRODUCT").containsEntry("origin", "SUBJECT")
                 .containsEntry("display_name", "Oracle Hyperion");
         assertThat(productOf(vulnerabilityId)).isNull();
 
-        int reassignedCount = adminClassificationService.merge(((Number) proposal.get("id")).longValue(), MERGE_TARGET_PRODUCT_CODE);
+        ReviewProcessOutcome outcome = process(((Number) proposal.get("id")).longValue(), "merge",
+                Map.of("targetCode", MERGE_TARGET_PRODUCT_CODE));
         articleClassificationService.classifyPendingBatch();
 
-        assertThat(reassignedCount).isEqualTo(1);
+        assertThat(outcome.result().message()).isEqualTo("기존 항목에 합치고 기사 1건을 다시 분류해요");
         assertThat(productOf(vulnerabilityId)).isEqualTo(MERGE_TARGET_PRODUCT_CODE);
         assertThat(jdbcTemplate.queryForObject("select match_terms from catalog_tag where kind = 'PRODUCT' and code = ?",
                 String.class, MERGE_TARGET_PRODUCT_CODE)).endsWith("Oracle Hyperion");
@@ -136,15 +144,15 @@ class CatalogProposalFlowTest extends PostgresContainerTestSupport {
     void ignoredProposalCollectsArticlesWithoutComingBack() {
         long firstNewsId = saveNews("Acme earns workplace award", "https://example.test/award-1");
         recorder.recordSuccess(firstNewsId, analysisWithNewTopic("기업 소식"));
-        long proposalId = jdbcTemplate.queryForObject("select id from catalog_proposal", Long.class);
+        long proposalId = jdbcTemplate.queryForObject("select id from review_item", Long.class);
 
-        adminClassificationService.ignore(proposalId);
+        process(proposalId, "ignore", Map.of());
         long secondNewsId = saveNews("Beta earns workplace award", "https://example.test/award-2");
         recorder.recordSuccess(secondNewsId, analysisWithNewTopic("기업소식"));
 
-        assertThat(jdbcTemplate.queryForObject("select status from catalog_proposal where id = ?", String.class, proposalId))
+        assertThat(jdbcTemplate.queryForObject("select status from review_item where id = ?", String.class, proposalId))
                 .isEqualTo("IGNORED");
-        assertThat(jdbcTemplate.queryForObject("select count(*) from catalog_proposal_article where proposal_id = ?",
+        assertThat(jdbcTemplate.queryForObject("select count(*) from review_item_evidence where item_id = ?",
                 Integer.class, proposalId)).isEqualTo(2);
         assertThat(topicOf(secondNewsId)).isEqualTo("GENERAL");
     }
@@ -164,6 +172,10 @@ class CatalogProposalFlowTest extends PostgresContainerTestSupport {
                 .isEqualTo("PENDING");
         assertThat(jdbcTemplate.queryForObject("select ai_status from article where id = ?", String.class, ransomwareNewsId))
                 .isEqualTo("DONE");
+    }
+
+    private ReviewProcessOutcome process(long itemId, String actionCode, Map<String, String> values) {
+        return reviewQueueService.process(itemId, actionCode, new ReviewActionInput(values), ADMIN_USERNAME);
     }
 
     private static ArticleTitleAnalysis analysisWithNewTopic(String newTopicName) {

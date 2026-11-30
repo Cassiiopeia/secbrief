@@ -3,21 +3,23 @@ package kr.suhsaechan.secbrief.application.admin.classification;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.advisory.catalog.CatalogTopic;
+import kr.suhsaechan.secbrief.advisory.catalog.proposal.CatalogProposalRecorder;
 import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
-import kr.suhsaechan.secbrief.application.admin.catalog.AdminCatalogTagService;
 import kr.suhsaechan.secbrief.application.admin.catalog.AdminCatalogTopicService;
+import kr.suhsaechan.secbrief.common.review.query.ReviewItemView;
+import kr.suhsaechan.secbrief.common.review.query.ReviewKindSummary;
+import kr.suhsaechan.secbrief.common.review.query.ReviewQueueQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 분류 현황 화면 값 조립: 숫자, 주제별 건수(카탈로그 순서 + 카탈로그에 없는 code 뒤에), 후보 목록, 합치기 대상
+ * 분류 현황 화면 값 조립: 숫자(후보 대기·추천은 공통 검토 큐), 주제별 건수(카탈로그 순서 + 카탈로그에 없는 code 뒤에), 후보 목록(공통 검토 큐)
  * 분야 분포·분류 근거는 관심 기술·분류 화면 (AdminInterestOverview)
  */
 @Service
@@ -25,6 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class AdminClassificationQueryService {
 
+    // 후보 종류 3개 (주제·분야·제품) 순서 그대로 필터 탭
+    public static final List<CatalogTagKind> PROPOSAL_KINDS =
+            List.of(CatalogTagKind.TOPIC, CatalogTagKind.FIELD, CatalogTagKind.PRODUCT);
     // 주제별 "최근" 건수 구간
     static final Duration RECENT_WINDOW = Duration.ofDays(30);
     static final int PENDING_PROPOSAL_LIMIT = 100;
@@ -32,11 +37,19 @@ public class AdminClassificationQueryService {
 
     private final AdminClassificationQueryRepository adminClassificationQueryRepository;
     private final AdminCatalogTopicService adminCatalogTopicService;
-    private final AdminCatalogTagService adminCatalogTagService;
+    private final ReviewQueueQueryService reviewQueueQueryService;
     private final Clock clock;
 
     public AdminClassificationSummary loadSummary() {
-        return adminClassificationQueryRepository.loadSummary();
+        List<ReviewKindSummary> proposalKindSummaries = loadProposalKindSummaries();
+        return adminClassificationQueryRepository.loadSummary(
+                proposalKindSummaries.stream().mapToLong(ReviewKindSummary::pendingCount).sum(),
+                proposalKindSummaries.stream().mapToLong(ReviewKindSummary::recommendedCount).sum());
+    }
+
+    /** 후보 종류 3개 현황 (주제·분야·제품 순, 추천 기준·이름은 종류 데이터) */
+    public List<ReviewKindSummary> loadProposalKindSummaries() {
+        return reviewQueueQueryService.loadKindSummaries(toReviewKindCodes(PROPOSAL_KINDS));
     }
 
     /** 주제별 건수: 카탈로그 주제(숨김 포함) 순서대로 0건 포함 > 카탈로그에 없는 code (예전 값) */
@@ -59,23 +72,18 @@ public class AdminClassificationQueryService {
         return rows;
     }
 
-    public List<AdminProposalRow> loadPendingProposals(CatalogTagKind kind) {
-        return adminClassificationQueryRepository.loadPendingProposals(kind, PENDING_PROPOSAL_LIMIT);
+    /** 대기 후보 + 처리 메뉴 (종류 null 이면 3종 전체) */
+    public List<ReviewItemView> loadPendingProposals(CatalogTagKind kind) {
+        return reviewQueueQueryService.loadPendingItemViews(toReviewKindCodes(kind == null ? PROPOSAL_KINDS : List.of(kind)),
+                PENDING_PROPOSAL_LIMIT);
     }
 
-    public List<AdminProposalRow> loadResolvedProposals() {
-        return adminClassificationQueryRepository.loadResolvedProposals(RESOLVED_PROPOSAL_LIMIT);
+    /** 최근 처리한 후보 (3종, 최근 20개) */
+    public List<ReviewItemView> loadResolvedProposals() {
+        return reviewQueueQueryService.loadResolvedItemViews(toReviewKindCodes(PROPOSAL_KINDS), RESOLVED_PROPOSAL_LIMIT);
     }
 
-    /** 합치기 대상 (종류별, 보이는·숨긴 항목 모두, 순서대로) */
-    public Map<CatalogTagKind, List<AdminMergeTargetOption>> loadMergeTargetOptions() {
-        Map<CatalogTagKind, List<AdminMergeTargetOption>> optionsByKind = new EnumMap<>(CatalogTagKind.class);
-        optionsByKind.put(CatalogTagKind.TOPIC, adminCatalogTopicService.findAll().stream()
-                .map(topic -> new AdminMergeTargetOption(topic.getCode(), topic.getName())).toList());
-        for (CatalogTagKind kind : List.of(CatalogTagKind.FIELD, CatalogTagKind.PRODUCT)) {
-            optionsByKind.put(kind, adminCatalogTagService.findAllByKind(kind).stream()
-                    .map(tag -> new AdminMergeTargetOption(tag.getCode(), tag.getName())).toList());
-        }
-        return optionsByKind;
+    private static List<String> toReviewKindCodes(List<CatalogTagKind> kinds) {
+        return kinds.stream().map(CatalogProposalRecorder::toReviewKindCode).toList();
     }
 }

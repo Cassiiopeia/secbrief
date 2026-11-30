@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('검토할 일', 'reviews', ~{::content})}">
+<body>
+
+<!--/* 검토할 일 (#168): 켜진 종류마다 대기·추천 수 카드 + 최근 처리 기록 (모든 종류) */-->
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div th:replace="~{admin/fragments/admin-ui :: pageHeader('검토할 일',
+       '서버가 자동으로 찾은 후보를 한곳에서 봐요. 근거가 추천 기준 이상인 후보부터 처리해 주세요.')}"></div>
+
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="검토할 일 숫자">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('대기',
+         ${#numbers.formatInteger(overview.pendingCount, 1, 'COMMA')} + '건', '모든 종류의 처리 전 후보예요', 'inbox')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('추천',
+         ${#numbers.formatInteger(overview.recommendedCount, 1, 'COMMA')} + '건', '근거가 종류별 추천 기준 이상이에요', 'star')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('종류',
+         ${#lists.size(overview.kindSummaries)} + '개', '켜진 검토 종류 수예요', 'layers')}"></div>
+  </section>
+
+  <section aria-label="종류별 대기">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <th:block th:each="kindSummary : ${overview.kindSummaries}">
+        <a th:replace="~{admin/fragments/review-queue :: kindCard(${kindSummary})}"></a>
+      </th:block>
+    </div>
+    <th:block th:if="${#lists.isEmpty(overview.kindSummaries)}">
+      <div th:replace="~{admin/fragments/admin-ui :: emptyState('켜진 검토 종류가 없어요')}"></div>
+    </th:block>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body p-0 py-4">
+      <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('최근 처리 기록', '모든 종류, 최근 30건')}"></div></div>
+      <div th:replace="~{admin/fragments/review-queue :: actionLogTable(${actionLogs})}"></div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

@@ -72,6 +72,11 @@
                |최근 24시간 서버 오류 로그가 ${#numbers.formatInteger(signals.recentServerErrorCount, 1, 'COMMA')}건 있어요.|,
                '/admin/logs?tab=errors&level=ERROR', '오류 묶음 보기')}"></li>
         </th:block>
+        <th:block th:if="${signals.recommendedReviewCount > 0}">
+          <li th:replace="~{admin/fragments/admin-ui :: attentionItem('warning', 'list-checks',
+               |검토할 일이 ${#numbers.formatInteger(signals.pendingReviewCount, 1, 'COMMA')}건 있어요 (추천 ${#numbers.formatInteger(signals.recommendedReviewCount, 1, 'COMMA')}건).|,
+               '/admin/reviews', '검토할 일 보기')}"></li>
+        </th:block>
         <th:block th:if="${!hasAttention}">
           <li th:replace="~{admin/fragments/admin-ui :: attentionItem('success', 'circle-check',
                '지금 확인할 일이 없어요. 수집·요약·알림이 잘 돌고 있어요.', null, null)}"></li>
