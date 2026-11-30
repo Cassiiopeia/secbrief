@@ -4,6 +4,9 @@ export const APP_ROUTES = {
   news: '/news',
   vulnerability: '/vulnerability',
   explore: '/explore',
+  // 보안 논문 탭 (#193) > 주간 트렌드 (app/papers/trends.tsx, 탭 밖 스택)
+  papers: '/papers',
+  paperTrends: '/papers/trends',
   search: '/search',
   notifications: '/notifications',
   settings: '/settings',
@@ -24,6 +27,9 @@ export const ARTICLE_DETAIL_FOCUSES = ['responseGuide'] as const;
 export type ArticleDetailFocus = (typeof ARTICLE_DETAIL_FOCUSES)[number];
 export type NotificationDetailRoute = `/notifications/${string}`;
 export type NoticeDetailRoute = `/notices/${string}`;
+// 논문 상세 (app/papers/[paperId]), 논문 묶음 알림 (app/papers/digest/[notificationId], #193)
+export type PaperDetailRoute = `/papers/${string}`;
+export type PaperDigestRoute = `/papers/digest/${string}`;
 // 알림함 공지사항 칸으로 바로 여는 경로 (segment 값은 AppNotificationKind)
 export type NotificationInboxRoute = typeof APP_ROUTES.notifications | `${typeof APP_ROUTES.notifications}?segment=${string}`;
 
@@ -32,6 +38,13 @@ export const toArticleDetailRoute = (articleId: string, focus?: ArticleDetailFoc
 export const toNotificationDetailRoute = (notificationId: string): NotificationDetailRoute =>
   `/notifications/${encodeURIComponent(notificationId)}`;
 export const toNoticeDetailRoute = (noticeId: string): NoticeDetailRoute => `/notices/${encodeURIComponent(noticeId)}`;
+export const toPaperDetailRoute = (paperId: string): PaperDetailRoute => `/papers/${encodeURIComponent(paperId)}`;
+export const toPaperDigestRoute = (notificationId: string): PaperDigestRoute => `/papers/digest/${encodeURIComponent(notificationId)}`;
+/** 주간 트렌드 (주를 주지 않으면 가장 최근 주) */
+export const toPaperTrendRoute = (weekStartDate?: string) => ({
+  pathname: APP_ROUTES.paperTrends,
+  params: weekStartDate === undefined ? {} : { weekStartDate },
+});
 /** 알림함을 그 종류 칸으로 열기 (ALERT 알림, NOTICE 공지사항) */
 export const toNotificationInboxRoute = (segment: string): NotificationInboxRoute => `${APP_ROUTES.notifications}?segment=${segment}`;
 
