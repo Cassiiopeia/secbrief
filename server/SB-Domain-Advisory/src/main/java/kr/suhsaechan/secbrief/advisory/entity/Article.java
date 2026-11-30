@@ -22,6 +22,7 @@ import java.util.Objects;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
+import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
 import kr.suhsaechan.secbrief.advisory.constant.SummaryStatus;
 import kr.suhsaechan.secbrief.advisory.change.NvdRecordRefresh;
 import kr.suhsaechan.secbrief.advisory.classification.ArticleClassification;
@@ -218,6 +219,18 @@ public class Article extends BaseEntity {
         return true;
     }
 
+    /**
+     * 의심 브리핑 다시 쓰기 (#164 검토 큐): 저장된 브리핑이 있는 행만 다시 받은 입력으로 대기 (지금 브리핑은 지움)
+     * 새 브리핑은 저장 직후 다시 품질 점검. 반환: 대기로 바꿨는지 (브리핑이 없거나 이미 대기 중이면 false)
+     */
+    public boolean requestQualityRewrite(String refetchedSourceText) {
+        if (!summaryState.hasStoredBrief()) {
+            return false;
+        }
+        summaryState.restart(refetchedSourceText);
+        return true;
+    }
+
     /** 관리자 다시 요약 대상인지: 실패(FAILED)·입력 없음(NONE) (보이는 요약을 지우지 않게 DONE·PENDING 은 제외) */
     public boolean canResummarize() {
         return summaryState.getStatus() == SummaryStatus.FAILED || summaryState.getStatus() == SummaryStatus.NONE;
@@ -319,6 +332,11 @@ public class Article extends BaseEntity {
     /** 분류 결과 반영: 분야·생태계·제품·패키지·근거 + 주요 + 분류 시각 */
     public void applyClassification(ArticleClassification classification, boolean isNotable, Instant classifiedAt) {
         classificationState.apply(classification, isNotable, classifiedAt);
+    }
+
+    /** 분류 code 1개 빼기 (알림 오탐 처리, #165): 제품·생태계는 비우고 분야는 대체 code (other, 없으면 null) */
+    public void removeClassificationCode(CatalogTagKind kind, String replacementFieldCode) {
+        classificationState.removeCode(kind, replacementFieldCode);
     }
 
     /** 다시 분류 대기로 (관리자 다시 분류, 제목이 바뀜) */

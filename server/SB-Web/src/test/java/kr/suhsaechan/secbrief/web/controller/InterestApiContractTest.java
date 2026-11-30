@@ -11,15 +11,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.Iterator;
 import java.util.List;
-import java.util.TreeSet;
 import kr.suhsaechan.secbrief.advisory.classification.ArticleClassificationService;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
@@ -40,6 +37,7 @@ import kr.suhsaechan.secbrief.member.entity.NotificationArticle;
 import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.repository.NotificationRepository;
 import kr.suhsaechan.secbrief.member.repository.PushDeviceRepository;
+import kr.suhsaechan.secbrief.web.support.ContractShapes;
 import kr.suhsaechan.secbrief.web.support.PostgresContainerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -101,7 +99,7 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
                 .andExpect(header().exists("ETag"))
                 .andReturn().getResponse().getContentAsString();
         JsonNode catalogData = objectMapper.readTree(responseBody).path("data");
-        assertSameShape(catalogData, readContract("catalog-tags.json"));
+        ContractShapes.assertSameShape(catalogData, readContract("catalog-tags.json"));
 
         // 약한 ETag 응답 (강한 ETag 면 Tomcat 이 gzip 하지 않음, #170)
         String opaqueTag = "\"" + catalogData.path("version").asText() + "\"";
@@ -122,7 +120,7 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
     void countsTodayNewArticlesByFieldAndEcosystem() throws Exception {
         JsonNode countsData = getData("/api/v1/articles/new-counts?timeZone=Asia/Seoul");
 
-        assertSameShape(countsData, readContract("new-counts.json"));
+        ContractShapes.assertSameShape(countsData, readContract("new-counts.json"));
         assertThat(countsData.path("totalCount").asInt()).isGreaterThanOrEqualTo(2);
         assertThat(countsData.path("ecosystemCounts").get(0).path("code").asText()).isEqualTo("npm");
         mockMvc.perform(get("/api/v1/articles/new-counts?timeZone=Mars/Base"))
@@ -168,7 +166,7 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
                 .andReturn().getResponse().getContentAsString();
         JsonNode estimateData = objectMapper.readTree(responseBody).path("data");
 
-        assertSameShape(estimateData, readContract("alert-estimate.json"));
+        ContractShapes.assertSameShape(estimateData, readContract("alert-estimate.json"));
     }
 
     @Test
@@ -196,7 +194,7 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
 
         JsonNode digestData = getData("/api/v1/notifications/" + digest.getId());
 
-        assertSameShape(digestData, readContract("digest-notification.json"));
+        ContractShapes.assertSameShape(digestData, readContract("digest-notification.json"));
         assertThat(digestData.path("digest").path("fieldSections")).hasSize(2);
     }
 
@@ -224,33 +222,6 @@ class InterestApiContractTest extends PostgresContainerTestSupport {
     }
 
     private JsonNode readContract(String fileName) throws IOException {
-        try (InputStream contract = getClass().getResourceAsStream("/contract/" + fileName)) {
-            return objectMapper.readTree(contract);
-        }
-    }
-
-    // 키 모양 비교: 객체는 키 집합이 같아야 함, 배열은 둘 다 비지 않았으면 첫 원소끼리 (값은 비교하지 않음)
-    private static void assertSameShape(JsonNode actual, JsonNode contract) {
-        assertSameShape(actual, contract, "$");
-    }
-
-    private static void assertSameShape(JsonNode actual, JsonNode contract, String path) {
-        if (contract.isObject()) {
-            assertThat(new TreeSet<>(toFieldNames(actual))).as(path).isEqualTo(new TreeSet<>(toFieldNames(contract)));
-            contract.fieldNames().forEachRemaining(name -> {
-                if (!contract.path(name).isNull() && !actual.path(name).isNull()) {
-                    assertSameShape(actual.path(name), contract.path(name), path + "." + name);
-                }
-            });
-        } else if (contract.isArray() && !contract.isEmpty() && !actual.isEmpty()) {
-            assertSameShape(actual.get(0), contract.get(0), path + "[0]");
-        }
-    }
-
-    private static List<String> toFieldNames(JsonNode node) {
-        List<String> names = new ArrayList<>();
-        Iterator<String> iterator = node.fieldNames();
-        iterator.forEachRemaining(names::add);
-        return names;
+        return ContractShapes.readContract(objectMapper, fileName);
     }
 }

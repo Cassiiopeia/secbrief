@@ -70,7 +70,10 @@ public class QuietHoursDigestService {
                 .filter(outcome -> outcome.status() == PushSendStatus.ACCEPTED)
                 .flatMap(outcome -> heldPushesByPushToken.get(outcome.pushToken()).stream())
                 .toList();
-        pushDeliveryRecorder.recordHeldPushesSent(outcomes, deviceIdByPushToken, sentHeldPushes, now);
+        Map<String, List<Long>> notificationIdsByPushToken = new HashMap<>();
+        heldPushesByPushToken.forEach((pushToken, heldPushes) -> notificationIdsByPushToken.put(pushToken,
+                heldPushes.stream().map(HeldPush::getNotificationId).distinct().toList()));
+        pushDeliveryRecorder.recordHeldPushesSent(outcomes, deviceIdByPushToken, notificationIdsByPushToken, sentHeldPushes, now);
         int acceptedCount = PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.ACCEPTED);
         log.info("[quiet hours] sent held pushes : devices={}, accepted={}, failed={}", pushMessages.size(),
                 acceptedCount, PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.FAILED));

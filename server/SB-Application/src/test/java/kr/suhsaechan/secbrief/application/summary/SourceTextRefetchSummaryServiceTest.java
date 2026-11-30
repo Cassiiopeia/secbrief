@@ -72,7 +72,7 @@ class SourceTextRefetchSummaryServiceTest {
         givenTargets(Long.MAX_VALUE, article);
         when(sourceTextRefetcher.refetch(toRefetchTarget(article))).thenReturn(SourceTextRefetchResult.recovered(SOURCE_TEXT));
         fakeSummarizer.respondTo("Hackers exploit Example Router", ArticleSummaryOutcome.succeeded(BRIEF));
-        when(recorder.recordRefetchedBrief(30L, BRIEF)).thenReturn(true);
+        when(recorder.recordRefetchedBrief(eq(30L), any(), eq(BRIEF))).thenReturn(true);
 
         SourceTextRefetchSummaryResult tickResult = createService(DAILY_ARTICLE_LIMIT).processTick();
 
@@ -95,7 +95,7 @@ class SourceTextRefetchSummaryServiceTest {
 
         assertThat(tickResult.notRecoveredCount()).isEqualTo(1);
         assertThat(fakeSummarizer.getReceivedRequests()).isEmpty();
-        verify(recorder, never()).recordRefetchedBrief(anyLong(), any());
+        verify(recorder, never()).recordRefetchedBrief(anyLong(), any(), any());
         // 다음 틱은 그 건 다음(id 30 미만)부터
         verify(articleRepository).findSourceTextRefetchTargets(eq(30L), any(), any());
     }
@@ -111,7 +111,7 @@ class SourceTextRefetchSummaryServiceTest {
         service.processTick();
         service.processTick();
 
-        verify(recorder, never()).recordRefetchedBrief(anyLong(), any());
+        verify(recorder, never()).recordRefetchedBrief(anyLong(), any(), any());
         verify(articleRepository, never()).findSourceTextRefetchTargets(eq(30L), any(), any());
     }
 

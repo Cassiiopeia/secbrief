@@ -22,7 +22,10 @@
     <tr th:each="item : ${items}" th:with="row=${item.row}">
       <td class="admin-stack-primary">
         <div class="flex flex-wrap items-center gap-1">
-          <span class="font-medium" th:text="${row.displayName}">이름</span>
+          <!--/* 자세히 볼 화면이 있는 종류는 이름이 링크 (ReviewKindHandler.toDetailPath) */-->
+          <a class="link link-hover font-medium" th:if="${item.detailPath != null}" th:href="@{${item.detailPath}}"
+             th:text="${row.displayName}">이름</a>
+          <span class="font-medium" th:if="${item.detailPath == null}" th:text="${row.displayName}">이름</span>
           <th:block th:if="${row.isRecommended()}">
             <span th:replace="~{admin/fragments/admin-ui :: toneBadge('warning', '추천')}"></span>
           </th:block>
@@ -119,7 +122,10 @@
     </thead>
     <tbody>
     <tr th:each="item : ${items}" th:with="row=${item.row}">
-      <td class="admin-stack-primary font-medium" th:text="${row.displayName}">이름</td>
+      <td class="admin-stack-primary font-medium">
+        <a class="link link-hover" th:if="${item.detailPath != null}" th:href="@{${item.detailPath}}" th:text="${row.displayName}">이름</a>
+        <span th:if="${item.detailPath == null}" th:text="${row.displayName}">이름</span>
+      </td>
       <td data-label="결과">
         <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${row.isIgnored()} ? 'ghost' : 'success',
              ${row.resolvedTarget == null} ? ${item.resultLabel} : |${item.resultLabel} ${row.resolvedTarget}|)}"></span>

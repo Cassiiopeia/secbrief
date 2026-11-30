@@ -51,11 +51,19 @@ public enum AdminAuditAction {
     REVIEW_ITEM_IGNORE("검토 후보 무시", "REVIEW_ITEM"),
     SEARCH_QUERY_ALIAS_ADD("검색어 별칭 추가", "REVIEW_ITEM"),
     SEARCH_QUERY_PRODUCT_ADD("검색어로 제품 추가", "REVIEW_ITEM"),
+    BRIEF_QUALITY_APPROVE("의심 브리핑 문제 없음", "REVIEW_ITEM"),
+    BRIEF_QUALITY_REWRITE("의심 브리핑 다시 쓰기", "REVIEW_ITEM"),
+    BRIEF_QUALITY_HIDE("의심 브리핑 숨기기", "REVIEW_ITEM"),
+    BRIEF_QUALITY_BATCH_CHECK("브리핑 일괄 품질 점검", "ARTICLE"),
+    ARTICLE_BRIEF_HIDE("브리핑 숨기기", "ARTICLE"),
+    ARTICLE_BRIEF_SHOW("브리핑 다시 보이기", "ARTICLE"),
     STORY_PAIR_JOIN("같은 사건 후보 묶기", "REVIEW_ITEM"),
     STORY_SPLIT("묶음에서 기사 나누기", "STORY"),
     STORY_MERGE("묶음 합치기", "STORY"),
     STORY_LEAD_CHANGE("묶음 대표 바꾸기", "STORY"),
-    STORY_RECHECK("묶기 판정 다시 하기", "STORY");
+    STORY_RECHECK("묶기 판정 다시 하기", "STORY"),
+    ALERT_MISMATCH_ALIAS_REMOVE("알림 오탐 별칭 빼기", "REVIEW_ITEM"),
+    ALERT_MISMATCH_ARTICLE_TAG_REMOVE("알림 오탐 기사 태그 빼기", "REVIEW_ITEM");
 
     private final String label;
     private final String targetType;

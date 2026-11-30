@@ -52,6 +52,15 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 검색 API `previousQuery`(선택): 앱이 30초 안 이어 찾을 때 앞 검색어. 검색어는 메모리에서 세고 1분마다 `search_query_daily`(서울 날짜 + 정규화 키, 기기·IP·시각 없음)에 더한다. 메일·전화번호·IP 꼴 검색어는 세지 않는다. 0건·바로 다시 검색은 `SEARCH_MISS` 큐 근거, 보관 기간은 그 종류의 근거 보관 기간(90일) 한 곳.
 - 검색 글자 일치는 검색어가 카탈로그 제품·분야를 가리키면(`CatalogEntry.isNamedAs`) 그 code 기사와 항목 이름·강한 낱말도 찾는다. 별칭 원본은 분류 카탈로그 `match_terms` 하나다.
 
+## AI 브리핑 품질 자동 점검 (#164)
+
+설계: [docs/superpowers/specs/2026-11-30-brief-quality-check-design.md](../docs/superpowers/specs/2026-11-30-brief-quality-check-design.md)
+
+- 점검은 규칙만 쓴다 (AI 호출 없음, `BriefQualityPolicy`): 원문 제목 + 원문 글 + 사실 값 + CVE·CVSS 열과 대조해 원문에 없는 버전·숫자·CVE 번호·영향 대상 이름, 사실 값과 다른 CVSS 점수, 원문에 없는 한자·가나, 너무 짧은 무슨 일(30자 미만), 일반 문구를 의심으로 본다. 원문 글이 없으면 원문 글이 필요 없는 3개(CVSS·짧음·일반 문구)만 (`FACTS_ONLY`).
+- 시점 2개: 새 브리핑 저장 커밋 뒤(`ArticleSummaryResultRecorder` > `BriefQualityCheckService.checkSavedBrief`, 저장할 때 쓴 원문 글로, 실패는 로그만) + 관리자 일괄 점검(`/admin/briefings/quality`, 원문 글 다시 받기, 하루 상한 `BRIEF_QUALITY_DAILY_CHECK_LIMIT` 기본 200). 데일리시큐는 게시자 요약만 다시 받아서 일괄 점검에서는 사실 값만 대조한다.
+- 의심 브리핑은 공통 검토 큐 종류 `BRIEF_QUALITY` (대상 키 `article:{id}:{브리핑 해시}`, 의심 값 1개 = 근거 1개). 처리 3개: 다시 쓰기(원문 글 다시 받아 대기, 새 브리핑은 다시 점검), 숨기고 원문 링크만(`summary_hidden_at`, 앱·공유·알림은 요약 없음과 같음), 문제 없음. 그 사이 브리핑이 바뀌면 다시 쓰기·숨기기는 `ARTICLE_BRIEF_CHANGED`.
+- 점검 기록은 `brief_quality_check` (출처별 주별 의심률), 지금 브리핑의 점검 시각은 `article.summary_quality_checked_at` (새 브리핑이면 비움).
+
 ## 외부 연동 설정 (환경변수 또는 운영 설정 파일)
 
 값이 비어 있으면 그 기능만 건너뛰고 서버 기동·수집·조회는 그대로 동작한다. 값은 커밋·로그에 남기지 않는다.
@@ -107,6 +116,20 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 방해 금지 시간은 기기 시간대 기준 `[시작, 끝)`, 끝이 이르면 자정을 넘긴다. 켰을 때 시작 == 끝은 `QUIET_HOURS_SAME_TIME`, 모르는 시간대는 `INVALID_TIME_ZONE`. 기존·새 기기 모두 기본 꺼짐.
 - 방해 금지 시간이면 그 기기가 받을 글을 `push_device_held_push` 에 보류하고 (KEV 도 예외 없음), 끝난 뒤 첫 알림 틱에 1건이면 그대로, 여러 건이면 모음 1건을 보낸다. 실패하면 보류분을 남긴다.
 - 공지사항은 관리자 화면(`/admin/notices`)에서 쓰고, 올릴 때 "푸시도 보내기"를 고르면 알림을 켠 기기 전체에 보낸다 (방해 금지면 보류). 고칠 때는 다시 보내지 않는다. 발송 기록 화면은 `/admin/alerts`.
+
+## 알림 받은 기기 수 (#148) · 알림 피드백과 관심 기술 오탐 (#165)
+
+설계: [docs/superpowers/specs/2026-11-30-notification-feedback-and-delivery-counts-design.md](../docs/superpowers/specs/2026-11-30-notification-feedback-and-delivery-counts-design.md)
+
+| API (인증 없음) | 응답 `data` |
+|---|---|
+| `GET /api/v1/notification-feedback/reasons` | `{reasons[{code, label}]}` (`notification_feedback_reason` 켜진 행, 순서 그대로) |
+| `POST /api/v1/notifications/{id}/feedback` | 요청 `{kind HELPFUL\|NOT_RELEVANT, reasonCode(관련 없어요 필수), pushToken(선택), articleId(선택)}` > `{kind, reasonCode, interestLinks[{kind, code, name, isSubscribed}], alertCategories[]}`. 없는 기록 404, 공지 `INVALID_REQUEST`, 모르는 사유 `NOTIFICATION_FEEDBACK_REASON_NOT_FOUND` |
+
+- 받은 기기 수: `notification.target/accepted/failed/unregistered_device_count`. 발송 경로 4곳(긴급 알림·공지·방해 금지 보류분·아침 요약)이 `NotificationDeliveryTally` > `PushDeliveryRecorder.addDeliveryCounts` 한 곳으로 더한다. 대상 = 받음 + 실패 + 무효 + 지금 보류 중 (보류분은 보낼 때 받음·무효만 더하고, 보류분 실패는 다시 보내 세지 않음). 관리자 알림 기록 표·상세에 받은 기기와 누름률(누름 ÷ 받은 기기).
+- 피드백은 기기·알림 1쌍에 1행(`notification_feedback.push_device_id`, 토큰·IP 없음, 다시 누르면 바뀜). 토큰이 없으면 건수만 남긴다.
+- 관심 기술 연결 = 관심 기술로 보낸 기사(`notification_article.alert_category = INTEREST`) x 기기 관심 기술 (`AlertRoutingPolicy.findMatchedInterests`, 알림 판정과 같은 규칙). 앱은 응답의 연결을 `PUT /api/v1/push-devices/interest` 로 끈다.
+- 오탐 신호 사유(`is_mismatch_signal`)를 그 기기가 처음 내면 연결마다 공통 검토 큐 `ALERT_MISMATCH` 근거(대상 키 `{종류}:{code}:article:{번호}`, 근거 = 사유별 횟수). 처리(`AlertMismatchReviewKindHandler`): 별칭 빼기(분류 낱말에서 빼고 그 기사 다시 분류) · 기사에서 태그 빼기 · 무시(30일).
 
 ## 공지 모달 · 이미지 · 버튼 (#130)
 

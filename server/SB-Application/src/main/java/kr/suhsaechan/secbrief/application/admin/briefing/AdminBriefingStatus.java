@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 관리자 화면 요약 상태 5개 (SummaryStatus + 브리핑 유무): 표시 이름, 배지 색 (admin-ui toneBadge)
+ * 관리자 화면 요약 상태 5개 (SummaryStatus + 브리핑 유무, 숨긴 브리핑도 브리핑 완료): 표시 이름, 배지 색 (admin-ui toneBadge)
  */
 @Getter
 @RequiredArgsConstructor
@@ -22,7 +22,7 @@ public enum AdminBriefingStatus {
     public static AdminBriefingStatus of(ArticleSummaryState summaryState) {
         return switch (summaryState.getStatus()) {
             case PENDING -> PENDING;
-            case DONE -> summaryState.hasBrief() ? BRIEF : LEGACY_ONLY;
+            case DONE -> summaryState.hasStoredBrief() ? BRIEF : LEGACY_ONLY;
             case FAILED -> FAILED;
             case NONE -> NO_INPUT;
         };

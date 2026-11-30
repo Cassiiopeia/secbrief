@@ -93,6 +93,15 @@ public class CatalogTag extends BaseEntity {
         this.matchTerms = CatalogTermMatcher.appendTerm(matchTerms, term);
     }
 
+    /** 분류 낱말 1개 빼기 (알림 오탐 처리, #165): 없는 낱말이면 그대로 두고 false */
+    public boolean removeMatchTerm(String term) {
+        if (!CatalogTermMatcher.hasTerm(matchTerms, term)) {
+            return false;
+        }
+        this.matchTerms = CatalogTermMatcher.removeTerm(matchTerms, term);
+        return true;
+    }
+
     public void changeVisible(boolean isVisible) {
         this.isVisible = isVisible;
     }

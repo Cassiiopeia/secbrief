@@ -17,7 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * 알림 기록 (#70, #129): 최근 7일 숫자·기기 숫자·일별 발송 결과, 탭별 기록 표 (공통·기기 전용·아침 요약, 30일 보관), 기록 상세
+ * 알림 기록 (#70, #129): 최근 7일 숫자·기기 숫자·피드백(#165)·일별 발송 결과, 탭별 기록 표 (받은 기기·누름률 #148, 30일 보관), 기록 상세
  * 공지사항은 공지 화면에서 봄
  */
 @Controller
@@ -43,6 +43,7 @@ public class AdminAlertHistoryController {
                 .queryParam("scope", selectedScope.toParameter()).toUriString());
         model.addAttribute("recordStats", adminNotificationService.countRecentRecords());
         model.addAttribute("deviceStats", adminNotificationService.countDevices());
+        model.addAttribute("feedbackCountRows", adminNotificationService.countRecentFeedbacks());
         model.addAttribute("deliveryCountRows", adminNotificationService.summarizeDeliveryCounts());
         return ALERTS_VIEW;
     }

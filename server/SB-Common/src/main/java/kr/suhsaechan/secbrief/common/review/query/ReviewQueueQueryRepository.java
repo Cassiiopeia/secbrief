@@ -40,7 +40,7 @@ public class ReviewQueueQueryRepository {
             """;
 
     private static final String ITEM_SQL = """
-            select i.id, i.kind_code, k.short_name, k.evidence_unit, k.recommend_evidence_count, k.ignore_days, i.display_name, i.origin,
+            select i.id, i.kind_code, k.short_name, k.evidence_unit, k.recommend_evidence_count, k.ignore_days, i.target_key, i.display_name, i.origin,
                    i.status, i.resolution_action, i.resolved_target, i.resolved_by, i.evidence_count, i.first_seen_at,
                    i.last_seen_at, i.resolved_at, i.ignored_until,
                    (select string_agg(sample.text, :sampleDelimiter) from (
@@ -124,7 +124,7 @@ public class ReviewQueueQueryRepository {
         String sampleTexts = resultSet.getString("sample_texts");
         return new ReviewItemRow(resultSet.getLong("id"), resultSet.getString("kind_code"), resultSet.getString("short_name"),
                 resultSet.getString("evidence_unit"), resultSet.getInt("recommend_evidence_count"),
-                (Integer) resultSet.getObject("ignore_days"), resultSet.getString("display_name"), resultSet.getString("origin"),
+                (Integer) resultSet.getObject("ignore_days"), resultSet.getString("target_key"), resultSet.getString("display_name"), resultSet.getString("origin"),
                 ReviewItemStatus.valueOf(resultSet.getString("status")), resultSet.getString("resolution_action"),
                 resultSet.getString("resolved_target"), resultSet.getString("resolved_by"), resultSet.getLong("evidence_count"),
                 sampleTexts == null ? List.of() : Arrays.asList(sampleTexts.split(SAMPLE_DELIMITER)),
