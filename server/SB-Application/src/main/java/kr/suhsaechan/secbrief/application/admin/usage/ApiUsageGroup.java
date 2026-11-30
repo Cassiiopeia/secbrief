@@ -24,6 +24,8 @@ public enum ApiUsageGroup {
     SOURCE("출처 상태", ApiUsageKind.SCREEN_VIEW),
     PUSH_DEVICE("알림 기기 등록", ApiUsageKind.SCREEN_VIEW),
     NOTIFICATION("알림함", ApiUsageKind.SCREEN_VIEW),
+    // 보안 논문 목록·상세·트렌드·분야 (#193)
+    PAPER("보안 논문", ApiUsageKind.SCREEN_VIEW),
     // 공유 링크 /a/{id} (ShareLinkVisitCountInterceptor): 사람 방문(일반 + 인앱 브라우저), 링크 미리보기 봇, 없는 기사
     SHARE_PAGE_VIEW("공유 페이지 방문", ApiUsageKind.SHARE_LINK),
     SHARE_PAGE_IN_APP_BROWSER("그중 인앱 브라우저", ApiUsageKind.SHARE_LINK),
@@ -89,6 +91,7 @@ public enum ApiUsageGroup {
             case "sources" -> onlyWhenSingleSegment(segments, SOURCE);
             case "push-devices" -> onlyWhenSingleSegment(segments, PUSH_DEVICE);
             case "notifications" -> isNotificationScreenRequest(segments) ? Optional.of(NOTIFICATION) : Optional.empty();
+            case "papers" -> Optional.of(PAPER);
             default -> Optional.empty();
         };
     }

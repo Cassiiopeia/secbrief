@@ -63,7 +63,20 @@ public enum AdminAuditAction {
     STORY_LEAD_CHANGE("묶음 대표 바꾸기", "STORY"),
     STORY_RECHECK("묶기 판정 다시 하기", "STORY"),
     ALERT_MISMATCH_ALIAS_REMOVE("알림 오탐 별칭 빼기", "REVIEW_ITEM"),
-    ALERT_MISMATCH_ARTICLE_TAG_REMOVE("알림 오탐 기사 태그 빼기", "REVIEW_ITEM");
+    ALERT_MISMATCH_ARTICLE_TAG_REMOVE("알림 오탐 기사 태그 빼기", "REVIEW_ITEM"),
+    // 보안 논문 (#193)
+    PAPER_SUMMARY_RETRY("논문 다시 요약", "PAPER"),
+    PAPER_SUMMARY_TITLE_ONLY("논문 제목·링크만 공개", "PAPER"),
+    PAPER_HIDE("논문 숨기기", "PAPER"),
+    PAPER_SHOW("논문 다시 보이기", "PAPER"),
+    PAPER_TOPIC_CHANGE("논문 분야 바꾸기", "PAPER"),
+    PAPER_TREND_GENERATE("논문 트렌드 다시 만들기", "PAPER_TREND"),
+    PAPER_TREND_EDIT("논문 트렌드 단락 고치기", "PAPER_TREND"),
+    PAPER_TREND_PUBLISH("논문 트렌드 게시", "PAPER_TREND"),
+    PAPER_TREND_HIDE("논문 트렌드 숨기기", "PAPER_TREND"),
+    PAPER_TOPIC_CREATE("연구 분야 추가", "PAPER_TOPIC"),
+    PAPER_TOPIC_UPDATE("연구 분야 고치기", "PAPER_TOPIC"),
+    PAPER_SOURCE_ABSTRACT_USE_CHANGE("논문 출처 초록 범위 바꾸기", "SOURCE");
 
     private final String label;
     private final String targetType;

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--
+  보안 논문 화면의 출처 탭 (#193): 논문 출처마다 수집 상태·최근 실패·논문 수·빠진 설정(키 필요)·초록 사용 범위
+  켜기·주기는 출처 관리(?kind=PAPER), KCI 키·요약 상한은 설정 화면. 모델: paperSourceRows, paperAbstractUses
+-->
+<body>
+
+<th:block th:fragment="paperSourceTab">
+  <th:block th:each="paperSourceRow : ${paperSourceRows}">
+    <div role="alert" class="alert alert-warning alert-soft" th:if="${paperSourceRow.hasMissingSetting()}">
+      <i data-lucide="key-round" class="size-5"></i>
+      <span th:text="|${paperSourceRow.displayName}: ${paperSourceRow.missingSettingMessage}. 설정에 넣으면 다음 수집부터 모아요.|">키 안내</span>
+      <a class="link link-primary whitespace-nowrap text-sm" th:href="@{/admin/settings}">설정으로</a>
+    </div>
+  </th:block>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body p-0 py-4">
+      <div class="flex flex-wrap items-start justify-between gap-2 px-4">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('논문 출처',
+             |${#lists.size(paperSourceRows)}곳 · 켜기·끄기와 수집 주기는 출처 관리에서 바꿔요|)}"></div>
+        <div class="flex flex-wrap gap-2">
+          <a class="btn btn-sm" th:href="@{/admin/sources(kind='PAPER')}"><i data-lucide="rss" class="size-4"></i>출처 켜기·주기</a>
+          <a class="btn btn-sm" th:href="@{/admin/settings}"><i data-lucide="sliders-horizontal" class="size-4"></i>KCI 키·요약 상한</a>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table admin-stack-table">
+          <thead>
+          <tr><th>출처</th><th>설정</th><th>초록</th><th>주기 (분)</th><th>마지막 수집</th><th>최근 실패 사유</th><th class="text-right">논문</th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="paperSourceRow : ${paperSourceRows}"
+              th:classappend="${paperSourceRow.isEnabled() and paperSourceRow.isLastCollectFailed()} ? 'admin-row-failed'">
+            <td class="admin-stack-primary">
+              <div class="font-medium" th:text="${paperSourceRow.displayName}">출처</div>
+              <div class="text-xs text-base-content/50" th:text="${paperSourceRow.code}">CODE</div>
+            </td>
+            <td data-label="설정">
+              <div class="flex flex-col items-end gap-1 sm:items-start">
+                <th:block th:if="${paperSourceRow.hasMissingSetting()}">
+                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge('warning', '키 필요')}"></span>
+                </th:block>
+                <span class="text-xs text-base-content/60" th:if="${paperSourceRow.hasMissingSetting()}"
+                      th:text="${paperSourceRow.missingSettingMessage}">안내</span>
+                <th:block th:if="${!paperSourceRow.hasMissingSetting()}">
+                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge('success', '준비됨')}"></span>
+                </th:block>
+              </div>
+            </td>
+            <td data-label="초록">
+              <form method="post" class="flex flex-wrap items-center justify-end gap-1 sm:justify-start"
+                    th:action="@{/admin/papers/sources/{sourceId}/abstract-use(sourceId=${paperSourceRow.id})}"
+                    data-confirm-title="초록 범위를 바꿀까요?" data-confirm-label="바꾸기"
+                    data-confirm-message="출처 약관을 확인한 범위로만 바꿔 주세요. 다음 수집부터 적용해요.">
+                <select name="paperAbstractUse" class="select select-xs w-40"
+                        th:attr="aria-label=|${paperSourceRow.displayName} 초록 범위|">
+                  <option th:each="paperAbstractUse : ${paperAbstractUses}" th:value="${paperAbstractUse.name()}"
+                          th:text="${paperAbstractUse.label}"
+                          th:selected="${paperAbstractUse == paperSourceRow.paperAbstractUse}">제목·링크만</option>
+                </select>
+                <button type="submit" class="btn btn-xs">바꾸기</button>
+              </form>
+            </td>
+            <td class="admin-number" data-label="주기 (분)" th:text="${paperSourceRow.intervalMinutes}">1440</td>
+            <td data-label="마지막 수집">
+              <div class="flex flex-col items-end gap-1 sm:items-start">
+                <span class="admin-number whitespace-nowrap text-sm" th:text="${@adminDateTimeFormatter.format(paperSourceRow.lastCollectedAt)}">-</span>
+                <span th:replace="~{admin/fragments/admin-ui :: sourceStatusBadge(${paperSourceRow})}"></span>
+              </div>
+            </td>
+            <td class="max-w-xs" data-label="최근 실패 사유">
+              <div th:if="${paperSourceRow.lastFailureReason != null}">
+                <div class="line-clamp-3 break-words text-sm"
+                     th:classappend="${paperSourceRow.isLastCollectFailed()} ? 'text-error' : 'text-base-content/60'"
+                     th:text="${paperSourceRow.lastFailureReason}" th:title="${paperSourceRow.lastFailureReason}">사유</div>
+                <div class="admin-number text-xs text-base-content/50" th:text="${@adminDateTimeFormatter.format(paperSourceRow.lastFailedAt)}">-</div>
+              </div>
+              <span th:if="${paperSourceRow.lastFailureReason == null}" class="text-sm text-base-content/40">없어요</span>
+            </td>
+            <td class="admin-number text-right" data-label="논문">
+              <a class="link link-hover" th:href="@{/admin/papers(tab='papers', source=${paperSourceRow.code})}"
+                 th:text="|${#numbers.formatInteger(paperSourceRow.paperCount, 1, 'COMMA')}건|">0건</a>
+            </td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(paperSourceRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(7, '등록한 논문 출처가 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</th:block>
+
+</body>
+</html>

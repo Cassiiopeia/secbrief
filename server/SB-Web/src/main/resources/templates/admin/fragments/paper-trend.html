@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--
+  보안 논문 화면의 주간 트렌드 탭 (#193): 주 고르기 + 다시 만들기 + 분야별 건수·단락 고치기·게시·숨기기
+  모델: weekStartDates, selectedWeek(없으면 null), lastCompletedWeek, trendRows, maximumTrendSummaryLength
+-->
+<body>
+
+<th:block th:fragment="paperTrendTab">
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body flex-row flex-wrap items-end justify-between gap-3">
+      <div th:replace="~{admin/fragments/admin-ui :: cardHeader('주 고르기',
+           '주는 서울 월요일부터 일요일까지예요. 건수는 앱에 늘 보이고, 단락은 게시한 것만 앱에 보여요.')}"></div>
+      <div class="flex flex-wrap items-end gap-2">
+        <form method="get" th:action="@{/admin/papers}" class="flex items-end gap-2" th:if="${!#lists.isEmpty(weekStartDates)}">
+          <input type="hidden" name="tab" value="trends"/>
+          <label class="form-control">
+            <span class="label-text text-sm">주 (월요일)</span>
+            <select name="week" class="select select-sm w-40">
+              <option th:each="weekStartDate : ${weekStartDates}" th:value="${weekStartDate}" th:text="${weekStartDate}"
+                      th:selected="${weekStartDate == selectedWeek}">2026-11-23</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-sm">보기</button>
+        </form>
+        <!--/* 다시 만들기: 고른 주, 없으면 끝난 가장 최근 주 */-->
+        <form method="post" th:action="@{/admin/papers/trends/generate}"
+              th:with="generateWeek=${selectedWeek != null} ? ${selectedWeek} : ${lastCompletedWeek}"
+              data-confirm-title="트렌드를 다시 만들까요?" data-confirm-label="다시 만들기"
+              th:attr="data-confirm-message=|${generateWeek} 주 분야별 건수·대표 논문을 다시 세고, 아직 고치지 않은 초안 단락은 AI 가 다시 써요. 게시하거나 고친 단락은 그대로예요.|">
+          <input type="hidden" name="week" th:value="${generateWeek}"/>
+          <button type="submit" class="btn btn-outline btn-sm"><i data-lucide="refresh-cw" class="size-4"></i>
+            <span th:text="|${generateWeek} 주 다시 만들기|">다시 만들기</span></button>
+        </form>
+        <form method="post" th:action="@{/admin/papers/trends/generate}" th:if="${selectedWeek != null and selectedWeek != lastCompletedWeek}"
+              data-confirm-title="지난주 트렌드를 만들까요?" data-confirm-label="만들기"
+              th:attr="data-confirm-message=|${lastCompletedWeek} 주 트렌드를 만들어요. 논문이 있는 분야마다 AI 단락 초안을 써요.|">
+          <input type="hidden" name="week" th:value="${lastCompletedWeek}"/>
+          <button type="submit" class="btn btn-primary btn-sm">지난주 만들기</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body p-0 py-4">
+      <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader(
+           ${selectedWeek != null} ? |${selectedWeek} 주 분야별 트렌드| : '분야별 트렌드',
+           |단락은 ${maximumTrendSummaryLength}자까지 써요. 비워서 저장하면 단락 없이 건수만 보여요.|)}"></div></div>
+      <div class="overflow-x-auto">
+        <table class="table admin-stack-table">
+          <thead>
+          <tr><th>분야</th><th class="text-right">논문 (지난주 대비)</th><th>상태</th><th>단락</th><th>대표 논문</th><th class="text-right">처리</th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="trendRow : ${trendRows}" th:classappend="${trendRow.isHidden()} ? 'opacity-60'">
+            <td class="admin-stack-primary">
+              <div class="font-medium" th:text="${trendRow.topicName}">분야</div>
+              <div class="font-mono text-xs text-base-content/50" th:text="${trendRow.topicCode}">CODE</div>
+            </td>
+            <td class="admin-number text-right" data-label="논문 (지난주 대비)"
+                th:text="|${trendRow.paperCount}건 (${trendRow.countChangeText()})|">0건</td>
+            <td data-label="상태">
+              <div class="flex flex-col items-end gap-1 sm:items-start">
+                <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${trendRow.statusTone()}, ${trendRow.statusLabel()})}"></span>
+                <span class="text-xs text-base-content/50" th:if="${trendRow.editedBy != null}" th:text="|편집 ${trendRow.editedBy}|">편집자</span>
+              </div>
+            </td>
+            <td data-label="단락">
+              <textarea name="trendSummary" class="textarea textarea-sm w-80" rows="4"
+                        th:attr="form='trendSummaryForm' + ${trendRow.id},maxlength=${maximumTrendSummaryLength},aria-label=${trendRow.topicName} + ' 트렌드 단락'"
+                        th:text="${trendRow.trendSummary}" placeholder="AI 단락이 없어요. 직접 써도 돼요"></textarea>
+            </td>
+            <td data-label="대표 논문">
+              <ul class="max-w-xs space-y-1 text-sm">
+                <li th:each="representativePaper : ${trendRow.representativePapers}">
+                  <a class="link link-hover" th:href="@{/admin/papers/{paperId}(paperId=${representativePaper.id})}"
+                     th:text="${representativePaper.displayTitle}">논문</a>
+                  <a class="link link-primary ml-1 inline-flex align-middle" target="_blank" rel="noopener noreferrer"
+                     th:href="${representativePaper.landingUrl}" th:attr="aria-label=|${representativePaper.displayTitle} 공식 페이지|">
+                    <i data-lucide="external-link" class="size-3"></i>
+                  </a>
+                </li>
+              </ul>
+              <span class="text-sm text-base-content/40" th:if="${#lists.isEmpty(trendRow.representativePapers)}">없어요</span>
+            </td>
+            <td class="text-right" data-label="처리">
+              <div class="flex flex-wrap justify-end gap-2">
+                <!-- 칸이 나뉜 표라 단락 입력은 form 속성으로 이 폼에 묶음 -->
+                <form method="post" th:id="'trendSummaryForm' + ${trendRow.id}"
+                      th:action="@{/admin/papers/trends/{trendWeekId}/summary(trendWeekId=${trendRow.id})}"
+                      data-confirm-title="단락을 저장할까요?" data-confirm-label="저장"
+                      th:attr="data-confirm-message=|「${trendRow.topicName}」 단락을 저장해요. 다시 만들기를 해도 AI 가 덮지 않아요.|">
+                  <button type="submit" class="btn btn-ghost btn-sm whitespace-nowrap"
+                          th:attr="aria-label=${trendRow.topicName} + ' 단락 저장'">저장</button>
+                </form>
+                <th:block th:if="${!trendRow.isPublished() and trendRow.hasTrendSummary()}">
+                  <form method="post" th:action="@{/admin/papers/trends/{trendWeekId}/publish(trendWeekId=${trendRow.id})}"
+                        data-confirm-title="단락을 게시할까요?" data-confirm-label="게시"
+                        th:attr="data-confirm-message=|「${trendRow.topicName}」 단락을 앱 트렌드 화면에 바로 보여요.|">
+                    <button type="submit" class="btn btn-primary btn-sm whitespace-nowrap"
+                            th:attr="aria-label=${trendRow.topicName} + ' 단락 게시'">게시</button>
+                  </form>
+                </th:block>
+                <th:block th:if="${!trendRow.isHidden()}">
+                  <form method="post" th:action="@{/admin/papers/trends/{trendWeekId}/hide(trendWeekId=${trendRow.id})}"
+                        data-confirm-title="단락을 숨길까요?" data-confirm-label="숨기기" data-confirm-tone="danger"
+                        th:attr="data-confirm-message=|「${trendRow.topicName}」 단락을 앱에서 숨겨요. 건수는 그대로 보여요.|">
+                    <button type="submit" class="btn btn-outline btn-error btn-sm whitespace-nowrap"
+                            th:attr="aria-label=${trendRow.topicName} + ' 단락 숨기기'">숨기기</button>
+                  </form>
+                </th:block>
+              </div>
+            </td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(trendRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, '아직 만든 트렌드가 없어요. 지난주 만들기를 눌러 시작해요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</th:block>
+
+</body>
+</html>

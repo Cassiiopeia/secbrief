@@ -1,6 +1,6 @@
 # 보안 신규 논문 모음: 초록 AI 요약, 연구 트렌드, 공식 출판처 이동 (#193)
 
-상태: 설계 초안 (구현 전, 미결정 항목은 맨 아래)
+상태: 결정 반영·서버 구현 (2026-11-30), 초록 사용 범위 재결정 반영 (2026-12-01, 8장 1). 앱은 5장 API 계약으로 만든다
 
 ## 목표
 - 국내·해외 보안 신규 논문을 모아 **초록만 AI로 한국어 요약**한다.
@@ -10,7 +10,7 @@
 ## 서비스 원칙 적용
 | 원칙 | 논문 기능에서 |
 |---|---|
-| 공개 자료만 | 이용 조건을 문서로 확인한 공개 출처만 수집. 확인 못 한 출처는 제외하거나 제목·링크만 |
+| 공개 자료만 | 공개 출처만 수집. 초록 요약은 이용 조건이 확인된 출처만(arXiv·ePrint CC0, Crossref 건별 CC 라이선스), 약관 확인 전 출처는 제목·링크만(8장 1). Semantic Scholar·DBpia·ScienceON 은 제외 |
 | 본문 옮겨 싣지 않기 | 초록 원문을 앱·API에 싣지 않음. AI가 직접 쓴 한국어 요약 + 제목·저자·학회·날짜만 |
 | 출처 링크 | 모든 논문에 공식 출판처 링크(arXiv 초록 페이지, ePrint 페이지, DOI) 필수. 링크 없는 항목은 저장 안 함 |
 | 원문 값만 | 요약에 수치(성능·정확도·버전)를 넣을 때 초록에 있는 값만. 없으면 쓰지 않음 |
@@ -38,106 +38,118 @@
 
 확인 못 함 = 문서를 찾지 못했거나 상업 앱 표시 허용 여부가 문서에 없음. 추정으로 허용 처리하지 않는다.
 
-### 1.2 추천 출처 순서
-1. **arXiv cs.CR**: 메타데이터 CC0 명시, 키 없음, 보안 신규 연구 양이 가장 많음
-2. **IACR ePrint**: 메타데이터 CC0 명시, 암호 분야 1차 공개처
-3. **KCI (2차)**: 국내 유일하게 이용허락 표기가 있는 공식 API. 처음엔 제목·학회지·링크, 초록 요약은 학회 허락 뒤
-4. **Crossref (2차)**: 학회·학술지 DOI·출판처 링크 보강, CC BY 초록만 요약
-5. **4대 학회**: 이용 조건 확인 전까지 제목·공식 페이지 링크만 (또는 제외)
+1.1 표의 판정은 조사 당시 기록이다. 수집 범위는 8장 결정(1)을 따른다.
 
-arXiv 에 4대 학회 논문 상당수가 먼저 올라오므로, 1차 두 곳만으로도 주요 연구 흐름 대부분을 덮는다.
+### 1.2 수집하는 출처 (결정 반영)
 
-## 2. 데이터 모델
+| source.code | 이름 | feed_format | 주소 (feed_url) | 주기 | 초록 사용 (`paper_abstract_use`) | 초록 보관 |
+|---|---|---|---|---|---|---|
+| `ARXIV_CS_CR` | arXiv cs.CR | `ARXIV_RSS` | `https://rss.arxiv.org/rss/cs.CR` (new·cross 만, replace 제외, ETag) | 6시간 | `SUMMARIZE` 요약 | 보관 (CC0) |
+| `IACR_EPRINT` | IACR ePrint | `IACR_OAI` | `https://eprint.iacr.org/oai` (`ListRecords from=since-1일`, resumptionToken 10쪽) | 하루 | `SUMMARIZE` 요약 | 보관 (CC0) |
+| `CROSSREF_SECURITY_JOURNALS` | 보안 학술지 (Crossref) | `CROSSREF_API` | ISSN 4개 (TIFS, TDSC, ACM TOPS, Computers & Security) | 하루 | `CC_LICENSE_ONLY` 건별 CC BY 계열·CC0 초록만 | 요약 뒤 지움 |
+| `ACM_CCS` | ACM CCS (Crossref) | `CROSSREF_API` | `query.container-title=ACM SIGSAC ... Communications Security` + 낱말 전부 맞는 학회명만 | 하루 | `TITLE_LINK_ONLY` 제목·링크만 | - |
+| `USENIX_SECURITY` | USENIX Security | `USENIX_SESSIONS` | `.../usenixsecurity{yy}/technical-sessions` (올해·내년, 404 연도는 건너뜀) | 하루 | `TITLE_LINK_ONLY` 제목·링크만 | - |
+| `IEEE_SP` | IEEE S&P | `IEEE_SP_ACCEPTED` | `https://sp{yyyy}.ieee-security.org/accepted-papers.html` | 하루 | `TITLE_LINK_ONLY` 제목·링크만 | - |
+| `NDSS` | NDSS | `NDSS_ACCEPTED` | `.../ndss{yyyy}/accepted-papers/` (제목·링크만이면 논문 페이지를 열지 않음. 요약으로 바꾸면 새 논문 페이지만 한 번에 40건, 1초 간격) | 하루 | `TITLE_LINK_ONLY` 제목·링크만 | - |
+| `KCI_PAPERS` | KCI 국내 학술지 | `KCI_API` | 공공데이터포털 `openApiM310List` (학술지 ID별, 마지막 쪽부터 3쪽) | 하루 | `TITLE_LINK_ONLY` 메타데이터·링크만 | - |
 
-### 2.1 source·article 재사용 비교
+- 초록 사용 범위는 출처 행 값(`source.paper_abstract_use`)이 단일 원본이다. 수집 서비스가 저장 전에 범위 밖 초록을 버린다(저장·해시·요약 입력 모두 안 함). 약관을 확인하면 관리자 논문 화면 출처 탭에서 바꾸고 다음 수집부터 적용한다. 값이 없는 논문 출처는 제목·링크만으로 본다.
+- 제목·링크만 출처도 AI 제목 분류(한국어 제목·분야)는 한다. 입력은 원문 제목뿐이다.
+- ACM DL(403)은 Crossref 로 대신한다. IEEE S&P 는 Crossref 에 없어 accepted-papers 페이지의 제목·저자만 받고, 출판처 링크는 그 페이지다.
+- KCI 는 관리자 설정 `KCI_API_KEY`(비밀값, 마스터 키로 암호화)와 `KCI_JOURNAL_IDS`(학술지 ID, 쉼표)가 둘 다 있어야 수집한다. 없으면 수집 기록 없이 건너뛰고 관리자 논문 화면 출처 탭에 "KCI 키가 필요해요"를 보인다. 응답 필드 배치는 공공데이터포털 명세로 만들었고 실제 키로는 확인 전이다.
+- 학회 페이지 주소의 `{yyyy}`·`{yy}` 는 수집기가 서울 기준 올해·내년으로 바꾼다 (해마다 마이그레이션 불필요).
+- 1년에 한두 번 몰아서 올라오는 출처(ACM_CCS, USENIX_SECURITY, IEEE_SP, NDSS, KCI_PAPERS)는 이상 감지(#167)의 멈춤·폭증을 시드로 끈다 (`health_check_rule`, 출처 상태 화면에서 다시 켬). 수집 실패·형식 변경 감시는 모든 논문 출처에 그대로 걸린다.
 
-| 안 | 장점 | 단점 |
+## 2. 데이터 모델 (V0.18.5)
+
+### 2.1 출처는 source 재사용, 논문은 전용 표 (B안 확정)
+- `source.kind = PAPER` (`ArticleKind.PAPER`, 출처 전용: 논문은 article 에 저장하지 않음). 기사 수집(`ArticleCollectService`)·공개 출처 목록(`/api/v1/sources`)·브리핑 집계는 PAPER 출처를 뺀다.
+- 수집 기록은 기사와 같은 `collect_run`·`CollectRunRecorder` 를 쓴다. 이상 감지(#167)의 기사 기준선·제목 중복 조회는 `article ∪ paper` 를 본다.
+
+### 2.2 표
+
+| 표 | 1행 | 핵심 열 |
 |---|---|---|
-| A. `article` 에 kind PAPER 추가 | 목록·검색·관리자 화면 일부 재사용 | `article` 은 CVE·CVSS·KEV·긴급·알림·이미지·스토리·EPSS 열과 상태가 많음. 논문은 대부분 null, 알림·긴급·스토리 판정에서 매번 제외 조건 필요. 요약 형식(영향 버전·조치)도 다름 |
-| **B. 출처는 재사용, 논문은 전용 표 (추천)** | 수집 주기·켜기·끄기·`collect_run`·출처 건강 점검(#167)·관리자 출처 화면을 그대로 씀. 논문 규칙(초록 미노출, 라이선스)을 표 단위로 강제 | 목록·상세 API 와 앱 화면을 새로 만듦 |
+| `paper_topic` | 연구 분야 1개 (시드 11개, 관리자 편집) | `code`(영어 대문자, API 값), `name`, `ai_description`, `is_visible`, `display_order`. `OTHER` 는 숨길 수 없음 |
+| `paper` | 논문 1건 | `source_id`, `external_id`(출처 안 식별자, `(source_id, external_id)` 유일), `doi`, `title_key`(정규화 제목 SHA-256: 출처를 넘는 같은 논문), `title`, `translated_title`, `author_names`(앞 3명 + "외 N명"), `author_count`, `venue_name`, `published_at`, `is_published_at_estimated`, `collected_at`, `landing_url`(필수), `content_license_url`, `published_version_url`·`published_version_venue_name`(프리프린트의 출판본), `abstract_text`, `is_abstract_retained`, `abstract_hash`, `summary_status`, `summary_attempt_count`, `summary_failure_reason`, `summary_json`, `summarized_at`, `title_classified_at`, `topic_code`, `is_topic_set_by_admin`, `hidden_at` |
+| `paper_source_item` | 출처 항목 1건 > 논문 연결 | 다른 출처의 같은 논문에 합친 항목도 남겨 다음 수집에서 중복으로 봄 |
+| `paper_trend_week` | 주(서울 월요일) x 분야 | `paper_count`, `previous_week_count`, `trend_summary`, `representative_paper_ids`(최대 3), `status`(DRAFT·PUBLISHED·HIDDEN), `edited_by` |
+| `push_device` 열 4개 | 논문 묶음 설정 | `paper_digest_cadence`(OFF 기본·WEEKLY), `paper_digest_day_of_week`(ISO 1~7), `paper_digest_time`(기본 09:00), `last_paper_digest_week_start` |
+| `push_device_paper_topic` | 기기 x 구독 분야 | 비어 있으면 모든 분야 |
+| `notification_paper` | 논문 묶음 기록 x 논문 | `notification.kind = PAPER_DIGEST` (기기 전용, 30일 보관) |
+| `review_kind` 행 `PAPER_SUMMARY` | 공통 검토 큐 종류 (#168) | 요약 3회 실패 · 초록에 없는 수치 |
 
-추천: **B**. `source` 행에 논문 출처를 시드로 추가(`kind` 는 새 값 `PAPER`, `feed_format` 에 `ARXIV_RSS`, `IACR_OAI`, 2차 `KCI_API`·`CROSSREF_API`). 기사 수집기 선택은 `FeedFormat` 기준이라 기사 경로에 섞이지 않는다. `ArticleKind.PAPER` 를 추가할지, 출처 전용 종류 enum 을 따로 둘지는 구현 때 기사 조회 쿼리 영향을 보고 정한다.
-
-### 2.2 새 표 (Flyway, 버전은 구현 시점 develop 다음 빈 번호)
-
-`paper` (논문 1건, 초록 원문은 API 로 내보내지 않음)
-| 열 | 뜻 |
-|---|---|
-| id, source_id | 출처 (source 참조) |
-| external_id | 출처 식별자 (arXiv `2611.35031`, ePrint `2026/3090`, DOI). (source_id, external_id) 유일 |
-| doi | 있으면 DOI (학회 출판본과 같은 논문 묶기) |
-| title | 원문 제목 (메타데이터, 표시 허용) |
-| translated_title | AI 한국어 제목 |
-| author_names | 저자 표시 문자열 (앞 3명 + "외 N명") |
-| venue_name | 학회·학술지 이름 (arXiv 면 "arXiv 프리프린트") |
-| published_at, collected_at | 게시일, 수집 시각 |
-| landing_url | 공식 출판처 링크 (arXiv 초록 페이지, ePrint 페이지, `https://doi.org/...`). 필수 |
-| content_license_url | 원문 라이선스 (arXiv `dc:rights`, Crossref `license`) |
-| abstract_text | 초록 원문 (미결정 4: CC0 출처만 재요약용 보관, 앱 API 응답에 절대 포함 안 함) |
-| abstract_hash | 초록 해시 (원문 바뀜 감지, 재요약 판단) |
-| summary_status, summary_attempt_count | 요약 대기·완료·실패 |
-| summary_json | 한 줄 요약, 핵심 3개(무엇을·어떻게·결과), 연구 분야 코드, 키워드 |
-| topic_code | 연구 분야 (paper_topic 참조) |
-| is_hidden | 관리자 숨김 |
-
-`paper_topic` (연구 분야 목록: 서버 데이터, 관리자 편집. 예: AI·LLM 보안, 암호, 소프트웨어 취약점, 네트워크, 프라이버시, 하드웨어·부채널, 웹, 모바일, 클라우드, 악성코드)
-
-`paper_trend_week` (주간 트렌드 1행 = 주 x 분야)
-| 열 | 뜻 |
-|---|---|
-| week_start_date, topic_code | 주(월요일, 서울 기준), 분야 |
-| paper_count, previous_week_count | 이번 주·지난주 논문 수 |
-| trend_summary | AI 한 단락 (입력: 그 주 해당 분야 **요약**들, 초록 아님) |
-| representative_paper_ids | 대표 논문 3개 |
-| status | 초안·게시·숨김 (관리자 검토 후 게시) |
+- `summary_status`: `PENDING` 대기, `DONE` 완료, `FAILED` 3회 실패(제목·링크만 공개 + 검토 큐), `NO_ABSTRACT` 초록 없음(제목·링크만, 제목 분류로 한국어 제목·분야만 채움).
+- 초록 보관 (8장 4): `is_abstract_retained` 가 true 인 출처(arXiv·ePrint, 메타데이터 CC0)만 요약 뒤에도 보관한다. 그 밖은 요약 대기 동안만 요약 입력으로 들고 있다가 요약이 끝나거나 검토에서 "제목·링크만"·"숨기기"로 닫으면 지우고 `abstract_hash` 만 남긴다 (기사 `source_text` 와 같은 방식). 초록은 어느 API 응답에도, 관리자 화면에도 싣지 않는다.
 
 ## 3. 처리 흐름
 
 ```
-수집(출처별 주기) > 정규화·중복 병합(DOI, arXiv 교차 등재) > 초록 요약 대기
-  > AI 요약(한국어 제목, 한 줄, 핵심 3개, 분야) > 검증(원문 링크 있음, 수치는 초록에 있는 값만)
-  > 목록 공개 > 주 1회 분야별 집계 + 트렌드 단락 초안 > 관리자 게시
+수집(출처별 주기, 10분 틱) > 정규화(필수: 식별자·제목·http(s) 출판처 링크) > 저장·병합
+   (같은 출처 항목 = 중복, 다른 출처의 같은 논문 = DOI > 제목 키로 합침: 초록 채우기·출판본 링크)
+ > 요약 틱(5분): 초록 있는 대기 논문 > AI 요약(작성 > 검증 > 고쳐 쓰기 1회) > DONE / 실패 3회면 FAILED + 검토 큐
+             > 남은 호출로 초록 없는 논문 제목 분류 1묶음(20편, 한국어 제목·분야)
+ > 트렌드 틱(1시간): 지난주 행이 없으면 분야별 건수·지난주 건수·대표 3편 + AI 단락 초안 > 관리자 게시
+ > 묶음 알림 틱(15분): 받을 요일·시각이 된 기기 > 지난 7일 수집 + 구독 분야 최대 10편 > PAPER_DIGEST 1통
 ```
 
-- 수집 주기
-  - arXiv RSS: 6시간(피드는 평일 하루 1회 갱신, ETag·Last-Modified 로 변경 없으면 304). `replace`·`replace-cross` 항목은 새 글로 보지 않음
-  - ePrint OAI-PMH: 하루 1회 `ListRecords from=마지막 수집-1일`
-  - KCI·Crossref(2차): 하루 1회
-  - 4대 학회: 회차 공개 시 관리자 수동 1회 (제목·링크만)
-- 요약: 기존 구조화 출력 클라이언트(`SelectedStructuredCompletionClient`, 제공자 우선순위·키 관리·호출 기록)를 재사용. 입력은 제목 + 초록, 출력 JSON 스키마 고정. 초록 문장을 그대로 옮기지 말라는 규칙과 수치 검증(요약 속 숫자가 초록에 있는지)을 둔다
-- 중복: 같은 DOI 나 같은 arXiv id 면 1건으로 병합, 출판본이 생기면 `landing_url` 에 DOI 를 추가 링크로
-- 실패: 요약 3회 실패하면 제목 + 링크만 공개, 관리자 검토 목록에 표시
+- AI 는 기존 `SelectedStructuredCompletionClient`(제공자 우선순위·키 순회·`ai_call_log`)와 하루 예산(`AiDailyBudgetGuard`)을 그대로 쓴다. 호출 용도는 `PAPER_SUMMARY`, `PAPER_SUMMARY_REPAIR`, `PAPER_TITLE_CLASSIFICATION`, `PAPER_TREND`.
+- 요약 출력: `{translatedTitle, oneLine, problem, approach, result, topicCode(분야 enum), keywords[]}`. 검증(`PaperSummaryPolicy`, AI 없음): 빈 값, 길이(한 줄 90자, 핵심 160자, 키워드 5개), **요약 속 수치가 초록·제목에 있는지**(값 비교, 45 = 45.0, 단위 없는 한 자리 개수 표현은 제외), 원문에 없는 한자, 모르는 분야.
+- 트렌드 단락 입력은 그 주 분야 논문의 **요약**(한국어 제목·한 줄·결과)이고 초록이 아니다. 수치는 입력에 있는 값만, 400자 이내. 관리자가 고치거나 게시한 단락은 다시 만들어도 덮지 않는다.
+- 처리량은 관리자 설정 `PAPER_SUMMARY_BATCH_SIZE`(10), `PAPER_SUMMARY_DAILY_LIMIT`(하루 200 호출)이다. 틱 주기는 `secbrief.paper.*`(application.yml), 끄기는 `secbrief.paper.enabled=false`.
 
-## 4. 관리자 화면
-1. **논문 출처**: 기존 출처 화면에 PAPER 종류 필터 (켜기·끄기, 주기, 마지막 수집, 건강 점검)
-2. **논문 목록·요약 검토**: 최근 논문, 요약 상태, 다시 요약, 숨기기, 분야 바꾸기, 원문 링크
-3. **주간 트렌드**: 분야별 수·증감, 트렌드 단락 초안 고치기·게시·숨기기
-4. **연구 분야 관리**: `paper_topic` 추가·이름·순서
+## 4. 관리자 화면 (`/admin/papers`, 사이드바 "수집" 묶음에 1줄)
+1. **논문·요약 검토**: 상태·출처·분야·숨김 조건 목록, 다시 요약(초록이 남아 있을 때만), 숨기기·다시 보이기, 분야 바꾸기, 공식 출판처 링크. 요약 실패는 공통 검토 큐 `/admin/reviews/PAPER_SUMMARY`(다시 요약 · 제목·링크만 공개 · 숨기기)
+2. **주간 트렌드**: 주 고르기, 분야별 건수·증감·대표 논문, 단락 고치기·게시·숨기기, 주 다시 만들기
+3. **연구 분야**: 추가·이름·AI 설명·순서·숨김 (`OTHER` 는 숨김 불가)
+4. **출처**: 논문 출처 8곳의 켜짐·주기·마지막 수집·논문 수·"키 필요" 배지·초록 사용 범위(바꾸기, 감사 기록 `PAPER_SOURCE_ABSTRACT_USE_CHANGE`). 켜기·주기는 기존 출처 화면 `/admin/sources?kind=PAPER`, KCI 키·학술지 ID·처리량은 `/admin/settings`
 
-## 5. 앱 화면 (초안)
-- 위치: **탐색 탭** 안 "새 보안 연구" 묶음 (이번 주 트렌드 카드 1장 + 최근 논문 3건). 새 탭은 만들지 않음 (미결정 5)
-- 논문 목록 `/papers`: 분야 칩(서버 데이터), 최신순, 카드 = 한국어 제목, 한 줄 요약, 학회·날짜
-- 논문 상세 `/papers/[paperId]`: 한국어 제목, 원문 제목, 저자, 학회, 한 줄 요약, 핵심 3개, 분야, **"공식 출판처에서 보기"** 주 버튼(외부 브라우저), "AI가 초록을 요약했어요. 정확한 내용은 원문에서 확인해요" 안내, 출처 이름. 초록 원문·PDF 보기 없음
-- 트렌드 `/papers/trends`: 주간 분야별 수·증감 + 트렌드 단락 + 대표 논문
-- 알림: 보내지 않음 (미결정 6)
+## 5. 앱 API 계약 (앱 에이전트용, 모두 인증 없음, 성공은 `{"data": ...}`, 실패는 `{"errorCode", "message"}`)
 
-## 6. 비용 추정 (초안)
-- 건수: arXiv 약 70 + ePrint 약 20 = 하루 약 90건 (주말·휴일 적음). 중복·교차 제외 후 약 80건
-- 토큰: 1건 입력 약 900(지시 + 제목 + 초록 약 250단어), 출력 약 350 > 하루 입력 약 7만, 출력 약 3만 토큰. 트렌드는 주 1회 분야 10개 x 입력 약 3,000 = 3만 토큰
-- 금액: 그때 관리자 AI 설정에 잡힌 모델 단가로 계산 (현재 코드 기본값 중 하나는 `claude-haiku-5-5`). 단가는 이 문서에서 추정하지 않는다
-- 외부 API 비용: arXiv·ePrint·Crossref·KCI 무료. OpenAlex 는 쓰지 않음 (쓰면 무료 키 하루 $1 범위)
+### 5.1 엔드포인트
+
+| 메서드 · 경로 | 요청 | 응답 `data` | 오류 |
+|---|---|---|---|
+| `GET /api/v1/papers/topics` | - | `{topics: [PaperTopic]}` 보이는 분야, 순서대로 | - |
+| `GET /api/v1/papers?topicCode=&sourceCode=&cursor=&size=` | 모두 선택. `size` 기본 20 · 최대 50 (범위 밖은 맞춤) | `{items: [PaperCard], nextCursor}` 최신 게시순, 마지막 쪽이면 `nextCursor` null | 깨진 커서 `INVALID_CURSOR`(400) |
+| `GET /api/v1/papers/{paperId}` | - | `PaperDetail` | 없거나 숨김 `RESOURCE_NOT_FOUND`(404) |
+| `GET /api/v1/papers/trends?weekStartDate=YYYY-MM-DD` | 선택 (없으면 트렌드가 있는 가장 최근 주) | `PaperTrend` | 그 주가 없으면 `PAPER_TREND_NOT_FOUND`(404) |
+| `PUT /api/v1/push-devices/paper-digest` | `PaperDigestSettingsRequest` | `PaperDigestSettings` | 토큰·플랫폼·주기 누락·형식 `VALIDATION_ERROR`(400), 모르는 주기·요일 값 `MESSAGE_NOT_READABLE`(400), 모르는 시간대 `INVALID_TIME_ZONE`(400) |
+| `GET /api/v1/notifications/{id}` (`kind = PAPER_DIGEST`) | - | 기존 상세 + `paperDigest: {paperCount, papers: [PaperCard]}` (다른 종류는 null) | - |
+
+### 5.2 응답 모양
+
+| 모양 | 필드 |
+|---|---|
+| `PaperTopic` | `code` (예: `AI_SECURITY`), `name` (예: `AI·LLM 보안`), `displayOrder` |
+| `PaperCard` | `id`, `title`(원문 제목), `translatedTitle`(없으면 null), `oneLine`(없으면 null), `authorNames`(앞 3명 + "외 N명", 빈 문자열 가능), `venueName`, `sourceCode`, `sourceName`, `publishedAt`(ISO), `isPublishedAtEstimated`, `topicCode`(null 가능), `landingUrl`(공식 출판처, 항상 있음), `isSummaryPending` |
+| `PaperDetail` | `PaperCard` 의 값 + `keyPoints: {problem, approach, result}`(없으면 null), `keywords[]`, `authorCount`, `doi`(null 가능), `publishedVersion: {url, venueName}`(null 가능), `contentLicenseUrl`, `summaryStatus`(`PENDING`·`DONE`·`FAILED`·`NO_ABSTRACT`), `summarizedAt` |
+| `PaperTrend` | `weekStartDate`, `weekEndDate`(일요일), `totalPaperCount`, `previousWeekTotalCount`, `topics: [{topicCode, topicName, paperCount, previousWeekCount, changeCount, trendSummary(게시 전 null), representativePapers: [PaperCard] (최대 3)}]` 논문 많은 순, `availableWeekStartDates[]` 최신순. 트렌드가 하나도 없으면 날짜 null·빈 목록 |
+| `PaperDigestSettingsRequest` | `pushToken`(Expo 토큰, 필수), `platform`(`IOS`·`ANDROID`, 필수), `cadence`(`OFF`·`WEEKLY`, 필수), `topicCodes[]`(선택, 비우면 모든 분야, 모르는·숨긴 code 는 빠짐), `dayOfWeek`(`MONDAY`~`SUNDAY`, 없으면 월요일), `deliveryTime`(`HH:mm`, 없으면 09:00), `timeZone`(IANA, 선택: 없으면 저장된 방해 금지 시간대) |
+| `PaperDigestSettings` | `cadence`, `topicCodes[]`(글자순), `dayOfWeek`, `deliveryTime`, `timeZone`, `isDeviceRegistered`(끄면서 받을 알림이 하나도 없어 기기 행을 지웠으면 false) |
+
+### 5.3 앱 화면 규칙
+- 위치: **별도 하단 탭** "논문" (8장 2). 목록 `/papers`(분야 칩 = `topics`, 최신순 카드), 상세 `/papers/[paperId]`, 트렌드 `/papers/trends`.
+- 카드 제목은 `translatedTitle ?? title`, 한 줄은 `oneLine` 이 null 이면 싣지 않는다. `isSummaryPending` 이면 "요약을 준비하고 있어요".
+- 상세 주 버튼 "공식 출판처에서 보기"는 `landingUrl` 을 외부 브라우저로 연다. `publishedVersion` 이 있으면 보조 버튼 "출판본 보기". 안내 문구 "AI가 초록을 요약했어요. 정확한 내용은 원문에서 확인해요". 초록·PDF 보기는 없다.
+- `summaryStatus` 가 `FAILED`·`NO_ABSTRACT` 면 요약 칸 대신 원문 제목 + 출판처 링크만 (서비스 원칙 5).
+- 알림 설정 화면에 "새 논문 묶음 받기" (기본 꺼짐) + 분야 고르기 + 요일·시각. 저장은 `PUT /api/v1/push-devices/paper-digest`, 기존 `PUT /api/v1/push-devices` 는 논문 설정을 건드리지 않는다 (논문 묶음을 켠 기기는 다른 알림을 모두 꺼도 지우지 않음).
+- 푸시 data: `notificationKind = PAPER_DIGEST`, `notificationId`, `targetTab = papers`. 누르면 `GET /api/v1/notifications/{id}` 의 `paperDigest` 로 묶음 화면을 연다 (알림함 목록에는 보이지 않음). 피드백은 기존 `POST /api/v1/notifications/{id}/feedback` 그대로.
+
+## 6. 비용 추정
+- 건수: arXiv 약 70 + ePrint 약 20 + 학술지·KCI 몇 건 = 하루 약 100건. 학회 회차가 열리는 날은 수백 건이 한꺼번에 들어오고, 하루 상한(200 호출)에 걸리면 다음 날로 넘어간다.
+- 토큰: 요약 1건 입력 약 900, 출력 약 350 > 하루 입력 약 9만, 출력 약 3.5만. 제목 분류는 20편에 1호출. 트렌드는 주 1회 분야 11개 x 입력 약 3,000.
+- 금액은 그때 관리자 AI 설정의 모델 단가로 계산하고 이 문서에서 추정하지 않는다. 외부 API(arXiv·ePrint·Crossref·KCI)는 무료.
 
 ## 7. 하지 않는 것
 - 논문 전문(PDF·본문) 저장·표시·앱 안 열람
-- 초록 원문을 화면·API 에 그대로 싣기
-- 약관 확인 안 된 출처(Semantic Scholar, DBpia, ScienceON)에서 초록 수집
+- 초록 원문을 화면·API 에 싣기 (관리자 화면 포함)
+- Semantic Scholar, DBpia, ScienceON, OpenAlex 수집
 - 비공식 사본·우회 다운로드 링크
-- 논문 내용으로 수치·버전을 만들어 싣기
+- 초록에 없는 수치·버전을 만들어 싣기
 
-## 8. 미결정 (사용자 결정)
-1. 1차 출처를 arXiv cs.CR + IACR ePrint 두 곳으로 시작할지
-2. 국내: KCI 메타데이터(제목·학회지·링크)만 먼저, 초록 요약은 학회지별(정보보호학회 등) 허락 뒤에 켤지
-3. 4대 학회(USENIX·S&P·CCS·NDSS): 약관 확인 전까지 제목·링크만 vs 제외
-4. 초록 원문 내부 보관: CC0 출처만 재요약용 보관(API 비공개), 나머지는 해시만
-5. 앱 위치: 탐색 탭 묶음 vs 별도 탭
-6. 알림: 없음 vs 관심 기술과 맞는 논문 주간 묶음 알림
+## 8. 결정 (2026-11-30, 사용자)
+1. **출처 범위**: 전부 넣는다 (arXiv cs.CR, IACR ePrint, KCI, Crossref, 4대 학회 USENIX Security·IEEE S&P·ACM CCS·NDSS). **초록 요약 범위 (2026-12-01 재결정)**: arXiv·ePrint 는 초록 요약, Crossref 는 링크 보강 + 건별 CC BY 계열 초록만, KCI 는 메타데이터만, 4대 학회는 약관 확인 전까지 제목·링크만 (1.2 표 `paper_abstract_use`). 원문 초록·PDF 재게시 금지, 공식 출판처 링크 필수. Semantic Scholar·DBpia·ScienceON 은 키·약관 문제로 제외. KCI 키는 관리자 설정(비밀값 암호화 저장), 없으면 건너뛰고 관리자 화면에 "키 필요". 학회는 공개 accepted-papers 페이지나 Crossref, ACM DL(403)은 Crossref 로.
+2. **앱 위치**: 별도 하단 탭. 앱 구현은 다음 단계(다른 작업), 이번에는 5장 API 계약을 확정한다.
+3. **알림**: 원하는 사용자에게만 묶음으로. 기존 알림 기기·방해 금지 시간·알림함·피드백 구조를 재사용해 논문 분야 구독 + 주기(주간 묶음). 기본 꺼짐. 주기는 `PaperDigestCadence` 값 1개를 더해 늘린다.
+4. **초록 보관**: CC0 출처(arXiv·ePrint)만 서버 내부에 재요약용으로 보관하고 API 로는 절대 내보내지 않는다. 나머지는 중복 확인용 해시만 남긴다 (요약 대기 동안만 요약 입력으로 들고 있음).

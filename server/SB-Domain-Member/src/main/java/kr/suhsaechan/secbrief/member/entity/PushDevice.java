@@ -30,8 +30,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * 알림을 켠 기기 1대: 푸시 토큰, 플랫폼, 켠 알림 종류, 관심 기술, 받는 방식(바로·아침 요약), 방해 금지 시간
- * 회원이 없어 푸시 토큰이 기기 식별값 (켠 종류도 관심 기술도 없으면 행을 지움)
+ * 알림을 켠 기기 1대: 푸시 토큰, 플랫폼, 켠 알림 종류, 관심 기술, 받는 방식(바로·아침 요약), 방해 금지 시간, 논문 묶음(#193)
+ * 회원이 없어 푸시 토큰이 기기 식별값 (켠 종류·관심 기술·논문 묶음이 모두 없으면 행을 지움)
  */
 @Entity
 @Table(name = "push_device")
@@ -79,6 +79,16 @@ public class PushDevice extends BaseEntity {
 
     // 마지막 아침 요약을 보낸 기기 날짜 (하루 1번)
     private LocalDate lastDigestDate;
+
+    // 논문 묶음 알림 (#193, 기본 꺼짐)
+    @Embedded
+    private PaperDigestSettings paperDigestSettings = PaperDigestSettings.disabledByDefault();
+
+    // 논문 묶음 구독 분야 (paper_topic.code, 비어 있으면 모든 분야)
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "push_device_paper_topic", joinColumns = @JoinColumn(name = "push_device_id"))
+    @Column(name = "topic_code", nullable = false, length = 32)
+    private Set<String> paperTopicCodes = new LinkedHashSet<>();
 
     public static PushDevice create(String pushToken, PushPlatform platform, Set<AlertCategory> enabledAlertCategories) {
         PushDevice pushDevice = new PushDevice();
@@ -131,9 +141,27 @@ public class PushDevice extends BaseEntity {
         this.lastDigestDate = now.atZone(ZoneId.of(quietHours.getTimeZone())).toLocalDate();
     }
 
-    /** 받을 알림이 하나도 없는지 (켠 종류도 관심 기술도 없음: 행을 지움) */
+    /** 받을 알림이 하나도 없는지 (켠 종류·관심 기술·논문 묶음 모두 없음: 행을 지움) */
     public boolean hasNoAlertSubscription() {
-        return enabledAlertCategories.isEmpty() && interests.isEmpty();
+        return enabledAlertCategories.isEmpty() && interests.isEmpty() && !paperDigestSettings.isEnabled();
+    }
+
+    /** 논문 묶음 설정 교체 (#193): 주기·요일·시각 + 구독 분야 전체 (요청이 준 묶음이 곧 새 상태) */
+    public void updatePaperDigest(PaperDigestSettings requestedSettings, Set<String> topicCodes) {
+        this.paperDigestSettings = paperDigestSettings.withSchedule(requestedSettings.getCadence(),
+                requestedSettings.getDayOfWeek(), requestedSettings.getDeliveryTime());
+        this.paperTopicCodes.retainAll(topicCodes);
+        this.paperTopicCodes.addAll(topicCodes);
+    }
+
+    /** 논문 묶음을 보낼 때인지: 주기 판정 + 방해 금지 시간 아님 */
+    public boolean isPaperDigestDueAt(Instant now) {
+        return paperDigestSettings.isDueAt(now, ZoneId.of(quietHours.getTimeZone())) && !quietHours.isActiveAt(now);
+    }
+
+    /** 논문 묶음 보냄 표시 (기기 날짜 기준 이번 주) */
+    public void markPaperDigestSent(Instant now) {
+        paperDigestSettings.markSent(now, ZoneId.of(quietHours.getTimeZone()));
     }
 
     /** 플랫폼만 교체 (켠 종류·관심 기술은 그대로, #128) */

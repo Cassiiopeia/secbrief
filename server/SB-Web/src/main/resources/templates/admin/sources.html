@@ -7,6 +7,19 @@
   <div th:replace="~{admin/fragments/admin-ui :: pageHeader('출처 관리',
        '출처마다 수집을 켜고 끄거나 주기를 바꿔요. 바꾼 값은 다음 수집부터 쓰고, 바꾼 내용은 관리자 기록에 남아요.')}"></div>
 
+  <!--/* 종류 거르기: 전체 · 기사 · 논문 (#193) */-->
+  <div role="tablist" class="tabs tabs-box w-fit" aria-label="출처 종류">
+    <a role="tab" class="tab" th:each="kindFilter : ${kindFilters}"
+       th:href="${kindFilter.name() == 'ALL'} ? @{/admin/sources} : @{/admin/sources(kind=${kindFilter.name()})}"
+       th:classappend="${kindFilter == selectedKindFilter} ? 'tab-active'"
+       th:text="${kindFilter.label}">전체</a>
+  </div>
+  <div role="note" class="alert alert-info alert-soft" th:if="${selectedKindFilter.name() == 'PAPER'}">
+    <i data-lucide="graduation-cap" class="size-5"></i>
+    <span>논문 출처의 요약·트렌드·KCI 키 상태는 보안 논문 화면에서 확인해요.</span>
+    <a class="link link-primary whitespace-nowrap text-sm" th:href="@{/admin/papers(tab='sources')}">보안 논문 출처 보기</a>
+  </div>
+
   <!--/* 켜진 출처 중 마지막 수집이 실패한 곳 */-->
   <div role="alert" class="alert alert-error alert-soft" th:if="${sourceHealth.hasFailingSource()}">
     <i data-lucide="triangle-alert" class="size-5"></i>
@@ -95,6 +108,7 @@
               <form method="post" th:id="'sourceForm' + ${sourceRow.id}" th:action="@{/admin/sources/{sourceId}(sourceId=${sourceRow.id})}"
                     data-confirm-title="수집 설정을 바꿀까요?" data-confirm-label="저장"
                     th:attr="data-confirm-message=|「${sourceRow.displayName}」 수집 설정을 저장해요. 끈 출처는 다음 수집부터 건너뛰어요.|">
+                <input type="hidden" name="kind" th:value="${selectedKindFilter.name()}"/>
                 <button type="submit" class="btn btn-primary btn-sm whitespace-nowrap"
                         th:attr="aria-label=${sourceRow.displayName} + ' 수집 설정 저장'">저장</button>
               </form>

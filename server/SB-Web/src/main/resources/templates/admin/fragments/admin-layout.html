@@ -64,7 +64,7 @@
         <span class="text-lg font-bold">시큐브리프</span>
         <span class="badge badge-primary badge-sm">관리자</span>
       </a>
-      <!-- 메뉴 22개를 1280x800 한 화면에: 줄 간격 줄임(admin.css) + 드물게 쓰는 설정·계정 묶음만 접음 (#188) -->
+      <!-- 메뉴 23개를 1280x800 한 화면에: 줄 간격 줄임(admin.css) + 드물게 쓰는 설정·계정 묶음만 접음 (#188) -->
       <ul class="menu admin-sidebar-menu w-full">
         <li class="menu-title">현황</li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'dashboard', '/admin', 'layout-dashboard', '대시보드')}"></li>
@@ -76,6 +76,7 @@
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'health', '/admin/health', 'heart-pulse', '이상 감지')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'briefings', '/admin/briefings', 'file-text', 'AI 브리핑')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'source-changes', '/admin/source-changes', 'file-diff', '원문 변경')}"></li>
+        <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'papers', '/admin/papers', 'graduation-cap', '보안 논문')}"></li>
         <li class="menu-title">분류</li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'catalog-tags', '/admin/catalog-tags', 'tags', '분류 태그')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'interests', '/admin/interests', 'chart-pie', '관심 기술·분류')}"></li>

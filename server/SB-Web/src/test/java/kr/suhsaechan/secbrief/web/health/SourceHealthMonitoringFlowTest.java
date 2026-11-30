@@ -271,7 +271,8 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
     private void clearHealthRows() {
         jdbcTemplate.update("delete from health_incident");
         jdbcTemplate.update("delete from review_item where kind_code = ?", HealthReviewKindHandler.KIND_CODE);
-        jdbcTemplate.update("delete from health_check_rule");
+        // 마이그레이션 시드 규칙(updated_by system, 논문 출처 멈춤·폭증 끔 #193)은 남김: 다른 테스트가 시드를 확인
+        jdbcTemplate.update("delete from health_check_rule where updated_by <> 'system'");
         jdbcTemplate.update("delete from operator_alert_dispatch");
         jdbcTemplate.update("delete from collect_run");
         jdbcTemplate.update("delete from article where original_url like ?", TEST_URL_PREFIX + "%");

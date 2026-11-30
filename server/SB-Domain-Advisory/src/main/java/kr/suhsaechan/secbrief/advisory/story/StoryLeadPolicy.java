@@ -30,7 +30,7 @@ public final class StoryLeadPolicy {
         return switch (kind) {
             case ADVISORY -> 0;
             case VULNERABILITY -> 1;
-            case NEWS -> 2;
+            case NEWS, PAPER -> 2;
         };
     }
 

@@ -13,6 +13,7 @@ import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
 import kr.suhsaechan.secbrief.advisory.constant.CollectStatus;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
+import kr.suhsaechan.secbrief.advisory.constant.PaperAbstractUse;
 import kr.suhsaechan.secbrief.common.entity.BaseEntity;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -84,6 +85,11 @@ public class Source extends BaseEntity {
     // 지난 글 1회 채우기(KISA 게시판 쪽 넘김)를 마친 시각 (null: 아직 안 함 또는 채우기 대상 아님, #96)
     private Instant backfillCompletedAt;
 
+    // 논문 출처의 초록 사용 범위 (기사 출처는 null, null 인 논문 출처는 제목·링크만, #193)
+    @Enumerated(EnumType.STRING)
+    @Column(length = 32)
+    private PaperAbstractUse paperAbstractUse;
+
     /**
      * DB 에 저장하지 않는 출처 값: 운영에서 내보낸 출처 값으로 수집기·정규화를 그대로 돌릴 때 씀 (로컬 요약 적재 도구)
      */
@@ -131,6 +137,21 @@ public class Source extends BaseEntity {
      */
     public void markBackfillCompleted(Instant completedAt) {
         this.backfillCompletedAt = completedAt;
+    }
+
+    /** 논문 출처인지 (#193: 수집·저장 경로가 기사와 따로) */
+    public boolean isPaperSource() {
+        return kind == ArticleKind.PAPER;
+    }
+
+    /** 논문 초록 사용 범위 (값이 없으면 제목·링크만) */
+    public PaperAbstractUse toPaperAbstractUse() {
+        return PaperAbstractUse.orTitleLinkOnly(paperAbstractUse);
+    }
+
+    /** 논문 초록 사용 범위 변경 (관리자 화면: 출처 약관을 확인한 뒤) */
+    public void changePaperAbstractUse(PaperAbstractUse paperAbstractUse) {
+        this.paperAbstractUse = paperAbstractUse;
     }
 
     private static String toStorableValidator(String validator, int maxLength) {

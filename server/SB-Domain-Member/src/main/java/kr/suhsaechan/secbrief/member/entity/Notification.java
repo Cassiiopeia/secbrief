@@ -12,6 +12,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -75,6 +76,13 @@ public class Notification {
     @OrderBy("position asc")
     private List<NotificationArticle> articles = new ArrayList<>();
 
+    // 논문 묶음(PAPER_DIGEST)에 담은 논문 id (보낸 순서, #193)
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "notification_paper", joinColumns = @JoinColumn(name = "notification_id"))
+    @OrderColumn(name = "position")
+    @Column(name = "paper_id", nullable = false)
+    private List<Long> paperIds = new ArrayList<>();
+
     /**
      * 긴급 알림 기록: 대표 종류, 알림 글, 묶인 기사 (알림 순서대로)
      */
@@ -100,6 +108,22 @@ public class Notification {
         Notification notification = createAlert(leadAlertCategory, title, body, articles, createdAt);
         notification.kind = kind;
         notification.pushDeviceId = pushDeviceId;
+        return notification;
+    }
+
+    /**
+     * 기기 1대 전용 논문 묶음 기록 (#193): 제목, 본문, 담은 논문 id (보낸 순서)
+     */
+    public static Notification createPaperDigest(long pushDeviceId, String title, String body, List<Long> paperIds,
+                                                 Instant createdAt) {
+        Notification notification = new Notification();
+        notification.kind = NotificationKind.PAPER_DIGEST;
+        notification.pushDeviceId = pushDeviceId;
+        notification.title = title;
+        notification.body = body;
+        notification.paperIds.addAll(paperIds);
+        notification.createdAt = createdAt.truncatedTo(ChronoUnit.MILLIS);
+        notification.updatedAt = notification.createdAt;
         return notification;
     }
 

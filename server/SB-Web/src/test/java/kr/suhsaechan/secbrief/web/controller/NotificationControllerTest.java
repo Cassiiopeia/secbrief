@@ -93,7 +93,8 @@ class NotificationControllerTest {
                 NotificationKind.NOTICE, null, List.of(), "서비스 점검 안내", "11월 30일 새벽에 점검해요.\n잠시 쉬어 가요.",
                 "https://secbrief.suhsaechan.kr", null, null, 0, true, CREATED_AT, CREATED_AT, null, List.of(), List.of(), null, null,
                 new NoticeImageResponse("/api/v1/notices/3/image?v=abc", 1200, 600, "점검 시간표"),
-                new NoticeCallToActionResponse(NoticeCallToActionKind.WEB_URL, "자세히 보기", "https://secbrief.suhsaechan.kr")));
+                new NoticeCallToActionResponse(NoticeCallToActionKind.WEB_URL, "자세히 보기", "https://secbrief.suhsaechan.kr"),
+                null));
 
         mockMvc.perform(get("/api/v1/notifications/3"))
                 .andExpect(status().isOk())

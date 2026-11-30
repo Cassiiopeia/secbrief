@@ -16,4 +16,9 @@ public interface PushDeviceRepository extends JpaRepository<PushDevice, Long> {
     // 발송 대상 전체: 켠 종류·관심 기술까지 한 번에 (기기마다 따로 조회하지 않게, 둘 중 하나만 있는 기기도)
     @Query("select distinct d from PushDevice d left join fetch d.enabledAlertCategories left join fetch d.interests")
     List<PushDevice> findAllWithAlertSettings();
+
+    // 논문 묶음을 켠 기기 (구독 분야까지 한 번에, #193)
+    @Query("select distinct d from PushDevice d left join fetch d.paperTopicCodes "
+            + "where d.paperDigestSettings.cadence <> kr.suhsaechan.secbrief.member.constant.PaperDigestCadence.OFF")
+    List<PushDevice> findAllWithPaperDigestEnabled();
 }

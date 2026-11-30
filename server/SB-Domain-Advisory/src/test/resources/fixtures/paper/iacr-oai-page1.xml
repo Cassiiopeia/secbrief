@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+  <responseDate>2026-11-30T12:00:00Z</responseDate>
+  <request verb="ListRecords" from="2026-11-22" metadataPrefix="oai_dc">https://eprint.iacr.org/oai</request>
+  <ListRecords>
+    <record>
+      <header>
+        <identifier>oai:eprint.iacr.org:2026/9001</identifier>
+        <datestamp>2026-11-29T20:00:00Z</datestamp>
+      </header>
+      <metadata>
+        <oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+          <dc:identifier>https://eprint.iacr.org/2026/9001</dc:identifier>
+          <dc:title>An  Invented &#34;Toy&#34; Signature Scheme</dc:title>
+          <dc:creator>Erin Madeup</dc:creator>
+          <dc:creator>Frank Notreal</dc:creator>
+          <dc:subject>Public-key cryptography</dc:subject>
+          <dc:description>We describe a toy scheme with parameter $n&lt;2^k$ for
+            testing only.</dc:description>
+          <dc:date>2026-11-29T20:00:00Z</dc:date>
+          <dc:date>2026-11-28T01:02:03Z</dc:date>
+          <dc:rights>https://creativecommons.org/licenses/by/4.0/</dc:rights>
+        </oai_dc:dc>
+      </metadata>
+    </record>
+    <record>
+      <header status="deleted">
+        <identifier>oai:eprint.iacr.org:2026/9002</identifier>
+        <datestamp>2026-11-29T20:00:00Z</datestamp>
+      </header>
+    </record>
+    <resumptionToken cursor="0" completeListSize="3">token/with+chars</resumptionToken>
+  </ListRecords>
+</OAI-PMH>

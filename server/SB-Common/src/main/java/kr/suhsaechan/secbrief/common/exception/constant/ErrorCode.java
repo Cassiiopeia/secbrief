@@ -145,7 +145,18 @@ public enum ErrorCode {
     ARTICLE_SOURCE_TEXT_REFETCH_NOT_SUPPORTED(HttpStatus.BAD_REQUEST, "이 출처는 요약할 글을 다시 받지 않아요. 원문 링크로 확인해 주세요."),
     ARTICLE_SOURCE_TEXT_NOT_RECOVERED(HttpStatus.BAD_GATEWAY, "원문에서 요약할 글을 받지 못했어요. 잠시 뒤 다시 해 주세요."),
     ARTICLE_BRIEF_NOT_FOUND(HttpStatus.BAD_REQUEST, "브리핑이 없는 기사예요. 화면을 새로 고쳐 주세요."),
-    ARTICLE_BRIEF_CHANGED(HttpStatus.CONFLICT, "그 사이 브리핑이 바뀌었어요. 새 브리핑은 따로 점검해요. 이 항목은 '문제 없음'으로 닫아 주세요.");
+    ARTICLE_BRIEF_CHANGED(HttpStatus.CONFLICT, "그 사이 브리핑이 바뀌었어요. 새 브리핑은 따로 점검해요. 이 항목은 '문제 없음'으로 닫아 주세요."),
+
+    // 보안 논문 (#193)
+    PAPER_TREND_NOT_FOUND(HttpStatus.NOT_FOUND, "그 주의 연구 트렌드가 없어요. 다른 주를 골라 주세요."),
+    PAPER_ABSTRACT_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "요약할 초록이 남아 있지 않은 논문이에요. 제목·링크만으로 두거나 숨겨 주세요."),
+    PAPER_TOPIC_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 연구 분야예요. 목록을 새로 고친 뒤 다시 골라 주세요."),
+    PAPER_TOPIC_CODE_INVALID(HttpStatus.BAD_REQUEST, "분야 코드는 영어 대문자·숫자·_ 로 32자 이내로 써 주세요."),
+    PAPER_TOPIC_DUPLICATED(HttpStatus.CONFLICT, "이미 있는 분야 코드예요. 다른 코드를 써 주세요."),
+    PAPER_TOPIC_OTHER_LOCKED(HttpStatus.BAD_REQUEST, "기타 분야는 숨길 수 없어요."),
+    PAPER_TOPIC_NAME_INVALID(HttpStatus.BAD_REQUEST, "분야 이름은 1~50자로 써 주세요."),
+    PAPER_TOPIC_DESCRIPTION_TOO_LONG(HttpStatus.BAD_REQUEST, "AI 설명은 300자 이내로 써 주세요."),
+    PAPER_TREND_SUMMARY_TOO_LONG(HttpStatus.BAD_REQUEST, "트렌드 단락은 1000자 이내로 써 주세요.");
 
     private final HttpStatus status;
     private final String message;

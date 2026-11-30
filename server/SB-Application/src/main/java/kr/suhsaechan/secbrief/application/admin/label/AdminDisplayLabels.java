@@ -19,13 +19,14 @@ public final class AdminDisplayLabels {
     }
 
     /**
-     * 기사 종류(NEWS, ADVISORY, VULNERABILITY) > 표시 이름(뉴스, 공지, 취약점)
+     * 기사 종류(NEWS, ADVISORY, VULNERABILITY, PAPER) > 표시 이름(뉴스, 공지, 취약점, 논문)
      */
     public static String ofArticleKind(ArticleKind kind) {
         return switch (kind) {
             case NEWS -> "뉴스";
             case ADVISORY -> "공지";
             case VULNERABILITY -> "취약점";
+            case PAPER -> "논문";
         };
     }
 
