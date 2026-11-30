@@ -21,6 +21,7 @@ import { ArticleFeedItem } from '../articles/article-feed-item';
 import { useArticleOpener } from '../articles/use-article-opener';
 import { ResponseGuideRow } from '../response-guide/response-guide-row';
 import { RESPONSE_GUIDE_SECTION_TEXTS } from '../response-guide/response-guide-texts';
+import { NotificationFeedbackBar } from './notification-feedback-bar';
 import { type AlertArticleEntryView, type AlertDetailBlock, toAlertDetailView } from './notification-detail-view';
 
 // 등장 순번: 머리 > 구역들 (구역은 머리 다음부터 차례로)
@@ -31,7 +32,7 @@ const ALERT_GUIDE_CARD_TITLE = '대응 안내';
 
 /**
  * 긴급 알림 상세 본문: 머리(종류 아이콘 + 제목 > 지표 배지 > 보낸 시각 > 한 줄 결론 > 묶음 안내) > 구역들
- * 구역 = 왜 알렸는지(종류별 이유) > 알린 기사마다 기사 행(누르면 기사 상세) + 대응 안내 카드
+ * 구역 = 왜 알렸는지(종류별 이유) > 알린 기사마다 기사 행(누르면 기사 상세) + 대응 안내 카드 > 피드백 줄 (#165)
  */
 export function AlertDetailContent({ detail }: { detail: AppNotificationDetail }) {
   const { colors } = useSbTheme();
@@ -73,6 +74,9 @@ export function AlertDetailContent({ detail }: { detail: AppNotificationDetail }
           </SbEntrance>
         ))
       )}
+      <SbEntrance order={FIRST_BLOCK_ORDER + detailView.blocks.length}>
+        <NotificationFeedbackBar notificationId={detail.id} />
+      </SbEntrance>
     </>
   );
 }

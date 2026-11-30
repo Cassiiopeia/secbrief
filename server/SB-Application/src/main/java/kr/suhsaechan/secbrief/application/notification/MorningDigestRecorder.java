@@ -51,7 +51,7 @@ public class MorningDigestRecorder {
     }
 
     /**
-     * 결과 반영: 티켓 저장·무효 기기 삭제 > 접수된 기기는 대기분 삭제·오늘 보냄·발송 시각, 실패한 기기는 기록 삭제
+     * 결과 반영: 티켓 저장·무효 기기 삭제 > 기록별 기기 수 > 접수된 기기는 대기분 삭제·오늘 보냄·발송 시각, 실패한 기기는 기록 삭제
      */
     @Transactional
     public void recordOutcomes(List<PushSendOutcome> outcomes, Map<String, DigestDelivery> deliveryByPushToken,
@@ -59,6 +59,10 @@ public class MorningDigestRecorder {
         Map<String, Long> deviceIdByPushToken = new HashMap<>();
         deliveryByPushToken.forEach((pushToken, delivery) -> deviceIdByPushToken.put(pushToken, delivery.pushDeviceId()));
         pushDeliveryRecorder.recordOutcomes(outcomes, deviceIdByPushToken, sentAt);
+        pushDeliveryRecorder.addDeliveryCounts(new NotificationDeliveryTally().addOutcomes(outcomes, pushToken -> {
+            DigestDelivery delivery = deliveryByPushToken.get(pushToken);
+            return delivery == null ? null : List.of(delivery.notificationId());
+        }, true, true));
         for (PushSendOutcome outcome : outcomes) {
             DigestDelivery delivery = deliveryByPushToken.get(outcome.pushToken());
             if (delivery == null) {

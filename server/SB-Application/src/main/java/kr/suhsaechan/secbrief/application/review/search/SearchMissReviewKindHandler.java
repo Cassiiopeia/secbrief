@@ -25,8 +25,6 @@ import kr.suhsaechan.secbrief.common.review.query.ReviewItemRow;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * 검색 실패 검색어 처리기 (#166, review_kind SEARCH_MISS): 별칭 추가(기존 제품·분야) · 카탈로그 제품 추가 · 무시
@@ -91,7 +89,7 @@ public class SearchMissReviewKindHandler implements ReviewKindHandler {
             case ADD_PRODUCT_ACTION -> addProduct(item, input);
             default -> throw new CustomException(ErrorCode.REVIEW_ACTION_NOT_FOUND);
         };
-        invalidateCatalogAfterCommit();
+        tagCatalogProvider.invalidateAfterCommit();
         long resultCount = articleSearchService.countKeywordMatches(item.getDisplayName());
         log.info("[review search miss] resolved : action={}, target={}, results={}", action.code(), resolvedTarget, resultCount);
         String resultMessage = resultCount > 0 ? "이제 이 검색어로 소식 " + resultCount + "건이 나와요"
@@ -130,18 +128,6 @@ public class SearchMissReviewKindHandler implements ReviewKindHandler {
         return CatalogTagKind.PRODUCT.name() + ALIAS_TARGET_DELIMITER + catalogTag.getCode();
     }
 
-    // 커밋 뒤 카탈로그 다시 읽게 (처리 중 다른 요청이 커밋 전 값을 캐시에 담아 30초 낡지 않게)
-    private void invalidateCatalogAfterCommit() {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            return;
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                tagCatalogProvider.invalidate();
-            }
-        });
-    }
 
     // 별칭 대상 선택지: 제품 > 기술 분야 (숨긴 것 포함), "제품 · 이름 (code)"
     private List<ReviewFieldOption> toAliasTargetOptions() {

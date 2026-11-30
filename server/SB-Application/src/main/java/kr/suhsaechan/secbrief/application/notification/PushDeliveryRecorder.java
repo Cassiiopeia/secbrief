@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 푸시 발송 결과 기록 공통 (긴급 알림·공지·방해 금지 모음·아침 요약): 티켓 저장, 무효 기기 삭제, 보류 저장, 알림함 발송 시각, 일별 발송 건수
+ * 푸시 발송 결과 기록 공통 (긴급 알림·공지·방해 금지 모음·아침 요약): 티켓 저장, 무효 기기 삭제, 보류 저장, 알림함 발송 시각, 일별 발송 건수, 기록별 기기 수
  * 호출부 트랜잭션에 합류 (없으면 메서드마다 새로)
  */
 @Component
@@ -85,14 +85,41 @@ public class PushDeliveryRecorder {
     }
 
     /**
-     * 보류분 발송 결과 반영: 티켓·무효 기기 > 보낸 보류분 삭제 > 알림함 기록 발송 시각
+     * 보류분 발송 결과 반영: 티켓·무효 기기 > 기록별 기기 수 > 보낸 보류분 삭제 > 알림함 기록 발송 시각
+     * notificationIdsByPushToken: 토큰 > 그 메시지에 담긴 보류분의 기록 번호 (모음이면 여러 개)
      */
     @Transactional
     public void recordHeldPushesSent(List<PushSendOutcome> outcomes, Map<String, Long> deviceIdByPushToken,
-                                     List<HeldPush> sentHeldPushes, Instant sentAt) {
+                                     Map<String, List<Long>> notificationIdsByPushToken, List<HeldPush> sentHeldPushes,
+                                     Instant sentAt) {
         recordOutcomes(outcomes, deviceIdByPushToken, sentAt);
+        // 대상은 보류할 때 셌고, 실패한 보류분은 남아 다음 틱에 다시 보냄
+        addDeliveryCounts(new NotificationDeliveryTally().addOutcomes(outcomes, notificationIdsByPushToken::get, false, false));
         heldPushRepository.deleteAllByIdInBatch(sentHeldPushes.stream().map(HeldPush::getId).toList());
         markPushed(sentHeldPushes.stream().map(HeldPush::getNotificationId).distinct().toList(), sentAt);
+    }
+
+    /**
+     * 기록별 받은 기기 수 더하기 (#148, 없는 기록은 건너뜀)
+     */
+    @Transactional
+    public void addDeliveryCounts(NotificationDeliveryTally tally) {
+        tally.getCountsByNotificationId().forEach((notificationId, counts) -> notificationRepository.addDeliveryCounts(
+                notificationId, counts.getTargetCount(), counts.getAcceptedCount(), counts.getFailedCount(),
+                counts.getUnregisteredCount()));
+    }
+
+    /**
+     * 처음 보내는 발송 계획의 기기 수 (#148): 지금 보낸 기기 결과 + 보류한 기기 (긴급 알림·공지 공통)
+     */
+    public static NotificationDeliveryTally toPlanTally(PushDeliveryPlan deliveryPlan, List<PushSendOutcome> outcomes) {
+        NotificationDeliveryTally tally = new NotificationDeliveryTally().addOutcomes(outcomes,
+                pushToken -> {
+                    Long notificationId = deliveryPlan.notificationIdByPushToken().get(pushToken);
+                    return notificationId == null ? null : List.of(notificationId);
+                }, true, true);
+        deliveryPlan.heldDeliveries().forEach(heldDelivery -> tally.addHeldTarget(heldDelivery.pushContent().notificationId()));
+        return tally;
     }
 
     // 발송 결과 > 일별 건수 (접수 / 무효 기기 / 실패)

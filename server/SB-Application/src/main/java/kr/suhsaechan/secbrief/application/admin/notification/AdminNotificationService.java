@@ -8,6 +8,8 @@ import kr.suhsaechan.secbrief.application.admin.usage.AdminUsageCountRow;
 import kr.suhsaechan.secbrief.application.admin.usage.AdminUsageCountService;
 import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageGroup;
 import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageKind;
+import kr.suhsaechan.secbrief.application.notification.feedback.NotificationFeedbackCountRow;
+import kr.suhsaechan.secbrief.application.notification.feedback.NotificationFeedbackRepository;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +19,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 /**
- * 관리자 알림 기록 (#129): 탭별 기록 쪽, 기록 상세, 최근 7일 기록·누름 수, 기기·대기 숫자, 일별 발송 결과·누름 수
+ * 관리자 알림 기록 (#129): 탭별 기록 쪽, 기록 상세(받은 기기 수 #148·피드백 #165), 최근 7일 기록·누름·피드백 수, 기기·대기 숫자, 일별 발송 결과·누름 수
  */
 @Service
 @RequiredArgsConstructor
@@ -30,6 +32,7 @@ public class AdminNotificationService {
 
     private final AdminNotificationQueryRepository adminNotificationQueryRepository;
     private final AdminUsageCountService adminUsageCountService;
+    private final NotificationFeedbackRepository notificationFeedbackRepository;
     private final Clock clock;
 
     /**
@@ -47,11 +50,17 @@ public class AdminNotificationService {
     public AdminNotificationDetail findDetail(long notificationId) {
         AdminNotificationRow row = adminNotificationQueryRepository.findRow(notificationId)
                 .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
-        return new AdminNotificationDetail(row, adminNotificationQueryRepository.findArticles(notificationId));
+        return new AdminNotificationDetail(row, adminNotificationQueryRepository.findArticles(notificationId),
+                notificationFeedbackRepository.countByNotification(notificationId));
     }
 
     public AdminNotificationRecordStats countRecentRecords() {
         return adminNotificationQueryRepository.countRecords(clock.instant().minus(RECENT_RECORD_DURATION));
+    }
+
+    /** 최근 7일 피드백 종류·사유별 건수 (#165) */
+    public List<NotificationFeedbackCountRow> countRecentFeedbacks() {
+        return notificationFeedbackRepository.countSince(clock.instant().minus(RECENT_RECORD_DURATION));
     }
 
     public AdminNotificationDeviceStats countDevices() {
