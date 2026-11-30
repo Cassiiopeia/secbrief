@@ -87,6 +87,18 @@ public class AdminCatalogTagService {
         return catalogTag;
     }
 
+    /** 분류 낱말 빼기 (알림 오탐 처리, #165): 그 종류에 없는 code 면 대상 오류, 없는 낱말이면 ALERT_MISMATCH_TERM_NOT_FOUND */
+    @Transactional
+    public CatalogTag removeMatchTerm(CatalogTagKind kind, String code, String term) {
+        CatalogTag catalogTag = catalogTagRepository.findByKindAndCode(kind, code)
+                .orElseThrow(() -> new CustomException(ErrorCode.CATALOG_TAG_NOT_FOUND));
+        if (!catalogTag.removeMatchTerm(term)) {
+            throw new CustomException(ErrorCode.ALERT_MISMATCH_TERM_NOT_FOUND);
+        }
+        tagCatalogProvider.invalidate();
+        return catalogTag;
+    }
+
     /** 기사 전체 다시 분류 (분류 틱이 차례로, 알림은 다시 보내지 않음) */
     public int requestReclassificationOfAll() {
         return articleClassificationService.requestReclassificationOfAll();

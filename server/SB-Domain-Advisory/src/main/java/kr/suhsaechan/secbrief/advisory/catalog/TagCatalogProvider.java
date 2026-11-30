@@ -6,6 +6,8 @@ import java.time.Instant;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * 분류 태그 스냅샷 제공: 30초마다 DB 에서 다시 읽음, 관리자 변경 직후에는 invalidate 로 바로
@@ -39,6 +41,20 @@ public class TagCatalogProvider {
     /** 다음 조회 때 DB 에서 다시 읽게 함 (관리자 변경 뒤) */
     public void invalidate() {
         cachedCatalog = null;
+    }
+
+    /** 트랜잭션 커밋 뒤 다시 읽게 함 (처리 중 다른 요청이 커밋 전 값을 캐시에 담아 30초 낡지 않게, 트랜잭션 밖이면 바로) */
+    public void invalidateAfterCommit() {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            invalidate();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                invalidate();
+            }
+        });
     }
 
     private TagCatalog load() {

@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import type { InboxNotificationKind, AppNotificationSummary } from '@/data/models/app-notification';
@@ -7,6 +8,7 @@ import { SbListEntrance, SbSectionHeader, SbVirtualList, createSbRefreshControl,
 
 import { usePullRefresh } from '../articles/use-pull-refresh';
 import { toNoticeDetailRoute, toNotificationDetailRoute } from '../navigation/app-routes';
+import { NotificationInboxFeedbackSheet } from './notification-inbox-feedback-sheet';
 import { NotificationInboxListFooter, NotificationInboxListState } from './notification-inbox-list-states';
 import { reportNotificationOpenedOnce } from './notification-open-reporter';
 import { NotificationInboxRow } from './notification-inbox-row';
@@ -37,44 +39,58 @@ export function NotificationInboxList({ kind }: { kind: InboxNotificationKind })
     router.push(kind === 'NOTICE' ? toNoticeDetailRoute(String(rowView.id)) : toNotificationDetailRoute(String(rowView.id)));
   };
 
+  // 관련 없어요를 누른 긴급 알림 (시트 1개를 목록이 가짐, 누를 때마다 새로 열리게 순번, #165)
+  const [feedbackTarget, setFeedbackTarget] = useState<{ notificationId: number; requestNumber: number } | undefined>(undefined);
+  const openFeedback = (rowView: NotificationInboxRowView) =>
+    setFeedbackTarget((current) => ({ notificationId: rowView.id, requestNumber: (current?.requestNumber ?? 0) + 1 }));
+
   const onEndReached = () => {
     // 이미 불러오는 중이면 다시 부르지 않음
     if (notificationPagesQuery.hasNextPage && !notificationPagesQuery.isFetchingNextPage) void notificationPagesQuery.fetchNextPage();
   };
 
   return (
-    <SbVirtualList
-      data={listItems}
-      keyExtractor={(listItem) => listItem.key}
-      getItemType={(listItem) => listItem.type}
-      renderItem={({ item: listItem }) =>
-        listItem.type === 'header' ? (
-          <SbSectionHeader title={listItem.title} />
-        ) : (
-          <SbListEntrance itemIndex={listItem.indexInSection}>
-            <NotificationInboxRow rowView={listItem.rowView} onPress={() => openNotification(listItem.rowView)} />
-          </SbListEntrance>
-        )
-      }
-      ListEmptyComponent={
-        <NotificationInboxListState
-          kind={kind}
-          isLoading={notificationPagesQuery.isPending || !isBaselineReady}
-          error={notificationPagesQuery.isError ? notificationPagesQuery.error : undefined}
-          onRetry={() => void notificationPagesQuery.refetch()}
-        />
-      }
-      ListFooterComponent={
-        <NotificationInboxListFooter
-          kind={kind}
-          isFetchingNextPage={notificationPagesQuery.isFetchingNextPage}
-          isAtEnd={!notificationPagesQuery.hasNextPage && rowViews.length > 0}
-        />
-      }
-      onEndReached={onEndReached}
-      contentContainerStyle={styles.content}
-      refreshControl={createSbRefreshControl({ colors, isRefreshing: isPullRefreshing, onRefresh: onPullRefresh })}
-    />
+    <>
+      <SbVirtualList
+        data={listItems}
+        keyExtractor={(listItem) => listItem.key}
+        getItemType={(listItem) => listItem.type}
+        renderItem={({ item: listItem }) =>
+          listItem.type === 'header' ? (
+            <SbSectionHeader title={listItem.title} />
+          ) : (
+            <SbListEntrance itemIndex={listItem.indexInSection}>
+              <NotificationInboxRow
+                rowView={listItem.rowView}
+                onPress={() => openNotification(listItem.rowView)}
+                onFeedbackPress={kind === 'ALERT' ? () => openFeedback(listItem.rowView) : undefined}
+              />
+            </SbListEntrance>
+          )
+        }
+        ListEmptyComponent={
+          <NotificationInboxListState
+            kind={kind}
+            isLoading={notificationPagesQuery.isPending || !isBaselineReady}
+            error={notificationPagesQuery.isError ? notificationPagesQuery.error : undefined}
+            onRetry={() => void notificationPagesQuery.refetch()}
+          />
+        }
+        ListFooterComponent={
+          <NotificationInboxListFooter
+            kind={kind}
+            isFetchingNextPage={notificationPagesQuery.isFetchingNextPage}
+            isAtEnd={!notificationPagesQuery.hasNextPage && rowViews.length > 0}
+          />
+        }
+        onEndReached={onEndReached}
+        contentContainerStyle={styles.content}
+        refreshControl={createSbRefreshControl({ colors, isRefreshing: isPullRefreshing, onRefresh: onPullRefresh })}
+      />
+      {feedbackTarget !== undefined && (
+        <NotificationInboxFeedbackSheet key={feedbackTarget.requestNumber} notificationId={feedbackTarget.notificationId} />
+      )}
+    </>
   );
 }
 

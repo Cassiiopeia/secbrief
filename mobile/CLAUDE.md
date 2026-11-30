@@ -49,6 +49,7 @@ mobile/
 - 알림 상세(`notifications/[id]`)·공지 상세(`notices/[id]`)는 받은 글 종류가 경로와 다르면 맞는 경로로 바꿔 연다 (`toDetailRouteForReceivedKind`).
 - 알림을 누르면 `notification-target-route.ts` 가 열 곳을 정한다: `targetScreen=alertLevel` 경보단계 화면 (#87) > `articleId` 기사 상세 > `notificationKind=NOTICE` 공지 상세 > `notificationId` 알림 상세 > `QUIET_HOURS_DIGEST` 알림함 > 이전 서버의 `targetTab`. 이동은 화면 스택이 준비된 뒤 (`use-is-root-navigator-ready`).
 - 알림함 읽음 기록(본 번호·연 글)과 방해 금지 시간은 기기에만 둔다 (`secbrief.notificationReadState`, `secbrief.quietHours`). 방해 금지 시간은 알림 기기 등록(`PUT /api/v1/push-devices` 의 `quietHours`)으로 서버에도 보낸다.
+- 알림 피드백 (#165): 알림 상세(긴급·아침 요약) 맨 아래 "도움됐어요 · 관련 없어요" 줄, 알림함 긴급 알림 행 오른쪽 아래 관련 없어요 버튼. 관련 없어요는 사유 시트(서버 사유 목록, 행 1번 누름 = 보냄) > 결과 시트(보내게 한 관심 기술마다 알림 받기 알약, 관심 기술 밖 종류면 알림 설정 열기). 토큰은 권한이 있을 때만 붙인다(`findPushTokenWithoutAsking`). 문구는 `notification-feedback-texts.ts` 한 곳.
 - 알림 종류 문구(이름·배지·알린 이유)와 종류 아이콘(`icon`, 공지·아침 요약은 `NOTIFICATION_KIND_ICONS`)은 `features/notifications/alert-category-texts.ts` 가 단일 원본이다. 타일은 디자인 시스템 `SbKindIconTile` 하나, 행·상세 머리 값은 `notification-headline-view.ts` 하나로 만든다 (서버 `highlight`, 이전 서버면 서버 제목·대표 기사 제목, #124).
 - **분류 태그(기술 분야·생태계·제품·제품 묶음)는 서버 카탈로그가 단일 원본이다 (#93).** `GET /api/v1/catalog/tags` 를 ETag 로 받아 기기에 저장(`secbrief.tagCatalog`)하고 앱 시작·앞으로 올 때 다시 묻는다 (`TagCatalogSyncEffect`). 앱에 목록·이름·묶음을 쓰지 않는다 (`tests/architecture` 가 서버 시드 이름·code 를 글자로 쓰면 막음). 모르는 code 는 그리지 않는다.
 - 관심 기술·받는 방식은 기기에 저장(`secbrief.alertInterests`, `secbrief.alertDigest`)하고 기기 등록 때 서버에도 보낸다. 서버가 돌려준 code(지워진 것은 빠짐)로 기기 값을 맞춘다. 알림을 못 쓰는 기기(웹)는 기기에만 저장해 내 기술 칩에만 쓴다.

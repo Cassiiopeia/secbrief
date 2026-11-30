@@ -22,6 +22,7 @@ import java.util.Objects;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
+import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
 import kr.suhsaechan.secbrief.advisory.constant.SummaryStatus;
 import kr.suhsaechan.secbrief.advisory.change.NvdRecordRefresh;
 import kr.suhsaechan.secbrief.advisory.classification.ArticleClassification;
@@ -319,6 +320,11 @@ public class Article extends BaseEntity {
     /** 분류 결과 반영: 분야·생태계·제품·패키지·근거 + 주요 + 분류 시각 */
     public void applyClassification(ArticleClassification classification, boolean isNotable, Instant classifiedAt) {
         classificationState.apply(classification, isNotable, classifiedAt);
+    }
+
+    /** 분류 code 1개 빼기 (알림 오탐 처리, #165): 제품·생태계는 비우고 분야는 대체 code (other, 없으면 null) */
+    public void removeClassificationCode(CatalogTagKind kind, String replacementFieldCode) {
+        classificationState.removeCode(kind, replacementFieldCode);
     }
 
     /** 다시 분류 대기로 (관리자 다시 분류, 제목이 바뀜) */

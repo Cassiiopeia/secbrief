@@ -78,7 +78,7 @@ public class UrgentAlertRecorder {
     }
 
     /**
-     * 발송 결과 반영: 기사 알림 처리 표시 > 티켓 저장·무효 기기 삭제 > 보류 저장 > 아침 요약 대기분 > 접수된 건 있으면 기록에 발송 시각
+     * 발송 결과 반영: 기사 알림 처리 표시 > 티켓 저장·무효 기기 삭제 > 보류 저장 > 기록별 기기 수 > 아침 요약 대기분 > 접수된 건 있으면 기록에 발송 시각
      * notificationIds: 이번 틱의 공통·기기 전용 기록 (없으면 빈 목록)
      */
     @Transactional
@@ -88,6 +88,7 @@ public class UrgentAlertRecorder {
         articleRepository.markUrgentNotified(articleIds, notifiedAt);
         pushDeliveryRecorder.recordOutcomes(outcomes, deliveryPlan.deviceIdByPushToken(), notifiedAt);
         pushDeliveryRecorder.holdDeliveries(deliveryPlan.heldDeliveries(), notifiedAt);
+        pushDeliveryRecorder.addDeliveryCounts(PushDeliveryRecorder.toPlanTally(deliveryPlan, outcomes));
         Set<String> unregisteredPushTokens = outcomes.stream()
                 .filter(outcome -> outcome.status() == PushSendStatus.DEVICE_NOT_REGISTERED)
                 .map(PushSendOutcome::pushToken)

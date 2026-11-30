@@ -45,7 +45,9 @@ public enum AdminAuditAction {
     LOG_DOWNLOAD("로그 내려받기", "LOG"),
     REVIEW_ITEM_IGNORE("검토 후보 무시", "REVIEW_ITEM"),
     SEARCH_QUERY_ALIAS_ADD("검색어 별칭 추가", "REVIEW_ITEM"),
-    SEARCH_QUERY_PRODUCT_ADD("검색어로 제품 추가", "REVIEW_ITEM");
+    SEARCH_QUERY_PRODUCT_ADD("검색어로 제품 추가", "REVIEW_ITEM"),
+    ALERT_MISMATCH_ALIAS_REMOVE("알림 오탐 별칭 빼기", "REVIEW_ITEM"),
+    ALERT_MISMATCH_ARTICLE_TAG_REMOVE("알림 오탐 기사 태그 빼기", "REVIEW_ITEM");
 
     private final String label;
     private final String targetType;

@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import java.time.Instant;
 import kr.suhsaechan.secbrief.advisory.classification.ArticleClassification;
+import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
 import kr.suhsaechan.secbrief.advisory.constant.ClassificationSource;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -73,6 +74,17 @@ public class ArticleClassificationState {
 
     void changeAiFieldCode(String aiFieldCode) {
         this.aiFieldCode = aiFieldCode;
+    }
+
+    // 분류 code 1개 빼기 (분류 시각 그대로: 다시 분류하면 규칙대로 돌아올 수 있음)
+    void removeCode(CatalogTagKind kind, String replacementFieldCode) {
+        switch (kind) {
+            case PRODUCT -> this.productCode = null;
+            case ECOSYSTEM -> this.ecosystemCode = null;
+            case FIELD -> this.fieldCode = replacementFieldCode;
+            default -> {
+            }
+        }
     }
 
     // 분류 대기로 (분류 값은 다음 분류가 덮어씀)
