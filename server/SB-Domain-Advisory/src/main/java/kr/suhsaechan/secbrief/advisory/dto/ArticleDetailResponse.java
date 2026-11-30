@@ -11,6 +11,7 @@ import kr.suhsaechan.secbrief.advisory.entity.ArticleSummaryState;
  * 브리핑이 있는 기사: brief + 이전 구조 3개(브리핑에서 옮긴 값, 이전 앱 빌드용), 이전 요약만 있는 기사: brief null + 이전 구조 3개
  * 요약이 없으면(입력 없음·대기·실패) brief·summary null, keyPoints 빈 목록, isAiSummarized false: 화면은 제목·사실 값·원문 링크로 열림
  * 원문 변경(#153)은 changes·isBriefRefreshPending·epss, 대응 모아보기(#71)는 responseGuideSections (빈 구역은 빼고 화면 순서대로), relatedItems 는 이전 앱 빌드·모아보기가 빌 때를 위해 계속 채움
+ * 같은 사건 보도(#163)는 storyArticles (대표 먼저 > 최신순, 자기 자신 제외, 묶음 없으면 빈 목록)
  */
 public record ArticleDetailResponse(
         ArticleResponse article,
@@ -34,7 +35,8 @@ public record ArticleDetailResponse(
         // 원문이 바뀌어 브리핑을 다시 쓰려고 기다리는 중 (지금 brief 는 바뀌기 전 원문 기준)
         @JsonProperty("isBriefRefreshPending") boolean isBriefRefreshPending,
         // FIRST EPSS (없으면 null)
-        ArticleEpssResponse epss
+        ArticleEpssResponse epss,
+        List<StoryArticleResponse> storyArticles
 ) {
 
     /** 원문 변경 없이 (이전 호출부·테스트용) */
@@ -43,13 +45,21 @@ public record ArticleDetailResponse(
         return of(article, relatedArticles, responseGuideSections, List.of());
     }
 
+    /** 같은 사건 묶음 없이 (이전 호출부·테스트용) */
     public static ArticleDetailResponse of(Article article, List<Article> relatedArticles,
                                            List<ResponseGuideSectionResponse> responseGuideSections,
                                            List<ArticleChange> changes) {
+        return of(article, null, relatedArticles, responseGuideSections, changes, List.of());
+    }
+
+    public static ArticleDetailResponse of(Article article, ArticleStorySummaryResponse storySummary,
+                                           List<Article> relatedArticles,
+                                           List<ResponseGuideSectionResponse> responseGuideSections,
+                                           List<ArticleChange> changes, List<StoryArticleResponse> storyArticles) {
         ArticleSummaryState summaryState = article.getSummaryState();
         boolean isAiSummarized = summaryState.isSummarized();
         return new ArticleDetailResponse(
-                ArticleResponse.from(article),
+                ArticleResponse.from(article).withStory(storySummary),
                 summaryState.hasBrief() ? ArticleBriefResponse.from(summaryState.getBrief()) : null,
                 isAiSummarized ? summaryState.getSummary() : null,
                 isAiSummarized ? summaryState.getKeyPoints() : List.of(),
@@ -61,6 +71,7 @@ public record ArticleDetailResponse(
                 responseGuideSections,
                 changes.stream().map(ArticleChangeResponse::from).toList(),
                 summaryState.isRefreshPending(),
-                ArticleEpssResponse.fromOrNull(article.getEpssState()));
+                ArticleEpssResponse.fromOrNull(article.getEpssState()),
+                storyArticles);
     }
 }

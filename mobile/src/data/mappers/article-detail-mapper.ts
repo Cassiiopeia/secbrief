@@ -1,5 +1,5 @@
-import type { ArticleDetail } from '../models/article-detail';
-import { type ArticleApiResponse, toBriefingItem } from './api-response-mapper';
+import type { ArticleDetail, StoryArticle } from '../models/article-detail';
+import { type ArticleApiResponse, isArticleApiResponse, toBriefingItem } from './api-response-mapper';
 import { type ArticleBriefApiResponse, toArticleBrief } from './article-brief-mapper';
 import { toArticleEpss, toArticleSourceChanges } from './article-source-change-mapper';
 import { toResponseGuideSections } from './response-guide-mapper';
@@ -24,6 +24,8 @@ export interface ArticleDetailApiResponse {
   changes?: unknown;
   isBriefRefreshPending?: boolean | null;
   epss?: unknown;
+  /** 같은 사건 보도 (#163). 이 필드가 생기기 전 서버는 아예 안 줌 (모양은 여기서 확인) */
+  storyArticles?: unknown;
 }
 
 /** 기사 상세 응답 > 상세 (요약이 아직 없으면 summary 없음·keyPoints 빈 배열, 없는 목록은 빈 배열, 브리핑·대응 모아보기는 읽을 수 있을 때만) */
@@ -43,5 +45,17 @@ export function toArticleDetail(response: ArticleDetailApiResponse): ArticleDeta
     sourceChanges: toArticleSourceChanges(response.changes),
     isBriefRefreshPending: response.isBriefRefreshPending === true,
     epss: toArticleEpss(response.epss),
+    storyArticles: toStoryArticles(response.storyArticles),
   };
+}
+
+// 같은 사건 보도: 배열이 아니거나 기사 모양이 아닌 행은 뺌
+function toStoryArticles(storyArticles: unknown): StoryArticle[] {
+  if (!Array.isArray(storyArticles)) return [];
+  return storyArticles.flatMap((storyArticle: unknown) => {
+    if (typeof storyArticle !== 'object' || storyArticle === null) return [];
+    const candidate = storyArticle as { article?: unknown; isLead?: unknown };
+    if (!isArticleApiResponse(candidate.article)) return [];
+    return [{ article: toBriefingItem(candidate.article), isLead: candidate.isLead === true }];
+  });
 }

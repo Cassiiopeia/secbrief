@@ -26,6 +26,7 @@ const baseDetail: ArticleDetail = {
   responseGuideSections: [],
   sourceChanges: [],
   isBriefRefreshPending: false,
+  storyArticles: [],
 };
 
 describe('바뀐 내용 줄', () => {

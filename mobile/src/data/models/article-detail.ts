@@ -51,4 +51,12 @@ export interface ArticleDetail {
   isBriefRefreshPending: boolean;
   /** FIRST EPSS (없으면 없음) */
   epss?: ArticleEpss;
+  /** 같은 사건 보도 (#163, 대표 먼저 > 최신순, 자기 자신 제외). 묶음 없음·이전 서버면 빈 배열 */
+  storyArticles: StoryArticle[];
+}
+
+/** 같은 사건 보도 1건: 기사 + 묶음 대표인지 */
+export interface StoryArticle {
+  article: BriefingItem;
+  isLead: boolean;
 }

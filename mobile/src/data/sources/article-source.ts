@@ -10,7 +10,7 @@ import type { ArticlePage } from '../models/article-page';
 import type { ArticleFilter } from '../models/briefing-item';
 import { fetchApiData } from './secbrief-api-client';
 
-/** 소식 목록 한 페이지 조회: GET /api/v1/articles (필터 없으면 전체, cursor 는 다음 페이지 위치) */
+/** 소식 목록 한 페이지 조회: GET /api/v1/articles (필터 없으면 전체, cursor 는 다음 페이지 위치, 같은 사건은 1건으로 접음) */
 export async function fetchArticlePage(filter: ArticleFilter, cursor?: string): Promise<ArticlePage> {
   const response = await fetchApiData<ArticlePageApiResponse>('/api/v1/articles', {
     kind: filter.kind && toApiKind(filter.kind),
@@ -29,6 +29,8 @@ export async function fetchArticlePage(filter: ArticleFilter, cursor?: string): 
     collectedSince: filter.collectedSince?.toISOString(),
     isUrgent: filter.isUrgent ? 'true' : undefined,
     isKev: filter.isKev ? 'true' : undefined,
+    // 같은 사건 묶음은 조건에 맞는 가장 최근 1건만 (#163, 이전 서버는 모르는 값이라 무시)
+    isStoryCollapsed: 'true',
     cursor,
   });
   return toArticlePage(response);
