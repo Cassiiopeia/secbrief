@@ -29,7 +29,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 주간 트렌드 만들기 (#193): 주(서울 월요일) 분야별 건수·지난주 건수·대표 논문 3편 저장 > 논문이 있는 분야마다 AI 단락 초안
- * 지난주(끝난 주) 행이 없으면 주기 작업이 1번 만들고, 관리자는 아무 주나 다시 만들 수 있음 (게시·관리자가 고친 단락은 덮지 않음)
+ * 주기 작업: 지난주(끝난 주) 건수·대표 논문을 매번 다시 계산, 단락은 없는 분야만 1번 (#209)
+ * 관리자 다시 만들기: 아무 주나 건수 + 초안 단락 다시 씀 (게시·관리자가 고친 단락은 덮지 않음)
  */
 @Slf4j
 @Service
@@ -60,25 +61,31 @@ public class PaperTrendService {
         this.clock = clock;
     }
 
-    /** 지난주(끝난 주) 트렌드가 없으면 만듦 (주기 작업), 반환: 만들었는지 */
-    public boolean generateLastWeekIfMissing() {
-        LocalDate lastWeekStartDate = toLastCompletedWeekStartDate(clock.instant());
-        if (!paperTrendWeekRepository.findAllByWeekStartDate(lastWeekStartDate).isEmpty()) {
-            return false;
-        }
-        generateWeek(lastWeekStartDate);
-        return true;
+    /**
+     * 지난주(끝난 주) 다시 계산 (주기 작업): 건수·대표 논문 갱신 > 단락 없는 분야만 AI 단락
+     * 수집·요약이 늦게 끝난 논문도 다음 주기에 반영 (#209)
+     * @return 단락을 쓴 분야 수
+     */
+    public int refreshLastWeek() {
+        return generate(toLastCompletedWeekStartDate(clock.instant()), false);
     }
 
     /**
-     * 주 1개 만들기: 건수·대표 논문 저장 (트랜잭션 1번) > 논문 있는 분야마다 단락 초안 (AI 호출은 트랜잭션 밖)
+     * 주 1개 다시 만들기 (관리자): 건수·대표 논문 저장 > 논문 있는 분야마다 초안 단락 다시 씀
      * @return 단락을 쓴 분야 수
      */
     public int generateWeek(LocalDate weekStartDate) {
+        return generate(weekStartDate, true);
+    }
+
+    // 건수·대표 논문 저장 (트랜잭션 1번) > 단락 초안 (AI 호출은 트랜잭션 밖)
+    private int generate(LocalDate weekStartDate, boolean isDraftRewriteAllowed) {
         List<PaperTopic> topics = paperTopicQueryService.findVisibleTopics();
-        List<Long> trendWeekIdsToWrite = transactionTemplate.execute(status -> saveCounts(weekStartDate, topics));
+        List<Long> trendWeekIdsToWrite =
+                transactionTemplate.execute(status -> saveCounts(weekStartDate, topics, isDraftRewriteAllowed));
         int writtenCount = 0;
-        if (trendWeekIdsToWrite == null || !paperTrendWriter.isAvailable() || aiDailyBudgetGuard.isBudgetExhausted()) {
+        if (trendWeekIdsToWrite == null || trendWeekIdsToWrite.isEmpty() || !paperTrendWriter.isAvailable()
+                || aiDailyBudgetGuard.isBudgetExhausted()) {
             return writtenCount;
         }
         Map<String, String> topicNameByCode = topics.stream()
@@ -92,7 +99,7 @@ public class PaperTrendService {
                 break;
             }
         }
-        log.info("[paper trend] generated : week={}, topics={}, written={}", weekStartDate, topics.size(), writtenCount);
+        log.info("[paper trend] summaries written : week={}, written={}", weekStartDate, writtenCount);
         return writtenCount;
     }
 
@@ -101,12 +108,14 @@ public class PaperTrendService {
         return SeoulCalendar.toSeoulDate(SeoulCalendar.startOfWeek(now)).minusWeeks(1);
     }
 
-    // 분야별 건수·지난주 건수·대표 논문 저장, 반환: 단락을 쓸 행 id (논문이 있고 아직 초안인 분야)
-    private List<Long> saveCounts(LocalDate weekStartDate, List<PaperTopic> topics) {
+    // 분야별 건수·지난주 건수·대표 논문 저장 (몇 번 돌려도 같은 결과), 반환: 단락을 쓸 행 id
+    // 단락을 쓸 행: 대표 논문 있음 + 자동 초안 상태 + (다시 쓰기 허용 또는 아직 단락 없음)
+    private List<Long> saveCounts(LocalDate weekStartDate, List<PaperTopic> topics, boolean isDraftRewriteAllowed) {
         Instant weekStart = weekStartDate.atStartOfDay(SeoulCalendar.SEOUL).toInstant();
         Instant weekEnd = weekStartDate.plusWeeks(1).atStartOfDay(SeoulCalendar.SEOUL).toInstant();
         Instant previousWeekStart = weekStartDate.minusWeeks(1).atStartOfDay(SeoulCalendar.SEOUL).toInstant();
-        Map<String, Long> countByTopic = toCountByTopic(paperRepository.countByTopicPublishedBetween(weekStart, weekEnd));
+        List<PaperTopicCount> weekTopicCounts = paperRepository.countByTopicPublishedBetween(weekStart, weekEnd);
+        Map<String, Long> countByTopic = toCountByTopic(weekTopicCounts);
         Map<String, Long> previousCountByTopic =
                 toCountByTopic(paperRepository.countByTopicPublishedBetween(previousWeekStart, weekStart));
         Instant generatedAt = clock.instant();
@@ -120,10 +129,14 @@ public class PaperTrendService {
             trendWeek.refreshCounts(paperCount, previousCountByTopic.getOrDefault(topic.getCode(), 0L).intValue(),
                     representativePaperIds, generatedAt);
             PaperTrendWeek savedTrendWeek = paperTrendWeekRepository.save(trendWeek);
-            if (!representativePaperIds.isEmpty() && savedTrendWeek.getEditedBy() == null) {
+            if (!representativePaperIds.isEmpty() && savedTrendWeek.isDraftSummaryWritable()
+                    && (isDraftRewriteAllowed || !savedTrendWeek.hasTrendSummary())) {
                 trendWeekIdsToWrite.add(savedTrendWeek.getId());
             }
         }
+        log.info("[paper trend] counts saved : week={}, papers={}, pendingTopic={}, toWrite={}", weekStartDate,
+                countByTopic.values().stream().mapToLong(Long::longValue).sum(), countPendingTopic(weekTopicCounts),
+                trendWeekIdsToWrite.size());
         return trendWeekIdsToWrite;
     }
 
@@ -154,10 +167,18 @@ public class PaperTrendService {
         return new PaperTrendPaper(paper.getDisplayTitle(), summary.oneLine(), summary.result());
     }
 
-    // 분야 없는 논문(요약 전)은 세지 않음
+    // 분야 없는 논문(요약 전·요약 실패)은 세지 않음: 총 편수 = 분야 막대 합이 되도록 (요약 끝나면 다음 주기에 반영)
     private static Map<String, Long> toCountByTopic(List<PaperTopicCount> topicCounts) {
         return topicCounts.stream()
                 .filter(topicCount -> topicCount.getTopicCode() != null)
                 .collect(Collectors.toMap(PaperTopicCount::getTopicCode, PaperTopicCount::getPaperCount));
+    }
+
+    // 분야가 아직 없는 논문 수 (로그용: 요약 대기로 빠진 편수)
+    private static long countPendingTopic(List<PaperTopicCount> topicCounts) {
+        return topicCounts.stream()
+                .filter(topicCount -> topicCount.getTopicCode() == null)
+                .mapToLong(PaperTopicCount::getPaperCount)
+                .sum();
     }
 }

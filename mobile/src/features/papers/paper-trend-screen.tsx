@@ -23,6 +23,8 @@ import { PaperCardItem } from './paper-card-item';
 import { toPaperCardView, toPaperTopicNameByCode } from './paper-card-view';
 import {
   isPaperTrendEmpty,
+  isPaperTrendWeekCollecting,
+  toPaperTrendCollectingMessage,
   toPaperTrendTopicViews,
   toPaperTrendTotalDetail,
   toPaperWeekChipOptions,
@@ -82,13 +84,10 @@ export function PaperTrendScreen() {
   }
 }
 
-/** 트렌드 본문: 주 고르기 > 주 전체 타일 > 분야 막대 > 분야별 구역(단락 + 대표 논문) */
+/** 트렌드 본문: 주 고르기 > 주 전체 타일 > 분야 막대 > 분야별 구역(단락 + 대표 논문), 0편 주는 주 고르기 > 모으는 중 안내 */
 function PaperTrendContent({ trend }: { trend: PaperTrend }) {
-  const topicNameByCode = toPaperTopicNameByCode(usePaperTopics().data);
-  const topicViews = toPaperTrendTopicViews(trend);
   const weekChipOptions = toPaperWeekChipOptions(trend.availableWeekStartDates);
   const selectedWeekStartDate = trend.weekStartDateValue ?? weekChipOptions[0]?.value ?? '';
-  const now = new Date();
 
   return (
     <View>
@@ -102,6 +101,27 @@ function PaperTrendContent({ trend }: { trend: PaperTrend }) {
           />
         </View>
       )}
+      {isPaperTrendWeekCollecting(trend) ? (
+        <SbEmptyState
+          illustration="feedEmpty"
+          title={toPaperTrendCollectingMessage(trend)}
+          description="모이면 분야별 연구 흐름을 보여 드릴게요."
+        />
+      ) : (
+        <PaperTrendWeekBody trend={trend} />
+      )}
+    </View>
+  );
+}
+
+/** 주 1개 본문: 주 전체 타일 > 분야 막대 > 분야별 구역 (논문 있는 분야만) */
+function PaperTrendWeekBody({ trend }: { trend: PaperTrend }) {
+  const topicNameByCode = toPaperTopicNameByCode(usePaperTopics().data);
+  const topicViews = toPaperTrendTopicViews(trend);
+  const now = new Date();
+
+  return (
+    <View>
       <View style={styles.totalTile}>
         <SbStatTile
           label={toPaperWeekRangeLabel(trend) ?? ''}
@@ -124,15 +144,15 @@ function PaperTrendContent({ trend }: { trend: PaperTrend }) {
           />
         </SbEntrance>
       ))}
-      {trend.topics.map((topic, topicIndex) => (
-        <View key={topic.topicCode}>
-          <SbSectionHeader title={topic.topicName} caption={topicViews[topicIndex]?.detail} />
-          {topic.trendSummary !== undefined && (
+      {topicViews.map((topicView) => (
+        <View key={topicView.topicCode}>
+          <SbSectionHeader title={topicView.topicName} caption={topicView.detail} />
+          {topicView.trendSummary !== undefined && (
             <View style={styles.paragraph}>
-              <SbBriefParagraph text={topic.trendSummary} />
+              <SbBriefParagraph text={topicView.trendSummary} />
             </View>
           )}
-          {topic.representativePapers.map((card) => (
+          {topicView.representativePapers.map((card) => (
             <PaperCardItem key={card.id} cardView={toPaperCardView(card, topicNameByCode, now)} density="compact" />
           ))}
         </View>
