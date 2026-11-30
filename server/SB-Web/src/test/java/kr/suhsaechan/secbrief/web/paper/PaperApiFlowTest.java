@@ -6,6 +6,8 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -39,7 +41,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 논문 공개 API (DB): 분야 목록, 목록(분야 조건·커서), 상세(숨기면 404), 어떤 응답에도 초록 원문 없음,
- * 주간 트렌드(건수는 늘, 단락은 게시 뒤에만)
+ * 주간 트렌드(건수는 늘, 단락은 게시 뒤에만, 주기 작업은 건수 매번 다시 계산·단락 1번)
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -75,6 +77,11 @@ class PaperApiFlowTest extends PostgresContainerTestSupport {
     void savePapers() {
         paperTestPapers = new PaperTestPapers(paperSaveService, paperRepository, sourceRepository, jdbcTemplate);
         paperTestPapers.clear();
+        saveLastWeekPapers();
+    }
+
+    // 지난주 논문 3편 (AI·LLM 2, 암호 1) 저장 > 요약 완료 처리
+    private void saveLastWeekPapers() {
         lastWeekStartDate = PaperTrendService.toLastCompletedWeekStartDate(Instant.now());
         Instant lastWeekMiddle = lastWeekStartDate.plusDays(2).atStartOfDay(SeoulCalendar.SEOUL).toInstant();
         Instant collectedAt = Instant.now();
@@ -160,6 +167,35 @@ class PaperApiFlowTest extends PostgresContainerTestSupport {
                 .andExpect(jsonPath("$.errorCode").value("PAPER_TREND_NOT_FOUND"));
         assertThat(paperTrendWeekRepository.findByWeekStartDateAndTopicCode(lastWeekStartDate, "CRYPTOGRAPHY"))
                 .map(trendWeek -> trendWeek.getStatus()).contains(PaperTrendStatus.DRAFT);
+    }
+
+    @Test
+    void refreshesLastWeekCountsAfterPapersArriveAndWritesSummaryOnce() throws Exception {
+        given(paperTrendWriter.isAvailable()).willReturn(true);
+        given(paperTrendWriter.write(any())).willReturn(Optional.of("가상 방어 연구가 많았음"));
+
+        // 수집 전 주기 작업: 0건 행 생성 (#209 운영 상태)
+        paperTestPapers.clear();
+        assertThat(paperTrendService.refreshLastWeek()).isZero();
+        mockMvc.perform(get("/api/v1/papers/trends"))
+                .andExpect(jsonPath("$.data.weekStartDate").value(lastWeekStartDate.toString()))
+                .andExpect(jsonPath("$.data.totalPaperCount").value(0));
+
+        // 논문 수집·요약 뒤 다음 주기: 건수 반영, 요약 대기 논문은 분야 없어 세지 않음
+        saveLastWeekPapers();
+        paperTestPapers.save("ARXIV_CS_CR", PaperTestPapers.arxivPaper("2611.10003", "Invented Pending Paper",
+                lastWeekStartDate.plusDays(3).atStartOfDay(SeoulCalendar.SEOUL).toInstant()), Instant.now());
+        assertThat(paperTrendService.refreshLastWeek()).isEqualTo(2);
+        mockMvc.perform(get("/api/v1/papers/trends"))
+                .andExpect(jsonPath("$.data.totalPaperCount").value(3))
+                .andExpect(jsonPath("$.data.topics[0].topicCode").value("AI_SECURITY"))
+                .andExpect(jsonPath("$.data.topics[0].paperCount").value(2))
+                .andExpect(jsonPath("$.data.topics[0].representativePapers", hasSize(2)));
+
+        // 그다음 주기: 건수만 다시 계산, 단락 있는 분야는 AI 다시 부르지 않음
+        assertThat(paperTrendService.refreshLastWeek()).isZero();
+        verify(paperTrendWriter, times(2)).write(any());
+        mockMvc.perform(get("/api/v1/papers/trends")).andExpect(jsonPath("$.data.totalPaperCount").value(3));
     }
 
     // 요약 완료로 바꿈 (AI 대신 직접)

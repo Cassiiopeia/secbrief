@@ -1,6 +1,6 @@
 import { toDottedMonthDay } from '@/core/format/briefing-date-formatter';
 import { toLocalCalendarDate } from '@/data/mappers/unknown-value-guards';
-import type { PaperTrend, PaperTrendTopic } from '@/data/models/paper';
+import type { PaperCard, PaperTrend, PaperTrendTopic } from '@/data/models/paper';
 import type { SbFilterChipOption, SbRatioChange } from '@/design';
 
 import { toTrendShareRatio } from '../trend/trend-view-state';
@@ -17,12 +17,14 @@ export interface PaperTrendTopicView {
   /** 가장 많은 분야 대비 막대 비율 (0~1) */
   ratio: number;
   trendSummary?: string;
+  representativePapers: PaperCard[];
 }
 
-/** 트렌드 > 분야별 표시 (서버가 준 논문 많은 순 그대로) */
+/** 트렌드 > 분야별 표시 (서버가 준 논문 많은 순 그대로, 0편 분야는 빈 막대·빈 구역이라 뺌) */
 export function toPaperTrendTopicViews(trend: PaperTrend): PaperTrendTopicView[] {
-  const maximumPaperCount = Math.max(0, ...trend.topics.map((topic) => topic.paperCount));
-  return trend.topics.map((topic) => ({
+  const countedTopics = trend.topics.filter((topic) => topic.paperCount > 0);
+  const maximumPaperCount = Math.max(0, ...countedTopics.map((topic) => topic.paperCount));
+  return countedTopics.map((topic) => ({
     topicCode: topic.topicCode,
     topicName: topic.topicName,
     countLabel: `${topic.paperCount}편`,
@@ -30,6 +32,7 @@ export function toPaperTrendTopicViews(trend: PaperTrend): PaperTrendTopicView[]
     change: toPaperTrendChange(topic),
     ratio: toTrendShareRatio(topic.paperCount, maximumPaperCount),
     trendSummary: topic.trendSummary,
+    representativePapers: topic.representativePapers,
   }));
 }
 
@@ -55,6 +58,17 @@ export function toPaperTrendTotalDetail(trend: PaperTrend): string {
 /** 트렌드가 하나도 없는지 (아직 한 주도 정리하지 않음) */
 export function isPaperTrendEmpty(trend: PaperTrend): boolean {
   return trend.weekStartDate === undefined || trend.topics.length === 0;
+}
+
+/** 주는 있는데 분야가 정해진 논문이 아직 0편인지 (수집·요약 중, #209) */
+export function isPaperTrendWeekCollecting(trend: PaperTrend): boolean {
+  return !isPaperTrendEmpty(trend) && trend.totalPaperCount === 0;
+}
+
+/** 모으는 중인 주 > 한 줄 (예: 11.23 ~ 11.29 논문을 모으고 있어요) */
+export function toPaperTrendCollectingMessage(trend: PaperTrend): string {
+  const weekRangeLabel = toPaperWeekRangeLabel(trend);
+  return weekRangeLabel === undefined ? '이번 주 논문을 모으고 있어요' : `${weekRangeLabel} 논문을 모으고 있어요`;
 }
 
 /** 고를 수 있는 주 > 칩 (예: 11.23 주, 최신순) */

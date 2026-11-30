@@ -86,7 +86,7 @@ public class PaperTrendWeek extends BaseEntity {
 
     /** 자동 생성 단락 저장 (초안일 때만: 관리자가 고치거나 게시한 단락을 덮지 않음) */
     public void replaceDraftSummary(String trendSummary) {
-        if (status == PaperTrendStatus.DRAFT && editedBy == null) {
+        if (isDraftSummaryWritable()) {
             this.trendSummary = trendSummary;
         }
     }
@@ -106,6 +106,15 @@ public class PaperTrendWeek extends BaseEntity {
     public void hideSummary(String editedBy) {
         this.status = PaperTrendStatus.HIDDEN;
         this.editedBy = editedBy;
+    }
+
+    /** 자동 단락을 써도 되는지: 초안 + 관리자가 손대지 않음 (replaceDraftSummary 조건과 같음) */
+    public boolean isDraftSummaryWritable() {
+        return status == PaperTrendStatus.DRAFT && editedBy == null;
+    }
+
+    public boolean hasTrendSummary() {
+        return trendSummary != null;
     }
 
     public boolean isSummaryPublished() {
