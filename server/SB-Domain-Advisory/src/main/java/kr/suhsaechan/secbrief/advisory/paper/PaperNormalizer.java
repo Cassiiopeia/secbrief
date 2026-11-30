@@ -11,7 +11,7 @@ import kr.suhsaechan.secbrief.advisory.summary.SummaryInputHash;
 import kr.suhsaechan.secbrief.common.text.TextTruncation;
 
 /**
- * 받은 논문 > 저장 초안: 필수값 확인(식별자·제목·http(s) 출판처 링크) > 길이 맞춤 > 저자 표시 > 게시일 대체 > 초록 해시
+ * 받은 논문 > 저장 초안: 필수값 확인(식별자·제목·http(s) 출판처 링크) > LaTeX 악센트 풀기(제목·저자) > 길이 맞춤 > 저자 표시 > 게시일 대체 > 초록 해시
  * 필수값이 없으면 empty (수집 기록의 못 읽은 항목으로 셈)
  */
 public final class PaperNormalizer {
@@ -34,13 +34,14 @@ public final class PaperNormalizer {
 
     public static Optional<PaperDraft> normalize(CollectedPaper collectedPaper, Instant collectedAt) {
         String externalId = toCleanText(collectedPaper.externalId());
-        String title = toCleanText(collectedPaper.title());
+        String title = toCleanText(LatexAccentDecoder.toUnicodeText(collectedPaper.title()));
         String landingUrl = toCleanText(collectedPaper.landingUrl());
         if (externalId == null || externalId.length() > MAXIMUM_EXTERNAL_ID_LENGTH || title == null
                 || !isWebUrl(landingUrl) || landingUrl.length() > MAXIMUM_URL_LENGTH) {
             return Optional.empty();
         }
         List<String> authorNames = collectedPaper.authorNames().stream()
+                .map(LatexAccentDecoder::toUnicodeText)
                 .map(PaperNormalizer::toCleanText)
                 .filter(Objects::nonNull)
                 .toList();

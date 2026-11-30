@@ -33,6 +33,17 @@ class PaperNormalizerTest {
     }
 
     @Test
+    void decodesLatexAccentsInTitleAndAuthorNames() {
+        PaperDraft draft = PaperNormalizer.normalize(collected("Erd\\H{o}s Graphs in G\\\"odel Proofs", "https://arxiv.org/abs/2611.00001",
+                List.of("Felix D\\\"orre", "Jo\\~ao R. Campos", "Milan \\v{S}alko"), null, null, null),
+                COLLECTED_AT).orElseThrow();
+
+        assertThat(draft.title()).isEqualTo("Erdős Graphs in Gödel Proofs");
+        assertThat(draft.titleKey()).isEqualTo(PaperTitleKey.of("Erdős Graphs in Gödel Proofs"));
+        assertThat(draft.authorNames()).isEqualTo("Felix Dörre, João R. Campos, Milan Šalko");
+    }
+
+    @Test
     void rejectsMissingTitleOrNonWebLandingUrl() {
         assertThat(PaperNormalizer.normalize(collected(" ", "https://example.org/p", List.of(), null, null, null),
                 COLLECTED_AT)).isEmpty();
