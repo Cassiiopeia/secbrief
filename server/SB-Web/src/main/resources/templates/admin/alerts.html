@@ -73,7 +73,7 @@
             <th>알림</th>
             <th class="text-right">기사 수</th>
             <th class="text-right">받은 기기</th>
-            <th class="text-right">누름</th>
+            <th class="text-right">누름 (누름률)</th>
             <th>기록 시각</th>
             <th>푸시 보낸 시각</th>
           </tr>
@@ -91,19 +91,15 @@
               <div class="line-clamp-2 break-words text-xs text-base-content/60" th:text="${alertRow.body}">본문</div>
             </td>
             <td class="admin-number text-right" data-label="기사 수" th:text="${alertRow.articleCount}">1</td>
-            <td class="admin-number text-right whitespace-nowrap" data-label="받은 기기"
+            <!--/* 받은 기기 (#148): 받음 / 대상, 실패·무효가 있으면 이어서 */-->
+            <td class="admin-number text-right" data-label="받은 기기"
                 th:with="deliveryCounts=${alertRow.deliveryCounts}">
-              <th:block th:if="${deliveryCounts.isRecorded()}">
-                <span th:text="|${#numbers.formatInteger(deliveryCounts.acceptedCount, 1, 'COMMA')} / ${#numbers.formatInteger(deliveryCounts.targetCount, 1, 'COMMA')}대|">0 / 0대</span>
-                <div class="text-xs text-base-content/60" th:if="${deliveryCounts.failedCount + deliveryCounts.unregisteredCount > 0}"
-                     th:text="|실패 ${deliveryCounts.failedCount} · 무효 ${deliveryCounts.unregisteredCount}|">실패 0 · 무효 0</div>
-              </th:block>
+              <span th:if="${deliveryCounts.isRecorded()}"
+                    th:text="|${#numbers.formatInteger(deliveryCounts.acceptedCount, 1, 'COMMA')} / ${#numbers.formatInteger(deliveryCounts.targetCount, 1, 'COMMA')}대${deliveryCounts.failedCount + deliveryCounts.unregisteredCount > 0 ? ' · 실패 ' + deliveryCounts.failedCount + ' · 무효 ' + deliveryCounts.unregisteredCount : ''}|">0 / 0대</span>
               <span th:unless="${deliveryCounts.isRecorded()}" class="text-base-content/50">기록 없음</span>
             </td>
-            <td class="admin-number text-right whitespace-nowrap" data-label="누름">
-              <span th:text="${#numbers.formatInteger(alertRow.openCount, 1, 'COMMA')}">0</span>
-              <div class="text-xs text-base-content/60" th:text="${alertRow.toOpenRateLabel()}">-</div>
-            </td>
+            <td class="admin-number text-right whitespace-nowrap" data-label="누름 (누름률)"
+                th:text="|${#numbers.formatInteger(alertRow.openCount, 1, 'COMMA')} (${alertRow.toOpenRateLabel()})|">0 (-)</td>
             <td class="admin-number whitespace-nowrap text-sm" data-label="기록 시각" th:text="${@adminDateTimeFormatter.format(alertRow.createdAt)}">-</td>
             <td class="admin-number whitespace-nowrap text-sm" data-label="푸시 보낸 시각">
               <span th:if="${alertRow.pushedAt != null}" th:text="${@adminDateTimeFormatter.format(alertRow.pushedAt)}">-</span>

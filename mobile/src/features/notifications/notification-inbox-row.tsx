@@ -74,6 +74,7 @@ export function NotificationInboxRow({ rowView, onPress, onFeedbackPress }: Noti
         <View style={styles.feedbackButton}>
           <SbIconButton
             iconName="thumb-down-off-alt"
+            tone="quiet"
             accessibilityLabel={NOTIFICATION_FEEDBACK_TEXTS.inboxButtonAccessibilityLabel(rowView.title)}
             onPress={onFeedbackPress}
           />
