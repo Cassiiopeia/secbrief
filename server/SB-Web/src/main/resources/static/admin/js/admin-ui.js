@@ -14,6 +14,8 @@
     // 좁은 화면 사이드바 열고 닫는 움직임 시간 (daisyUI 0.3초 + 지연 0.1초, admin.css 와 함께 바꿈)
     const DRAWER_ANIMATION_MILLISECONDS = 450;
     const DRAWER_ANIMATING_CLASS = 'admin-drawer-animating';
+    // 지금 메뉴를 사이드바 안으로 끌어올릴 때 아래 여백 (픽셀)
+    const MENU_REVEAL_MARGIN_PIXELS = 12;
     // 서버가 본문 없이 실패했을 때 상태 코드별 문구와 화면 에러 코드
     const DEFAULT_ERROR_BY_STATUS = {
         401: { message: '로그인이 풀렸어요. 다시 로그인해 주세요.', errorCode: 'ADMIN_SESSION_EXPIRED' },
@@ -272,8 +274,8 @@
 
     // ── 사이드바 ──
 
-    // 메뉴 버튼·바깥 누름으로 바뀐 때만 움직임을 켬 (폭 변화로 닫힐 때는 바로 닫힘)
-    function animateDrawerToggle(changeEvent) {
+    // 메뉴 버튼·바깥 누름으로 서랍이 바뀜: 움직임 켜기(폭 변화로 닫힐 때는 바로 닫힘) + 열리면 지금 메뉴 보이기
+    function onDrawerToggleChanged(changeEvent) {
         const toggle = changeEvent.target;
         if (!(toggle instanceof HTMLInputElement) || !toggle.classList.contains('drawer-toggle')) return;
         const drawer = toggle.closest('.drawer');
@@ -282,6 +284,21 @@
         clearTimeout(drawer.drawerAnimationTimer);
         drawer.drawerAnimationTimer = setTimeout(() => drawer.classList.remove(DRAWER_ANIMATING_CLASS),
             DRAWER_ANIMATION_MILLISECONDS);
+        // 좁은 화면 서랍은 열린 뒤 다음 그림 차례부터 스크롤 영역이 생김 (첫 rAF 에는 아직 넘침 없음)
+        if (toggle.checked) requestAnimationFrame(() => requestAnimationFrame(revealCurrentMenuItem));
+    }
+
+    // 지금 화면 메뉴가 사이드바 아래로 넘쳐 안 보이면 그 줄까지 사이드바만 내림 (#188, 창은 움직이지 않음)
+    // 스크롤 영역: 넓은 화면은 aside(admin.css, 화면 load 뒤), 좁은 화면 서랍은 drawer-side(서랍 열 때)
+    function revealCurrentMenuItem() {
+        const currentMenuLink = document.querySelector('.admin-sidebar [aria-current="page"]');
+        if (!currentMenuLink) return;
+        const sidebarScrollAreas = [document.querySelector('.admin-sidebar > aside'), document.querySelector('.admin-sidebar')];
+        sidebarScrollAreas.forEach(scrollArea => {
+            if (!scrollArea || scrollArea.scrollHeight <= scrollArea.clientHeight) return;
+            const hiddenBelowPixels = currentMenuLink.getBoundingClientRect().bottom - scrollArea.getBoundingClientRect().bottom;
+            if (hiddenBelowPixels > 0) scrollArea.scrollTop += hiddenBelowPixels + MENU_REVEAL_MARGIN_PIXELS;
+        });
     }
 
     // ── 화면 준비 뒤 ──
@@ -297,8 +314,10 @@
             if (copyButton) copyTextOf(copyButton);
         });
         document.addEventListener('submit', confirmBeforeSubmit);
-        document.addEventListener('change', animateDrawerToggle);
+        document.addEventListener('change', onDrawerToggleChanged);
     });
+    // 사이드바 높이는 Tailwind 런타임이 클래스를 그린 뒤 정해짐 > load 뒤에 잼
+    window.addEventListener('load', revealCurrentMenuItem);
 
     window.AdminApi = {
         request,
