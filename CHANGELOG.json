@@ -1,15 +1,35 @@
 {
   "metadata": {
-    "lastUpdated": "2026-11-30T09:07:21Z",
-    "currentVersion": "0.12.0",
+    "lastUpdated": "2026-11-30T12:29:24Z",
+    "currentVersion": "0.13.0",
     "projectType": "spring",
     "projectTypes": [
       "spring",
       "react-native-expo"
     ],
-    "totalReleases": 18
+    "totalReleases": 19
   },
   "releases": [
+    {
+      "version": "0.13.0",
+      "project_type": "spring",
+      "project_types": [
+        "spring",
+        "react-native-expo"
+      ],
+      "date": "2026-11-30",
+      "pr_number": 196,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 보안뉴스와 해외 보안 전문 매체 13곳의 소식을 함께 모아 보여 줘요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "보안뉴스와 해외 보안 전문 매체 13곳의 소식을 함께 모아 보여 줘요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.12.0",
       "project_type": "spring",
