@@ -6,7 +6,10 @@ import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import kr.suhsaechan.secbrief.advisory.entity.Source;
 import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
+import kr.suhsaechan.secbrief.advisory.refetch.SourceTextRefetchMethod;
+import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
 import kr.suhsaechan.secbrief.application.summary.quality.BriefQualityBatchService;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
 import kr.suhsaechan.secbrief.common.config.SystemConfigService;
@@ -27,6 +30,7 @@ public class AdminBriefingQualityService {
     private final AdminBriefingQualityQueryRepository adminBriefingQualityQueryRepository;
     private final BriefQualityBatchService briefQualityBatchService;
     private final SystemConfigService systemConfigService;
+    private final SourceRepository sourceRepository;
     private final Clock clock;
 
     public AdminBriefingQualityOverview loadOverview() {
@@ -38,7 +42,23 @@ public class AdminBriefingQualityService {
                 weekStarts.stream().map(weekStart -> WEEK_LABEL_FORMAT.format(weekStart) + " 주").toList(),
                 systemConfigService.getInt(ConfigKey.BRIEF_QUALITY_DAILY_CHECK_LIMIT),
                 briefQualityBatchService.countRemainingToday(), briefQualityBatchService.isRunning(),
-                briefQualityBatchService.findLastProgress().orElse(null));
+                briefQualityBatchService.findLastProgress().orElse(null),
+                loadFactsOnlySources());
+    }
+
+    /** 켜진 출처 > 다시 받기 방식별 이름 (다시 받지 않음, 게시자 요약만): 안내 문구가 출처 시드를 따라가게 함 */
+    AdminBriefingQualityFactsOnlySources loadFactsOnlySources() {
+        List<Source> enabledSources = sourceRepository.findAllByIsEnabledTrueOrderByIdAsc();
+        return new AdminBriefingQualityFactsOnlySources(
+                toSourceNames(enabledSources, SourceTextRefetchMethod.NOT_SUPPORTED),
+                toSourceNames(enabledSources, SourceTextRefetchMethod.ARTICLE_PAGE_DESCRIPTION));
+    }
+
+    private static List<String> toSourceNames(List<Source> sources, SourceTextRefetchMethod refetchMethod) {
+        return sources.stream()
+                .filter(source -> SourceTextRefetchMethod.of(source.getCode()) == refetchMethod)
+                .map(Source::getDisplayName)
+                .toList();
     }
 
     /** 일괄 점검 시작 (돌고 있거나 남은 수·대상이 없으면 0), 반환은 이번 회차 대상 수 */

@@ -1,7 +1,9 @@
 package kr.suhsaechan.secbrief.advisory.policy;
 
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
+import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.common.text.TextTruncation;
 import org.springframework.web.util.HtmlUtils;
 
@@ -15,6 +17,16 @@ public final class SourceTextPolicy {
     public static final int MAXIMUM_SOURCE_TEXT_LENGTH = 6000;
     // 이보다 짧으면 제목 이상의 내용이 없다고 봄
     public static final int MINIMUM_SOURCE_TEXT_LENGTH = 40;
+    // 게시자 요약만 쓰는 출처의 요약 입력 최대 길이 (피드 요약문 실측 최대 708자, 요약문 칸에 본문을 주는 피드는 앞부분만: CSO Online 1.9천~9.2천자, #192)
+    public static final int MAXIMUM_PUBLISHER_SUMMARY_LENGTH = 800;
+
+    // 게시자 요약만 AI 입력으로 쓰는 뉴스 출처 16곳: 데일리시큐 + 보안 전문 매체 14곳 (기사 본문은 AI 입력으로 쓰지 않음, #192)
+    private static final Set<String> PUBLISHER_SUMMARY_ONLY_SOURCE_CODES = Set.of(
+            SourceCode.DAILYSECU, SourceCode.BOANNEWS, SourceCode.SECURITY_WEEK, SourceCode.DARK_READING,
+            SourceCode.THE_RECORD, SourceCode.HELP_NET_SECURITY, SourceCode.KREBS_ON_SECURITY, SourceCode.CYBERSCOOP,
+            SourceCode.SANS_ISC, SourceCode.THE_REGISTER_SECURITY, SourceCode.ARS_TECHNICA_SECURITY,
+            SourceCode.WIRED_SECURITY, SourceCode.CSO_ONLINE, SourceCode.INFOSECURITY_MAGAZINE,
+            SourceCode.SCHNEIER_ON_SECURITY);
 
     // 통째로 버리는 블록 (글이 아닌 코드)
     private static final Pattern SCRIPT_OR_STYLE_BLOCK =
@@ -35,6 +47,22 @@ public final class SourceTextPolicy {
     public static String toSourceText(String rawSourceText, String cleanedTitle) {
         String sourceText = toCleanedText(rawSourceText);
         return isWorthSummarizing(sourceText, cleanedTitle) ? sourceText : null;
+    }
+
+    /**
+     * 수집 때 요약 입력: 게시자 요약만 쓰는 출처는 앞 800자까지, 그 외는 toSourceText 와 같음
+     */
+    public static String toCollectedSourceText(String rawSourceText, String cleanedTitle, String sourceCode) {
+        String sourceText = toSourceText(rawSourceText, cleanedTitle);
+        if (sourceText == null || !isPublisherSummaryOnly(sourceCode) || sourceText.length() <= MAXIMUM_PUBLISHER_SUMMARY_LENGTH) {
+            return sourceText;
+        }
+        return TextTruncation.truncateKeepingSurrogatePairs(sourceText, MAXIMUM_PUBLISHER_SUMMARY_LENGTH).strip();
+    }
+
+    /** 게시자 요약만 AI 입력으로 쓰는 출처인지 */
+    public static boolean isPublisherSummaryOnly(String sourceCode) {
+        return sourceCode != null && PUBLISHER_SUMMARY_ONLY_SOURCE_CODES.contains(sourceCode);
     }
 
     /**
