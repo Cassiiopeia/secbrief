@@ -49,6 +49,10 @@ public enum ConfigKey {
     SUMMARY_DAILY_LIMIT(ConfigGroup.AI_PROCESSING, "요약 하루 상한",
             "하루(서울 날짜)에 요약할 수 있는 최대 건수예요. 넘으면 남은 소식은 다음 날 요약해요.",
             ConfigValueRule.integerBetween(0, 100000), "300", "secbrief.summary.daily-limit", false),
+    // 원문 설명이 바뀐 기사의 브리핑 다시 쓰기 (#153): 요약 하루 상한 안에서 새 기사 요약이 먼저
+    SUMMARY_REFRESH_DAILY_LIMIT(ConfigGroup.AI_PROCESSING, "원문 변경 다시 요약 하루 상한",
+            "원문 설명이 바뀐 소식의 브리핑을 하루(서울 날짜)에 다시 쓰는 최대 건수예요. 0 이면 다시 쓰지 않아요.",
+            ConfigValueRule.integerBetween(0, 1000), "20", null, false),
 
     // -1: 예산 확인 끔
     AI_DAILY_BUDGET_USD(ConfigGroup.AI_COST, "하루 AI 예산 (USD)",

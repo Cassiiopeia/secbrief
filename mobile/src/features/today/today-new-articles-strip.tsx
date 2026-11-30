@@ -14,7 +14,7 @@ import {
 
 import { useNewArticleCounts } from "../catalog/use-new-article-counts";
 import { useTagCatalogIndex } from "../catalog/use-tag-catalog";
-import { toTodayNewArticlesView } from "./today-new-articles-view";
+import { NEW_COUNT_PREFIX, toTodayNewArticlesView } from './today-new-articles-view';
 
 /**
  * 오늘 새로 들어온 소식 띠 (#93 시안 F 띠형 + 격자형의 대표 이름): 머리(마지막 수집 시각) > 옆으로 넘기는 건수 타일 > 0건 안내 한 줄
@@ -39,6 +39,7 @@ export function TodayNewArticlesStrip({
             <SbCountTile
               key={tile.key}
               valueLabel={tile.valueLabel}
+              countUp={{ count: tile.count, prefix: NEW_COUNT_PREFIX }}
               title={tile.title}
               detail={tile.detail}
               tone={tile.tone}

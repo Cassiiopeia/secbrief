@@ -23,8 +23,8 @@ import kr.suhsaechan.secbrief.common.text.TextTruncation;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * NVD CVE API 2.0 응답 파싱: CVE > 수집 원본 (제목 = ID + 영어 설명 앞 120자, 링크, 점수·버전, 게시일, 요약 입력 = 영어 설명 전체, 사실 값)
- * 점수 규칙: v3.1 (Primary 우선) > v3.1 이 없을 때만 v4.0, 9.0 미만·점수 없음은 버림
+ * NVD CVE API 2.0 응답 파싱: CVE > 지금 값(NvdCveRecord) > 수집 원본 (제목 = ID + 영어 설명 앞 120자, 링크, 점수·버전, 게시일, 요약 입력 = 영어 설명 전체, 사실 값)
+ * 점수 규칙: v3.1 (Primary 우선) > v3.1 이 없을 때만 v4.0, 수집은 9.0 미만·점수 없음을 버림 (변경 추적은 전부 씀)
  */
 @Slf4j
 public final class NvdResponseParser {
@@ -56,6 +56,19 @@ public final class NvdResponseParser {
      * 응답 1페이지 > CVSS 9.0 이상 항목 + 위치 값 (JSON 오류·vulnerabilities 없음은 FEED_PARSE_ERROR)
      */
     public static NvdPage parse(InputStream responseStream) {
+        NvdRecordPage recordPage = parseRecords(responseStream);
+        List<CollectedArticle> articles = recordPage.records().stream()
+                .filter(NvdResponseParser::isCriticalRecord)
+                .map(NvdResponseParser::toCollectedArticle)
+                .toList();
+        return new NvdPage(articles, recordPage.startIndex(), recordPage.resultsPerPage(), recordPage.totalResults());
+    }
+
+    /**
+     * 응답 1페이지 > CVE 전부의 지금 값 + 위치 값 (점수 없음·철회 포함, 변경 추적용)
+     * JSON 오류·vulnerabilities 없음은 FEED_PARSE_ERROR, ID·게시일이 없는 항목은 건수만 기록
+     */
+    public static NvdRecordPage parseRecords(InputStream responseStream) {
         JsonNode root = readRoot(responseStream);
         JsonNode vulnerabilities = root.path("vulnerabilities");
         if (!vulnerabilities.isArray()) {
@@ -63,27 +76,70 @@ public final class NvdResponseParser {
         }
 
         // 건별 변환 (깨진 항목은 건수만 기록)
-        List<CollectedArticle> articles = new ArrayList<>();
+        List<NvdCveRecord> records = new ArrayList<>();
         int malformedEntryCount = 0;
         for (JsonNode vulnerability : vulnerabilities) {
             JsonNode cve = vulnerability.path("cve");
-            Optional<Instant> publishedAt = toPublishedAt(cve.path("published").asText(""));
+            Optional<Instant> publishedAt = toInstant(cve.path("published").asText(""));
             String cveId = cve.path("id").asText("").strip();
             if (cveId.isEmpty() || publishedAt.isEmpty()) {
                 malformedEntryCount++;
                 continue;
             }
-            toCriticalScore(cve.path("metrics"))
-                    .ifPresent(score -> articles.add(toCollectedArticle(cve, cveId, publishedAt.get(), score)));
+            records.add(toRecord(cve, cveId, publishedAt.get()));
         }
         if (malformedEntryCount > 0) {
             log.warn("[article collect] nvd skipped malformed entries : count={}", malformedEntryCount);
         }
 
-        return new NvdPage(articles,
+        return new NvdRecordPage(records,
                 root.path("startIndex").asInt(0),
                 root.path("resultsPerPage").asInt(0),
                 root.path("totalResults").asInt(0));
+    }
+
+    /** 기록이 수집 대상(CVSS 9.0 이상)인지: 수집과 변경 추적의 새 기사 판정이 함께 씀 */
+    public static boolean isCriticalRecord(NvdCveRecord record) {
+        return record.hasCvssScore() && record.cvssScore().compareTo(ArticleUrgencyPolicy.URGENT_CVSS_THRESHOLD) >= 0;
+    }
+
+    /** 기록 > 수집 원본 (제목 = ID + 영어 설명 앞 120자, 요약 입력 = 영어 설명 전체) */
+    public static CollectedArticle toCollectedArticle(NvdCveRecord record) {
+        String description = record.description();
+        return CollectedArticle.ofVulnerability(
+                toTitle(record.cveId(), description),
+                toOriginalUrl(record.cveId()),
+                PUBLISHER_NAME,
+                record.publishedAt(),
+                record.cveId(),
+                record.cvssScore(),
+                record.cvssVersion(),
+                false,
+                description.isEmpty() ? null : description,
+                record.sourceFacts());
+    }
+
+    /** NVD 기사 제목: {CVE ID}: {영어 설명 앞 120자} (설명이 바뀌면 변경 추적이 같은 규칙으로 다시 만듦) */
+    public static String toTitle(String cveId, String description) {
+        return cveId + TITLE_SEPARATOR + toDescriptionTitle(description);
+    }
+
+    /** NVD 원문 링크: https://nvd.nist.gov/vuln/detail/{CVE ID} */
+    public static String toOriginalUrl(String cveId) {
+        return ORIGINAL_URL_PREFIX + cveId;
+    }
+
+    private static NvdCveRecord toRecord(JsonNode cve, String cveId, Instant publishedAt) {
+        Optional<CvssScore> score = toScore(cve.path("metrics"));
+        return new NvdCveRecord(
+                cveId,
+                publishedAt,
+                toInstant(cve.path("lastModified").asText("")).orElse(null),
+                cve.path("vulnStatus").asText("").strip(),
+                toEnglishDescription(cve.path("descriptions")),
+                score.map(CvssScore::baseScore).orElse(null),
+                score.map(CvssScore::version).orElse(null),
+                toSourceFacts(score, cve.path("weaknesses"), cve.path("configurations")));
     }
 
     private static JsonNode readRoot(InputStream responseStream) {
@@ -92,21 +148,6 @@ public final class NvdResponseParser {
         } catch (IOException exception) {
             throw new CustomException(ErrorCode.FEED_PARSE_ERROR, exception);
         }
-    }
-
-    private static CollectedArticle toCollectedArticle(JsonNode cve, String cveId, Instant publishedAt, CvssScore score) {
-        String description = toEnglishDescription(cve.path("descriptions"));
-        return CollectedArticle.ofVulnerability(
-                cveId + TITLE_SEPARATOR + toDescriptionTitle(description),
-                ORIGINAL_URL_PREFIX + cveId,
-                PUBLISHER_NAME,
-                publishedAt,
-                cveId,
-                score.baseScore(),
-                score.version(),
-                false,
-                description.isEmpty() ? null : description,
-                toSourceFacts(score, cve.path("weaknesses"), cve.path("configurations")));
     }
 
     /** cve.descriptions 의 첫 영어 설명 (없으면 빈 문자열): 수집과 요약 입력 다시 받기가 함께 씀 */
@@ -127,13 +168,15 @@ public final class NvdResponseParser {
         return TextTruncation.truncateKeepingSurrogatePairs(description, MAXIMUM_DESCRIPTION_TITLE_LENGTH) + TRUNCATION_MARK;
     }
 
-    // 응답 값 그대로 5개: 고른 점수 항목의 점수·버전·벡터·심각도 + CWE (없는 필드는 싣지 않음)
-    private static List<SourceFact> toSourceFacts(CvssScore score, JsonNode weaknesses, JsonNode configurations) {
+    // 응답 값 그대로 6개: 고른 점수 항목의 점수·버전·벡터·심각도(점수가 있을 때만) + CWE + 영향 제품 (없는 필드는 싣지 않음)
+    private static List<SourceFact> toSourceFacts(Optional<CvssScore> score, JsonNode weaknesses, JsonNode configurations) {
         List<SourceFact> sourceFacts = new ArrayList<>();
-        sourceFacts.add(new SourceFact(SourceFactLabel.CVSS_SCORE, score.baseScoreText()));
-        sourceFacts.add(new SourceFact(SourceFactLabel.CVSS_VERSION, score.version()));
-        addFact(sourceFacts, SourceFactLabel.CVSS_VECTOR, score.vectorString());
-        addFact(sourceFacts, SourceFactLabel.SEVERITY, score.baseSeverity());
+        score.ifPresent(chosenScore -> {
+            sourceFacts.add(new SourceFact(SourceFactLabel.CVSS_SCORE, chosenScore.baseScoreText()));
+            sourceFacts.add(new SourceFact(SourceFactLabel.CVSS_VERSION, chosenScore.version()));
+            addFact(sourceFacts, SourceFactLabel.CVSS_VECTOR, chosenScore.vectorString());
+            addFact(sourceFacts, SourceFactLabel.SEVERITY, chosenScore.baseSeverity());
+        });
         addFact(sourceFacts, SourceFactLabel.WEAKNESS, String.join(WEAKNESS_SEPARATOR, toWeaknessIds(weaknesses)));
         addFact(sourceFacts, SourceFactLabel.AFFECTED_PRODUCT,
                 String.join(AFFECTED_PRODUCT_SEPARATOR, toCpeVendorProducts(configurations)));
@@ -185,13 +228,12 @@ public final class NvdResponseParser {
         }
     }
 
-    // v3.1 이 있으면 v3.1 만 보고, 없을 때만 v4.0 > 9.0 이상만
-    private static Optional<CvssScore> toCriticalScore(JsonNode metrics) {
+    // v3.1 이 있으면 v3.1 만 보고, 없을 때만 v4.0 (점수 없음은 비어 있음)
+    private static Optional<CvssScore> toScore(JsonNode metrics) {
         JsonNode v31Metrics = metrics.path(CVSS_V31_METRICS_FIELD);
-        Optional<CvssScore> score = hasMetric(v31Metrics)
+        return hasMetric(v31Metrics)
                 ? toScore(v31Metrics, CVSS_V31_VERSION)
                 : toScore(metrics.path(CVSS_V40_METRICS_FIELD), CVSS_V40_VERSION);
-        return score.filter(NvdResponseParser::isCriticalScore);
     }
 
     private static boolean hasMetric(JsonNode metricList) {
@@ -219,12 +261,8 @@ public final class NvdResponseParser {
                 cvssData.path("vectorString").asText("").strip(), cvssData.path("baseSeverity").asText("").strip()));
     }
 
-    private static boolean isCriticalScore(CvssScore score) {
-        return score.baseScore().compareTo(ArticleUrgencyPolicy.URGENT_CVSS_THRESHOLD) >= 0;
-    }
-
-    // 게시일: 오프셋 없으면 UTC (NVD 기본), 있으면 그대로
-    private static Optional<Instant> toPublishedAt(String published) {
+    // 게시일·수정일: 오프셋 없으면 UTC (NVD 기본), 있으면 그대로
+    private static Optional<Instant> toInstant(String published) {
         if (published.isBlank()) {
             return Optional.empty();
         }

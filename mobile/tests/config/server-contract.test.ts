@@ -1,6 +1,6 @@
 /**
  * 서버 <-> 앱 값 계약: 서버 Java 원본(enum·상수)을 글자로 읽어 앱 상수와 비교
- * 대상 10개: 알림 종류, 알림함 종류, 대응 모아보기 구역·묶인 이유, 분류 태그 종류, 관심 소식 받는 방식, 출처 코드, 푸시 data 값, 방해 금지 기본값, 경보단계 값(단계·방향·해외 지표), 기사 이미지 사본 폭
+ * 대상 11개: 알림 종류, 알림함 종류, 원문 변경 종류(#153), 대응 모아보기 구역·묶인 이유, 분류 태그 종류, 관심 소식 받는 방식, 출처 코드, 푸시 data 값, 방해 금지 기본값, 경보단계 값(단계·방향·해외 지표), 기사 이미지 사본 폭
  * 분류 태그 값(분야·생태계·제품)은 서버 DB 라 여기서 비교하지 않음 (API 모양은 api-shape-contract.test)
  */
 import * as fs from 'fs';
@@ -22,6 +22,7 @@ import {
   OPEN_SOURCE_SOURCE_CODES,
   RUNTIME_SOURCE_CODES,
 } from '@/data/models/article-source-code';
+import { ARTICLE_SOURCE_CHANGE_KINDS } from '@/data/models/article-source-change';
 import { CATALOG_TAG_KINDS } from '@/data/models/catalog-tag';
 import { NOTICE_CALL_TO_ACTION_KINDS, NOTICE_MODAL_EVENTS } from '@/data/models/notice-modal';
 import { APP_ROUTES } from '@/features/navigation/app-routes';
@@ -37,13 +38,14 @@ const APPLICATION_PACKAGE = 'SB-Application/src/main/java/kr/suhsaechan/secbrief
 
 const readServerSource = (relativePath: string): string => fs.readFileSync(path.join(SERVER_ROOT, relativePath), 'utf-8');
 
-/** Java enum 파일 > 값 이름 목록 (선언 순서, 주석 줄 제외) */
+/** Java enum 파일 > 값 이름 목록 (선언 순서, 주석 줄·생성자 인자 제외) */
 function readJavaEnumNames(relativePath: string): string[] {
   const enumBody = /enum\s+\w+\s*\{([^;}]*)/.exec(readServerSource(relativePath))?.[1] ?? '';
   return enumBody
     .split('\n')
     .filter((line) => !line.trim().startsWith('//'))
     .join('\n')
+    .replace(/\([^)]*\)/g, '')
     .split(',')
     .map((name) => name.trim())
     .filter((name) => name.length > 0);
@@ -73,6 +75,10 @@ describe('서버 enum <-> 앱 상수 (같은 순서)', () => {
 
   test('관심 소식 받는 방식 AlertDeliveryMode (#93)', () => {
     expect([...ALERT_DELIVERY_MODES]).toEqual(readJavaEnumNames(`${MEMBER_PACKAGE}/constant/AlertDeliveryMode.java`));
+  });
+
+  test('원문 변경 종류 ArticleChangeKind (#153)', () => {
+    expect([...ARTICLE_SOURCE_CHANGE_KINDS]).toEqual(readJavaEnumNames(`${ADVISORY_PACKAGE}/change/ArticleChangeKind.java`));
   });
 
   test('대응 모아보기 구역 ResponseGuideSection', () => {

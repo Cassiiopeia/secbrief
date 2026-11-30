@@ -23,7 +23,8 @@ interface SbSegmentedControlProps<Value extends string> {
   onSelected: (value: Value) => void;
 }
 
-const TRACK_PADDING = 3;
+// 선택 알약을 칸 안쪽으로 들이는 여백 (칸 자체는 트랙 높이 전체 = 최소 터치 44, #141)
+const THUMB_INSET = 3;
 const SEGMENT_DOT_ACCESSIBILITY_TEXT = '새 글 있음';
 
 /** 세그먼트: 보기 방식을 하나 고름 (2~3개). 선택 알약이 고른 칸으로 미끄러져 감 */
@@ -31,11 +32,11 @@ export function SbSegmentedControl<Value extends string>({ options, selectedValu
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   const [trackWidth, setTrackWidth] = useState(0);
-  const segmentWidth = (trackWidth - TRACK_PADDING * 2) / options.length;
+  const segmentWidth = trackWidth / options.length;
   const selectedIndex = Math.max(options.findIndex((option) => option.value === selectedValue), 0);
   const thumbOffsetStyle = useSbSlidingOffsetStyle(selectedIndex * segmentWidth, trackWidth > 0);
   // 알약 너비는 잰 값이라 StyleSheet 에 둘 수 없음
-  const thumbWidthStyle = { width: segmentWidth };
+  const thumbWidthStyle = { width: segmentWidth - THUMB_INSET * 2 };
 
   const onTrackLayout = (event: LayoutChangeEvent) => setTrackWidth(event.nativeEvent.layout.width);
   const onSegmentPressed = (value: Value) => {
@@ -75,20 +76,20 @@ export function SbSegmentedControl<Value extends string>({ options, selectedValu
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
     wrap: { paddingHorizontal: sbSpacing.pageHorizontal, paddingVertical: sbSpacing.extraSmall },
-    track: { flexDirection: 'row', padding: TRACK_PADDING, borderRadius: sbRadius.pill, backgroundColor: colors.surfaceRaised },
+    track: { flexDirection: 'row', borderRadius: sbRadius.pill, backgroundColor: colors.surfaceRaised },
     // 선택 알약: 본문색 채움 (그 위 글자는 바탕색)
     thumb: {
       position: 'absolute',
-      top: TRACK_PADDING,
-      bottom: TRACK_PADDING,
-      left: TRACK_PADDING,
+      top: THUMB_INSET,
+      bottom: THUMB_INSET,
+      left: THUMB_INSET,
       borderRadius: sbRadius.pill,
       backgroundColor: colors.label,
     },
     segment: {
       flexDirection: 'row',
       gap: sbSpacing.extraSmall,
-      minHeight: sbSize.minimumTouchTarget - TRACK_PADDING * 2,
+      minHeight: sbSize.minimumTouchTarget,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: sbSpacing.small,

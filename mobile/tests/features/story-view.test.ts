@@ -50,20 +50,21 @@ describe('묶음 응답 읽기', () => {
 });
 
 describe('목록 관련 보도 표시', () => {
-  test('묶음 기사 수에서 자기 자신을 빼고 메타 줄·읽기 도우미에 붙인다', () => {
+  test('묶음 기사 수에서 자기 자신을 빼고 카드 아래 줄·읽기 도우미에 붙인다 (머리 줄은 그대로)', () => {
     const rowView = toArticleRowView({ ...nvdItem, story: { id: '3', articleCount: 3 } }, NOW);
-    expect(rowView.compactMetaLabel.endsWith(' · 관련 보도 2건')).toBe(true);
+    expect(rowView.footnoteLabel).toBe('관련 보도 2건');
+    expect(rowView.kicker.label).not.toContain('관련 보도');
     expect(rowView.accessibilityLabel).toContain('관련 보도 2건');
   });
 
   test('묶음이 없으면 붙이지 않는다', () => {
-    expect(toArticleRowView(nvdItem, NOW).compactMetaLabel).not.toContain('관련 보도');
+    expect(toArticleRowView(nvdItem, NOW).footnoteLabel).toBeUndefined();
     expect(toRelatedCoverageLabel(undefined)).toBeUndefined();
   });
 });
 
 describe('상세 같은 사건 보도', () => {
-  test('대표에 대표 배지를 붙이고 지금 기사는 뺀다', () => {
+  test('대표는 카드 아래 줄에 대표 보도, 지금 기사는 뺀다', () => {
     const detailView = toArticleDetailView(
       {
         article: nvdItem,
@@ -73,6 +74,8 @@ describe('상세 같은 사건 보도', () => {
         facts: [],
         relatedItems: [],
         responseGuideSections: [],
+        sourceChanges: [],
+        isBriefRefreshPending: false,
         storyArticles: [
           { article: kisaItem, isLead: true },
           { article: nvdItem, isLead: false },
@@ -82,6 +85,6 @@ describe('상세 같은 사건 보도', () => {
     );
     expect(detailView.storyArticles).toHaveLength(1);
     expect(detailView.storyArticles[0].id).toBe(kisaItem.id);
-    expect(detailView.storyArticles[0].badges[0]).toEqual({ label: '대표', tone: 'notice' });
+    expect(detailView.storyArticles[0].footnoteLabel).toBe('대표 보도');
   });
 });

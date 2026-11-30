@@ -100,7 +100,8 @@ class AdvisoryApiControllerTest {
         ArticleResponse pending = new ArticleResponse(2L, ArticleKind.NEWS, ArticleRegion.OVERSEAS, "GENERAL",
                 "Example breach report", null, "https://example.test/news/2", "The Hacker News",
                 Instant.parse("2026-11-23T00:00:00Z"), false, null, null, null, false, false, null,
-                ArticleImportance.ROUTINE, null, "THE_HACKER_NEWS", List.of(), null, null, null, null, null, false);
+                ArticleImportance.ROUTINE, null, "THE_HACKER_NEWS", List.of(), null, null, null, null, null, false,
+                null, false);
         given(articleQueryService.findArticles(any(), anyBoolean())).willReturn(new ArticlePageResponse(List.of(pending), null));
 
         mockMvc.perform(get("/api/v1/articles"))
@@ -254,6 +255,7 @@ class AdvisoryApiControllerTest {
                 "https://nvd.nist.gov/vuln/detail/CVE-2026-1111", "NVD", Instant.parse("2026-11-23T00:00:00Z"), false,
                 "CVE-2026-1111", new BigDecimal("9.8"), "3.1", true, true, ArticleResponse.toImagePath(1L),
                 ArticleImportance.HEADLINE, "Example", "NVD", List.of("Example", "원격 코드 실행"),
-                "Example에서 원격 코드 실행이 가능해요.", "network", null, null, "fortinet", true);
+                "Example에서 원격 코드 실행이 가능해요.", "network", null, null, "fortinet", true,
+                Instant.parse("2026-11-29T03:00:00Z"), false);
     }
 }

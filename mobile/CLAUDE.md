@@ -9,7 +9,7 @@ Expo 는 SDK 마다 API 가 바뀐다. Expo·React Native API 를 쓰기 전에 
 ```
 mobile/
 ├── app.json            앱 이름·패키지 ID·아이콘·시작 화면 (네이티브 폴더는 생성물, 손대지 않음)
-├── assets/             글꼴(Pretendard, D2Coding), 아이콘
+├── assets/             글꼴(SecBriefSans·Mono = Pretendard·D2Coding 서브셋, 원본·생성은 brand/fonts), 아이콘
 ├── src/
 │   ├── app/            라우트만 (Expo Router, 파일 = 화면). 얇게 유지
 │   ├── features/       화면 조립 · 뷰 상태 변환 · 조회 훅 (기능별 폴더)
@@ -54,6 +54,7 @@ mobile/
 - 관심 기술·받는 방식은 기기에 저장(`secbrief.alertInterests`, `secbrief.alertDigest`)하고 기기 등록 때 서버에도 보낸다. 서버가 돌려준 code(지워진 것은 빠짐)로 기기 값을 맞춘다. 알림을 못 쓰는 기기(웹)는 기기에만 저장해 내 기술 칩에만 쓴다.
 - 경보단계 문구(국내 5단계 이름·색조·뜻, 해외 지표 이름·단계별 뜻)는 `features/alert-level/alert-level-texts.ts` 가 단일 원본이다. 뜻은 KISA·CIS·SANS 공개 안내를 짧게 옮긴 것만 쓴다. 단계 색은 `alertLevel*` 토큰 5개(`SbLevelGauge`).
 - 기사 상세는 AI 글(요약·핵심)이 하나도 없으면 요약 카드를 숨기고 확인된 정보·원문 보기로 바로 이어진다. 서버가 `isSummaryPending: true` 를 준 기사만 그 자리에 "AI 요약을 준비하고 있어요" 카드를 보인다 (#87).
+- 원문 변경 문구(바뀐 내용 줄·철회·다시 쓰는 중 안내·EPSS 줄)는 `features/article-detail/article-source-change-view.ts` 가 단일 원본이다 (#153). 변경 라벨·값은 서버가 준 그대로, 앱은 `이전 → 지금 · 날짜`로 잇기만 한다. 목록 "업데이트" 배지는 `sourceChangedAt` 7일 안, 철회면 "철회됨".
 - 대응 모아보기 문구(구역 이름·설명·묶인 이유)는 `features/response-guide/response-guide-texts.ts` 가 단일 원본이다. 행은 `ResponseGuideRow` 하나를 기사 상세와 알림 상세가 함께 쓴다.
 - 시각 선택기는 디자인 시스템 `SbTimePickerRow` 한 곳: iOS 행 안 SwiftUI 선택기(`@expo/ui/swift-ui` `DatePicker`, 읽기 도우미 문구를 선택기에 붙임, #119), Android 시각 창(`@expo/ui/community/datetime-picker`), 웹은 글자만.
 
@@ -104,6 +105,7 @@ python3 brand/generate_platform_assets.py   # 레포 루트에서 실행 (Python
 - 화면은 디자인 시스템을 `@/design` 진입점으로만 import 한다.
 - 색을 바꿀 때는 `brand/brand-colors.json`, `src/design/tokens/sb-colors.ts`, `app.json` 을 함께 바꾼다.
 - 글꼴 이름은 굵기마다 따로다 (`sbFontFamily`). `fontWeight` 로 굵기를 고르지 않는다.
+- 글꼴 파일은 `brand/generate_font_subsets.py` 생성물이다. 손으로 바꾸지 않고 원본(`brand/fonts/source`)에서 다시 만든다. 네이티브는 앱에 내장, 웹만 실행 중에 불러온다 (첫 화면을 막지 않음).
 - 화면 문구는 한국어 해요체. 오류 화면에는 에러 코드를 함께 보여 준다.
 - 패키지는 `npx expo install <이름>` 으로만 추가한다 (SDK 에 맞는 버전).
 

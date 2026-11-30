@@ -47,6 +47,9 @@ export interface ArticleApiResponse {
   packageName?: string | null;
   productCode?: string | null;
   isNotable?: boolean | null;
+  /** 원문 변경 (#153). 이 필드가 생기기 전 서버는 아예 안 줌 */
+  sourceChangedAt?: string | null;
+  isWithdrawn?: boolean | null;
   /** 같은 사건 묶음 (#163). 묶음 없으면 null, 이 필드가 생기기 전 서버는 아예 안 줌 */
   story?: { id: number; articleCount: number } | null;
 }
@@ -157,8 +160,17 @@ export function toBriefingItem(response: ArticleApiResponse): BriefingItem {
     packageName: toNonBlankText(response.packageName),
     productCode: toNonBlankText(response.productCode),
     isNotable: response.isNotable === true,
+    sourceChangedAt: toOptionalDate(response.sourceChangedAt),
+    isWithdrawn: response.isWithdrawn === true,
     story: toArticleStorySummary(response.story),
   };
+}
+
+// 없거나 깨진 날짜 글 > 없음
+function toOptionalDate(value: string | null | undefined): Date | undefined {
+  if (value === null || value === undefined) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
 // 묶음 요약: 번호·기사 수(2 이상)가 맞을 때만 (모양이 다르면 묶음 없이)
