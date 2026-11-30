@@ -25,6 +25,8 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 목록 API 의 `size` 는 거부하지 않고 조정한다 (`PageSizePolicy`: 없음·1 미만 > 기본값, 최대 초과 > 최대값). 기사 목록·검색·인기 키워드·알림함 공통 (#85).
 - 성공 응답은 `ApiResponse.of(data)`, 실패 응답은 전역 예외 처리가 `ErrorResponse`로 만든다.
 - 스키마 변경은 Flyway 파일로만 한다 (`ddl-auto: validate`). 파일명은 `V{version.yml 버전}__설명.sql`.
+  기존 행을 앱 코드와 같은 변환으로 고쳐야 할 때만 Java 마이그레이션(`SB-Web` `db.migration.V{버전 _ 구분}__설명`)을 쓴다 (예: 논문 LaTeX 악센트 `LatexAccentDecoder`, #200).
+- 논문 제목·저자의 LaTeX 악센트(`D\"orre`, `\v{S}alko`, `\ss`)는 정규화(`PaperNormalizer`)에서 `LatexAccentDecoder` 한 곳으로 유니코드로 바꾼다. 수식 명령(`\alpha`, `\vec{x}`)은 그대로 둔다 (#200).
 - 주기 작업은 `SB-Web`의 `web.scheduler` 패키지에 둔다.
 - JSON·HTML 응답은 Spring 이 gzip 한다 (`server.compression`, 1KB 이상). 앞단 DSM nginx·Traefik 은 압축하지 않는다 (#134).
 - 기사 이미지 `GET /api/v1/articles/{id}/image?width=` 는 240·480 사본 또는 저장본(800)으로 맞춘다 (`ArticleImageWidthPolicy`, 거부 없음). 사본은 처음 요청 때 만들어 MinIO `{저장본 키}_w{폭}.jpg` 에 1번 저장하고, 응답은 메모리 캐시(32MB)·ETag(304) (#134).
