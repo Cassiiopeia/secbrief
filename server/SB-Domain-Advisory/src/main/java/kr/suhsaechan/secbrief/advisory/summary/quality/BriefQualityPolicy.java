@@ -19,14 +19,15 @@ import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
 /**
  * 저장한 브리핑 품질 점검 (순수 함수, AI 호출 없음): 브리핑 글 > 원문 제목·원문 글·사실 값과 대조 > 의심 목록
  * 원문 글이 있으면 사유 8개, 없으면 원문 글이 필요 없는 3개만 (BriefSuspicionKind.isSourceTextRequired)
- * 같은 필드의 같은 값은 한 번만 (필드·값 순서 = 브리핑 순서)
+ * 같은 사유·값은 한 번만 (여러 필드면 필드 이름을 이음, 값 순서 = 브리핑 순서)
  */
 public final class BriefQualityPolicy {
 
     // 무슨 일 최소 길이 (운영 브리핑 1,690건 하위 5% 55자, 이보다 짧으면 사건 설명이 빠짐)
     public static final int MINIMUM_WHAT_HAPPENED_LENGTH = 30;
 
-    // 필드 화면 이름 6개 (관리자 화면·예시 글)
+    // 필드 화면 이름 6개 (관리자 화면·예시 글), 같은 값이 여러 필드에 있을 때 잇는 기호
+    static final String FIELD_LABEL_DELIMITER = "·";
     static final String ONE_LINE_LABEL = "한 줄 결론";
     static final String WHAT_HAPPENED_LABEL = "무슨 일";
     static final String WHY_IT_MATTERS_LABEL = "왜 중요";
@@ -43,6 +44,11 @@ public final class BriefQualityPolicy {
     // 숫자를 품은 낱말 앞뒤 문장 부호·괄호 (근거 표시에서 뺌), 근거로 보일 낱말 최대 길이
     private static final Pattern WORD_EDGE_PUNCTUATION = Pattern.compile("^[\\p{Punct}「」()]+|[\\p{Punct}「」()]+$");
     private static final int MAXIMUM_CONTAINING_WORD_LENGTH = 40;
+    // 버전 낱말 후보: 영어·숫자를 버전 기호(. ~ + _ -)로 이은 묶음 (3.11-1.1~deb13u2, v2.4.1, 1.0.2k)
+    private static final Pattern VERSION_WORD_CANDIDATE = Pattern.compile("[A-Za-z0-9](?:[A-Za-z0-9.~+_-]*[A-Za-z0-9])?");
+    private static final Pattern DOTTED_NUMBER = Pattern.compile("\\d+\\.\\d+");
+    // 숫자만인 표기 (4.9.1, 1,200): 버전 낱말이 아니라 숫자 표기 그대로 봄
+    private static final Pattern NUMBER_ONLY = Pattern.compile("\\d+(?:[.,]\\d+)*");
     private static final Pattern WHITESPACE_RUN = Pattern.compile("[\\s\\u00A0]+");
     // 가나 (번역 이상: 원문에 없는 일본 글자)
     private static final Pattern KANA = Pattern.compile("[\\u3040-\\u30FF]");
@@ -58,7 +64,7 @@ public final class BriefQualityPolicy {
     private BriefQualityPolicy() {
     }
 
-    /** 점검 1건: 범위 판정 > 필드별 사유 확인 > 의심 목록 */
+    /** 점검 1건: 범위 판정 > 필드별 사유 확인 > 같은 사유·값 합치기 > 의심 목록 */
     public static BriefQualityReport inspect(ArticleBrief brief, BriefQualitySource source) {
         BriefCheckScope scope = source.toScope();
         String groundingText = source.toGroundingText();
@@ -92,7 +98,7 @@ public final class BriefQualityPolicy {
             suspicions.add(new BriefSuspicion(BriefSuspicionKind.GENERIC, WHAT_HAPPENED_LABEL, whatHappened,
                     "제품·숫자·제목 낱말이 없음"));
         }
-        return new BriefQualityReport(scope, List.copyOf(suspicions));
+        return new BriefQualityReport(scope, toMergedByValue(suspicions));
     }
 
     // CVSS 점수가 알려진 점수와 다르고 원문 글에도 없음 (원문 글이 다른 점수를 적은 건 원문 그대로라 뺌)
@@ -120,19 +126,47 @@ public final class BriefQualityPolicy {
         }
     }
 
-    // 숫자: CVE 번호·알려진 CVSS 점수는 따로 봐서 빼고, 점이 있으면 버전 아니면 숫자 (옮긴 달 이름·수 낱말은 허용)
+    // 숫자: CVE 번호·알려진 CVSS 점수는 따로 봐서 빼고, 버전 낱말 > 남은 숫자 표기 (점이 있으면 버전 아니면 숫자, 옮긴 달 이름·수 낱말은 허용)
     private static void findNumbersNotInSource(String fieldLabel, String text, BriefQualitySource source, String groundingText,
                                                List<BriefSuspicion> suspicions) {
         String textWithoutCveIds = CVE_ID.matcher(text).replaceAll(" ");
+        List<String> versionWords = findVersionWords(textWithoutCveIds);
+        // 버전 낱말은 낱말째 근거 1개 (안의 숫자를 [숫자]로 또 세지 않음, #184)
+        versionWords.stream()
+                .filter(versionWord -> !SourceGroundingPolicy.isWrittenInSource(groundingText, versionWord)
+                        && !SourceGroundingPolicy.findUngroundedNumbers(groundingText, versionWord).isEmpty())
+                .forEach(versionWord -> addOnce(suspicions,
+                        new BriefSuspicion(BriefSuspicionKind.VERSION_NOT_IN_SOURCE, fieldLabel, versionWord, null)));
+        String remainingText = toTextWithoutWords(textWithoutCveIds, versionWords);
         Set<String> knownScoreTokens = source.findKnownCvssScore().map(score -> Set.of(score.toPlainString())).orElse(Set.of());
-        for (String numberToken : SourceGroundingPolicy.findUngroundedNumbers(groundingText, textWithoutCveIds)) {
+        for (String numberToken : SourceGroundingPolicy.findUngroundedNumbers(groundingText, remainingText)) {
             if (knownScoreTokens.contains(numberToken) || toScoreTokens(text).contains(numberToken)) {
                 continue;
             }
             BriefSuspicionKind kind = numberToken.contains(".") ? BriefSuspicionKind.VERSION_NOT_IN_SOURCE
                     : BriefSuspicionKind.NUMBER_NOT_IN_SOURCE;
-            addOnce(suspicions, new BriefSuspicion(kind, fieldLabel, numberToken, toContainingWordNote(text, numberToken)));
+            addOnce(suspicions, new BriefSuspicion(kind, fieldLabel, numberToken, toContainingWordNote(remainingText, numberToken)));
         }
+    }
+
+    // 버전 낱말: 점 있는 숫자를 품고 숫자만은 아닌 묶음 (나온 순서, 중복 제거, 근거로 보일 최대 길이 안)
+    private static List<String> findVersionWords(String text) {
+        return VERSION_WORD_CANDIDATE.matcher(text).results().map(match -> match.group())
+                .filter(word -> DOTTED_NUMBER.matcher(word).find() && !NUMBER_ONLY.matcher(word).matches()
+                        && word.length() <= MAXIMUM_CONTAINING_WORD_LENGTH)
+                .distinct()
+                .toList();
+    }
+
+    // 낱말 자리를 공백으로 (더 긴 버전 낱말의 일부는 그대로)
+    private static String toTextWithoutWords(String text, List<String> words) {
+        String remainingText = text;
+        for (String word : words) {
+            remainingText = Pattern.compile("(?<![A-Za-z0-9])(?<![A-Za-z0-9][.~+_-])" + Pattern.quote(word)
+                    + "(?![A-Za-z0-9]|[.~+_-]+[A-Za-z0-9])")
+                    .matcher(remainingText).replaceAll(" ");
+        }
+        return remainingText;
     }
 
     // 숫자가 영어·기호 낱말 속에 있으면 그 낱말을 근거로 (예: deb13u2 의 2 > 「3.11-1.1~deb13u2」 속 값), 아니면 null
@@ -213,6 +247,18 @@ public final class BriefQualityPolicy {
         if (!text.isBlank()) {
             textByFieldLabel.put(fieldLabel, text);
         }
+    }
+
+    // 같은 사유·값 > 1건 (필드 이름을 나온 순서로 이음, 근거는 첫 건): 의심 값 수·추천 판정이 다른 값 수 기준 (#184)
+    private static List<BriefSuspicion> toMergedByValue(List<BriefSuspicion> suspicions) {
+        Map<String, BriefSuspicion> mergedByKindAndValue = new LinkedHashMap<>();
+        for (BriefSuspicion suspicion : suspicions) {
+            mergedByKindAndValue.merge(suspicion.kind().name() + " " + suspicion.value(), suspicion,
+                    (first, next) -> first.fieldLabel().equals(next.fieldLabel()) ? first
+                            : new BriefSuspicion(first.kind(), first.fieldLabel() + FIELD_LABEL_DELIMITER + next.fieldLabel(),
+                                    first.value(), first.groundingNote()));
+        }
+        return List.copyOf(mergedByKindAndValue.values());
     }
 
     private static void addOnce(List<BriefSuspicion> suspicions, BriefSuspicion suspicion) {
