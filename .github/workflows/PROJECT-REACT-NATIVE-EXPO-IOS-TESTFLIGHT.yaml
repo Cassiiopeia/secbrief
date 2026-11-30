@@ -16,7 +16,7 @@
 #   GOOGLE_SERVICE_INFO_PLIST: Firebase iOS 설정 (푸시를 붙인 뒤 필요, 선택)
 #
 # 선택 Variables
-#   IOS_RUNNER: 러너 (기본 macos-26) · XCODE_VERSION: Xcode 고정 (기본 러너 최신)
+#   IOS_RUNNER: 러너 (기본 xcode-27 = iOS 27 SDK, ITMS-90725 / macos-26 = Xcode 26) · XCODE_VERSION: Xcode 고정 (기본 러너 최신)
 #   IOS_DEPLOY_MODE: store_only(기본) | store_prepare | store_submit — push 는 항상 store_only
 #
 # 커밋하는 iOS 배포 파일 (mobile/ios 는 prebuild 생성물이라 따로 둠)
@@ -171,7 +171,7 @@ jobs:
   build-upload-ios:
     name: iOS 빌드와 TestFlight 업로드
     needs: prepare-build
-    runs-on: ${{ vars.IOS_RUNNER || 'macos-26' }}
+    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 120
     steps:
       - name: 레포 체크아웃
