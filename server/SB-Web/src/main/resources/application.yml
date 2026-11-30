@@ -320,3 +320,19 @@ secbrief:
     retention-tick-milliseconds: 21600000
     # 기동 후 첫 정리까지 대기 (10분)
     retention-initial-delay-milliseconds: 600000
+  paper:
+    # 보안 논문 (#193) 주기 작업 켜기 (false: 논문 수집·요약·트렌드·묶음 알림 안 함, 저장된 논문 조회는 그대로)
+    enabled: ${PAPER_ENABLED:true}
+    # 논문 출처 수집 틱 (10분, 실제 주기는 출처별 interval_minutes), 기동 후 첫 틱 (4분)
+    collect-tick-milliseconds: 600000
+    collect-initial-delay-milliseconds: 240000
+    # 초록 요약 틱 (5분), 기동 후 첫 틱 (5분), 한 틱이 새 건을 시작할 수 있는 시간 (초). 건수·하루 상한은 관리자 설정 PAPER_SUMMARY_*
+    summary-tick-milliseconds: 300000
+    summary-initial-delay-milliseconds: 300000
+    summary-tick-budget-seconds: 90
+    # 지난주 트렌드가 없으면 만드는 틱 (1시간), 기동 후 첫 틱 (15분)
+    trend-tick-milliseconds: 3600000
+    trend-initial-delay-milliseconds: 900000
+    # 논문 묶음 알림 틱 (15분, push.enabled=false 면 보내지 않음), 기동 후 첫 틱 (7분)
+    digest-tick-milliseconds: 900000
+    digest-initial-delay-milliseconds: 420000

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('보안 논문', 'papers', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('보안 논문',
+         '공개 논문 출처에서 모은 보안 논문의 AI 요약·주간 트렌드·연구 분야를 관리해요. 초록 원문은 요약에만 쓰고 화면에 보여 주지 않아요.')}"></div>
+    <a class="btn btn-sm" th:href="@{/admin/settings}"><i data-lucide="sliders-horizontal" class="size-4"></i>요약 상한·KCI 키</a>
+  </div>
+
+  <!--/* 숫자 카드 (탭과 상관없이 위에) */-->
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="논문 숫자">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('요약 대기',
+         ${#numbers.formatInteger(overview.pendingCount, 1, 'COMMA')} + '건',
+         |전체 ${#numbers.formatInteger(overview.totalPaperCount, 1, 'COMMA')}건 · 요약 완료 ${#numbers.formatInteger(overview.doneCount, 1, 'COMMA')}건|,
+         'hourglass')}"></div>
+    <a th:replace="~{admin/fragments/admin-ui :: linkedStatCard('요약 실패',
+         ${#numbers.formatInteger(overview.failedCount, 1, 'COMMA')} + '건',
+         |검토 대기 ${#numbers.formatInteger(overview.openReviewCount, 1, 'COMMA')}건 · 앱은 제목·링크만 보여 줘요|,
+         'circle-alert', '/admin/reviews/PAPER_SUMMARY', ${overview.openReviewCount > 0} ? 'warning' : 'default')}"></a>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('초록 없음 (제목·링크만)',
+         ${#numbers.formatInteger(overview.noAbstractCount, 1, 'COMMA')} + '건',
+         |숨긴 논문 ${#numbers.formatInteger(overview.hiddenCount, 1, 'COMMA')}건|,
+         'file-minus')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('오늘 수집',
+         ${#numbers.formatInteger(overview.collectedTodayCount, 1, 'COMMA')} + '건',
+         '서울 자정부터 새로 모은 논문이에요',
+         'download')}"></div>
+  </section>
+
+  <!--/* 탭 4개 */-->
+  <div role="tablist" class="tabs tabs-box w-fit">
+    <a role="tab" class="tab" th:href="@{/admin/papers(tab='papers')}"
+       th:classappend="${selectedTab == 'papers'} ? 'tab-active'">논문·요약 검토</a>
+    <a role="tab" class="tab" th:href="@{/admin/papers(tab='trends')}"
+       th:classappend="${selectedTab == 'trends'} ? 'tab-active'">주간 트렌드</a>
+    <a role="tab" class="tab" th:href="@{/admin/papers(tab='topics')}"
+       th:classappend="${selectedTab == 'topics'} ? 'tab-active'">연구 분야</a>
+    <a role="tab" class="tab" th:href="@{/admin/papers(tab='sources')}"
+       th:classappend="${selectedTab == 'sources'} ? 'tab-active'">출처</a>
+  </div>
+
+  <th:block th:if="${selectedTab == 'papers'}">
+    <th:block th:replace="~{admin/fragments/paper-list :: paperListTab}"></th:block>
+  </th:block>
+  <th:block th:if="${selectedTab == 'trends'}">
+    <th:block th:replace="~{admin/fragments/paper-trend :: paperTrendTab}"></th:block>
+  </th:block>
+  <th:block th:if="${selectedTab == 'topics'}">
+    <th:block th:replace="~{admin/fragments/paper-topic :: paperTopicTab}"></th:block>
+  </th:block>
+  <th:block th:if="${selectedTab == 'sources'}">
+    <th:block th:replace="~{admin/fragments/paper-source :: paperSourceTab}"></th:block>
+  </th:block>
+</main>
+
+</body>
+</html>

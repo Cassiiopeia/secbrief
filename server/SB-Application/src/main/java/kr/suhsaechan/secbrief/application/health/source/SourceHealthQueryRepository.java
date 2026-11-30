@@ -36,24 +36,30 @@ public class SourceHealthQueryRepository {
     // 제목 중복을 찾는 같은 출처 기존 글 기간
     private static final Duration DUPLICATE_TITLE_LOOKBACK = Duration.ofDays(30);
 
+    // 출처 항목 = 기사 + 논문 (#193: 논문 출처도 같은 기준선·제목 중복 판정)
+    private static final String SOURCE_ITEM_TABLE = """
+            (select id, source_id, title, published_at, collected_at from article
+             union all
+             select id, source_id, title, published_at, collected_at from paper)""";
+
     // 요일(ISO)·시(서울)별 게시 건수
     private static final String PUBLISHED_HOUR_COUNT_SQL = """
             select source_id,
                    extract(isodow from published_at at time zone 'Asia/Seoul')::int as iso_day_of_week,
                    extract(hour from published_at at time zone 'Asia/Seoul')::int as hour_of_day,
                    count(*) as article_count
-            from article
+            from %s source_item
             where published_at >= :baselineStart and published_at < :todayStart
             group by source_id, iso_day_of_week, hour_of_day
-            """;
+            """.formatted(SOURCE_ITEM_TABLE);
 
     // 출처별 첫 게시·첫 수집·마지막 수집 시각
     private static final String ARTICLE_RANGE_SQL = """
             select source_id, min(published_at) as first_published_at, min(collected_at) as first_collected_at,
                    max(collected_at) as last_collected_at
-            from article
+            from %s source_item
             group by source_id
-            """;
+            """.formatted(SOURCE_ITEM_TABLE);
 
     // 출처별 최근 끝난 수집 (최신순 RECENT_RUN_LIMIT 개)
     private static final String RECENT_RUN_SQL = """
@@ -99,15 +105,15 @@ public class SourceHealthQueryRepository {
     private static final String DUPLICATE_TITLE_SQL = """
             select recent.source_id, count(*) as collected_count,
                    count(*) filter (where exists (
-                       select 1 from article earlier
+                       select 1 from %s earlier
                        where earlier.source_id = recent.source_id and earlier.id <> recent.id
                          and earlier.title = recent.title
                          and earlier.collected_at >= :duplicateStart and earlier.collected_at < recent.collected_at
                    )) as duplicate_title_count
-            from article recent
+            from %s recent
             where recent.collected_at >= :lastSixHoursStart
             group by recent.source_id
-            """;
+            """.formatted(SOURCE_ITEM_TABLE, SOURCE_ITEM_TABLE);
 
     // 출처 1곳 14일 그래프: 서울 날짜별 새 글(기사 수집 시각: 수집 기록이 없던 날도 셈), 실패·받은 항목·못 읽은 항목(수집 기록)
     private static final String DAILY_RUN_SQL = """
@@ -124,10 +130,10 @@ public class SourceHealthQueryRepository {
                   where source_id = :sourceId and finished_at is not null and started_at >= :start
                   group by 1) runs
             full outer join (select (collected_at at time zone 'Asia/Seoul')::date as collect_date, count(*) as new_count
-                             from article
+                             from %s source_item
                              where source_id = :sourceId and collected_at >= :start
                              group by 1) articles on articles.collect_date = runs.collect_date
-            """;
+            """.formatted(SOURCE_ITEM_TABLE);
 
     private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 

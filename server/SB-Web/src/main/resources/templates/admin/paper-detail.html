@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('논문 상세', 'papers', ~{::content})}">
+<body>
+
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('논문 상세',
+         '앱 상세와 같은 요약이에요. 초록 원문은 요약에만 쓰고 여기에도 보여 주지 않아요.')}"></div>
+    <a class="btn btn-sm" th:href="@{/admin/papers}"><i data-lucide="arrow-left" class="size-4"></i>보안 논문으로</a>
+  </div>
+
+  <!--/* 서지 정보 + 공식 링크 */-->
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body gap-3 p-4 lg:p-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${detail.summaryStatusTone()}, ${detail.summaryStatusLabel()})}"></span>
+        <th:block th:if="${detail.isHidden()}">
+          <span th:replace="~{admin/fragments/admin-ui :: toneBadge('warning', '앱에서 숨김')}"></span>
+        </th:block>
+        <span class="text-sm text-base-content/60" th:text="|${detail.sourceName} · ${detail.venueName}|">출처 · 출판처</span>
+        <span class="admin-number text-sm text-base-content/60"
+              th:text="|게시 ${@adminDateTimeFormatter.format(detail.publishedAt)}${detail.isPublishedAtEstimated() ? ' (수집 시각으로 대체)' : ''} · 수집 ${@adminDateTimeFormatter.format(detail.collectedAt)}|">시각</span>
+      </div>
+      <h2 class="text-lg font-bold break-words" th:text="${detail.displayTitle()}">제목</h2>
+      <p class="text-sm break-words text-base-content/60" th:if="${detail.translatedTitle != null}" th:text="|원문 제목: ${detail.title}|">원문 제목</p>
+      <p class="text-sm text-base-content/60" th:text="|저자 ${detail.authorNames} (${detail.authorCount}명)|">저자</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <a class="btn btn-sm" th:href="${detail.landingUrl}" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="external-link" class="size-4"></i>공식 페이지
+        </a>
+        <a class="btn btn-sm" th:if="${detail.publishedVersionUrl != null}" th:href="${detail.publishedVersionUrl}"
+           target="_blank" rel="noopener noreferrer">
+          <i data-lucide="book-open" class="size-4"></i>
+          <span th:text="${detail.publishedVersionVenueName != null} ? |출판본 (${detail.publishedVersionVenueName})| : '출판본'">출판본</span>
+        </a>
+        <span class="font-mono text-xs text-base-content/50" th:if="${detail.doi != null}" th:text="|DOI ${detail.doi}|">DOI</span>
+        <a class="link link-hover text-xs text-base-content/50" th:if="${detail.contentLicenseUrl != null}"
+           th:href="${detail.contentLicenseUrl}" target="_blank" rel="noopener noreferrer">이용 허락</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <!--/* 요약 (완료일 때만 내용, 그 밖은 상태 안내) */-->
+    <section class="card border border-base-300 bg-base-100 lg:col-span-2">
+      <div class="card-body gap-3">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('AI 요약', ${detail.abstractStateLabel()})}"></div>
+        <th:block th:if="${detail.summary != null}">
+          <p class="font-medium" th:text="${detail.summary.oneLine()}">한 줄 요약</p>
+          <dl class="grid gap-2 text-sm sm:grid-cols-[6rem_1fr]">
+            <dt class="text-base-content/60">무엇을</dt><dd th:text="${detail.summary.problem()}">문제</dd>
+            <dt class="text-base-content/60">어떻게</dt><dd th:text="${detail.summary.approach()}">방법</dd>
+            <dt class="text-base-content/60">결과</dt><dd th:text="${detail.summary.result()}">결과</dd>
+          </dl>
+          <div class="flex flex-wrap gap-1">
+            <span class="badge badge-ghost badge-sm" th:each="keyword : ${detail.summary.keywords()}" th:text="${keyword}">키워드</span>
+          </div>
+          <p class="admin-number text-xs text-base-content/50" th:text="|요약 ${@adminDateTimeFormatter.format(detail.summarizedAt)}|">요약 시각</p>
+        </th:block>
+        <p class="text-sm text-base-content/60" th:if="${detail.summary == null}"
+           th:text="${detail.hasAbstractText()} ? '아직 요약이 없어요. 앱은 제목·출판처 링크만 보여 줘요.' : '요약할 초록이 없어요. 앱은 제목·출판처 링크만 보여 줘요.'">요약 없음</p>
+        <div role="alert" class="alert alert-error alert-soft" th:if="${detail.summaryFailureReason != null}">
+          <i data-lucide="triangle-alert" class="size-5"></i>
+          <span class="break-words" th:text="|시도 ${detail.summaryAttemptCount}회 · ${detail.summaryFailureReason}|">실패 사유</span>
+          <a class="link link-primary whitespace-nowrap text-sm" th:href="@{/admin/reviews/PAPER_SUMMARY}">요약 실패 검토</a>
+        </div>
+      </div>
+    </section>
+
+    <!--/* 처리: 다시 요약 · 분야 · 숨기기 */-->
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body gap-4">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('처리', '바꾼 내용은 관리자 기록에 남아요')}"></div>
+
+        <form method="post" th:if="${detail.hasAbstractText()}"
+              th:action="@{/admin/papers/{paperId}/resummary(paperId=${detail.id})}"
+              data-confirm-title="다시 요약할까요?" data-confirm-label="다시 요약"
+              data-confirm-message="시도 횟수를 0으로 돌리고 요약 대기에 넣어요. AI 호출은 다음 요약 작업이 하루 상한 안에서 해요.">
+          <button type="submit" class="btn btn-primary btn-sm w-full"><i data-lucide="refresh-cw" class="size-4"></i>다시 요약</button>
+        </form>
+        <p class="text-sm text-base-content/60" th:if="${!detail.hasAbstractText()}">초록이 남아 있지 않아 다시 요약할 수 없어요.</p>
+
+        <form method="post" class="flex flex-col gap-2" th:action="@{/admin/papers/{paperId}/topic(paperId=${detail.id})}"
+              data-confirm-title="분야를 바꿀까요?" data-confirm-label="바꾸기"
+              data-confirm-message="고른 분야로 바꾸고, 다시 요약해도 AI 가 분야를 덮지 않아요.">
+          <label class="form-control">
+            <span class="label-text text-sm"
+                  th:text="${detail.isTopicSetByAdmin()} ? '분야 (관리자가 정함)' : '분야 (AI 가 고름)'">분야</span>
+            <select name="topicCode" class="select select-sm w-full" required>
+              <option value="" th:selected="${detail.topicCode == null}">분류 전</option>
+              <option th:each="topicRow : ${topicRows}" th:value="${topicRow.code}"
+                      th:text="${topicRow.isVisible()} ? ${topicRow.name} : |${topicRow.name} (숨김)|"
+                      th:selected="${topicRow.code == detail.topicCode}">분야</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-outline btn-sm">분야 바꾸기</button>
+        </form>
+
+        <form method="post" th:action="@{/admin/papers/{paperId}/visibility(paperId=${detail.id})}"
+              th:attr="data-confirm-message=${detail.isHidden()} ? '앱 목록·상세·트렌드·알림에 다시 보여요.' : '앱 목록·상세·트렌드·알림에서 빼요.',data-confirm-tone=${detail.isHidden()} ? null : 'danger'"
+              data-confirm-title="보이기를 바꿀까요?" data-confirm-label="바꾸기">
+          <input type="hidden" name="hidden" th:value="${!detail.isHidden()}"/>
+          <button type="submit" class="btn btn-sm w-full" th:classappend="${detail.isHidden()} ? 'btn-outline' : 'btn-outline btn-error'"
+                  th:text="${detail.isHidden()} ? '다시 보이기' : '숨기기'">숨기기</button>
+        </form>
+        <p class="admin-number text-xs text-base-content/50" th:if="${detail.isHidden()}"
+           th:text="|숨긴 시각 ${@adminDateTimeFormatter.format(detail.hiddenAt)}|">숨긴 시각</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+</body>
+</html>

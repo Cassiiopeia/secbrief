@@ -37,6 +37,8 @@ public record NotificationDetailResponse(
         NotificationHighlightResponse highlight,
         // 공지 이미지·버튼 (NOTICE 만, 없으면 null, #130). 웹 주소 버튼은 linkUrl 과 같은 값 (이전 앱 빌드용)
         NoticeImageResponse image,
-        NoticeCallToActionResponse callToAction
+        NoticeCallToActionResponse callToAction,
+        // 논문 묶음 (PAPER_DIGEST 만, 그 밖은 null, #193)
+        NotificationPaperDigestResponse paperDigest
 ) {
 }

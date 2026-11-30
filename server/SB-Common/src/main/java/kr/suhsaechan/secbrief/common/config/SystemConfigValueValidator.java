@@ -20,12 +20,12 @@ public final class SystemConfigValueValidator {
     }
 
     /**
-     * 값 규칙 1개로 검사. SECRET 의 빈 값은 통과 (저장 쪽에서 "그대로 두기"로 처리)
+     * 값 규칙 1개로 검사. SECRET 의 빈 값은 통과 (저장 쪽에서 "그대로 두기"로 처리), 선택 STRING 의 빈 값은 빈 값으로 통과
      */
     public static ConfigValueCheck check(ConfigValueRule valueRule, String rawValue) {
         String trimmedValue = rawValue == null ? "" : rawValue.strip();
         if (trimmedValue.isEmpty()) {
-            return valueRule.valueType() == ConfigValueType.SECRET
+            return valueRule.valueType() == ConfigValueType.SECRET || valueRule.isBlankAllowed()
                     ? ConfigValueCheck.accepted("")
                     : ConfigValueCheck.rejected(ErrorCode.CONFIG_VALUE_REQUIRED);
         }

@@ -14,7 +14,12 @@ public enum AiCallType {
     TITLE_TRANSLATION_REPAIR("제목 번역 고쳐 쓰기"),
     SUMMARY("요약"),
     // 검증에 걸린 요약 초안 고쳐 쓰기 (요약 시도마다 최대 1회, 고쳐 쓰기 비율 = 이 호출 수 / 요약 호출 수, #129)
-    SUMMARY_REPAIR("요약 고쳐 쓰기");
+    SUMMARY_REPAIR("요약 고쳐 쓰기"),
+    // 논문 초록 요약·고쳐 쓰기, 주간 연구 트렌드 단락 (#193)
+    PAPER_SUMMARY("논문 요약"),
+    PAPER_SUMMARY_REPAIR("논문 요약 고쳐 쓰기"),
+    PAPER_TITLE_CLASSIFICATION("논문 제목 분류"),
+    PAPER_TREND("논문 트렌드");
 
     private final String label;
 }

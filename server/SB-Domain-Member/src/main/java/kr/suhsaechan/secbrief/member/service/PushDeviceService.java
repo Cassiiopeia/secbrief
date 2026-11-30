@@ -114,7 +114,9 @@ public class PushDeviceService {
                 ? request.interests().toAlertInterests()
                 : existingDevice.map(PushDevice::getAlertInterests).orElse(AlertInterests.none());
 
-        if (enabledAlertCategories.isEmpty() && alertInterests.isEmpty()) {
+        // 논문 묶음을 켠 기기는 남김 (#193: 알림 설정 화면이 논문 구독을 모름)
+        boolean hasPaperDigest = existingDevice.map(pushDevice -> pushDevice.getPaperDigestSettings().isEnabled()).orElse(false);
+        if (enabledAlertCategories.isEmpty() && alertInterests.isEmpty() && !hasPaperDigest) {
             // 기기 행은 지워도 방해 금지 시간·받는 방식은 돌려줌: 요청 값 > 지운 행의 값 > 기본값 (앱이 사용자 설정을 기본값으로 덮지 않게, #119)
             // 관심 기술은 비어 있어야 지우므로 늘 없음
             QuietHours keptQuietHours = requestedQuietHours

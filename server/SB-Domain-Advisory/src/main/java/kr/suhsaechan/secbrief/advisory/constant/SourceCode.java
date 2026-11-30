@@ -38,6 +38,15 @@ public final class SourceCode {
     public static final String DEBIAN_DSA = "DEBIAN_DSA";
     public static final String REDHAT_RHSA = "REDHAT_RHSA";
     public static final String NODEJS_SECURITY = "NODEJS_SECURITY";
+    // 보안 논문 출처 8곳 (kind PAPER, #193): 프리프린트 2곳, Crossref 2곳(학술지·ACM CCS), 학회 페이지 3곳, 국내 KCI
+    public static final String ARXIV_CS_CR = "ARXIV_CS_CR";
+    public static final String IACR_EPRINT = "IACR_EPRINT";
+    public static final String CROSSREF_SECURITY_JOURNALS = "CROSSREF_SECURITY_JOURNALS";
+    public static final String ACM_CCS = "ACM_CCS";
+    public static final String USENIX_SECURITY = "USENIX_SECURITY";
+    public static final String IEEE_SP = "IEEE_SP";
+    public static final String NDSS = "NDSS";
+    public static final String KCI_PAPERS = "KCI_PAPERS";
 
     private SourceCode() {
     }

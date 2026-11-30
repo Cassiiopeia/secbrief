@@ -27,5 +27,5 @@
     ]
   },
   "highlight": { "leadSubjectName": "Budibase Server", "leadOneLine": "Budibase Server 인증 우회 취약점이 공개됐어요.", "maximumCvssScore": 9.8, "hasExploitedArticle": false },
-  "image": null, "callToAction": null
+  "image": null, "callToAction": null, "paperDigest": null
 }

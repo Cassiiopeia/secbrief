@@ -1,6 +1,7 @@
 package kr.suhsaechan.secbrief.web.admin;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -28,7 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * 관리자 화면 전체 렌더링 (DB): 로그인 뒤 화면 전체(#129 의 브리핑·알림 상세·관심 기술·공유 링크·경보 관제판 포함)가 빈 표와 행이 있는 표 모두에서 200 + 틀·제목·좁은 화면 표
+ * 관리자 화면 전체 렌더링 (DB): 로그인 뒤 화면 전체(#129 의 브리핑·알림 상세·관심 기술·공유 링크·경보 관제판, #193 보안 논문 포함)가 빈 표와 행이 있는 표 모두에서 200 + 틀·제목·좁은 화면 표
  * 행이 있을 때만 그려지는 칸(배지·조각 인자)의 템플릿 오류를 잡음 (#70 에서 행이 있을 때만 500)
  */
 @SpringBootTest
@@ -40,9 +41,9 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     // 수집 실패로 바꿨다가 되돌릴 출처
     private static final String FAILING_SOURCE_CODE = "UBUNTU_USN";
     private static final String HISTORY_CONFIG_KEY = "SUMMARY_DAILY_LIMIT";
-    // 사이드바 메뉴 전체 22개 (admin-layout.html 순서): 현황 4 · 수집 4 · 분류 4 · 알림·사용자 5 · 설정·계정 5 (#188)
+    // 사이드바 메뉴 전체 23개 (admin-layout.html 순서): 현황 4 · 수집 5 · 분류 4 · 알림·사용자 5 · 설정·계정 5 (#188, #193)
     private static final List<String> SIDEBAR_MENU_PATHS = List.of("/admin", "/admin/reviews", "/admin/alert-level",
-            "/admin/logs", "/admin/sources", "/admin/health", "/admin/briefings", "/admin/source-changes",
+            "/admin/logs", "/admin/sources", "/admin/health", "/admin/briefings", "/admin/source-changes", "/admin/papers",
             "/admin/catalog-tags", "/admin/interests", "/admin/classification", "/admin/stories", "/admin/notices",
             "/admin/alerts", "/admin/share-links", "/admin/feedback", "/admin/search-queries", "/admin/settings",
             "/admin/ai-keys", "/admin/ai-calls", "/admin/audit", "/admin/password");
@@ -51,6 +52,12 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     private static final String RENDER_STORY_TITLE = "렌더 확인 같은 사건 보도";
     private static final String RENDER_FAILURE_REASON = "render failure reason";
     private static final String RENDER_RECLASSIFY_DETAIL = "articles=4242";
+    // 보안 논문 렌더 확인 (#193): 논문 외부 id·제목·초록(화면에 나오면 안 됨), 트렌드 주·단락
+    private static final String RENDER_PAPER_EXTERNAL_ID = "render-test-paper";
+    private static final String RENDER_PAPER_TITLE = "렌더 확인 보안 논문";
+    private static final String RENDER_PAPER_ABSTRACT = "render secret abstract text";
+    private static final String RENDER_TREND_WEEK = "2020-01-06";
+    private static final String RENDER_TREND_SUMMARY = "렌더 확인 트렌드 단락";
 
     @Autowired
     private MockMvc mockMvc;
@@ -85,6 +92,8 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         jdbcTemplate.update("delete from review_item");
         jdbcTemplate.update("delete from push_device");
         jdbcTemplate.update("delete from source_change_check");
+        jdbcTemplate.update("delete from paper_trend_week where week_start_date = cast(? as date)", RENDER_TREND_WEEK);
+        jdbcTemplate.update("delete from paper where external_id = ?", RENDER_PAPER_EXTERNAL_ID);
     }
 
     @Test
@@ -100,6 +109,7 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         // 없는 기사·기록 상세: 목록으로 돌아감
         getAsAdmin("/admin/briefings/999999999").andExpect(status().is3xxRedirection());
         getAsAdmin("/admin/alerts/999999999").andExpect(status().is3xxRedirection());
+        getAsAdmin("/admin/papers/999999999").andExpect(status().is3xxRedirection());
         getAsAdmin("/admin/ai-calls").andExpect(content().string(containsString("아직 남은 호출 기록이 없어요")));
         getAsAdmin("/admin/settings/" + HISTORY_CONFIG_KEY + "/history")
                 .andExpect(content().string(containsString("아직 바꾼 적이 없어요")));
@@ -132,8 +142,10 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
                 .andExpect(content().string(containsString("8.7")))
                 .andExpect(content().string(containsString("href=\"/admin/briefings/" + failedArticleId + "\"")));
         getAsAdmin("/admin/briefings").andExpect(content().string(containsString("원문 변경 다시 쓰기 대기")));
+        long paperId = seedPaperRows();
         for (String pagePath : List.of("/admin/briefings/" + failedArticleId, "/admin/alerts/" + alertId,
-                "/admin/alerts?scope=device", "/admin/alerts?scope=digest")) {
+                "/admin/alerts?scope=device", "/admin/alerts?scope=digest", "/admin/papers/" + paperId,
+                "/admin/papers?tab=trends&week=" + RENDER_TREND_WEEK)) {
             expectAdminPage(pagePath);
         }
         getAsAdmin("/admin/briefings").andExpect(content().string(containsString(RENDER_FAILURE_REASON)))
@@ -172,6 +184,32 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
             getAsAdmin(storyPagePath).andExpect(content().string(containsString(RENDER_STORY_TITLE)));
         }
         getAsAdmin("/admin/stories?tab=stories").andExpect(content().string(containsString("대표로")));
+        // 보안 논문 (#193): 목록·상세·트렌드에 행이 보이고 초록 원문은 어디에도 없음
+        getAsAdmin("/admin/papers").andExpect(content().string(containsString(RENDER_PAPER_TITLE)))
+                .andExpect(content().string(containsString("href=\"/admin/papers/" + paperId + "\"")))
+                .andExpect(content().string(not(containsString(RENDER_PAPER_ABSTRACT))));
+        getAsAdmin("/admin/papers/" + paperId).andExpect(content().string(containsString(RENDER_PAPER_TITLE)))
+                .andExpect(content().string(containsString("render paper failure")))
+                .andExpect(content().string(containsString("다시 요약")))
+                .andExpect(content().string(not(containsString(RENDER_PAPER_ABSTRACT))));
+        getAsAdmin("/admin/papers?tab=trends&week=" + RENDER_TREND_WEEK)
+                .andExpect(content().string(containsString(RENDER_TREND_SUMMARY)))
+                .andExpect(content().string(containsString(RENDER_PAPER_TITLE)));
+    }
+
+    // 보안 논문 1건(요약 실패, 초록 있음) + 그 논문을 대표로 둔 트렌드 1행, 반환: 논문 id
+    private long seedPaperRows() {
+        long paperId = jdbcTemplate.queryForObject("insert into paper (source_id, external_id, title_key, title, author_names, "
+                + "author_count, venue_name, published_at, collected_at, landing_url, abstract_text, summary_status, "
+                + "summary_attempt_count, summary_failure_reason, topic_code) "
+                + "select id, ?, 'render-title-key', ?, 'Render Author', 1, 'arXiv', now(), now(), 'https://arxiv.org/abs/0000.00000', "
+                + "?, 'FAILED', 3, 'render paper failure', 'AI_SECURITY' from source where code = 'ARXIV_CS_CR' returning id",
+                Long.class, RENDER_PAPER_EXTERNAL_ID, RENDER_PAPER_TITLE, RENDER_PAPER_ABSTRACT);
+        jdbcTemplate.update("insert into paper_trend_week (week_start_date, topic_code, paper_count, previous_week_count, "
+                + "trend_summary, representative_paper_ids, status, generated_at) "
+                + "values (cast(? as date), 'AI_SECURITY', 1, 0, ?, ?, 'DRAFT', now())",
+                RENDER_TREND_WEEK, RENDER_TREND_SUMMARY, String.valueOf(paperId));
+        return paperId;
     }
 
     // 목록 화면마다 1행 이상: 공지, 긴급 알림(보냄·보류·기기 전용·아침 요약), AI 호출(성공·실패), 알림 기기·관심 기술, 설정 이력, 수집 실패 출처, 요약 실패 기사(사유), 다시 분류 기록
@@ -243,7 +281,9 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
                 "/admin/reviews", "/admin/reviews/SEARCH_MISS", "/admin/reviews/CATALOG_TOPIC", "/admin/search-queries",
                 "/admin/search-queries?days=30", "/admin/stories", "/admin/stories?tab=proposals", "/admin/stories?tab=stories",
                 "/admin/stories?tab=stories&page=1",
-                "/admin/health", "/admin/sources/KISA/health"));
+                "/admin/health", "/admin/sources/KISA/health", "/admin/sources?kind=PAPER", "/admin/sources?kind=ARTICLE",
+                "/admin/papers", "/admin/papers?tab=trends", "/admin/papers?tab=topics", "/admin/papers?tab=sources",
+                "/admin/papers?tab=papers&status=FAILED&visibility=visible&topic=AI_SECURITY&query=render_x&page=2"));
         if (noticeId != null) {
             pagePaths.add("/admin/notices/" + noticeId + "/edit");
         }
