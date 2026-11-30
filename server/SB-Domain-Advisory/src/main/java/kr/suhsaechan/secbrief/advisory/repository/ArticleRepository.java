@@ -308,4 +308,10 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     // 관리자: 가장 최근 EPSS 기준일 (받은 적 없으면 null)
     @Query("select max(a.epssState.scoredOn) from Article a")
     LocalDate findLatestEpssScoredOn();
+
+    // 브리핑 일괄 품질 점검 대상 (#164): 저장된 브리핑(DONE + 한 줄 결론) 중 아직 점검 안 한 것, 최신 id 부터
+    @Query("select a from Article a join fetch a.source "
+            + "where a.summaryState.status = kr.suhsaechan.secbrief.advisory.constant.SummaryStatus.DONE "
+            + "and a.summaryState.oneLine is not null and a.summaryState.qualityCheckedAt is null order by a.id desc")
+    List<Article> findBriefQualityCheckTargets(Limit limit);
 }

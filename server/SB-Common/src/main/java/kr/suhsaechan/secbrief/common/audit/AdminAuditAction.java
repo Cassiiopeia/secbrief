@@ -45,7 +45,13 @@ public enum AdminAuditAction {
     LOG_DOWNLOAD("로그 내려받기", "LOG"),
     REVIEW_ITEM_IGNORE("검토 후보 무시", "REVIEW_ITEM"),
     SEARCH_QUERY_ALIAS_ADD("검색어 별칭 추가", "REVIEW_ITEM"),
-    SEARCH_QUERY_PRODUCT_ADD("검색어로 제품 추가", "REVIEW_ITEM");
+    SEARCH_QUERY_PRODUCT_ADD("검색어로 제품 추가", "REVIEW_ITEM"),
+    BRIEF_QUALITY_APPROVE("의심 브리핑 문제 없음", "REVIEW_ITEM"),
+    BRIEF_QUALITY_REWRITE("의심 브리핑 다시 쓰기", "REVIEW_ITEM"),
+    BRIEF_QUALITY_HIDE("의심 브리핑 숨기기", "REVIEW_ITEM"),
+    BRIEF_QUALITY_BATCH_CHECK("브리핑 일괄 품질 점검", "ARTICLE"),
+    ARTICLE_BRIEF_HIDE("브리핑 숨기기", "ARTICLE"),
+    ARTICLE_BRIEF_SHOW("브리핑 다시 보이기", "ARTICLE");
 
     private final String label;
     private final String targetType;

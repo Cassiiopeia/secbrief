@@ -125,7 +125,9 @@ public enum ErrorCode {
     // 관리자 다시 요약 (#129)
     ARTICLE_RESUMMARY_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "요약이 있거나 이미 요약을 기다리는 기사예요."),
     ARTICLE_SOURCE_TEXT_REFETCH_NOT_SUPPORTED(HttpStatus.BAD_REQUEST, "이 출처는 요약할 글을 다시 받지 않아요. 원문 링크로 확인해 주세요."),
-    ARTICLE_SOURCE_TEXT_NOT_RECOVERED(HttpStatus.BAD_GATEWAY, "원문에서 요약할 글을 받지 못했어요. 잠시 뒤 다시 해 주세요.");
+    ARTICLE_SOURCE_TEXT_NOT_RECOVERED(HttpStatus.BAD_GATEWAY, "원문에서 요약할 글을 받지 못했어요. 잠시 뒤 다시 해 주세요."),
+    ARTICLE_BRIEF_NOT_FOUND(HttpStatus.BAD_REQUEST, "브리핑이 없는 기사예요. 화면을 새로 고쳐 주세요."),
+    ARTICLE_BRIEF_CHANGED(HttpStatus.CONFLICT, "그 사이 브리핑이 바뀌었어요. 새 브리핑은 따로 점검해요. 이 항목은 '문제 없음'으로 닫아 주세요.");
 
     private final HttpStatus status;
     private final String message;
