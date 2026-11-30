@@ -308,5 +308,5 @@
         delete: (url, body) => request(url, { method: 'DELETE', body }),
         AdminApiError
     };
-    window.AdminUi = { toast, showError, confirm, currentTheme };
+    window.AdminUi = { toast, showError, confirm, currentTheme, request };
 })();

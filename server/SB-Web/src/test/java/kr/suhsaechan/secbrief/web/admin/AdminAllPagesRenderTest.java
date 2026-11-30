@@ -40,6 +40,12 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     // 수집 실패로 바꿨다가 되돌릴 출처
     private static final String FAILING_SOURCE_CODE = "UBUNTU_USN";
     private static final String HISTORY_CONFIG_KEY = "SUMMARY_DAILY_LIMIT";
+    // 사이드바 메뉴 전체 (admin-layout.html 순서): 현황 4 · 수집 9 · 알림 3 · 사용자 2 · 설정 3 · 관리자 2
+    private static final List<String> SIDEBAR_MENU_PATHS = List.of("/admin", "/admin/reviews", "/admin/alert-level",
+            "/admin/logs", "/admin/sources", "/admin/health", "/admin/briefings", "/admin/source-changes",
+            "/admin/catalog-tags", "/admin/interests", "/admin/classification", "/admin/stories", "/admin/notices",
+            "/admin/alerts", "/admin/share-links", "/admin/feedback", "/admin/search-queries", "/admin/settings",
+            "/admin/ai-keys", "/admin/ai-calls", "/admin/audit", "/admin/password");
     // 행 있는 화면 확인용 값 (요약 실패 사유, 다시 분류 기록)
     // 같은 사건 묶음 렌더 확인 기사 제목 (#163)
     private static final String RENDER_STORY_TITLE = "렌더 확인 같은 사건 보도";
@@ -236,19 +242,23 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
                 "/admin/classification?tab=topics", "/admin/logs", "/admin/logs?tab=errors", "/admin/source-changes",
                 "/admin/reviews", "/admin/reviews/SEARCH_MISS", "/admin/reviews/CATALOG_TOPIC", "/admin/search-queries",
                 "/admin/search-queries?days=30", "/admin/stories", "/admin/stories?tab=proposals", "/admin/stories?tab=stories",
-                "/admin/stories?tab=stories&page=1"));
+                "/admin/stories?tab=stories&page=1",
+                "/admin/health", "/admin/sources/KISA/health"));
         if (noticeId != null) {
             pagePaths.add("/admin/notices/" + noticeId + "/edit");
         }
         return pagePaths;
     }
 
-    // 공통: 200, 틀(사이드바·본문 건너뛰기), 화면 제목 h1
+    // 공통: 200, 틀(사이드바·본문 건너뛰기), 사이드바 메뉴 전체 (병합 때 빠지지 않게), 화면 제목 h1
     private void expectAdminPage(String pagePath) throws Exception {
-        getAsAdmin(pagePath).andExpect(status().isOk())
+        ResultActions pageResult = getAsAdmin(pagePath).andExpect(status().isOk())
                 .andExpect(content().string(containsString("본문으로 건너뛰기")))
                 .andExpect(content().string(containsString("id=\"adminMainContent\"")))
                 .andExpect(content().string(containsString("<h1 class=\"text-2xl font-bold\">")));
+        for (String menuPath : SIDEBAR_MENU_PATHS) {
+            pageResult.andExpect(content().string(containsString("href=\"" + menuPath + "\"")));
+        }
     }
 
     private ResultActions getAsAdmin(String path) throws Exception {

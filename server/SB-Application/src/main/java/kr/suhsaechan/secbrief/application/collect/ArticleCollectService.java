@@ -22,9 +22,11 @@ import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.advisory.collector.ArticleCollector;
 import kr.suhsaechan.secbrief.advisory.collector.CollectOutcome;
 import kr.suhsaechan.secbrief.advisory.collector.CollectedArticle;
+import kr.suhsaechan.secbrief.advisory.collector.FeedHttpClient;
 import kr.suhsaechan.secbrief.advisory.constant.CollectStatus;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.entity.CollectRun;
+import kr.suhsaechan.secbrief.advisory.entity.CollectRunCounts;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
 import kr.suhsaechan.secbrief.advisory.policy.ArticleDraft;
 import kr.suhsaechan.secbrief.advisory.policy.ArticleNormalizer;
@@ -117,7 +119,8 @@ public class ArticleCollectService {
             ArticleCollector collector = findCollector(source.getFeedFormat());
             CollectOutcome collectOutcome = collector.collect(source, CollectSchedulePolicy.toCollectSince(source, startedAt));
             if (collectOutcome.isNotModified()) {
-                collectRunRecorder.finishSuccess(runId, source.getId(), clock.instant(), 0, collectOutcome.feedValidators());
+                collectRunRecorder.finishSuccess(runId, source.getId(), clock.instant(), CollectRunCounts.notModified(),
+                        collectOutcome.feedValidators());
                 // 변경 없음은 수집 기록(collect_run)에 남아 로그는 DEBUG (운영 로그의 2%, #150)
                 log.debug("[article collect] not modified {}", source.getCode());
                 return new CollectRunResult(CollectStatus.SUCCESS, 0, null);
@@ -125,8 +128,8 @@ public class ArticleCollectService {
             SaveCounts saveCounts = saveAll(source, collectOutcome.articles(), startedAt,
                     draft -> kisaPageSourceTextFiller.fillSourceText(source, draft));
 
-            collectRunRecorder.finishSuccess(runId, source.getId(), clock.instant(), saveCounts.createdCount(),
-                    collectOutcome.feedValidators());
+            collectRunRecorder.finishSuccess(runId, source.getId(), clock.instant(),
+                    saveCounts.toCollectRunCounts(CollectRunCounts.HTTP_STATUS_OK), collectOutcome.feedValidators());
             logCollected(source, saveCounts);
             return new CollectRunResult(CollectStatus.SUCCESS, saveCounts.createdCount(), null);
         } catch (RuntimeException exception) {
@@ -196,22 +199,26 @@ public class ArticleCollectService {
                 .orElseThrow(() -> new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "no collector for " + feedFormat));
     }
 
-    // 전체 정규화 (실패는 버림) > 저장 범위보다 오래된 게시분 제외 (RSS) > 이미 있는 링크 묶음 조회 > 건별 저장 (CVE 없는 기존 링크는 저장을 부르지 않고 중복으로 셈)
+    // 전체 정규화 (실패는 버리고 셈) > 저장 범위보다 오래된 게시분 제외 (RSS) > 이미 있는 링크 묶음 조회 > 건별 저장 (CVE 없는 기존 링크는 저장을 부르지 않고 중복으로 셈)
     // draftCompleter: 저장 직전 초안 보완 (중복으로 건너뛴 건은 부르지 않음, 트랜잭션 밖)
     private SaveCounts saveAll(Source source, List<CollectedArticle> collectedArticles, Instant collectedAt,
                                UnaryOperator<ArticleDraft> draftCompleter) {
         Instant earliestStoredPublishedAt = CollectSchedulePolicy.toEarliestStoredPublishedAt(source, collectedAt);
-        List<ArticleDraft> drafts = collectedArticles.stream()
+        List<ArticleDraft> normalizedDrafts = collectedArticles.stream()
                 .map(collectedArticle -> ArticleNormalizer.normalize(collectedArticle, source, collectedAt))
                 .flatMap(Optional::stream)
+                .toList();
+        List<ArticleDraft> drafts = normalizedDrafts.stream()
                 .filter(draft -> earliestStoredPublishedAt == null || !draft.publishedAt().isBefore(earliestStoredPublishedAt))
                 .toList();
         Set<String> existingOriginalUrls = findSettledOriginalUrlsOfDraftsWithoutCve(drafts);
 
         int createdCount = 0;
         int mergedCount = 0;
+        int duplicateCount = 0;
         for (ArticleDraft draft : drafts) {
             if (isKnownDuplicate(draft, existingOriginalUrls)) {
+                duplicateCount++;
                 continue;
             }
             SaveOutcome outcome = saveOrCountAsDuplicate(source, draftCompleter.apply(draft), collectedAt);
@@ -219,9 +226,12 @@ public class ArticleCollectService {
                 createdCount++;
             } else if (outcome == SaveOutcome.MERGED) {
                 mergedCount++;
+            } else {
+                duplicateCount++;
             }
         }
-        return new SaveCounts(createdCount, mergedCount);
+        return new SaveCounts(collectedArticles.size(), collectedArticles.size() - normalizedDrafts.size(), duplicateCount,
+                createdCount, mergedCount);
     }
 
     // CVE 가 있는 초안은 제외: 링크가 이미 있어도 병합 규칙(KEV 표시, NVD 링크 교체, 긴급)을 타야 함
@@ -262,13 +272,21 @@ public class ArticleCollectService {
                 ? customException.getErrorCode()
                 : ErrorCode.EXTERNAL_API_ERROR;
         collectRunRecorder.finishFailed(runId, source.getId(), clock.instant(), errorCode.name(),
-                ArticleNormalizer.toSanitizedErrorMessage(exception.getMessage()));
+                ArticleNormalizer.toSanitizedErrorMessage(exception.getMessage()),
+                FeedHttpClient.findHttpStatusInFailureMessage(exception.getMessage()));
         log.warn("[article collect] failed {} : source={}, code={}",
                 errorCode.getStatus().value(), source.getCode(), errorCode.name());
         return new CollectRunResult(CollectStatus.FAILED, 0, errorCode.name());
     }
 
-    /** 저장 결과 건수: 새 기사, 기존 기사에 합친 것 */
-    public record SaveCounts(int createdCount, int mergedCount) {
+    /**
+     * 저장 결과 건수 5개: 받은 항목, 정규화 실패, 이미 있는 링크, 새 기사, 기존 기사에 합침
+     * 저장 범위보다 오래된 게시분은 어디에도 세지 않음 (정상 제외)
+     */
+    public record SaveCounts(int fetchedCount, int rejectedCount, int duplicateCount, int createdCount, int mergedCount) {
+
+        public CollectRunCounts toCollectRunCounts(Integer httpStatus) {
+            return new CollectRunCounts(fetchedCount, rejectedCount, duplicateCount, createdCount, mergedCount, httpStatus);
+        }
     }
 }

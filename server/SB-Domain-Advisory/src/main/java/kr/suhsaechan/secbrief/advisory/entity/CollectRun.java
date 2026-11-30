@@ -58,6 +58,13 @@ public class CollectRun {
     @Column(length = 500)
     private String errorMessage;
 
+    // 항목 수·응답 코드 (V0.18.3 이전 기록·이전 서버가 끝낸 기록은 null, #167)
+    private Integer fetchedCount;
+    private Integer rejectedCount;
+    private Integer duplicateCount;
+    private Integer mergedCount;
+    private Integer httpStatus;
+
     /**
      * 수집 시작 기록 (완료 전 상태)
      */
@@ -71,28 +78,35 @@ public class CollectRun {
     /**
      * 성공 기록: 중단으로 표시된 뒤 이전 서버가 끝낸 경우도 있어 에러 값을 비움 (배포 전환 중)
      */
-    public void finishSuccess(Instant finishedAt, int newCount) {
+    public void finishSuccess(Instant finishedAt, CollectRunCounts counts) {
         this.status = CollectStatus.SUCCESS;
         this.finishedAt = finishedAt;
-        this.newCount = newCount;
+        this.newCount = counts.createdCount();
+        this.fetchedCount = counts.fetchedCount();
+        this.rejectedCount = counts.rejectedCount();
+        this.duplicateCount = counts.duplicateCount();
+        this.mergedCount = counts.mergedCount();
+        this.httpStatus = counts.httpStatus();
         this.errorCode = null;
         this.errorMessage = null;
     }
 
     /**
      * 실패 기록: 메시지는 호출자가 정리한 값만 받음 (제어문자 제거, 500자 이내)
+     * httpStatus: 출처가 준 응답 코드 (연결 실패·형식 오류는 null)
      */
-    public void finishFailed(Instant finishedAt, String errorCode, String sanitizedErrorMessage) {
+    public void finishFailed(Instant finishedAt, String errorCode, String sanitizedErrorMessage, Integer httpStatus) {
         this.status = CollectStatus.FAILED;
         this.finishedAt = finishedAt;
         this.errorCode = errorCode;
         this.errorMessage = sanitizedErrorMessage;
+        this.httpStatus = httpStatus;
     }
 
     /**
      * 중단 기록: 끝나지 않은 채 남은 시도 (서버 재시작·배포 전환으로 수집 스레드가 사라짐)
      */
     public void markInterrupted(Instant markedAt) {
-        finishFailed(markedAt, INTERRUPTED_ERROR_CODE, INTERRUPTED_ERROR_MESSAGE);
+        finishFailed(markedAt, INTERRUPTED_ERROR_CODE, INTERRUPTED_ERROR_MESSAGE, null);
     }
 }

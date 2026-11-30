@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * 대시보드 확인할 일 신호 모으기 (#129): 예산 확인 > 경보 관제판(해외 지표·경보단계 제목) > 오늘 푸시 실패 수 > 새 제보 수(#149) > 서버 오류 로그 수(#150) > 원문 변경 추적 (#153) > 검토할 일(#168)
+ * 대시보드 확인할 일 신호 모으기 (#129): 예산 확인 > 경보 관제판(해외 지표·경보단계 제목) > 오늘 푸시 실패 수 > 새 제보 수(#149) > 서버 오류 로그 수(#150) > 원문 변경 추적 (#153) > 검토할 일(#168, 출처 이상 감지 #167 포함)
  */
 @Service
 @RequiredArgsConstructor

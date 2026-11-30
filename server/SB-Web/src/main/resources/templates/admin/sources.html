@@ -28,6 +28,7 @@
             <th>수집</th>
             <th>주기 (분)</th>
             <th>마지막 수집</th>
+            <th>이상 감지</th>
             <th>최근 실패 사유</th>
             <th>지난 글 채우기</th>
             <th class="text-right">작업</th>
@@ -55,6 +56,20 @@
               <div class="flex flex-col items-end gap-1 sm:items-start">
                 <span class="admin-number whitespace-nowrap text-sm" th:text="${@adminDateTimeFormatter.format(sourceRow.lastCollectedAt)}">-</span>
                 <span th:replace="~{admin/fragments/admin-ui :: sourceStatusBadge(${sourceRow})}"></span>
+              </div>
+            </td>
+            <!--/* 진행 중 감지 기록 (처리 대기는 빨강, 확인·무시는 회색) + 출처 상태 화면 */-->
+            <td data-label="이상 감지" th:with="activeAlerts=${activeIncidentsBySourceCode.get(sourceRow.code)}">
+              <div class="flex flex-col items-end gap-1 sm:items-start">
+                <th:block th:if="${activeAlerts != null}" th:each="activeAlert : ${activeAlerts}">
+                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${activeAlert.isReviewPending()} ? 'error' : 'ghost',
+                       |${activeAlert.monitorLabel} · ${activeAlert.reviewStatusLabel}|)}"></span>
+                </th:block>
+                <th:block th:if="${activeAlerts == null and sourceRow.isEnabled()}">
+                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge('success', '이상 없음')}"></span>
+                </th:block>
+                <a class="link link-primary whitespace-nowrap text-sm" th:href="@{/admin/sources/{sourceCode}/health(sourceCode=${sourceRow.code})}"
+                   th:attr="aria-label=${sourceRow.displayName} + ' 상태 보기'">상태 보기</a>
               </div>
             </td>
             <td class="max-w-xs" data-label="최근 실패 사유">
@@ -86,7 +101,7 @@
             </td>
           </tr>
           <th:block th:if="${#lists.isEmpty(sourceRows)}">
-            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(8, '등록한 출처가 없어요')}"></tr>
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(9, '등록한 출처가 없어요')}"></tr>
           </th:block>
           </tbody>
         </table>

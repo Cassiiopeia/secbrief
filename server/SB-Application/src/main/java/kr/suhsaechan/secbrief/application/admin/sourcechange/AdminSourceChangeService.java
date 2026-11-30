@@ -102,8 +102,8 @@ public class AdminSourceChangeService {
                 CollectStatus.SUCCESS);
     }
 
-    // 마지막 NVD 시도가 실패면 그 에러 코드 (그 뒤 성공했으면 null)
-    private String findLastNvdFailureErrorCode() {
+    /** 마지막 NVD 시도가 실패면 그 에러 코드 (그 뒤 성공했으면 null, 이상 감지 요약에도 씀 #167) */
+    public String findLastNvdFailureErrorCode() {
         return sourceChangeCheckRepository.findTopByCheckKindInOrderByStartedAtDesc(NVD_CHECK_KINDS)
                 .filter(check -> check.getStatus() == CollectStatus.FAILED)
                 .map(SourceChangeCheck::getErrorCode)

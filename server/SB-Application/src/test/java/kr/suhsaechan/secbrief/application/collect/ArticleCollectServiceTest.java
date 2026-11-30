@@ -4,7 +4,6 @@ import static kr.suhsaechan.secbrief.advisory.support.SourceFixtures.createSourc
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -36,6 +35,7 @@ import kr.suhsaechan.secbrief.advisory.constant.CollectStatus;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.CollectRun;
+import kr.suhsaechan.secbrief.advisory.entity.CollectRunCounts;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
 import kr.suhsaechan.secbrief.advisory.policy.ArticleDraft;
 import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
@@ -94,7 +94,8 @@ class ArticleCollectServiceTest {
         when(articleSaveService.saveOrMerge(any(), any(), any())).thenReturn(SaveOutcome.CREATED, SaveOutcome.DUPLICATE);
 
         assertThat(service.collectSource(kisaSource)).isEqualTo(new CollectRunResult(CollectStatus.SUCCESS, 1, null));
-        verify(collectRunRecorder).finishSuccess(RUN_ID, kisaSource.getId(), NOW, 1, FeedValidators.NONE);
+        verify(collectRunRecorder).finishSuccess(RUN_ID, kisaSource.getId(), NOW,
+                new CollectRunCounts(2, 0, 1, 1, 0, CollectRunCounts.HTTP_STATUS_OK), FeedValidators.NONE);
     }
 
     @Test
@@ -144,8 +145,9 @@ class ArticleCollectServiceTest {
 
         assertThat(result.status()).isEqualTo(CollectStatus.FAILED);
         assertThat(result.errorCode()).isEqualTo("EXTERNAL_API_ERROR");
-        verify(collectRunRecorder).finishFailed(eq(RUN_ID), eq(kisaSource.getId()), eq(NOW), eq("EXTERNAL_API_ERROR"), anyString());
-        verify(collectRunRecorder, never()).finishSuccess(anyLong(), anyLong(), any(), anyInt(), any());
+        verify(collectRunRecorder).finishFailed(eq(RUN_ID), eq(kisaSource.getId()), eq(NOW), eq("EXTERNAL_API_ERROR"), anyString(),
+                any());
+        verify(collectRunRecorder, never()).finishSuccess(anyLong(), anyLong(), any(), any(), any());
     }
 
     @Test
@@ -207,7 +209,8 @@ class ArticleCollectServiceTest {
 
         service.collectDueSources();
 
-        verify(collectRunRecorder).finishSuccess(RUN_ID, dailysecuSource.getId(), NOW, 0, FeedValidators.NONE);
+        verify(collectRunRecorder).finishSuccess(RUN_ID, dailysecuSource.getId(), NOW, new CollectRunCounts(0, 0, 0, 0, 0, CollectRunCounts.HTTP_STATUS_OK),
+                FeedValidators.NONE);
     }
 
     @Test
@@ -228,7 +231,8 @@ class ArticleCollectServiceTest {
         when(rssCollector.collect(any(), any())).thenReturn(CollectOutcome.notModified(storedValidators));
 
         assertThat(service.collectSource(kisaSource)).isEqualTo(new CollectRunResult(CollectStatus.SUCCESS, 0, null));
-        verify(collectRunRecorder).finishSuccess(RUN_ID, kisaSource.getId(), NOW, 0, storedValidators);
+        verify(collectRunRecorder).finishSuccess(RUN_ID, kisaSource.getId(), NOW, CollectRunCounts.notModified(),
+                storedValidators);
         verify(articleSaveService, never()).findSettledOriginalUrls(anyCollection());
         verify(articleSaveService, never()).saveOrMerge(any(), any(), any());
     }
@@ -242,7 +246,8 @@ class ArticleCollectServiceTest {
 
         service.collectSource(kisaSource);
 
-        verify(collectRunRecorder).finishSuccess(RUN_ID, kisaSource.getId(), NOW, 1, newValidators);
+        verify(collectRunRecorder).finishSuccess(RUN_ID, kisaSource.getId(), NOW,
+                new CollectRunCounts(1, 0, 0, 1, 0, CollectRunCounts.HTTP_STATUS_OK), newValidators);
     }
 
     @Test
@@ -252,7 +257,7 @@ class ArticleCollectServiceTest {
         when(articleSaveService.saveOrMerge(any(), any(), any())).thenThrow(new IllegalStateException("db down"));
 
         assertThat(service.collectSource(kisaSource).status()).isEqualTo(CollectStatus.FAILED);
-        verify(collectRunRecorder, never()).finishSuccess(anyLong(), anyLong(), any(), anyInt(), any());
+        verify(collectRunRecorder, never()).finishSuccess(anyLong(), anyLong(), any(), any(), any());
     }
 
     @Test
@@ -307,8 +312,10 @@ class ArticleCollectServiceTest {
 
         service.collectDueSources();
 
-        verify(collectRunRecorder).finishSuccess(RUN_ID, kisaSource.getId(), NOW, 0, FeedValidators.NONE);
-        verify(collectRunRecorder).finishSuccess(RUN_ID, ghsaSource.getId(), NOW, 0, FeedValidators.NONE);
+        verify(collectRunRecorder).finishSuccess(RUN_ID, kisaSource.getId(), NOW, new CollectRunCounts(0, 0, 0, 0, 0, CollectRunCounts.HTTP_STATUS_OK),
+                FeedValidators.NONE);
+        verify(collectRunRecorder).finishSuccess(RUN_ID, ghsaSource.getId(), NOW, new CollectRunCounts(0, 0, 0, 0, 0, CollectRunCounts.HTTP_STATUS_OK),
+                FeedValidators.NONE);
     }
 
     @Test
@@ -331,7 +338,8 @@ class ArticleCollectServiceTest {
 
         // 수집이 끝나면 기록됨
         releaseCollector.countDown();
-        verify(collectRunRecorder, timeout(5000)).finishSuccess(RUN_ID, kisaSource.getId(), NOW, 0, FeedValidators.NONE);
+        verify(collectRunRecorder, timeout(5000)).finishSuccess(RUN_ID, kisaSource.getId(), NOW, new CollectRunCounts(0, 0, 0, 0, 0, CollectRunCounts.HTTP_STATUS_OK),
+                FeedValidators.NONE);
     }
 
     @Test

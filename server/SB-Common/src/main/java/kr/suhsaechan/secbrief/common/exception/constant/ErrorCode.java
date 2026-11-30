@@ -112,6 +112,15 @@ public enum ErrorCode {
     CATALOG_TOPIC_GENERAL_REQUIRED(HttpStatus.BAD_REQUEST, "일반 주제는 숨길 수 없어요. 맞는 주제가 없을 때 쓰는 기본값이에요."),
     CATALOG_PROPOSAL_TARGET_INVALID(HttpStatus.BAD_REQUEST, "합칠 항목을 같은 종류의 목록에서 골라 주세요."),
 
+    // 이상 감지 · 운영자 알림 (#167)
+    HEALTH_MONITOR_UNKNOWN(HttpStatus.BAD_REQUEST, "모르는 감시 항목이에요. 화면을 새로 고쳐 주세요."),
+    HEALTH_RULE_THRESHOLD_INVALID(HttpStatus.BAD_REQUEST, "기준값을 안내한 범위 안의 숫자로 정해 주세요."),
+    OPERATOR_ALERT_SUBSCRIPTION_INVALID(HttpStatus.BAD_REQUEST, "이 브라우저의 알림 등록 값을 읽지 못했어요. 다시 등록해 주세요."),
+    OPERATOR_ALERT_ENDPOINT_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "지원하는 브라우저 알림 서비스가 아니에요. Chrome·Edge·Firefox·Safari 로 등록해 주세요."),
+    OPERATOR_ALERT_SUBSCRIPTION_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 알림 기기예요. 화면을 새로 고쳐 주세요."),
+    OPERATOR_ALERT_KEY_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "운영자 알림 서버 키를 만들거나 읽지 못했어요. 암호화 마스터 키 설정을 확인해 주세요."),
+    OPERATOR_ALERT_NO_RECIPIENT(HttpStatus.BAD_REQUEST, "알림 받을 기기를 먼저 등록해 주세요."),
+
     // 같은 사건 묶음 (#163, 관리자 화면)
     STORY_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 묶음이에요. 화면을 새로 고쳐 주세요."),
     STORY_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "이 묶음에 없는 기사예요. 화면을 새로 고쳐 주세요."),
