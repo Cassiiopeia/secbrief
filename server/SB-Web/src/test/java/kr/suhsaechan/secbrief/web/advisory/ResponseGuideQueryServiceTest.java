@@ -83,6 +83,9 @@ class ResponseGuideQueryServiceTest extends PostgresContainerTestSupport {
                 Map.entry(SourceCode.DAILYSECU, Optional.of(ResponseGuideSection.NEWS)),
                 Map.entry(SourceCode.THE_HACKER_NEWS, Optional.of(ResponseGuideSection.NEWS)),
                 Map.entry(SourceCode.BLEEPING_COMPUTER, Optional.of(ResponseGuideSection.NEWS)),
+                Map.entry(SourceCode.BOANNEWS, Optional.of(ResponseGuideSection.NEWS)),
+                Map.entry(SourceCode.SECURITY_WEEK, Optional.of(ResponseGuideSection.NEWS)),
+                Map.entry(SourceCode.SCHNEIER_ON_SECURITY, Optional.of(ResponseGuideSection.NEWS)),
                 Map.entry(SourceCode.KISA_ALERT_LEVEL, Optional.empty())));
     }
 

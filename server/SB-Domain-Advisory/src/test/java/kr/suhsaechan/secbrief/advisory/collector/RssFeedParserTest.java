@@ -16,13 +16,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * RSS 파싱: 실제 피드 4종(앞 2건만 남긴 fixture)의 제목·링크·게시자·게시일 매핑, 인코딩, 깨진 XML, 대표 이미지 주소(첨부 > Media RSS > 요약 img)
+ * RSS 파싱: 실제 피드 4종(앞 2건만 남긴 fixture) + 형식만 본뜬 피드 2종(보안뉴스 RSS, The Register Atom, 문구는 직접 씀)의 제목·링크·게시자·게시일 매핑, 인코딩, 깨진 XML, 대표 이미지 주소(첨부 > Media RSS > 요약 img)
  * 요약 입력: 요약문(description) 우선 > 본문 칸(content), 요약문을 안 주는 피드(KISA)는 없음, 사실 값은 항상 없음
  */
 class RssFeedParserTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"kisa-notice", "dailysecu", "the-hacker-news", "bleeping-computer"})
+    @ValueSource(strings = {"kisa-notice", "dailysecu", "the-hacker-news", "bleeping-computer", "boannews", "the-register-security"})
     void parsesTwoItemsWithTitleAndHttpLink(String fixtureName) {
         List<CollectedArticle> articles = parse(openFixture(fixtureName), "게시자");
 
@@ -45,6 +45,26 @@ class RssFeedParserTest {
         assertThat(articles.get(1).sourceText()).contains("Example Corp confirmed that an intruder");
         assertThat(articles.get(2).sourceText()).isNull();
         assertThat(articles).allSatisfy(article -> assertThat(article.sourceFacts()).isEmpty());
+    }
+
+    @Test
+    void takesSummaryNotFullBodyFromBoannewsAndAtomFeeds() {
+        // 보안뉴스: description + content:encoded(본문 전체), The Register Atom: summary + content(본문 전체)
+        for (String fixtureName : List.of("boannews", "the-register-security")) {
+            assertThat(parse(openFixture(fixtureName), "게시자")).allSatisfy(article -> {
+                assertThat(article.sourceText()).isNotBlank().doesNotContain("본문 전체 칸").doesNotContain("Full body");
+                assertThat(article.publishedAt()).isNotNull();
+            });
+        }
+    }
+
+    @Test
+    void readsBoannewsOffsetDateAndAtomPublishedDate() {
+        assertThat(parse(openFixture("boannews"), "보안뉴스").get(0).publishedAt())
+                .isEqualTo(Instant.parse("2026-11-30T08:35:00Z"));
+        CollectedArticle atomArticle = parse(openFixture("the-register-security"), "The Register 보안").get(0);
+        assertThat(atomArticle.publishedAt()).isEqualTo(Instant.parse("2026-11-27T18:30:00Z"));
+        assertThat(atomArticle.originalUrl()).isEqualTo("https://www.theregister.com/security/2026/11/27/example_gateway_flaw/9000001");
     }
 
     @Test

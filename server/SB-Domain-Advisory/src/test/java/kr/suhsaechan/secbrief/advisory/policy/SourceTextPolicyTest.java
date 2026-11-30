@@ -3,10 +3,12 @@ package kr.suhsaechan.secbrief.advisory.policy;
 import static kr.suhsaechan.secbrief.advisory.policy.SourceTextPolicy.toSourceText;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import org.junit.jupiter.api.Test;
 
 /**
  * 요약 입력 정리: HTML·코드 블록 제거, 문자 표기 풀기, 공백 정리, 6000자 제한, 쓸 만하지 않으면 null (40자 미만·제목에 들어 있는 글)
+ * 수집 때 게시자 요약만 쓰는 출처는 800자 제한 (#192)
  */
 class SourceTextPolicyTest {
 
@@ -66,5 +68,20 @@ class SourceTextPolicyTest {
         assertThat(SourceTextPolicy.isWorthSummarizing("https://security-tracker.example.test/tracker/EXSA-0000-1", TITLE)).isFalse();
         assertThat(SourceTextPolicy.isWorthSummarizing(
                 "Attackers are exploiting a flaw in Example VPN to steal session tokens.", TITLE)).isTrue();
+    }
+
+    @Test
+    void cutsCollectedTextToPublisherSummaryLengthOnlyForSummaryOnlySources() {
+        // 요약문 칸에 본문 전체를 주는 피드 (CSO Online 형식)
+        String fullBodyInSummary = "<p>" + "Example Corp patched a gateway flaw. ".repeat(100) + "</p>";
+
+        String summaryOnlyText = SourceTextPolicy.toCollectedSourceText(fullBodyInSummary, TITLE, SourceCode.CSO_ONLINE);
+        String otherSourceText = SourceTextPolicy.toCollectedSourceText(fullBodyInSummary, TITLE, SourceCode.BLEEPING_COMPUTER);
+
+        assertThat(summaryOnlyText).hasSizeLessThanOrEqualTo(SourceTextPolicy.MAXIMUM_PUBLISHER_SUMMARY_LENGTH)
+                .startsWith("Example Corp patched a gateway flaw.");
+        assertThat(otherSourceText).hasSizeGreaterThan(SourceTextPolicy.MAXIMUM_PUBLISHER_SUMMARY_LENGTH);
+        assertThat(SourceTextPolicy.toCollectedSourceText("짧은 요약", TITLE, SourceCode.BOANNEWS)).isNull();
+        assertThat(SourceTextPolicy.isPublisherSummaryOnly(null)).isFalse();
     }
 }

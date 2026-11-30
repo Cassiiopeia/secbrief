@@ -24,13 +24,13 @@ import org.springframework.stereotype.Service;
 /**
  * 저장한 브리핑 일괄 품질 점검 (관리자 버튼, AI 호출 없음): 오늘 남은 상한 확인 > 점검 안 한 브리핑(최신부터) > 건별 원문 글 다시 받기 > 점검·기록
  * 원문 글을 다시 받는 데 1건 2~6초라 가상 스레드 1개에서 돌림 (요청은 바로 반환), 한 번에 1회차만
- * 원문 글을 받지 못한 출처(KEV·GitHub 권고·The Hacker News)·일부만 받는 출처(데일리시큐)·실패 건은 제목·사실 값만 대조 (FACTS_ONLY)
+ * 원문 글을 받지 못한 출처(KEV·GitHub 권고·The Hacker News 등)·일부만 받는 출처(데일리시큐·보안 전문 매체, 게시자 요약)·실패 건은 제목·사실 값만 대조 (FACTS_ONLY)
  */
 @Slf4j
 @Service
 public class BriefQualityBatchService {
 
-    // 수집 때 요약 입력보다 짧은 글만 다시 받는 곳: 데일리시큐 게시자 요약(피드 요약문보다 짧아 날짜·숫자 오탐 25건 중 22건, #164 실측)
+    // 수집 때 요약 입력보다 짧은 글만 다시 받는 곳: 게시자 요약 (데일리시큐는 피드 요약문보다 짧아 날짜·숫자 오탐 25건 중 22건 #164 실측, 보안 전문 매체 12곳 #192)
     private static final Set<SourceTextRefetchMethod> PARTIAL_REFETCH_METHODS = Set.of(SourceTextRefetchMethod.ARTICLE_PAGE_DESCRIPTION);
 
     private final ArticleRepository articleRepository;
