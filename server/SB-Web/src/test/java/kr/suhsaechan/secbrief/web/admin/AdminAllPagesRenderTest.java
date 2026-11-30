@@ -40,7 +40,7 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     // 수집 실패로 바꿨다가 되돌릴 출처
     private static final String FAILING_SOURCE_CODE = "UBUNTU_USN";
     private static final String HISTORY_CONFIG_KEY = "SUMMARY_DAILY_LIMIT";
-    // 사이드바 메뉴 전체 (admin-layout.html 순서): 현황 4 · 수집 9 · 알림 3 · 사용자 2 · 설정 3 · 관리자 2
+    // 사이드바 메뉴 전체 22개 (admin-layout.html 순서): 현황 4 · 수집 4 · 분류 4 · 알림·사용자 5 · 설정·계정 5 (#188)
     private static final List<String> SIDEBAR_MENU_PATHS = List.of("/admin", "/admin/reviews", "/admin/alert-level",
             "/admin/logs", "/admin/sources", "/admin/health", "/admin/briefings", "/admin/source-changes",
             "/admin/catalog-tags", "/admin/interests", "/admin/classification", "/admin/stories", "/admin/notices",
