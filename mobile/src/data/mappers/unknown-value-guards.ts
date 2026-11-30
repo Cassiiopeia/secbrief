@@ -18,3 +18,21 @@ export function toNonBlankText(value: unknown): string | undefined {
   const trimmedText = value.trim();
   return trimmedText === '' ? undefined : trimmedText;
 }
+
+/** 받은 값 > 시각 (ISO 글이 아니거나 읽지 못하면 없음) */
+export function toValidDate(value: unknown): Date | undefined {
+  if (typeof value !== 'string' || value === '') return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+// 날짜만 있는 값 모양 (YYYY-MM-DD)
+const CALENDAR_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** 받은 값 YYYY-MM-DD > 기기 시간대 그날 0시 (UTC 로 읽으면 시간대에 따라 하루 밀림, 모양이 다르면 없음) */
+export function toLocalCalendarDate(value: unknown): Date | undefined {
+  if (typeof value !== 'string') return undefined;
+  const match = CALENDAR_DATE_PATTERN.exec(value);
+  if (match === null) return undefined;
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}

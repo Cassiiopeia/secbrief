@@ -25,6 +25,7 @@ import { APP_ROUTES } from '../navigation/app-routes';
 import { AlertCategorySettingsSection } from '../notifications/alert-category-settings-section';
 import { QuietHoursSettingsSection } from '../notifications/quiet-hours-settings-section';
 import { useTabMastheadActions } from '../notifications/use-tab-masthead-actions';
+import { PaperDigestSettingsSection } from '../papers/paper-digest-settings-section';
 import { toSourceStatusRowView } from './settings-view-state';
 import { useCollectSourceStatuses } from './use-collect-source-statuses';
 
@@ -44,7 +45,7 @@ async function openContactMail() {
   await openOriginalArticle(supportLinks.supportPageUrl);
 }
 
-/** 더보기 탭: 알림(알림함, 관심 기술, 종류, 아침 요약, 방해 금지 시간) > 문의(의견 보내기) > 약관 > 출처(마지막 갱신) > 앱 정보. 출처 조회 실패는 그 구역에만. 당겨서 출처 새로고침 */
+/** 더보기 탭: 알림(알림함, 관심 기술, 종류, 아침 요약, 새 논문 묶음, 방해 금지 시간) > 문의(의견 보내기) > 약관 > 출처(마지막 갱신) > 앱 정보. 출처 조회 실패는 그 구역에만. 당겨서 출처 새로고침 */
 export function SettingsScreen() {
   const mastheadActions = useTabMastheadActions();
   const { colors } = useSbTheme();
@@ -69,6 +70,7 @@ export function SettingsScreen() {
         <SbSectionHeader title="관심 기술과 상관없이 받기" />
         <AlertCategorySettingsSection />
         <DigestSettingsSection />
+        <PaperDigestSettingsSection />
         <SbSectionHeader title="방해 금지" />
         <QuietHoursSettingsSection />
         <SettingsContactSection />

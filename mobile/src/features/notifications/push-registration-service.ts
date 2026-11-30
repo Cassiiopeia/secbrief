@@ -151,8 +151,8 @@ function ensurePushAvailable(): void {
   }
 }
 
-// 권한 확인 > 없으면 요청 > 그래도 없으면 거부 실패
-async function ensurePushPermission(): Promise<void> {
+/** 권한 확인 > 없으면 요청 > 그래도 없으면 거부 실패 (논문 묶음 저장도 씀) */
+export async function ensurePushPermission(): Promise<void> {
   if (await isPushPermissionGranted()) return;
   if (await requestPushPermission()) return;
   throw new AppFailure(PUSH_PERMISSION_DENIED_ERROR_CODE, '기기 설정에서 알림을 허용해 주세요.');
