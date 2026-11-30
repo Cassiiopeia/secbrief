@@ -167,7 +167,7 @@ public class AdminNoticeService {
         }
     }
 
-    // 기기 전체 > 방해 금지 시간 나눔 > 발송 > 티켓·보류·발송 시각 기록
+    // 기기 전체 > 방해 금지 시간 나눔 > 발송 > 티켓·보류·기기 수·발송 시각 기록
     private NoticePublishResult sendNoticePush(Notification notice) {
         Instant now = clock.instant();
         PushContent pushContent = new PushContent(notice.getId(), NotificationKind.NOTICE, notice.getTitle(),
@@ -179,6 +179,7 @@ public class AdminNoticeService {
                 : pushSender.send(deliveryPlan.pushMessages());
         pushDeliveryRecorder.recordOutcomes(outcomes, deliveryPlan.deviceIdByPushToken(), now);
         pushDeliveryRecorder.holdDeliveries(deliveryPlan.heldDeliveries(), now);
+        pushDeliveryRecorder.addDeliveryCounts(PushDeliveryRecorder.toPlanTally(deliveryPlan, outcomes));
         int acceptedCount = PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.ACCEPTED);
         if (acceptedCount > 0) {
             pushDeliveryRecorder.markPushed(List.of(notice.getId()), now);

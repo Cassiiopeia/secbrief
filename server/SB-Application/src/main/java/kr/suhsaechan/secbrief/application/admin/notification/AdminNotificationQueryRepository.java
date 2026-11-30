@@ -21,9 +21,10 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class AdminNotificationQueryRepository {
 
-    // 목록·상세 공통 칸: 묶인 기사 수, 지금 보류 중인 기기 수
+    // 목록·상세 공통 칸: 받은 기기 수 4개(#148), 묶인 기사 수, 지금 보류 중인 기기 수
     private static final String ROW_COLUMNS = """
             select n.id, n.alert_category, n.title, n.body, n.open_count, n.push_device_id, n.created_at, n.pushed_at,
+                   n.target_device_count, n.accepted_device_count, n.failed_device_count, n.unregistered_device_count,
                    (select count(*) from notification_article na where na.notification_id = n.id) as article_count,
                    (select count(*) from push_device_held_push h where h.notification_id = n.id) as held_device_count
               from notification n
@@ -105,6 +106,9 @@ public class AdminNotificationQueryRepository {
                 alertCategory == null ? null : AlertCategory.valueOf(alertCategory),
                 resultSet.getString("title"), resultSet.getString("body"), resultSet.getLong("article_count"),
                 resultSet.getLong("held_device_count"), resultSet.getLong("open_count"),
+                new AdminNotificationDeliveryCounts(resultSet.getInt("target_device_count"),
+                        resultSet.getInt("accepted_device_count"), resultSet.getInt("failed_device_count"),
+                        resultSet.getInt("unregistered_device_count")),
                 resultSet.getObject("push_device_id") != null,
                 toInstant(resultSet.getTimestamp("created_at")), toInstant(resultSet.getTimestamp("pushed_at")));
     }

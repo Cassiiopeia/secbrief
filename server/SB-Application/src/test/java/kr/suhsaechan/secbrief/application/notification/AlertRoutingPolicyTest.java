@@ -2,6 +2,8 @@ package kr.suhsaechan.secbrief.application.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import kr.suhsaechan.secbrief.member.constant.InterestKind;
+
 import java.util.EnumSet;
 import java.util.Set;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
@@ -79,5 +81,17 @@ class AlertRoutingPolicyTest {
     private static AlertCandidate candidate(AlertCategory urgentCategory, boolean isUrgent, String productCode,
                                             String fieldCode, String ecosystemCode, boolean isNotable) {
         return new AlertCandidate(null, urgentCategory, isUrgent, false, productCode, fieldCode, ecosystemCode, isNotable);
+    }
+
+    @Test
+    void listsMatchedInterestsWithFieldAndEcosystemOnlyForNotable() {
+        AlertInterests interests = new AlertInterests(Set.of("fortinet"), Set.of("network"), Set.of("npm"));
+
+        assertThat(AlertRoutingPolicy.findMatchedInterests("fortinet", "network", "npm", false, interests))
+                .containsExactly(new AlertInterestLink(InterestKind.PRODUCT, "fortinet"));
+        assertThat(AlertRoutingPolicy.findMatchedInterests("chrome", "network", "npm", true, interests))
+                .containsExactly(new AlertInterestLink(InterestKind.FIELD, "network"),
+                        new AlertInterestLink(InterestKind.ECOSYSTEM, "npm"));
+        assertThat(AlertRoutingPolicy.findMatchedInterests(null, null, null, true, interests)).isEmpty();
     }
 }

@@ -139,6 +139,12 @@ export async function syncPushRegistrationOnLaunch(): Promise<SwitchableAlertCat
   return (await registerPushDevice(storedAlertCategories)).enabledAlertCategories;
 }
 
+/** 지금 기기 푸시 토큰 (권한을 묻지 않음, #165 알림 피드백): 알림을 못 쓰는 기기·권한 없음·토큰 실패는 없음 */
+export async function findPushTokenWithoutAsking(): Promise<string | undefined> {
+  if (getPushUnavailableReason() !== undefined || !(await isPushPermissionGranted())) return undefined;
+  return fetchExpoPushToken().catch(() => undefined);
+}
+
 function ensurePushAvailable(): void {
   if (getPushUnavailableReason() !== undefined) {
     throw new AppFailure(PUSH_UNAVAILABLE_ERROR_CODE, '이 기기에서는 알림을 받을 수 없어요.');

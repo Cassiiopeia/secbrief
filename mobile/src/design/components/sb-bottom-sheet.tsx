@@ -19,9 +19,9 @@ interface SbBottomSheetProps {
   title: string;
   /** 가림막 누름·뒤로 가기·닫기 버튼 공통 */
   onDismiss: () => void;
-  /** 아래 버튼 2개: 곁들이는 버튼(예: 처음대로) + 주 버튼(예: 다 골랐어요) */
-  secondaryAction: SbBottomSheetAction;
-  primaryAction: SbBottomSheetAction;
+  /** 아래 버튼 2개: 곁들이는 버튼(예: 처음대로) + 주 버튼(예: 다 골랐어요). 하나만 있으면 그 버튼이 줄을 채움 */
+  secondaryAction?: SbBottomSheetAction;
+  primaryAction?: SbBottomSheetAction;
   /** 가림막 읽기 도우미 문구 (예: 닫기) */
   dismissAccessibilityLabel: string;
   children: ReactNode;
@@ -83,12 +83,20 @@ export function SbBottomSheet({ isVisible, title, onDismiss, secondaryAction, pr
             </SbText>
           </View>
           <View style={styles.content}>{children}</View>
-          <View style={styles.actions}>
-            <SbFilledButton label={secondaryAction.label} tone="quiet" onPress={secondaryAction.onPress} />
-            <View style={styles.primaryAction}>
-              <SbFilledButton label={primaryAction.label} onPress={primaryAction.onPress} />
+          {(secondaryAction !== undefined || primaryAction !== undefined) && (
+            <View style={styles.actions}>
+              {secondaryAction !== undefined && (
+                <View style={primaryAction === undefined && styles.primaryAction}>
+                  <SbFilledButton label={secondaryAction.label} tone="quiet" onPress={secondaryAction.onPress} />
+                </View>
+              )}
+              {primaryAction !== undefined && (
+                <View style={styles.primaryAction}>
+                  <SbFilledButton label={primaryAction.label} onPress={primaryAction.onPress} />
+                </View>
+              )}
             </View>
-          </View>
+          )}
         </Animated.View>
       </View>
     </Modal>

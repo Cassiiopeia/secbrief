@@ -122,6 +122,11 @@ public enum ErrorCode {
     REVIEW_ACTION_NOT_FOUND(HttpStatus.BAD_REQUEST, "이 후보에 할 수 없는 처리예요. 화면을 새로 고쳐 주세요."),
     REVIEW_ACTION_INPUT_REQUIRED(HttpStatus.BAD_REQUEST, "처리에 필요한 값을 모두 넣어 주세요."),
     SEARCH_ALIAS_TARGET_INVALID(HttpStatus.BAD_REQUEST, "별칭을 더할 제품·기술 분야를 목록에서 골라 주세요."),
+    ALERT_MISMATCH_TERM_NOT_FOUND(HttpStatus.BAD_REQUEST, "그 항목의 분류 낱말에 없는 별칭이에요. 분류 낱말에 있는 그대로 써 주세요."),
+    ALERT_MISMATCH_ARTICLE_NOT_FOUND(HttpStatus.NOT_FOUND, "연결된 기사가 지워졌어요. 무시로 정리해 주세요."),
+
+    // 알림 피드백 (#165)
+    NOTIFICATION_FEEDBACK_REASON_NOT_FOUND(HttpStatus.BAD_REQUEST, "고를 수 없는 사유예요. 화면을 새로 고친 뒤 다시 골라 주세요."),
 
     // 관심 기술 1개 켜기 (지금 카탈로그에 없는 code, #128)
     INTEREST_TAG_NOT_FOUND(HttpStatus.NOT_FOUND, "찾는 관심 기술이 없어요. 목록을 새로 고친 뒤 다시 골라 주세요."),
