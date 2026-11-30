@@ -4,6 +4,7 @@ import type { SbArticleKickerContent, SbArticleSecondaryLine, SbBadgeContent, Sb
 
 import type { TagCatalogIndex } from '../catalog/tag-catalog-view';
 import { toCardHashtags } from '../keywords/keyword-view-state';
+import { toRelatedCoverageLabel } from '../story/story-texts';
 import { toArticleBadges, toArticleStatusBadge, toCvssGaugeValue } from './article-badges';
 import { toArticleImageUrl, toArticleTopicCover } from './article-cover';
 import {
@@ -34,6 +35,8 @@ export interface ArticleRowView {
   compactMetaLabel: string;
   /** 카드·행 제목 위 머리 줄 (#137): 상태 배지 0~1개 + 분류 · 게시자 · 짧은 날짜 */
   kicker: SbArticleKickerContent;
+  /** 카드 맨 아래 작은 줄 (#163: 목록은 "관련 보도 N건", 같은 사건 구역은 "대표 보도", 없으면 줄 없음) */
+  footnoteLabel?: string;
   /** 번역 항목의 번역 아이콘 읽기 도우미 문구 (번역 아니면 없음: 아이콘 없음) */
   translatedMarkLabel?: string;
   /** 배지 전체 (상세 머리, 목록은 머리 줄 상태 배지 1개만) */
@@ -64,9 +67,11 @@ export interface ArticleRowView {
   productCode?: string;
 }
 
-/** 소식 > 표시 내용: 제목(번역 우선) > 원문 제목 > 제목 아래 줄 > 메타 > 머리 줄(상태 배지·분류) > 배지 > CVSS > 해시태그 > 대표 이미지 > 큰 카드 주제 커버 */
+/** 소식 > 표시 내용: 제목(번역 우선) > 원문 제목 > 제목 아래 줄 > 메타 > 머리 줄(상태 배지·분류) > 카드 아래 줄(관련 보도) > 배지 > CVSS > 해시태그 > 대표 이미지 > 큰 카드 주제 커버 */
 export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: TagCatalogIndex): ArticleRowView {
   const metaLabel = toMetaLabel(item, now);
+  // 같은 사건 묶음 (#163): 카드 맨 아래 줄·읽기 도우미에 "관련 보도 N건" (머리 줄은 그대로)
+  const relatedCoverageLabel = toRelatedCoverageLabel(item.story);
   const cvssLabel = toCvssLabel(item);
   const originalTitle = item.translatedTitle !== undefined ? item.title : undefined;
   return {
@@ -80,6 +85,7 @@ export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: T
       statusBadge: toArticleStatusBadge(item, catalogIndex?.findTag('PRODUCT', item.productCode), now),
       label: toKickerLabel(toArticleCategoryLabel(item, catalogIndex), toCompactMetaLabel(item, now)),
     },
+    footnoteLabel: relatedCoverageLabel,
     translatedMarkLabel: toTranslatedMarkLabel(item),
     badges: toArticleBadges(item, now),
     leadingName: item.packageName ?? (catalogIndex?.findTag('PRODUCT', item.productCode)?.shortName ?? item.subjectName),
@@ -97,7 +103,15 @@ export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: T
     publisherName: item.publisherName,
     kindLabel: toKindLabel(item.kind),
     publishedAt: item.publishedAt,
-    accessibilityLabel: [toDisplayTitle(item), toTranslatedMarkLabel(item), toOneLineAccessibilityLabel(item), metaLabel, cvssLabel, '자세히 보기']
+    accessibilityLabel: [
+      toDisplayTitle(item),
+      toTranslatedMarkLabel(item),
+      toOneLineAccessibilityLabel(item),
+      metaLabel,
+      relatedCoverageLabel,
+      cvssLabel,
+      '자세히 보기',
+    ]
       .filter((part) => part !== undefined)
       .join(', '),
     originalUrl: item.originalUrl,

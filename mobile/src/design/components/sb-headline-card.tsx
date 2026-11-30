@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing, toSbArticleTitleColor } from '../tokens';
 import { SbArticleCover } from './sb-article-image';
+import { SbArticleFootnote } from './sb-article-footnote';
 import { SbArticleKicker, type SbArticleKickerContent } from './sb-article-kicker';
 import { type SbArticleSecondaryLine, SbArticleSecondaryLineText } from './sb-article-secondary-line';
 import { SbCvssGauge, type SbCvssGaugeValue } from './sb-cvss-gauge';
@@ -18,6 +19,8 @@ interface SbHeadlineCardProps {
   secondaryLine?: SbArticleSecondaryLine;
   /** 제목 위 머리 줄: 상태 배지 0~1개 + 분류 · 출처 · 시간 (#137) */
   kicker: SbArticleKickerContent;
+  /** 카드 맨 아래 작은 줄 (예: 관련 보도 N건, 없으면 줄 없음) */
+  footnote?: string;
   /** 번역 표시 읽기 도우미 문구 (있으면 머리 줄 끝에 번역 아이콘) */
   translatedMarkLabel?: string;
   /** 위쪽 대표 이미지 주소 (없거나 못 불러오면 주제 커버) */
@@ -33,7 +36,7 @@ interface SbHeadlineCardProps {
 }
 
 /**
- * 큰 소식 카드: (실제 이미지 또는 주제 커버) + CVSS 게이지 > 머리 줄 > 큰 제목 > (한 줄 결론 또는 원문 제목)
+ * 큰 소식 카드: (실제 이미지 또는 주제 커버) + CVSS 게이지 > 머리 줄 > 큰 제목 > (한 줄 결론 또는 원문 제목) > (아래 작은 줄)
  * 그림 자리는 늘 같은 높이 (레일에서 이미지 있는 카드와 높이가 맞음, #125). 글 높이는 내용만큼 (해시태그 없음, #137)
  */
 export function SbHeadlineCard({
@@ -41,6 +44,7 @@ export function SbHeadlineCard({
   title,
   secondaryLine,
   kicker,
+  footnote,
   translatedMarkLabel,
   imageUrl,
   topicCover,
@@ -72,6 +76,7 @@ export function SbHeadlineCard({
             {title}
           </SbText>
           {secondaryLine !== undefined && <SbArticleSecondaryLineText secondaryLine={secondaryLine} />}
+          {footnote !== undefined && <SbArticleFootnote text={footnote} />}
         </View>
       </SbPressable>
     </View>

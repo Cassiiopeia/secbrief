@@ -119,7 +119,28 @@ public enum ConfigKey {
     // 저장 값: "공개키.개인키" (P-256 base64url), 서버가 처음 등록 때 만듦. 바꾸면 등록한 기기를 다시 등록해야 함
     OPERATOR_ALERT_VAPID_KEY_PAIR(ConfigGroup.HEALTH, "운영자 알림 서버 키",
             "브라우저 알림을 보낼 때 서버를 증명하는 키예요. 이상 감지 화면에서 처음 기기를 등록할 때 서버가 만들어요.",
-            ConfigValueRule.secret(400), "", null, true);
+            ConfigValueRule.secret(400), "", null, true),
+
+
+    // 같은 사건 묶기 (#163): 기본값 근거는 운영 사본 실측 (docs/superpowers/specs/2026-11-29-story-clustering-design.md)
+    STORY_CLUSTERING_ENABLED(ConfigGroup.STORY, "같은 사건 자동 묶기",
+            "끄면 새 기사를 묶지도, 후보로 올리지도 않아요. 이미 묶은 묶음은 그대로 보여요.",
+            ConfigValueRule.toggle(), "true", null, false),
+    STORY_AUTO_SAME_SUBJECT_SIMILARITY(ConfigGroup.STORY, "같은 이름 바로 묶기 기준",
+            "제목 속 회사·제품 이름이 같고 제목 유사도가 이 값 이상이면 바로 묶어요 (0~1).",
+            ConfigValueRule.decimalBetween("0", "1"), "0.80", null, false),
+    STORY_AUTO_SIMILARITY(ConfigGroup.STORY, "제목만으로 바로 묶기 기준",
+            "이름이 달라도 제목 유사도가 이 값 이상이면 바로 묶어요 (0~1).",
+            ConfigValueRule.decimalBetween("0", "1"), "0.92", null, false),
+    STORY_CANDIDATE_SAME_SUBJECT_SIMILARITY(ConfigGroup.STORY, "같은 이름 후보 기준",
+            "이름이 같고 제목 유사도가 이 값 이상이면 후보로 올려요 (0~1).",
+            ConfigValueRule.decimalBetween("0", "1"), "0.70", null, false),
+    STORY_CANDIDATE_SIMILARITY(ConfigGroup.STORY, "같은 매체 후보 기준",
+            "같은 매체 기사끼리 제목 유사도가 이 값 이상이면 후보로 올려요 (0~1).",
+            ConfigValueRule.decimalBetween("0", "1"), "0.80", null, false),
+    STORY_CANDIDATE_OTHER_PUBLISHER_SIMILARITY(ConfigGroup.STORY, "다른 매체 후보 기준",
+            "다른 매체 기사끼리 제목 유사도가 이 값 이상이면 후보로 올려요 (0~1). 영어·한글 이름이 달라도 같은 사건을 찾아요.",
+            ConfigValueRule.decimalBetween("0", "1"), "0.75", null, false);
 
     private final ConfigGroup group;
     // 화면 표시 이름·설명 (해요체)

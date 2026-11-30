@@ -83,7 +83,7 @@ SB-Web
 ## 5. 감지 기록과 운영자 처리 (공통 검토 큐 #168)
 
 - 감지 원천 데이터: `health_incident` (이상 1번 = 1행). 감시 항목 code + 대상 + 처음·마지막 감지 + 회복 시각 + 알림 시각. 처리 상태는 갖지 않는다.
-- 운영자가 처리할 항목: 공통 검토 큐 종류 `OPERATION_HEALTH` (V0.18.0 review_kind 행). 감지 기록 1건 = 검토 대상 1개 (대상 키 `incident-{id}:{감시}:{대상}`), 근거 = 날짜별 이상 판정 횟수, 1회부터 추천.
+- 운영자가 처리할 항목: 공통 검토 큐 종류 `OPERATION_HEALTH` (V0.19.0 review_kind 행). 감지 기록 1건 = 검토 대상 1개 (대상 키 `incident-{id}:{감시}:{대상}`), 근거 = 날짜별 이상 판정 횟수, 1회부터 추천.
 - 처리기 `HealthReviewKindHandler`: 확인(알림 멈춤, 회복하면 회복 알림), 무시(공통, 1일: 기한 뒤 아직 이상이면 다음 근거 때 큐가 다시 대기로).
 - 회복: 정상 판정이 20분 이어지면 감지 기록을 닫고, 아직 대기인 검토 대상은 시스템이 `recover` 로 처리한다 (처리 기록 남음).
 - 알림 대상: 진행 중 + 검토 대상이 대기 + 쿨다운 지남.
@@ -112,7 +112,7 @@ SB-Web
 - 회복 후 쿨다운 안에 다시 감지되면 알림 시각을 물려받아 바로 보내지 않는다 (깜빡임 방지).
 - 한 시간 상한(기본 6통)을 넘으면 다음 틱으로 미룬다.
 
-## 7. 데이터 (V0.18.0, #168 V0.17.0 다음)
+## 7. 데이터 (V0.19.0, #163 V0.18.0 다음)
 
 - `collect_run` 열 추가(전부 null 허용, 이전 서버는 모르는 열이라 건드리지 않음): `fetched_count`, `rejected_count`, `duplicate_count`, `merged_count`, `http_status`.
 - 새 표: `health_incident`, `health_check_rule`, `operator_alert_subscription`, `operator_alert_dispatch` + review_kind 행 `OPERATION_HEALTH`.

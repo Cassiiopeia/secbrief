@@ -26,7 +26,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class HealthIncident extends BaseEntity {
 
-    // health_incident 열 길이 (V0.18.0 과 같은 값)
+    // health_incident 열 길이 (V0.19.0 과 같은 값)
     public static final int MAXIMUM_TARGET_KEY_LENGTH = 100;
     public static final int MAXIMUM_TARGET_LABEL_LENGTH = 100;
     public static final int MAXIMUM_SUMMARY_LENGTH = 300;

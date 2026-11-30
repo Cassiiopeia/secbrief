@@ -9,7 +9,7 @@ import { toAppPathFromIncomingLink } from '@/features/navigation/incoming-link-r
 import { NOW, nvdItem } from './briefing-item-fixtures';
 
 const article = toArticleDetailView(
-  { article: nvdItem, keyPoints: [], isAiSummarized: false, isSummaryPending: false, facts: [], relatedItems: [], responseGuideSections: [], sourceChanges: [], isBriefRefreshPending: false },
+  { article: nvdItem, keyPoints: [], isAiSummarized: false, isSummaryPending: false, facts: [], relatedItems: [], responseGuideSections: [], sourceChanges: [], isBriefRefreshPending: false, storyArticles: [] },
   NOW,
 ).article;
 const expectedSharedUrl = `${apiConfig.baseUrl}/a/${nvdItem.id}`;

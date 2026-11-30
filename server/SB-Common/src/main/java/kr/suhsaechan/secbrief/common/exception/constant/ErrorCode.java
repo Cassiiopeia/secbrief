@@ -120,6 +120,11 @@ public enum ErrorCode {
     OPERATOR_ALERT_SUBSCRIPTION_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 알림 기기예요. 화면을 새로 고쳐 주세요."),
     OPERATOR_ALERT_KEY_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "운영자 알림 서버 키를 만들거나 읽지 못했어요. 암호화 마스터 키 설정을 확인해 주세요."),
     OPERATOR_ALERT_NO_RECIPIENT(HttpStatus.BAD_REQUEST, "알림 받을 기기를 먼저 등록해 주세요."),
+
+    // 같은 사건 묶음 (#163, 관리자 화면)
+    STORY_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 묶음이에요. 화면을 새로 고쳐 주세요."),
+    STORY_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "이 묶음에 없는 기사예요. 화면을 새로 고쳐 주세요."),
+    STORY_MERGE_TARGET_INVALID(HttpStatus.BAD_REQUEST, "합칠 묶음은 다른 묶음 번호로 골라 주세요."),
     // 공통 검토 큐 (#168, 모든 종류 공통)
     REVIEW_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 후보예요. 화면을 새로 고쳐 주세요."),
     REVIEW_ITEM_ALREADY_RESOLVED(HttpStatus.CONFLICT, "이미 처리한 후보예요. 화면을 새로 고쳐 주세요."),

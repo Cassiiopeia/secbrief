@@ -5,6 +5,7 @@ import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing, toSbArticle
 import { SbArticleImage, useSbArticleImageState } from './sb-article-image';
 import { toSbArticleTitleMaximumLines } from './sb-article-image-layout';
 import { type SbArticleSecondaryLine, SbArticleSecondaryLineText } from './sb-article-secondary-line';
+import { SbArticleFootnote } from './sb-article-footnote';
 import { SbArticleKicker, type SbArticleKickerContent } from './sb-article-kicker';
 import { SbCvssGauge, type SbCvssGaugeValue } from './sb-cvss-gauge';
 import { SbPressable } from './sb-pressable';
@@ -27,6 +28,8 @@ interface SbArticleRowProps {
   secondaryLine?: SbArticleSecondaryLine;
   /** 제목 위 머리 줄: 상태 배지 0~1개 + 분류 · 출처 · 시간 (#137) */
   kicker: SbArticleKickerContent;
+  /** 카드 맨 아래 작은 줄 (예: 관련 보도 N건, 없으면 줄 없음) */
+  footnote?: string;
   /** 번역 표시 읽기 도우미 문구 (있으면 머리 줄 끝에 번역 아이콘) */
   translatedMarkLabel?: string;
   /** 왼쪽 CVSS 게이지 (점수가 있을 때) */
@@ -50,13 +53,14 @@ const PRODUCT_CHIP_BORDER_WIDTH = 1;
 
 /**
  * 소식 행 2종(중간 카드·조밀한 행): (CVSS 게이지) + 글 + (실제 이미지 썸네일), 문구는 화면이 넘김
- * 글 위계 (#137): 머리 줄(상태 배지 + 분류 · 출처 · 시간) > 제목 > (한 줄 결론) > (제품 칩). 해시태그는 상세에서만
+ * 글 위계 (#137): 머리 줄(상태 배지 + 분류 · 출처 · 시간) > 제목 > (한 줄 결론) > (아래 작은 줄) > (제품 칩). 해시태그는 상세에서만
  */
 export function SbArticleRow({
   density,
   title,
   secondaryLine,
   kicker,
+  footnote,
   translatedMarkLabel,
   cvss,
   imageUrl,
@@ -96,6 +100,7 @@ export function SbArticleRow({
                 </SbText>
               </View>
               {secondaryLine !== undefined && <SbArticleSecondaryLineText secondaryLine={secondaryLine} />}
+              {footnote !== undefined && <SbArticleFootnote text={footnote} />}
             </View>
             {shownImageUrl !== undefined && (
               <View style={[styles.thumbnail, !isCard && styles.compactThumbnail]}>

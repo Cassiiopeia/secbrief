@@ -66,6 +66,14 @@ export interface BriefingItem {
   sourceChangedAt?: Date;
   /** 원문에서 철회됨 (#153, NVD Rejected). 없으면 철회 아님 */
   isWithdrawn?: boolean;
+  /** 같은 사건 묶음 (#163). 묶음 없음·이전 서버면 없음 */
+  story?: ArticleStorySummary;
+}
+
+/** 같은 사건 묶음 요약: 묶음 번호 + 묶음 기사 수 (이 기사 포함, 2 이상) */
+export interface ArticleStorySummary {
+  id: string;
+  articleCount: number;
 }
 
 /** 목록 필터 (값이 없으면 전체) */

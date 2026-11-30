@@ -276,6 +276,13 @@ secbrief:
     batches-per-tick: 10
     # 기동 후 첫 틱까지 대기 (45초)
     initial-delay-milliseconds: 45000
+  story:
+    # 같은 사건 묶기 틱 켜기 (#163, false: 묶기 스케줄러를 만들지 않음, 이미 묶은 묶음은 그대로 보임)
+    enabled: ${STORY_ENABLED:true}
+    # 묶기 틱 (5분, 임베딩 틱과 같은 간격)
+    tick-milliseconds: 300000
+    # 기동 후 첫 틱까지 대기 (270초: 첫 임베딩 틱 이후)
+    initial-delay-milliseconds: 270000
   feedback:
     # 제보 보관 정리 켜기 (보관 일수 지난 제보·사진 삭제, #149)
     retention-enabled: true
