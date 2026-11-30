@@ -36,6 +36,7 @@ import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
 import kr.suhsaechan.secbrief.advisory.service.ArticleSaveService;
 import kr.suhsaechan.secbrief.advisory.service.SaveOutcome;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
+import kr.suhsaechan.secbrief.common.exception.ExceptionLogText;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -278,8 +279,8 @@ public class ArticleCollectService {
         collectRunRecorder.finishFailed(runId, source.getId(), clock.instant(), errorCode.name(),
                 ArticleNormalizer.toSanitizedErrorMessage(exception.getMessage()),
                 FeedHttpClient.findHttpStatusInFailureMessage(exception.getMessage()));
-        log.warn("[article collect] failed {} : source={}, code={}",
-                errorCode.getStatus().value(), source.getCode(), errorCode.name());
+        log.warn("[article collect] failed {} : source={}, code={}, cause={}",
+                errorCode.getStatus().value(), source.getCode(), errorCode.name(), ExceptionLogText.toLogCause(exception));
         return new CollectRunResult(CollectStatus.FAILED, 0, errorCode.name());
     }
 
