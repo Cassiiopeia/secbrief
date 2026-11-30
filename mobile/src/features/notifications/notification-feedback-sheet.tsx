@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { toAppFailure } from '@/core/error/app-failure';
+import { hasAlertInterest } from '@/data/models/alert-interest';
 import type {
   NotificationFeedbackInterestLink,
   NotificationFeedbackReason,
@@ -23,6 +24,7 @@ import {
 } from '@/design';
 
 import { INTEREST_TAG_KIND_LABELS } from '../interests/interest-subscription-texts';
+import { useAlertInterests } from '../interests/use-alert-interests';
 import { InterestSubscribePill } from '../interests/interest-subscribe-controls';
 import { APP_ROUTES } from '../navigation/app-routes';
 import { NOTIFICATION_FEEDBACK_TEXTS, toFeedbackResultGuide } from './notification-feedback-texts';
@@ -126,7 +128,8 @@ function ReasonRow({
 // 결과: 안내 > 관심 기술 행(이름 + 종류, 오른쪽 알림 받기 알약) 또는 알림 설정 열기
 function FeedbackResultBody({ result, onSettingsPressed }: { result: NotificationFeedbackResult; onSettingsPressed: () => void }) {
   const { colors } = useSbTheme();
-  const guide = toFeedbackResultGuide(result);
+  const interests = useAlertInterests();
+  const guide = toFeedbackResultGuide(result, result.interestLinks.filter((link) => hasAlertInterest(interests, link)).length);
   return (
     <SbReveal>
       <View style={styles.result}>

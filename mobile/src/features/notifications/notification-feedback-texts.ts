@@ -24,16 +24,23 @@ export function toFeedbackFailedMessage(errorCode: string): string {
 }
 
 /**
- * 결과 시트 안내: 관심 기술로 왔으면 끄는 방법, 관심 기술 밖 종류면 그 종류 이름 + 알림 설정, 둘 다 없으면 쓰는 곳만
+ * 결과 시트 안내: 관심 기술로 왔으면 끄는 방법(subscribedLinkCount: 그중 지금 받는 중인 수, 0 이면 끈 뒤 문구), 관심 기술 밖 종류면 그 종류 이름 + 알림 설정, 둘 다 없으면 쓰는 곳만
  * hasSettingsButton: 알림 설정 열기 버튼을 보일지
  */
-export function toFeedbackResultGuide(result: NotificationFeedbackResult): {
+export function toFeedbackResultGuide(
+  result: NotificationFeedbackResult,
+  subscribedLinkCount: number,
+): {
   message: string;
   hasSettingsButton: boolean;
 } {
   if (result.interestLinks.length > 0) {
+    // 알약을 눌러 모두 끄면 끈 뒤 문구
     return {
-      message: '이 관심 기술 때문에 알림이 왔어요. 끄면 이 기술 소식은 더 알려 드리지 않아요.',
+      message:
+        subscribedLinkCount > 0
+          ? '이 관심 기술 때문에 알림이 왔어요. 끄면 이 기술 소식은 더 알려 드리지 않아요.'
+          : '관심 기술 알림을 껐어요. 이 기술 소식은 더 알려 드리지 않아요.',
       hasSettingsButton: false,
     };
   }

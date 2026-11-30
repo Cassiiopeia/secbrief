@@ -37,5 +37,5 @@ function toInterestLink(value: unknown): NotificationFeedbackInterestLink[] {
   const kind: InterestTagKind | undefined = INTEREST_TAG_KINDS.find((candidate) => candidate === value.kind);
   const code = toNonBlankText(value.code);
   if (kind === undefined || code === undefined) return [];
-  return [{ kind, code, name: toNonBlankText(value.name) ?? code }];
+  return [{ kind, code, name: toNonBlankText(value.name) ?? code, isSubscribed: value.isSubscribed === true }];
 }

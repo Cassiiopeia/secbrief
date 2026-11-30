@@ -150,6 +150,7 @@ class NotificationFeedbackFlowTest extends PostgresContainerTestSupport {
                 .andExpect(jsonPath("$.data.interestLinks[0].kind").value("PRODUCT"))
                 .andExpect(jsonPath("$.data.interestLinks[0].code").value(FORTINET_CODE))
                 .andExpect(jsonPath("$.data.interestLinks[0].name").value("Fortinet"))
+                .andExpect(jsonPath("$.data.interestLinks[0].isSubscribed").value(true))
                 .andExpect(jsonPath("$.data.alertCategories").isEmpty())
                 .andReturn().getResponse().getContentAsString();
         ContractShapes.assertSameShape(objectMapper.readTree(responseBody).path("data"),

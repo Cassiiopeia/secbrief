@@ -78,6 +78,6 @@ test('알림 피드백 사유 GET /api/v1/notification-feedback/reasons: code·�
 
 test('알림 피드백 POST /api/v1/notifications/{id}/feedback: 보내게 한 관심 기술(종류·code·이름) + 관심 기술 밖 종류 (#165)', () => {
   const feedbackResult = toNotificationFeedbackResult(readContract('notification-feedback.json'), 'NOT_RELEVANT');
-  expect(feedbackResult?.interestLinks[0]).toEqual({ kind: 'PRODUCT', code: expect.any(String), name: expect.any(String) });
+  expect(feedbackResult?.interestLinks[0]).toEqual({ kind: 'PRODUCT', code: expect.any(String), name: expect.any(String), isSubscribed: true });
   expect(feedbackResult?.alertCategories).toEqual([]);
 });

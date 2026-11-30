@@ -1,11 +1,17 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { toAppFailure } from '@/core/error/app-failure';
-import type { NotificationFeedbackKind, NotificationFeedbackResult } from '@/data/models/notification-feedback';
+import {
+  type NotificationFeedbackKind,
+  type NotificationFeedbackResult,
+  toInterestsWithSubscribedLinks,
+} from '@/data/models/notification-feedback';
+import { readStoredAlertInterests, saveStoredAlertInterests } from '@/data/sources/alert-interest-storage';
 import { fetchNotificationFeedbackReasons, sendNotificationFeedback } from '@/data/sources/notification-feedback-source';
 import { showSbToast } from '@/design';
 
+import { ALERT_INTERESTS_QUERY_KEY } from '../interests/use-alert-interests';
 import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 import { NOTIFICATION_FEEDBACK_TEXTS, toFeedbackFailedMessage } from './notification-feedback-texts';
 import { findPushTokenWithoutAsking } from './push-registration-service';
@@ -33,13 +39,26 @@ export function useNotificationFeedback(notificationId: number, isReasonSheetOpe
     enabled: sheetStep.name === 'reasons',
   });
 
+  const queryClient = useQueryClient();
+  // 서버가 받는 중이라고 한 연결을 기기 관심 기술에 맞춤 (결과 시트 알약 = 관심 기술 캐시 한 곳, 기기에 없던 것만 더함)
+  const syncSubscribedLinks = async (feedbackResult: NotificationFeedbackResult) => {
+    const storedInterests = await readStoredAlertInterests();
+    const syncedInterests = toInterestsWithSubscribedLinks(storedInterests, feedbackResult.interestLinks);
+    if (syncedInterests === storedInterests) return;
+    await saveStoredAlertInterests(syncedInterests);
+    queryClient.setQueryData(ALERT_INTERESTS_QUERY_KEY, syncedInterests);
+  };
+
   const sendMutation = useMutation({
-    mutationFn: async ({ kind, reasonCode }: { kind: NotificationFeedbackKind; reasonCode?: string }) =>
-      sendNotificationFeedback(notificationId, {
+    mutationFn: async ({ kind, reasonCode }: { kind: NotificationFeedbackKind; reasonCode?: string }) => {
+      const feedbackResult = await sendNotificationFeedback(notificationId, {
         kind,
         reasonCode,
         pushToken: await findPushTokenWithoutAsking(),
-      }),
+      });
+      await syncSubscribedLinks(feedbackResult);
+      return feedbackResult;
+    },
     onMutate: ({ kind }) => {
       const previousKind = sentKind;
       setSentKind(kind);

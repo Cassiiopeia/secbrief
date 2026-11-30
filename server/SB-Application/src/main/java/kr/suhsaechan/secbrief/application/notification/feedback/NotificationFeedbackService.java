@@ -164,7 +164,8 @@ public class NotificationFeedbackService {
         Set<AlertInterestLink> distinctLinks = new LinkedHashSet<>();
         linkedArticles.forEach(linkedArticle -> distinctLinks.add(linkedArticle.link()));
         return distinctLinks.stream()
-                .map(link -> new InterestLinkResponse(link.kind(), link.code(), toInterestName(link, catalog)))
+                // 연결은 기기의 지금 관심 기술에서 찾으므로 모두 받는 중
+                .map(link -> new InterestLinkResponse(link.kind(), link.code(), toInterestName(link, catalog), true))
                 .toList();
     }
 

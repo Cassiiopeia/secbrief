@@ -113,7 +113,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | API (인증 없음) | 응답 `data` |
 |---|---|
 | `GET /api/v1/notification-feedback/reasons` | `{reasons[{code, label}]}` (`notification_feedback_reason` 켜진 행, 순서 그대로) |
-| `POST /api/v1/notifications/{id}/feedback` | 요청 `{kind HELPFUL\|NOT_RELEVANT, reasonCode(관련 없어요 필수), pushToken(선택), articleId(선택)}` > `{kind, reasonCode, interestLinks[{kind, code, name}], alertCategories[]}`. 없는 기록 404, 공지 `INVALID_REQUEST`, 모르는 사유 `NOTIFICATION_FEEDBACK_REASON_NOT_FOUND` |
+| `POST /api/v1/notifications/{id}/feedback` | 요청 `{kind HELPFUL\|NOT_RELEVANT, reasonCode(관련 없어요 필수), pushToken(선택), articleId(선택)}` > `{kind, reasonCode, interestLinks[{kind, code, name, isSubscribed}], alertCategories[]}`. 없는 기록 404, 공지 `INVALID_REQUEST`, 모르는 사유 `NOTIFICATION_FEEDBACK_REASON_NOT_FOUND` |
 
 - 받은 기기 수: `notification.target/accepted/failed/unregistered_device_count`. 발송 경로 4곳(긴급 알림·공지·방해 금지 보류분·아침 요약)이 `NotificationDeliveryTally` > `PushDeliveryRecorder.addDeliveryCounts` 한 곳으로 더한다. 대상 = 받음 + 실패 + 무효 + 지금 보류 중 (보류분은 보낼 때 받음·무효만 더하고, 보류분 실패는 다시 보내 세지 않음). 관리자 알림 기록 표·상세에 받은 기기와 누름률(누름 ÷ 받은 기기).
 - 피드백은 기기·알림 1쌍에 1행(`notification_feedback.push_device_id`, 토큰·IP 없음, 다시 누르면 바뀜). 토큰이 없으면 건수만 남긴다.
