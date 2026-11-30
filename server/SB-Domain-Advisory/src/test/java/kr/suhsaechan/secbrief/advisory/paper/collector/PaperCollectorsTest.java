@@ -17,12 +17,18 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import kr.suhsaechan.secbrief.advisory.collector.FeedFetchResult;
 import kr.suhsaechan.secbrief.advisory.collector.FeedHttpClient;
 import kr.suhsaechan.secbrief.advisory.collector.FeedValidators;
+import kr.suhsaechan.secbrief.advisory.collector.RequestIntervalThrottle;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
@@ -30,11 +36,12 @@ import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import org.junit.jupiter.api.Test;
 
 /**
- * 논문 수집기 (HTTP 가짜): arXiv 304, ePrint 쪽 넘김, Crossref 주소·멈춤, 학회 404 연도 건너뜀·전부 실패
+ * 논문 수집기 (HTTP 가짜): arXiv 304, ePrint 쪽 넘김, Crossref 주소·멈춤·요청 간격, 학회 404 연도 건너뜀·전부 실패
  */
 class PaperCollectorsTest {
 
     private static final Instant NOW = Instant.parse("2026-11-30T03:00:00Z");
+    private static final Duration CROSSREF_REQUEST_INTERVAL = Duration.ofSeconds(2);
 
     private final FeedHttpClient feedHttpClient = mock(FeedHttpClient.class);
 
@@ -94,13 +101,36 @@ class PaperCollectorsTest {
                 "https://api.crossref.org/works?query.container-title=ACM+SIGSAC+Conference+on+Computer+and+Communications+Security");
         when(feedHttpClient.fetch(anyString(), anyMap())).thenReturn(readFixture("crossref-works.json"));
 
-        PaperCollectOutcome outcome = new CrossrefCollector(feedHttpClient)
+        PaperCollectOutcome outcome = new CrossrefCollector(feedHttpClient, createCrossrefThrottle(new ArrayList<>()))
                 .collect(createRequest(source, Instant.parse("2026-11-10T00:00:00Z"), NOW, Set.of()));
 
         assertThat(outcome.papers()).extracting(CollectedPaper::externalId).containsExactly("10.9999/invented.1");
         verify(feedHttpClient, times(1)).fetch(startsWith("https://api.crossref.org/works?query.container-title="), anyMap());
         verify(feedHttpClient).fetch(contains("from-created-date:2026-11-08"),
                 eq(Map.of("Accept", "application/json")));
+    }
+
+    // #205: Crossref 출처 2곳이 이어서 수집될 때 두 번째 요청이 간격만큼 기다림 (연속 요청 429 방지)
+    @Test
+    void crossrefWaitsRequestIntervalAcrossSources() {
+        Source securityJournals = createPaperSource(FeedFormat.CROSSREF_API,
+                "https://api.crossref.org/works?filter=issn:1556-6013");
+        Source acmCcs = createPaperSource(FeedFormat.CROSSREF_API,
+                "https://api.crossref.org/works?query.container-title=ACM+SIGSAC+Conference+on+Computer+and+Communications+Security");
+        when(feedHttpClient.fetch(anyString(), anyMap())).thenReturn(readFixture("crossref-works.json"));
+        List<Duration> sleptDurations = new ArrayList<>();
+        CrossrefCollector collector = new CrossrefCollector(feedHttpClient, createCrossrefThrottle(sleptDurations));
+
+        collector.collect(createRequest(securityJournals, null, NOW, Set.of()));
+        collector.collect(createRequest(acmCcs, null, NOW, Set.of()));
+
+        assertThat(sleptDurations).containsExactly(CROSSREF_REQUEST_INTERVAL);
+        verify(feedHttpClient, times(2)).fetch(anyString(), anyMap());
+    }
+
+    // 시계를 멈춰 둔 간격 조절기 (대기 시간만 기록)
+    private static RequestIntervalThrottle createCrossrefThrottle(List<Duration> sleptDurations) {
+        return new RequestIntervalThrottle(CROSSREF_REQUEST_INTERVAL, Clock.fixed(NOW, ZoneOffset.UTC), sleptDurations::add);
     }
 
     @Test

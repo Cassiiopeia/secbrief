@@ -30,6 +30,7 @@ import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
 import kr.suhsaechan.secbrief.application.collect.CollectRunRecorder;
 import kr.suhsaechan.secbrief.application.collect.CollectRunResult;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
+import kr.suhsaechan.secbrief.common.exception.ExceptionLogText;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -180,8 +181,8 @@ public class PaperCollectService {
         collectRunRecorder.finishFailed(runId, source.getId(), clock.instant(), errorCode.name(),
                 ArticleNormalizer.toSanitizedErrorMessage(exception.getMessage()),
                 FeedHttpClient.findHttpStatusInFailureMessage(exception.getMessage()));
-        log.warn("[paper collect] failed {} : source={}, code={}", errorCode.getStatus().value(), source.getCode(),
-                errorCode.name());
+        log.warn("[paper collect] failed {} : source={}, code={}, cause={}", errorCode.getStatus().value(),
+                source.getCode(), errorCode.name(), ExceptionLogText.toLogCause(exception));
         return new CollectRunResult(CollectStatus.FAILED, 0, errorCode.name());
     }
 
