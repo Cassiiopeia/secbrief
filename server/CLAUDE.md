@@ -51,6 +51,15 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 검색 API `previousQuery`(선택): 앱이 30초 안 이어 찾을 때 앞 검색어. 검색어는 메모리에서 세고 1분마다 `search_query_daily`(서울 날짜 + 정규화 키, 기기·IP·시각 없음)에 더한다. 메일·전화번호·IP 꼴 검색어는 세지 않는다. 0건·바로 다시 검색은 `SEARCH_MISS` 큐 근거, 보관 기간은 그 종류의 근거 보관 기간(90일) 한 곳.
 - 검색 글자 일치는 검색어가 카탈로그 제품·분야를 가리키면(`CatalogEntry.isNamedAs`) 그 code 기사와 항목 이름·강한 낱말도 찾는다. 별칭 원본은 분류 카탈로그 `match_terms` 하나다.
 
+## AI 브리핑 품질 자동 점검 (#164)
+
+설계: [docs/superpowers/specs/2026-11-30-brief-quality-check-design.md](../docs/superpowers/specs/2026-11-30-brief-quality-check-design.md)
+
+- 점검은 규칙만 쓴다 (AI 호출 없음, `BriefQualityPolicy`): 원문 제목 + 원문 글 + 사실 값 + CVE·CVSS 열과 대조해 원문에 없는 버전·숫자·CVE 번호·영향 대상 이름, 사실 값과 다른 CVSS 점수, 원문에 없는 한자·가나, 너무 짧은 무슨 일(30자 미만), 일반 문구를 의심으로 본다. 원문 글이 없으면 원문 글이 필요 없는 3개(CVSS·짧음·일반 문구)만 (`FACTS_ONLY`).
+- 시점 2개: 새 브리핑 저장 커밋 뒤(`ArticleSummaryResultRecorder` > `BriefQualityCheckService.checkSavedBrief`, 저장할 때 쓴 원문 글로, 실패는 로그만) + 관리자 일괄 점검(`/admin/briefings/quality`, 원문 글 다시 받기, 하루 상한 `BRIEF_QUALITY_DAILY_CHECK_LIMIT` 기본 200). 데일리시큐는 게시자 요약만 다시 받아서 일괄 점검에서는 사실 값만 대조한다.
+- 의심 브리핑은 공통 검토 큐 종류 `BRIEF_QUALITY` (대상 키 `article:{id}:{브리핑 해시}`, 의심 값 1개 = 근거 1개). 처리 3개: 다시 쓰기(원문 글 다시 받아 대기, 새 브리핑은 다시 점검), 숨기고 원문 링크만(`summary_hidden_at`, 앱·공유·알림은 요약 없음과 같음), 문제 없음. 그 사이 브리핑이 바뀌면 다시 쓰기·숨기기는 `ARTICLE_BRIEF_CHANGED`.
+- 점검 기록은 `brief_quality_check` (출처별 주별 의심률), 지금 브리핑의 점검 시각은 `article.summary_quality_checked_at` (새 브리핑이면 비움).
+
 ## 외부 연동 설정 (환경변수 또는 운영 설정 파일)
 
 값이 비어 있으면 그 기능만 건너뛰고 서버 기동·수집·조회는 그대로 동작한다. 값은 커밋·로그에 남기지 않는다.

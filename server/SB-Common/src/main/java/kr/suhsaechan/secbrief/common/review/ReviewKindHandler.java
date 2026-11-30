@@ -29,6 +29,11 @@ public interface ReviewKindHandler {
         return null;
     }
 
+    /** 대상을 자세히 볼 관리자 화면 (없으면 null: 대기·처리한 표의 이름이 링크) */
+    default String toDetailPath(ReviewItemRow item) {
+        return null;
+    }
+
     /** 무시 감사 설명 */
     default String toIgnoreDetail(ReviewItem item) {
         return "kind=" + item.getKindCode();

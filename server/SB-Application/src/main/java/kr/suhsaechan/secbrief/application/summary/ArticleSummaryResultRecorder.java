@@ -11,13 +11,17 @@ import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.ArticleSummaryState;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
+import kr.suhsaechan.secbrief.application.summary.quality.BriefQualityCheckService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * 요약 결과 기록: 성공(브리핑 반영 > DONE) / 실패(시도 횟수 +1, 3회면 FAILED) / 다시 받은 입력의 브리핑 / 관리자 다시 요약 대기, 끝나면 요약 입력을 비움
  * 건마다 짧은 트랜잭션 + 행 잠금 (수집 병합과 같은 행을 동시에 고치지 않게), API 호출 동안에는 트랜잭션을 잡지 않음
+ * 브리핑을 반영하면 커밋 뒤 품질 점검 (저장할 때 쓴 원문 글로, #164)
  */
 @Component
 @RequiredArgsConstructor
@@ -25,6 +29,7 @@ public class ArticleSummaryResultRecorder {
 
     private final ArticleRepository articleRepository;
     private final ArticleChangeRepository articleChangeRepository;
+    private final BriefQualityCheckService briefQualityCheckService;
     private final Clock clock;
 
     /**
@@ -46,6 +51,7 @@ public class ArticleSummaryResultRecorder {
                     ArticleValueChange.withoutValues(ArticleChangeKind.BRIEF_REWRITTEN), article.getSource().getCode(),
                     null, false, rewrittenAt));
         }
+        checkQualityAfterCommit(articleId, summarizedSourceText);
         return true;
     }
 
@@ -53,12 +59,13 @@ public class ArticleSummaryResultRecorder {
      * 다시 받은 입력으로 만든 브리핑 반영 (서버 다시 요약): 그 사이 브리핑이 생겼거나 새 입력으로 대기 중이면 기록하지 않고 false
      */
     @Transactional
-    public boolean recordRefetchedBrief(Long articleId, ArticleBrief acceptedBrief) {
+    public boolean recordRefetchedBrief(Long articleId, String refetchedSourceText, ArticleBrief acceptedBrief) {
         ArticleSummaryState summaryState = articleRepository.findByIdForUpdate(articleId).orElseThrow().getSummaryState();
         if (summaryState.getOneLine() != null || summaryState.getSourceText() != null) {
             return false;
         }
         summaryState.applyBrief(acceptedBrief);
+        checkQualityAfterCommit(articleId, refetchedSourceText);
         return true;
     }
 
@@ -71,6 +78,20 @@ public class ArticleSummaryResultRecorder {
         if (Objects.equals(article.getSummaryState().getSourceText(), summarizedSourceText)) {
             article.getSummaryState().recordFailure(failureReason);
         }
+    }
+
+    // 커밋 뒤 품질 점검 (롤백된 브리핑을 점검하지 않게, 점검 실패는 요약 결과에 영향 없음)
+    private void checkQualityAfterCommit(Long articleId, String summarizedSourceText) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            briefQualityCheckService.checkSavedBrief(articleId, summarizedSourceText);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                briefQualityCheckService.checkSavedBrief(articleId, summarizedSourceText);
+            }
+        });
     }
 
     /**

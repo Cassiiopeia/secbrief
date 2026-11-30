@@ -15,6 +15,9 @@
     <div class="card-body gap-3 p-4 lg:p-5">
       <div class="flex flex-wrap items-center gap-2">
         <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${preview.status.tone}, ${preview.status.label})}"></span>
+        <th:block th:if="${preview.isBriefHidden()}">
+          <span th:replace="~{admin/fragments/admin-ui :: toneBadge('warning', '앱에서 숨김')}"></span>
+        </th:block>
         <span class="text-sm text-base-content/60" th:text="${preview.sourceName}">출처</span>
         <span class="admin-number text-sm text-base-content/60"
               th:text="|게시 ${@adminDateTimeFormatter.format(preview.publishedAt)} · 수집 ${@adminDateTimeFormatter.format(preview.collectedAt)}|">시각</span>
@@ -32,12 +35,56 @@
               data-confirm-message="원문에서 요약할 글을 다시 받아 요약 대기에 넣어요. AI 호출은 다음 요약 작업이 하루 예산·하루 호출 상한 안에서 해요.">
           <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="refresh-cw" class="size-4"></i>다시 요약</button>
         </form>
+        <!--/* 숨기기·다시 보이기 (#164): 저장된 브리핑이 있을 때만 */-->
+        <form method="post" th:if="${brief != null and !preview.isBriefHidden()}"
+              th:action="@{/admin/briefings/{articleId}/hide(articleId=${preview.articleId})}"
+              data-confirm-title="브리핑을 숨길까요?" data-confirm-label="숨기기"
+              data-confirm-message="앱에서 이 브리핑을 숨겨요. 앱은 제목·사실 값·원문 링크만 보여 줘요. 여기서 다시 보이게 할 수 있어요.">
+          <button type="submit" class="btn btn-outline btn-sm"><i data-lucide="eye-off" class="size-4"></i>숨기고 원문 링크만</button>
+        </form>
+        <form method="post" th:if="${brief != null and preview.isBriefHidden()}"
+              th:action="@{/admin/briefings/{articleId}/show(articleId=${preview.articleId})}"
+              data-confirm-title="브리핑을 다시 보이게 할까요?" data-confirm-label="다시 보이기"
+              data-confirm-message="앱 상세·목록·공유 화면에 이 브리핑을 다시 보여 줘요.">
+          <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="eye" class="size-4"></i>다시 보이기</button>
+        </form>
       </div>
       <!--/* 실패 사유·시도 횟수 */-->
       <div role="alert" class="alert alert-error alert-soft" th:if="${preview.failureReason != null}">
         <i data-lucide="file-warning" class="size-5"></i>
         <span class="break-words" th:text="|시도 ${preview.attemptCount}번 · 마지막 실패 사유: ${preview.failureReason}|">사유</span>
       </div>
+    </div>
+  </section>
+
+  <!--/* 품질 점검 (#164): 지금 브리핑의 마지막 점검, 의심이면 원문에 없는 값과 근거 */-->
+  <section class="card border border-base-300 bg-base-100" th:if="${brief != null}" aria-label="품질 점검">
+    <div class="card-body gap-3 p-4 lg:p-5" th:with="quality=${preview.quality}">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-bold">품질 점검</h2>
+        <a class="btn btn-ghost btn-sm" th:href="@{/admin/briefings/quality}"><i data-lucide="shield-check" class="size-4"></i>브리핑 품질로</a>
+      </div>
+      <th:block th:if="${quality == null}">
+        <p class="text-sm text-base-content/70">아직 점검하지 않은 브리핑이에요. 브리핑 품질 화면의 일괄 점검으로 원문과 대조해요.</p>
+      </th:block>
+      <th:block th:if="${quality != null}">
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${quality.isSuspicious()} ? 'warning' : 'success',
+                ${quality.isSuspicious()} ? |의심 ${#lists.size(quality.suspicionTexts)}개| : '원문과 맞아요')}"></span>
+          <th:block th:if="${quality.reviewItemStatus != null}">
+            <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${quality.isReviewPending()} ? 'info' : 'ghost',
+                  ${quality.isReviewPending()} ? '검토 대기' : '검토 끝')}"></span>
+          </th:block>
+          <span class="admin-number text-base-content/60"
+                th:text="|${quality.scopeLabel} · ${@adminDateTimeFormatter.format(quality.checkedAt)}|">범위</span>
+        </div>
+        <ul class="space-y-1 text-sm" th:if="${quality.isSuspicious()}">
+          <li class="flex items-start gap-2 break-words" th:each="suspicionText : ${quality.suspicionTexts}">
+            <i data-lucide="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warning"></i><span th:text="${suspicionText}">근거</span>
+          </li>
+        </ul>
+        <p class="text-xs text-base-content/60" th:if="${quality.isReviewPending()}">처리는 브리핑 품질 화면의 의심 브리핑 검토에서 해요 (다시 쓰기·숨기고 원문 링크만·문제 없음).</p>
+      </th:block>
     </div>
   </section>
 

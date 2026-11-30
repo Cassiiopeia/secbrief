@@ -53,6 +53,10 @@ public enum ConfigKey {
     SUMMARY_REFRESH_DAILY_LIMIT(ConfigGroup.AI_PROCESSING, "원문 변경 다시 요약 하루 상한",
             "원문 설명이 바뀐 소식의 브리핑을 하루(서울 날짜)에 다시 쓰는 최대 건수예요. 0 이면 다시 쓰지 않아요.",
             ConfigValueRule.integerBetween(0, 1000), "20", null, false),
+    // 저장한 브리핑 일괄 품질 점검 (#164, AI 호출 없음): 원문 글 다시 받기가 2~6초라 하루 상한
+    BRIEF_QUALITY_DAILY_CHECK_LIMIT(ConfigGroup.AI_PROCESSING, "브리핑 일괄 점검 하루 상한",
+            "관리자 일괄 점검이 하루(서울 날짜)에 원문과 대조하는 최대 브리핑 수예요. 원문 글을 다시 받느라 1건에 2~6초 걸려요. 0 이면 점검하지 않아요.",
+            ConfigValueRule.integerBetween(0, 2000), "200", null, false),
 
     // -1: 예산 확인 끔
     AI_DAILY_BUDGET_USD(ConfigGroup.AI_COST, "하루 AI 예산 (USD)",
