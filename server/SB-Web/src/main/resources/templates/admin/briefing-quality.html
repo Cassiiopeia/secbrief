@@ -85,7 +85,7 @@
               <td class="admin-number text-right" data-label="의심률">
                 <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${row.suspiciousPercent() >= 10} ? 'warning' : 'ghost', ${row.suspiciousPercent()} + '%')}"></span>
               </td>
-              <td class="admin-number whitespace-nowrap text-right text-sm" th:each="weekPercent, weekStatus : ${row.weeklySuspiciousPercents}"
+              <td class="admin-number admin-stack-hidden whitespace-nowrap text-right text-sm" th:each="weekPercent, weekStatus : ${row.weeklySuspiciousPercents}"
                   th:attr="data-label=${overview.weekLabels[weekStatus.index]}"
                   th:text="${weekPercent == null} ? '-' : ${weekPercent} + '%'">-</td>
             </tr>

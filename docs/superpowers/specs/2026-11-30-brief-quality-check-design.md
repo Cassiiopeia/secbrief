@@ -36,7 +36,7 @@ SB-Application
   admin/briefing/quality/*                    화면 숫자·출처별 주별 의심률·사유별 수·미리보기 근거
 SB-Web
   AdminBriefingQualityController  /admin/briefings/quality (+ /batch), 미리보기 숨기기·다시 보이기
-  V0.19.0                          article 열 2개, brief_quality_check, review_kind BRIEF_QUALITY
+  V0.18.2                          article 열 2개, brief_quality_check, review_kind BRIEF_QUALITY
 ```
 
 자체 큐 표·상태 enum 없음 — 의심 브리핑은 `review_item` (규칙 테스트 `review-*` 통과).

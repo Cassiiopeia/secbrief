@@ -67,6 +67,11 @@
     .admin-stack-table td[colspan] {
         text-align: center;
     }
+
+    /* 좁은 화면에서 뺄 보조 칸 (예: 주별 추이, 카드에는 합계만) */
+    .admin-stack-table td.admin-stack-hidden {
+        display: none;
+    }
 }
 
 /* 확인이 필요한 표 줄 (켜진 출처의 수집 실패): 옅은 빨간 바탕 + 왼쪽 띠 */

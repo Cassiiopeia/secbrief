@@ -40,6 +40,9 @@ public final class BriefQualityPolicy {
     private static final Pattern POINT_SCORE = Pattern.compile("(?<![\\d.])(\\d{1,2}\\.\\d)\\s*점");
     // CVSS 버전 표기 (CVSS 3.1 기준 9.8점 의 3.1): 점수로 보지 않음
     private static final Set<String> CVSS_VERSION_TOKENS = Set.of("2.0", "3.0", "3.1", "4.0");
+    // 숫자를 품은 낱말 앞뒤 문장 부호·괄호 (근거 표시에서 뺌), 근거로 보일 낱말 최대 길이
+    private static final Pattern WORD_EDGE_PUNCTUATION = Pattern.compile("^[\\p{Punct}「」()]+|[\\p{Punct}「」()]+$");
+    private static final int MAXIMUM_CONTAINING_WORD_LENGTH = 40;
     private static final Pattern WHITESPACE_RUN = Pattern.compile("[\\s\\u00A0]+");
     // 가나 (번역 이상: 원문에 없는 일본 글자)
     private static final Pattern KANA = Pattern.compile("[\\u3040-\\u30FF]");
@@ -47,6 +50,7 @@ public final class BriefQualityPolicy {
     private static final Pattern LATIN_WORD = Pattern.compile("[A-Za-z]{2,}");
     private static final Pattern DIGIT = Pattern.compile("\\d");
     // 제목과 겹치는지 볼 한글 낱말 (3자 이상: 조사 붙은 짧은 말 "보안"·"취약점"은 흔해서 뺌)
+    private static final Pattern HANGUL = Pattern.compile("[가-힣]");
     private static final Pattern HANGUL_WORD = Pattern.compile("[가-힣]{3,}");
     private static final Set<String> COMMON_HANGUL_WORDS = Set.of("취약점", "취약점이", "취약점을", "업데이트", "업데이트를",
             "업데이트가", "보안업데이트", "발표했어요", "권고했어요", "공격자가", "사용자는", "사용자가");
@@ -127,8 +131,31 @@ public final class BriefQualityPolicy {
             }
             BriefSuspicionKind kind = numberToken.contains(".") ? BriefSuspicionKind.VERSION_NOT_IN_SOURCE
                     : BriefSuspicionKind.NUMBER_NOT_IN_SOURCE;
-            addOnce(suspicions, new BriefSuspicion(kind, fieldLabel, numberToken, null));
+            addOnce(suspicions, new BriefSuspicion(kind, fieldLabel, numberToken, toContainingWordNote(text, numberToken)));
         }
+    }
+
+    // 숫자가 영어·기호 낱말 속에 있으면 그 낱말을 근거로 (예: deb13u2 의 2 > 「3.11-1.1~deb13u2」 속 값), 아니면 null
+    private static String toContainingWordNote(String text, String numberToken) {
+        Matcher matcher = Pattern.compile("(?<![\\d.,])" + Pattern.quote(numberToken) + "(?![\\d])").matcher(text);
+        if (!matcher.find()) {
+            return null;
+        }
+        int wordStart = matcher.start();
+        while (wordStart > 0 && !Character.isWhitespace(text.charAt(wordStart - 1))) {
+            wordStart--;
+        }
+        int wordEnd = matcher.end();
+        while (wordEnd < text.length() && !Character.isWhitespace(text.charAt(wordEnd))) {
+            wordEnd++;
+        }
+        String containingWord = WORD_EDGE_PUNCTUATION.matcher(text.substring(wordStart, wordEnd)).replaceAll("");
+        // 한글이 붙은 낱말(12곳이에요)은 숫자만으로 충분
+        if (containingWord.equals(numberToken) || containingWord.length() > MAXIMUM_CONTAINING_WORD_LENGTH
+                || HANGUL.matcher(containingWord).find()) {
+            return null;
+        }
+        return "「" + containingWord + "」 속 값, 원문·사실 값에 없음";
     }
 
     private static void findForeignScript(String fieldLabel, String text, String groundingText, List<BriefSuspicion> suspicions) {

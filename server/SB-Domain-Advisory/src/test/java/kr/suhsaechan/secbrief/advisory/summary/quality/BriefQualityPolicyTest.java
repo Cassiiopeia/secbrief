@@ -99,6 +99,15 @@ class BriefQualityPolicyTest {
     }
 
     @Test
+    void numberInsidePackageVersionShowsContainingWord() {
+        BriefQualityReport report = BriefQualityPolicy.inspect(brief("Example Router 수정판은 4.8.2-1~deb13u2 이에요. 바로 올리세요.", null),
+                source(SOURCE_TEXT + " Package 4.8.2-1~deb13u1.", null));
+
+        assertThat(report.suspicions()).extracting(BriefSuspicion::toSampleText)
+                .containsExactly("[숫자] 무슨 일 「2」 · 「4.8.2-1~deb13u2」 속 값, 원문·사실 값에 없음");
+    }
+
+    @Test
     void evidenceKeyIsStableAndFitsColumn() {
         BriefSuspicion suspicion = new BriefSuspicion(BriefSuspicionKind.VERSION_NOT_IN_SOURCE, "무슨 일", "4.9.1", null);
 
