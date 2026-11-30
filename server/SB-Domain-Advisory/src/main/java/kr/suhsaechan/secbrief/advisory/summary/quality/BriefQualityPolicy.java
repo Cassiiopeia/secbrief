@@ -64,7 +64,7 @@ public final class BriefQualityPolicy {
     private BriefQualityPolicy() {
     }
 
-    /** 점검 1건: 범위 판정 > 필드별 사유 확인 > 의심 목록 */
+    /** 점검 1건: 범위 판정 > 필드별 사유 확인 > 같은 사유·값 합치기 > 의심 목록 */
     public static BriefQualityReport inspect(ArticleBrief brief, BriefQualitySource source) {
         BriefCheckScope scope = source.toScope();
         String groundingText = source.toGroundingText();
