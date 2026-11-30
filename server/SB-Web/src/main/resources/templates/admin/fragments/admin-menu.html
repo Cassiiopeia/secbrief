@@ -6,7 +6,7 @@
   <li th:fragment="menuItem(activeMenu, menuKey, path, iconName, label)">
     <a th:href="@{${path}}" th:classappend="${activeMenu == menuKey} ? 'menu-active font-semibold'"
        th:attr="aria-current=${activeMenu == menuKey} ? 'page'">
-      <i th:attr="data-lucide=${iconName}" class="size-5"></i>
+      <i th:attr="data-lucide=${iconName}" class="size-4"></i>
       <span th:text="${label}">메뉴</span>
     </a>
   </li>

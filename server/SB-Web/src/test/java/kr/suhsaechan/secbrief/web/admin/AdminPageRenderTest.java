@@ -73,7 +73,9 @@ class AdminPageRenderTest extends PostgresContainerTestSupport {
                 .andExpect(content().string(containsString("href=\"/admin/ai-calls\"")))
                 .andExpect(content().string(containsString("href=\"/admin/audit\"")))
                 .andExpect(content().string(containsString("href=\"/admin/password\"")))
-                .andExpect(content().string(containsString("aria-current=\"page\"")));
+                .andExpect(content().string(containsString("aria-current=\"page\"")))
+                // 설정·계정 묶음: 지금 화면이 밖이면 접힘 (#188)
+                .andExpect(content().string(containsString("<details class=\"admin-sidebar-group\">")));
     }
 
     @Test
@@ -106,7 +108,9 @@ class AdminPageRenderTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin/password").andExpect(status().isOk())
                 .andExpect(content().string(containsString("name=\"currentPassword\"")))
                 .andExpect(content().string(containsString("name=\"newPasswordConfirm\"")))
-                .andExpect(content().string(containsString("minlength=\"10\"")));
+                .andExpect(content().string(containsString("minlength=\"10\"")))
+                // 지금 화면이 설정·계정 묶음 안: 펼침 (#188)
+                .andExpect(content().string(containsString("<details class=\"admin-sidebar-group\" open=\"open\">")));
     }
 
     @Test
