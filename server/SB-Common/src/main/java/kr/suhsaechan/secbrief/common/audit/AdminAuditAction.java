@@ -51,7 +51,12 @@ public enum AdminAuditAction {
     BRIEF_QUALITY_HIDE("의심 브리핑 숨기기", "REVIEW_ITEM"),
     BRIEF_QUALITY_BATCH_CHECK("브리핑 일괄 품질 점검", "ARTICLE"),
     ARTICLE_BRIEF_HIDE("브리핑 숨기기", "ARTICLE"),
-    ARTICLE_BRIEF_SHOW("브리핑 다시 보이기", "ARTICLE");
+    ARTICLE_BRIEF_SHOW("브리핑 다시 보이기", "ARTICLE"),
+    STORY_PAIR_JOIN("같은 사건 후보 묶기", "REVIEW_ITEM"),
+    STORY_SPLIT("묶음에서 기사 나누기", "STORY"),
+    STORY_MERGE("묶음 합치기", "STORY"),
+    STORY_LEAD_CHANGE("묶음 대표 바꾸기", "STORY"),
+    STORY_RECHECK("묶기 판정 다시 하기", "STORY");
 
     private final String label;
     private final String targetType;

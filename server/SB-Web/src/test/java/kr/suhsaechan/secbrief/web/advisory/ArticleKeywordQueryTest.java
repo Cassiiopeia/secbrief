@@ -191,8 +191,8 @@ class ArticleKeywordQueryTest extends PostgresContainerTestSupport {
             List<ArticleResponse> items = findItems(null);
 
             assertThat(items).hasSize(20).allSatisfy(item -> assertThat(item.keywords()).hasSize(2));
-            // 기사 1회 + 출처 묶음 1회 + 키워드 묶음 1회
-            assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(3);
+            // 기사 1회 + 출처 묶음 1회 + 키워드 묶음 1회 + 같은 사건 묶음 요약 1회 (#163)
+            assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(4);
         } finally {
             statistics.setStatisticsEnabled(false);
         }

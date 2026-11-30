@@ -112,6 +112,10 @@ public enum ErrorCode {
     CATALOG_TOPIC_GENERAL_REQUIRED(HttpStatus.BAD_REQUEST, "일반 주제는 숨길 수 없어요. 맞는 주제가 없을 때 쓰는 기본값이에요."),
     CATALOG_PROPOSAL_TARGET_INVALID(HttpStatus.BAD_REQUEST, "합칠 항목을 같은 종류의 목록에서 골라 주세요."),
 
+    // 같은 사건 묶음 (#163, 관리자 화면)
+    STORY_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 묶음이에요. 화면을 새로 고쳐 주세요."),
+    STORY_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "이 묶음에 없는 기사예요. 화면을 새로 고쳐 주세요."),
+    STORY_MERGE_TARGET_INVALID(HttpStatus.BAD_REQUEST, "합칠 묶음은 다른 묶음 번호로 골라 주세요."),
     // 공통 검토 큐 (#168, 모든 종류 공통)
     REVIEW_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 후보예요. 화면을 새로 고쳐 주세요."),
     REVIEW_ITEM_ALREADY_RESOLVED(HttpStatus.CONFLICT, "이미 처리한 후보예요. 화면을 새로 고쳐 주세요."),

@@ -3,10 +3,11 @@ package kr.suhsaechan.secbrief.application.admin.label;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
 import kr.suhsaechan.secbrief.advisory.constant.CollectStatus;
+import kr.suhsaechan.secbrief.advisory.story.StoryMatchReason;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 
 /**
- * 관리자 화면 표시 이름 단일 지점: 기사 종류, 수집 상태·중단 사유, 알림 종류 (코드값 > 한국어 이름)
+ * 관리자 화면 표시 이름 단일 지점: 기사 종류, 수집 상태·중단 사유, 알림 종류, 묶인 이유 (코드값 > 한국어 이름)
  */
 public final class AdminDisplayLabels {
 
@@ -66,6 +67,19 @@ public final class AdminDisplayLabels {
             case PRODUCT_GROUP -> "인기 묶음";
             case PRODUCT -> "제품";
             case TOPIC -> "주제";
+        };
+    }
+
+    /**
+     * 묶인 이유(SAME_CVE, SAME_SUBJECT, SIMILAR_TITLE, ADMIN, FIRST) > 표시 이름(같은 CVE, 같은 이름, 제목 비슷, 관리자, 첫 기사)
+     */
+    public static String ofStoryMatchReason(StoryMatchReason matchReason) {
+        return switch (matchReason) {
+            case SAME_CVE -> "같은 CVE";
+            case SAME_SUBJECT -> "같은 이름";
+            case SIMILAR_TITLE -> "제목 비슷";
+            case ADMIN -> "관리자";
+            case FIRST -> "첫 기사";
         };
     }
 }
