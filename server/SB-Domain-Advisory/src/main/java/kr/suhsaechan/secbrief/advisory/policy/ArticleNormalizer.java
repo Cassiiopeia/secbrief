@@ -73,7 +73,7 @@ public final class ArticleNormalizer {
                 collected.isKev(),
                 isUrgent,
                 toImageSourceUrl(collected.imageSourceUrl()),
-                SourceTextPolicy.toSourceText(collected.sourceText(), title),
+                SourceTextPolicy.toCollectedSourceText(collected.sourceText(), title, source.getCode()),
                 SourceFactPolicy.toStorableFacts(collected.sourceFacts())));
     }
 

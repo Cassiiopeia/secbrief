@@ -32,6 +32,7 @@ class SourceTextRefetcherTest {
     private static final String BLEEPING_URL = "https://www.bleepingcomputer.com/news/security/example/";
     private static final String NODEJS_URL = "https://nodejs.org/en/blog/vulnerability/example-security-releases";
     private static final String DAILYSECU_URL = "https://www.dailysecu.com/news/articleView.html?idxno=1";
+    private static final String SECURITY_WEEK_URL = "https://www.securityweek.com/example-gateway-flaw-exploited/";
     private static final String DEBIAN_URL = "https://lists.debian.org/debian-security-announce/2026/msg00585.html";
     private static final String DEBIAN_TITLE = "DSA-6663-1 example - security update";
     private static final String UBUNTU_URL = "https://ubuntu.com/security/notices/USN-9201-1";
@@ -88,6 +89,26 @@ class SourceTextRefetcherTest {
 
         assertThat(refetchResult.isRecovered()).isTrue();
         assertThat(refetchResult.sourceText()).startsWith("예시 기업이 해커에게 협박 메일을 받았고").doesNotContain("본문 첫 문단");
+    }
+
+    @Test
+    void readsOnlyPublisherDescriptionFromSecurityNewsPage() {
+        when(feedHttpClient.fetch(SECURITY_WEEK_URL)).thenReturn(readFixture("security-week-article.html"));
+
+        SourceTextRefetchResult refetchResult = refetch(SourceCode.SECURITY_WEEK, "Example Gateway Flaw Exploited", SECURITY_WEEK_URL, null);
+
+        assertThat(refetchResult.isRecovered()).isTrue();
+        assertThat(refetchResult.sourceText()).startsWith("Example Corp warns that attackers").doesNotContain("Article body paragraph");
+    }
+
+    @Test
+    void skipsSecurityNewsPagesBlockedOrWithoutPublisherSummary() {
+        // Dark Reading: 기사 페이지 403, Krebs on Security: 페이지에 게시자 요약 없음 (#192)
+        assertThat(refetch(SourceCode.DARK_READING, "Example", "https://www.darkreading.com/a", null).status())
+                .isEqualTo(SourceTextRefetchResult.Status.NOT_SUPPORTED);
+        assertThat(refetch(SourceCode.KREBS_ON_SECURITY, "Example", "https://krebsonsecurity.com/a/", null).status())
+                .isEqualTo(SourceTextRefetchResult.Status.NOT_SUPPORTED);
+        verify(feedHttpClient, never()).fetch(anyString());
     }
 
     @Test

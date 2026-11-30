@@ -48,7 +48,11 @@
           <span th:text="|${progress.isFinished() ? '마지막 점검' : '점검하고 있어요'} · ${progress.checkedCount}/${progress.targetCount}건 · 의심 ${progress.suspiciousCount}건 · 사실 값만 대조 ${progress.factsOnlyCount}건 · 시작 ${@adminDateTimeFormatter.format(progress.startedAt)}|">진행</span>
         </div>
       </th:block>
-      <p class="text-xs text-base-content/60">KEV·GitHub 권고·The Hacker News 는 원문 글을 다시 받지 않고, 데일리시큐는 게시자 요약만 받아서 제목·사실 값만 대조해요 (CVSS 점수·너무 짧음·일반 문구).</p>
+      <p class="text-xs text-base-content/60" th:with="factsOnlySources=${overview.factsOnlySources}">
+        다음 출처는 제목·사실 값만 대조해요 (CVSS 점수·너무 짧음·일반 문구).
+        <span th:unless="${#lists.isEmpty(factsOnlySources.notRefetchedSourceNames)}" th:text="|원문 글을 다시 받지 않음: ${#strings.listJoin(factsOnlySources.notRefetchedSourceNames, '·')}.|">원문 글을 다시 받지 않음</span>
+        <span th:unless="${#lists.isEmpty(factsOnlySources.publisherSummarySourceNames)}" th:text="|게시자 요약만 받음: ${#strings.listJoin(factsOnlySources.publisherSummarySourceNames, '·')}.|">게시자 요약만 받음</span>
+      </p>
     </div>
   </section>
 
