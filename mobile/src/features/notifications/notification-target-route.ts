@@ -91,13 +91,14 @@ export function isTabRoute(route: NotificationTargetRoute): boolean {
 
 /**
  * 상세 경로 종류 <-> 받은 글 종류가 다르면 맞는 상세 경로, 맞으면 undefined (#87)
- * 공지 경로(notices)는 NOTICE 만, 알림 경로(notifications)는 ALERT·DIGEST (아침 요약은 알림 경로로 열림)
+ * 공지 경로(notices)는 NOTICE 만, 알림 경로(notifications)는 ALERT·DIGEST (아침 요약은 알림 경로로 열림), 논문 묶음은 묶음 화면 (#193)
  */
 export function toDetailRouteForReceivedKind(
   routeKind: AppNotificationKind,
   receivedKind: AppNotificationKind,
   notificationId: string,
-): NoticeDetailRoute | NotificationDetailRoute | undefined {
+): NoticeDetailRoute | NotificationDetailRoute | PaperDigestRoute | undefined {
+  if (receivedKind === PAPER_DIGEST_NOTIFICATION_KIND) return toPaperDigestRoute(notificationId);
   const isNoticeRoute = routeKind === 'NOTICE';
   const isNoticeReceived = receivedKind === 'NOTICE';
   if (isNoticeRoute === isNoticeReceived) return undefined;

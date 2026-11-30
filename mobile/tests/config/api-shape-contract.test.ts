@@ -8,6 +8,7 @@ import * as path from 'path';
 import { toTagCatalog } from '@/data/mappers/catalog-tag-mapper';
 import { toNewArticleCounts } from '@/data/mappers/new-article-counts-mapper';
 import { toNoticeModals } from '@/data/mappers/notice-modal-mapper';
+import { toPaperDigestNotification } from '@/data/mappers/paper-mapper';
 import { toNotificationFeedbackReasons, toNotificationFeedbackResult } from '@/data/mappers/notification-feedback-mapper';
 import { toAppNotificationDetail } from '@/data/mappers/notification-response-mapper';
 import { toAlertEstimate } from '@/data/models/alert-estimate';
@@ -69,6 +70,14 @@ test('공지 상세 GET /api/v1/notifications/{id} (NOTICE): 이미지 + 웹 주
   expect(detail?.kind).toBe('NOTICE');
   expect(detail?.image?.width).toBe(1200);
   expect(detail?.callToAction).toEqual({ kind: 'WEB_URL', label: '자세히 보기', target: detail?.linkUrl });
+});
+
+test('알림 상세 paperDigest 칸 (#193): 다른 종류는 null 로 옴 > 논문 묶음 없음', () => {
+  for (const fileName of ['digest-notification.json', 'notice-detail.json']) {
+    const detailResponse = readContract(fileName) as Record<string, unknown>;
+    expect(detailResponse).toHaveProperty('paperDigest', null);
+    expect(toPaperDigestNotification(detailResponse)).toBeUndefined();
+  }
 });
 
 test('알림 피드백 사유 GET /api/v1/notification-feedback/reasons: code·이름 (#165)', () => {

@@ -73,7 +73,7 @@ export function PapersScreen() {
           <View>
             <SbMasthead titleLines={MASTHEAD_TITLE_LINES} actions={mastheadActions} />
             <PaperTrendSection paperTrendQuery={paperTrendQuery} />
-            <SbSectionHeader title="최신 논문" caption="AI가 초록을 한국어로 요약했어요" />
+            <SbSectionHeader title="최신 논문" caption="AI가 초록을 한국어로 요약해요" />
             {/* 분야를 못 받아도 전체 칩 하나로 목록은 보임 */}
             <View style={styles.chips}>
               <SbFilterChips options={topicOptions} selectedValue={selectedTopicValue} onSelected={setSelectedTopicValue} />
