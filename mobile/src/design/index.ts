@@ -2,6 +2,7 @@
  * 디자인 시스템 진입점: 화면(app, features)은 이 파일 하나만 import 한다
  */
 export * from './components/sb-article-image';
+export * from './components/sb-article-footnote';
 export * from './components/sb-article-kicker';
 export * from './components/sb-article-row';
 export * from './components/sb-article-secondary-line';

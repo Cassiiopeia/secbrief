@@ -3,6 +3,7 @@ package kr.suhsaechan.secbrief.web.controller;
 import static org.hamcrest.Matchers.nullValue;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -69,7 +70,7 @@ class AdvisoryApiControllerTest {
 
     @Test
     void returnsArticlesWrappedInDataWithBooleanFieldNames() throws Exception {
-        given(articleQueryService.findArticles(any())).willReturn(new ArticlePageResponse(List.of(createNvdKevArticleResponse()), "c1"));
+        given(articleQueryService.findArticles(any(), anyBoolean())).willReturn(new ArticlePageResponse(List.of(createNvdKevArticleResponse()), "c1"));
 
         mockMvc.perform(get("/api/v1/articles").param("kind", "VULNERABILITY"))
                 .andExpect(status().isOk())
@@ -101,7 +102,7 @@ class AdvisoryApiControllerTest {
                 Instant.parse("2026-11-23T00:00:00Z"), false, null, null, null, false, false, null,
                 ArticleImportance.ROUTINE, null, "THE_HACKER_NEWS", List.of(), null, null, null, null, null, false,
                 null, false);
-        given(articleQueryService.findArticles(any())).willReturn(new ArticlePageResponse(List.of(pending), null));
+        given(articleQueryService.findArticles(any(), anyBoolean())).willReturn(new ArticlePageResponse(List.of(pending), null));
 
         mockMvc.perform(get("/api/v1/articles"))
                 .andExpect(status().isOk())
@@ -118,7 +119,7 @@ class AdvisoryApiControllerTest {
 
     @Test
     void passesFiltersToService() throws Exception {
-        given(articleQueryService.findArticles(any())).willReturn(new ArticlePageResponse(List.of(), null));
+        given(articleQueryService.findArticles(any(), anyBoolean())).willReturn(new ArticlePageResponse(List.of(), null));
 
         mockMvc.perform(get("/api/v1/articles")
                         .param("kind", "NEWS").param("region", "DOMESTIC").param("topic", "SUPPLY_CHAIN")
@@ -127,7 +128,7 @@ class AdvisoryApiControllerTest {
                 .andExpect(status().isOk());
 
         ArgumentCaptor<ArticleSearchCondition> captor = ArgumentCaptor.forClass(ArticleSearchCondition.class);
-        verify(articleQueryService).findArticles(captor.capture());
+        verify(articleQueryService).findArticles(captor.capture(), anyBoolean());
         assertThat(captor.getValue()).isEqualTo(new ArticleSearchCondition(
                 ArticleKind.NEWS, ArticleRegion.DOMESTIC, "SUPPLY_CHAIN",
                 ArticleImportance.NOTABLE, "KISA_REPORT", "랜섬웨어", "abc", 5));
@@ -142,7 +143,7 @@ class AdvisoryApiControllerTest {
 
     @Test
     void returnsInvalidCursorErrorCode() throws Exception {
-        given(articleQueryService.findArticles(any())).willThrow(new CustomException(ErrorCode.INVALID_CURSOR));
+        given(articleQueryService.findArticles(any(), anyBoolean())).willThrow(new CustomException(ErrorCode.INVALID_CURSOR));
 
         mockMvc.perform(get("/api/v1/articles").param("cursor", "broken"))
                 .andExpect(status().isBadRequest())

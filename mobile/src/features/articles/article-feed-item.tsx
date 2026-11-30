@@ -61,6 +61,7 @@ export function ArticleFeedItem({
         title={rowView.title}
         secondaryLine={rowView.secondaryLine}
         kicker={rowView.kicker}
+        footnote={rowView.footnoteLabel}
         translatedMarkLabel={rowView.translatedMarkLabel}
         imageUrl={rowView.imageUrl}
         topicCover={rowView.topicCover}
@@ -77,6 +78,7 @@ export function ArticleFeedItem({
       title={rowView.title}
       secondaryLine={rowView.secondaryLine}
       kicker={rowView.kicker}
+      footnote={rowView.footnoteLabel}
       translatedMarkLabel={rowView.translatedMarkLabel}
       cvss={rowView.cvss}
       imageUrl={rowView.imageUrl}
