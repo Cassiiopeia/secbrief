@@ -23,7 +23,7 @@ public class HealthCheckRunner {
 
     private final HealthMonitorRegistry healthMonitorRegistry;
     private final HealthCheckRuleService healthCheckRuleService;
-    private final HealthAlertLifecycle healthAlertLifecycle;
+    private final HealthIncidentLifecycle healthIncidentLifecycle;
     private final OperatorAlertNotifier operatorAlertNotifier;
     private final SystemConfigService systemConfigService;
     private final Clock clock;
@@ -41,7 +41,7 @@ public class HealthCheckRunner {
             try {
                 List<HealthCheckResult> results =
                         monitor.check(new HealthCheckContext(now, monitor.monitorCode(), rules, tickCache));
-                healthAlertLifecycle.apply(monitor.monitorCode(), results, now, notificationCooldown);
+                healthIncidentLifecycle.apply(monitor, results, now, notificationCooldown);
             } catch (RuntimeException exception) {
                 log.warn("[health check] failed 500 : monitor={}, cause={}", monitor.monitorCode(),
                         exception.getClass().getSimpleName());

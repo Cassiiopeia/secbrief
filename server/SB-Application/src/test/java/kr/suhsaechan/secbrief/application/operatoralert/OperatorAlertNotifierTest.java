@@ -19,7 +19,7 @@ import kr.suhsaechan.secbrief.application.health.HealthMonitorRegistry;
 import kr.suhsaechan.secbrief.common.audit.AdminAuditService;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
 import kr.suhsaechan.secbrief.common.config.SystemConfigService;
-import kr.suhsaechan.secbrief.operation.health.HealthAlert;
+import kr.suhsaechan.secbrief.operation.health.HealthIncident;
 import kr.suhsaechan.secbrief.operation.health.HealthSeverity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,7 +48,7 @@ class OperatorAlertNotifierTest {
 
     @Test
     void hourlyLimitDefersDispatch() {
-        when(dispatchRecorder.findDueAlerts(NOW, Duration.ofMinutes(360))).thenReturn(List.of(alert("A", HealthSeverity.WARNING)));
+        when(dispatchRecorder.findDueIncidents(NOW, Duration.ofMinutes(360))).thenReturn(List.of(incident("A", HealthSeverity.WARNING)));
         when(dispatchRecorder.countDispatchesInLastHour(NOW)).thenReturn(6L);
 
         notifier.notifyDueAlerts(NOW);
@@ -63,15 +63,15 @@ class OperatorAlertNotifierTest {
 
         notifier.notifyDueAlerts(NOW);
 
-        verify(dispatchRecorder, never()).findDueAlerts(any(), any());
+        verify(dispatchRecorder, never()).findDueIncidents(any(), any());
     }
 
     @Test
     void bundlesCriticalFirstAndSummarizesOverflow() {
-        List<HealthAlert> dueAlerts = new java.util.ArrayList<>(IntStream.rangeClosed(1, 6)
-                .mapToObj(index -> alert("출처" + index, HealthSeverity.WARNING)).toList());
-        dueAlerts.add(alert("급한 출처", HealthSeverity.CRITICAL));
-        when(dispatchRecorder.findDueAlerts(NOW, Duration.ofMinutes(360))).thenReturn(dueAlerts);
+        List<HealthIncident> dueIncidents = new java.util.ArrayList<>(IntStream.rangeClosed(1, 6)
+                .mapToObj(index -> incident("출처" + index, HealthSeverity.WARNING)).toList());
+        dueIncidents.add(incident("급한 출처", HealthSeverity.CRITICAL));
+        when(dispatchRecorder.findDueIncidents(NOW, Duration.ofMinutes(360))).thenReturn(dueIncidents);
 
         notifier.notifyDueAlerts(NOW);
 
@@ -83,7 +83,7 @@ class OperatorAlertNotifierTest {
         assertThat(message.body()).startsWith("[심각] 급한 출처").endsWith("외 2건");
     }
 
-    private static HealthAlert alert(String targetLabel, HealthSeverity severity) {
-        return HealthAlert.open("SOURCE_STALLED", targetLabel, targetLabel, severity, "새 글이 없어요.", "", NOW, null);
+    private static HealthIncident incident(String targetLabel, HealthSeverity severity) {
+        return HealthIncident.open("SOURCE_STALLED", targetLabel, targetLabel, severity, "새 글이 없어요.", "", NOW, null);
     }
 }

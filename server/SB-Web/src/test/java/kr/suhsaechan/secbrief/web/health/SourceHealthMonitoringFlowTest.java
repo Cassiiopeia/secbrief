@@ -21,16 +21,20 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
 import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
-import kr.suhsaechan.secbrief.application.health.HealthAlertHandler;
 import kr.suhsaechan.secbrief.application.health.HealthCheckRunner;
 import kr.suhsaechan.secbrief.application.health.source.SourceCollectFailingMonitor;
 import kr.suhsaechan.secbrief.application.health.source.SourceStalledMonitor;
 import kr.suhsaechan.secbrief.application.operatoralert.OperatorAlertChannel;
 import kr.suhsaechan.secbrief.application.operatoralert.OperatorAlertDeliveryResult;
 import kr.suhsaechan.secbrief.application.operatoralert.OperatorAlertMessage;
-import kr.suhsaechan.secbrief.operation.health.HealthAlert;
-import kr.suhsaechan.secbrief.operation.health.HealthAlertRepository;
-import kr.suhsaechan.secbrief.operation.health.HealthAlertStatus;
+import kr.suhsaechan.secbrief.common.review.ReviewActionInput;
+import kr.suhsaechan.secbrief.common.review.ReviewItem;
+import kr.suhsaechan.secbrief.common.review.ReviewItemRepository;
+import kr.suhsaechan.secbrief.common.review.ReviewItemStatus;
+import kr.suhsaechan.secbrief.common.review.ReviewQueueService;
+import kr.suhsaechan.secbrief.application.health.HealthReviewKindHandler;
+import kr.suhsaechan.secbrief.operation.health.HealthIncident;
+import kr.suhsaechan.secbrief.operation.health.HealthIncidentRepository;
 import kr.suhsaechan.secbrief.operation.health.HealthCheckRuleRepository;
 import kr.suhsaechan.secbrief.operation.health.HealthSeverity;
 import kr.suhsaechan.secbrief.web.support.AdminTestAccounts;
@@ -50,8 +54,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * 출처 이상 감지 흐름 (DB, #167): 평소 1시간 1건 출처가 18시간 조용 + 403 연속 실패 > 감지 2건 > 운영자 알림 1통(묶음)
- * > 쿨다운 안 재알림 없음 > 확인 > 회복(정상 20분) > 회복 알림 1통, 출처별 기준 조정·관리자 화면(이상 감지·출처 상태·대시보드·출처 표)
+ * 출처 이상 감지 흐름 (DB, #167): 평소 1시간 1건 출처가 18시간 조용 + 403 연속 실패 > 감지 2건 + 검토 큐 대상 2개 > 운영자 알림 1통(묶음)
+ * > 쿨다운 안 재알림 없음 > 확인(검토 큐 처리) > 회복(정상 20분, 대기 대상은 시스템 처리) > 회복 알림 1통, 무시 1일, 출처별 기준 조정, 관리자 화면
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -61,8 +65,8 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
 
     private static final String SOURCE_CODE = "DAILYSECU";
     private static final String ADMIN_USERNAME = AdminTestAccounts.randomUsername();
-    // 판정 시작 시각 (2026-11-29 15:00 서울)
-    private static final Instant START = Instant.parse("2026-11-29T06:00:00Z");
+    // 판정 시작 시각 (2030-06-02 15:00 서울): 다른 테스트가 지금 시각으로 남긴 같은 출처 기사보다 뒤 (마지막 활동·기준선에 섞이지 않게)
+    private static final Instant START = Instant.parse("2030-06-02T06:00:00Z");
     private static final AtomicReference<Instant> NOW = new AtomicReference<>(START);
     private static final List<OperatorAlertMessage> SENT_MESSAGES = new CopyOnWriteArrayList<>();
     private static final String TEST_URL_PREFIX = "https://example.test/health-flow/";
@@ -70,9 +74,11 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
     @Autowired
     private HealthCheckRunner healthCheckRunner;
     @Autowired
-    private HealthAlertHandler healthAlertHandler;
+    private ReviewQueueService reviewQueueService;
     @Autowired
-    private HealthAlertRepository healthAlertRepository;
+    private ReviewItemRepository reviewItemRepository;
+    @Autowired
+    private HealthIncidentRepository healthIncidentRepository;
     @Autowired
     private HealthCheckRuleRepository healthCheckRuleRepository;
     @Autowired
@@ -115,8 +121,13 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
     void detectsNotifiesAcknowledgesAndRecovers() {
         healthCheckRunner.runChecks();
 
-        HealthAlert stalled = findActiveAlert(SourceStalledMonitor.MONITOR_CODE);
-        HealthAlert failing = findActiveAlert(SourceCollectFailingMonitor.MONITOR_CODE);
+        HealthIncident stalled = findActiveIncident(SourceStalledMonitor.MONITOR_CODE);
+        HealthIncident failing = findActiveIncident(SourceCollectFailingMonitor.MONITOR_CODE);
+        // 운영자가 처리할 대상은 공통 검토 큐에 (근거 = 이상 판정 1회)
+        ReviewItem stalledReviewItem = reviewItemRepository.findById(stalled.getReviewItemId()).orElseThrow();
+        assertThat(stalledReviewItem.getKindCode()).isEqualTo(HealthReviewKindHandler.KIND_CODE);
+        assertThat(stalledReviewItem.getStatus()).isEqualTo(ReviewItemStatus.PENDING);
+        assertThat(stalledReviewItem.getDisplayName()).isEqualTo("데일리시큐 · 출처 멈춤");
         assertThat(stalled.getSeverity()).isEqualTo(HealthSeverity.CRITICAL);
         assertThat(stalled.getSummary()).contains("18시간째");
         assertThat(failing.getSummary()).contains("3회 연속").contains("응답 403");
@@ -130,10 +141,12 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
         healthCheckRunner.runChecks();
         assertThat(SENT_MESSAGES).hasSize(1);
 
-        // 확인: 알림 멈춤, 상태 유지
-        healthAlertHandler.acknowledge(stalled.getId(), ADMIN_USERNAME);
-        assertThat(healthAlertRepository.findById(stalled.getId()).orElseThrow().getStatus())
-                .isEqualTo(HealthAlertStatus.ACKNOWLEDGED);
+        // 확인 (검토 큐 처리): 알림 멈춤, 감지 기록은 진행 중
+        reviewQueueService.process(stalled.getReviewItemId(), HealthReviewKindHandler.ACKNOWLEDGE_ACTION,
+                ReviewActionInput.empty(), ADMIN_USERNAME);
+        assertThat(reviewItemRepository.findById(stalled.getReviewItemId()).orElseThrow().getResolutionAction())
+                .isEqualTo(HealthReviewKindHandler.ACKNOWLEDGE_ACTION);
+        assertThat(healthIncidentRepository.findById(stalled.getId()).orElseThrow().isActive()).isTrue();
 
         // 다시 수집 성공 (새 글 2건)
         Instant recoveredAt = START.plus(Duration.ofMinutes(15));
@@ -144,13 +157,16 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
         // 정상 첫 판정: 20분이 안 지나 아직 회복 전
         NOW.set(START.plus(Duration.ofMinutes(20)));
         healthCheckRunner.runChecks();
-        assertThat(healthAlertRepository.findById(failing.getId()).orElseThrow().isActive()).isTrue();
+        assertThat(healthIncidentRepository.findById(failing.getId()).orElseThrow().isActive()).isTrue();
 
         // 마지막 이상(10분) + 20분 > 회복, 회복 알림 1통 (2건 묶음)
         NOW.set(START.plus(Duration.ofMinutes(30)));
         healthCheckRunner.runChecks();
-        assertThat(healthAlertRepository.findById(stalled.getId()).orElseThrow().getStatus()).isEqualTo(HealthAlertStatus.RESOLVED);
-        assertThat(healthAlertRepository.findById(failing.getId()).orElseThrow().getStatus()).isEqualTo(HealthAlertStatus.RESOLVED);
+        assertThat(healthIncidentRepository.findById(stalled.getId()).orElseThrow().isActive()).isFalse();
+        assertThat(healthIncidentRepository.findById(failing.getId()).orElseThrow().isActive()).isFalse();
+        // 대기로 남아 있던 대상은 시스템이 회복으로 처리
+        assertThat(reviewItemRepository.findById(failing.getReviewItemId()).orElseThrow().getResolutionAction())
+                .isEqualTo("recover");
         assertThat(SENT_MESSAGES).hasSize(2);
         assertThat(SENT_MESSAGES.get(1).title()).isEqualTo("운영 회복 2건");
 
@@ -178,26 +194,30 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
                 .hasValueSatisfying(rule -> assertThat(rule.isEnabled()).isFalse());
         assertThat(healthCheckRuleRepository.findByMonitorCodeAndTargetKey(SourceCollectFailingMonitor.MONITOR_CODE, SOURCE_CODE))
                 .isEmpty();
-        assertThat(findActiveAlerts(SourceStalledMonitor.MONITOR_CODE)).isEmpty();
-        assertThat(findActiveAlerts(SourceCollectFailingMonitor.MONITOR_CODE)).hasSize(1);
+        assertThat(findActiveIncidents(SourceStalledMonitor.MONITOR_CODE)).isEmpty();
+        assertThat(findActiveIncidents(SourceCollectFailingMonitor.MONITOR_CODE)).hasSize(1);
     }
 
     @Test
-    void ignoredAlertReturnsToPendingAfterMuteWhenStillAbnormal() {
+    void ignoredIncidentReturnsToPendingAfterOneDayWhenStillAbnormal() {
         healthCheckRunner.runChecks();
-        HealthAlert failing = findActiveAlert(SourceCollectFailingMonitor.MONITOR_CODE);
+        HealthIncident failing = findActiveIncident(SourceCollectFailingMonitor.MONITOR_CODE);
 
-        healthAlertHandler.ignore(failing.getId(), kr.suhsaechan.secbrief.application.health.HealthMuteDuration.ONE_HOUR,
-                ADMIN_USERNAME);
-        NOW.set(START.plus(Duration.ofMinutes(30)));
+        reviewQueueService.process(failing.getReviewItemId(), "ignore", ReviewActionInput.empty(), ADMIN_USERNAME);
+        NOW.set(START.plus(Duration.ofHours(7)));
         healthCheckRunner.runChecks();
-        assertThat(healthAlertRepository.findById(failing.getId()).orElseThrow().getStatus()).isEqualTo(HealthAlertStatus.IGNORED);
-
-        NOW.set(START.plus(Duration.ofMinutes(70)));
-        healthCheckRunner.runChecks();
-        assertThat(healthAlertRepository.findById(failing.getId()).orElseThrow().getStatus()).isEqualTo(HealthAlertStatus.PENDING);
-        // 무시가 끝나면 바로 다시 알림 대상
+        assertThat(reviewItemRepository.findById(failing.getReviewItemId()).orElseThrow().getStatus())
+                .isEqualTo(ReviewItemStatus.IGNORED);
+        // 무시한 대상은 쿨다운이 지나도 알리지 않음 (같이 감지된 멈춤만 다시 알림)
         assertThat(SENT_MESSAGES).hasSize(2);
+        assertThat(SENT_MESSAGES.get(1).body()).doesNotContain("수집 실패 반복");
+
+        // 무시 1일이 지났는데 아직 이상: 다음 판정의 근거로 다시 대기 > 알림
+        NOW.set(START.plus(Duration.ofDays(1)).plus(Duration.ofMinutes(10)));
+        healthCheckRunner.runChecks();
+        assertThat(reviewItemRepository.findById(failing.getReviewItemId()).orElseThrow().getStatus())
+                .isEqualTo(ReviewItemStatus.PENDING);
+        assertThat(SENT_MESSAGES.get(SENT_MESSAGES.size() - 1).body()).contains("수집 실패 반복");
     }
 
     @Test
@@ -207,15 +227,18 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin/health").andExpect(status().isOk())
                 .andExpect(content().string(containsString("데일리시큐")))
                 .andExpect(content().string(containsString("18시간째")))
-                .andExpect(content().string(containsString("이 브라우저로 받기")));
-        getAsAdmin("/admin/health?status=RESOLVED").andExpect(status().isOk());
+                .andExpect(content().string(containsString("이 브라우저로 받기")))
+                .andExpect(content().string(containsString("/admin/reviews/OPERATION_HEALTH")));
+        // 확인·무시는 공통 검토 큐 화면
+        getAsAdmin("/admin/reviews/OPERATION_HEALTH").andExpect(status().isOk())
+                .andExpect(content().string(containsString("데일리시큐 · 출처 멈춤")))
+                .andExpect(content().string(containsString("/actions/acknowledge")));
         getAsAdmin("/admin/sources/" + SOURCE_CODE + "/health").andExpect(status().isOk())
                 .andExpect(content().string(containsString("최근 14일")))
                 .andExpect(content().string(containsString("data-source-health-day")))
                 .andExpect(content().string(containsString("수집이 3회 연속 실패했어요")));
         getAsAdmin("/admin").andExpect(status().isOk())
-                .andExpect(content().string(containsString("출처 이상")))
-                .andExpect(content().string(containsString("데일리시큐 · 출처 멈춤")));
+                .andExpect(content().string(containsString("검토할 일이")));
         getAsAdmin("/admin/sources").andExpect(status().isOk())
                 .andExpect(content().string(containsString("출처 멈춤 · 처리 대기")));
         // 서비스 워커: /admin/ 전체를 맡도록 허용 헤더, 로그인 없이
@@ -223,16 +246,16 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
                 .andExpect(header().string("Service-Worker-Allowed", "/admin/"));
     }
 
-    private HealthAlert findActiveAlert(String monitorCode) {
-        List<HealthAlert> alerts = findActiveAlerts(monitorCode);
-        assertThat(alerts).hasSize(1);
-        return alerts.get(0);
+    private HealthIncident findActiveIncident(String monitorCode) {
+        List<HealthIncident> incidents = findActiveIncidents(monitorCode);
+        assertThat(incidents).hasSize(1);
+        return incidents.get(0);
     }
 
-    private List<HealthAlert> findActiveAlerts(String monitorCode) {
-        return healthAlertRepository.findAll().stream()
-                .filter(alert -> alert.getMonitorCode().equals(monitorCode) && alert.getTargetKey().equals(SOURCE_CODE))
-                .filter(HealthAlert::isActive)
+    private List<HealthIncident> findActiveIncidents(String monitorCode) {
+        return healthIncidentRepository.findAll().stream()
+                .filter(incident -> incident.getMonitorCode().equals(monitorCode) && incident.getTargetKey().equals(SOURCE_CODE))
+                .filter(HealthIncident::isActive)
                 .toList();
     }
 
@@ -246,7 +269,8 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
     }
 
     private void clearHealthRows() {
-        jdbcTemplate.update("delete from health_alert");
+        jdbcTemplate.update("delete from health_incident");
+        jdbcTemplate.update("delete from review_item where kind_code = ?", HealthReviewKindHandler.KIND_CODE);
         jdbcTemplate.update("delete from health_check_rule");
         jdbcTemplate.update("delete from operator_alert_dispatch");
         jdbcTemplate.update("delete from collect_run");

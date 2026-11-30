@@ -5,7 +5,7 @@ import kr.suhsaechan.secbrief.common.config.ConfigKey;
 
 /**
  * 감시 항목 1종 (#167): 대상마다 지금 이상인지 판정해 결과 목록을 돌려줌
- * 상태 저장·쿨다운·운영자 알림·관리자 처리는 공통 틀(HealthCheckRunner)이 맡음. 새 감시는 이 인터페이스의 빈 하나로 더함
+ * 감지 기록·쿨다운·운영자 알림은 공통 틀(HealthCheckRunner), 운영자 처리는 공통 검토 큐가 맡음. 새 감시는 이 인터페이스의 빈 하나로 더함
  * 결과에 없는 대상은 정상으로 봄 (감시를 끈 대상·꺼진 출처의 항목은 회복 처리됨)
  */
 public interface HealthMonitor {

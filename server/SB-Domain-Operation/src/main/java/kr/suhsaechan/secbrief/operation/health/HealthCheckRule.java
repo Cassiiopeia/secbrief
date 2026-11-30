@@ -29,7 +29,7 @@ public class HealthCheckRule extends BaseEntity {
     @Column(nullable = false, length = 48)
     private String monitorCode;
 
-    @Column(nullable = false, length = HealthAlert.MAXIMUM_TARGET_KEY_LENGTH)
+    @Column(nullable = false, length = HealthIncident.MAXIMUM_TARGET_KEY_LENGTH)
     private String targetKey;
 
     @Column(nullable = false)

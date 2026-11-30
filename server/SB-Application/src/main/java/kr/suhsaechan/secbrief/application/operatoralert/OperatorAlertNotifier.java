@@ -15,7 +15,7 @@ import kr.suhsaechan.secbrief.common.config.SystemConfigService;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.common.text.TextTruncation;
-import kr.suhsaechan.secbrief.operation.health.HealthAlert;
+import kr.suhsaechan.secbrief.operation.health.HealthIncident;
 import kr.suhsaechan.secbrief.operation.health.HealthSeverity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,26 +51,26 @@ public class OperatorAlertNotifier {
             return;
         }
         Duration cooldown = Duration.ofMinutes(systemConfigService.getInt(ConfigKey.OPERATOR_ALERT_COOLDOWN_MINUTES));
-        List<HealthAlert> dueAlerts = new ArrayList<>(operatorAlertDispatchRecorder.findDueAlerts(now, cooldown));
-        List<HealthAlert> recoveredAlerts = operatorAlertDispatchRecorder.findRecoveredAlerts();
-        if (dueAlerts.isEmpty() && recoveredAlerts.isEmpty()) {
+        List<HealthIncident> dueIncidents = new ArrayList<>(operatorAlertDispatchRecorder.findDueIncidents(now, cooldown));
+        List<HealthIncident> recoveredIncidents = operatorAlertDispatchRecorder.findRecoveredIncidents();
+        if (dueIncidents.isEmpty() && recoveredIncidents.isEmpty()) {
             return;
         }
         long hourlyLimit = systemConfigService.getInt(ConfigKey.OPERATOR_ALERT_HOURLY_LIMIT);
         if (operatorAlertDispatchRecorder.countDispatchesInLastHour(now) >= hourlyLimit) {
             log.info("[operator alert] deferred, hourly limit reached : limit={}, due={}, recovered={}",
-                    hourlyLimit, dueAlerts.size(), recoveredAlerts.size());
+                    hourlyLimit, dueIncidents.size(), recoveredIncidents.size());
             return;
         }
-        dueAlerts.sort(Comparator.comparing((HealthAlert alert) -> alert.getSeverity() != HealthSeverity.CRITICAL)
-                .thenComparing(HealthAlert::getFirstSeenAt));
-        OperatorAlertMessage message = composeMessage(dueAlerts, recoveredAlerts);
+        dueIncidents.sort(Comparator.comparing((HealthIncident incident) -> incident.getSeverity() != HealthSeverity.CRITICAL)
+                .thenComparing(HealthIncident::getFirstSeenAt));
+        OperatorAlertMessage message = composeMessage(dueIncidents, recoveredIncidents);
         OperatorAlertDeliveryResult deliveryResult = deliverToAllChannels(message);
         operatorAlertDispatchRecorder.recordDispatch(now, message, deliveryResult,
-                dueAlerts.stream().map(HealthAlert::getId).toList(),
-                recoveredAlerts.stream().map(HealthAlert::getId).toList(), false);
-        log.info("[operator alert] dispatched : alerts={}, recovered={}, devices={}, success={}", dueAlerts.size(),
-                recoveredAlerts.size(), deliveryResult.recipientCount(), deliveryResult.successCount());
+                dueIncidents.stream().map(HealthIncident::getId).toList(),
+                recoveredIncidents.stream().map(HealthIncident::getId).toList(), false);
+        log.info("[operator alert] dispatched : alerts={}, recovered={}, devices={}, success={}", dueIncidents.size(),
+                recoveredIncidents.size(), deliveryResult.recipientCount(), deliveryResult.successCount());
     }
 
     /** 시험 알림 (관리자 화면): 받는 기기가 없으면 OPERATOR_ALERT_NO_RECIPIENT */
@@ -103,21 +103,21 @@ public class OperatorAlertNotifier {
     /**
      * 묶음 1통: 제목 "운영 이상 N건 · 회복 M건", 내용은 심각한 것부터 "대상 · 감시 항목: 요약" 5줄 + 외 N건
      */
-    OperatorAlertMessage composeMessage(List<HealthAlert> dueAlerts, List<HealthAlert> recoveredAlerts) {
+    OperatorAlertMessage composeMessage(List<HealthIncident> dueIncidents, List<HealthIncident> recoveredIncidents) {
         List<String> lines = new ArrayList<>();
-        dueAlerts.forEach(alert -> lines.add((alert.getSeverity() == HealthSeverity.CRITICAL ? "[심각] " : "")
-                + alert.getTargetLabel() + " · " + healthMonitorRegistry.labelOf(alert.getMonitorCode()) + ": "
-                + alert.getSummary()));
-        recoveredAlerts.forEach(alert -> lines.add(alert.getTargetLabel() + " · "
-                + healthMonitorRegistry.labelOf(alert.getMonitorCode()) + ": 회복했어요"));
+        dueIncidents.forEach(incident -> lines.add((incident.getSeverity() == HealthSeverity.CRITICAL ? "[심각] " : "")
+                + incident.getTargetLabel() + " · " + healthMonitorRegistry.labelOf(incident.getMonitorCode()) + ": "
+                + incident.getSummary()));
+        recoveredIncidents.forEach(incident -> lines.add(incident.getTargetLabel() + " · "
+                + healthMonitorRegistry.labelOf(incident.getMonitorCode()) + ": 회복했어요"));
         List<String> shownLines = lines.stream().limit(MAXIMUM_BODY_LINE_COUNT)
                 .map(line -> TextTruncation.truncateKeepingSurrogatePairs(line, MAXIMUM_LINE_LENGTH))
                 .collect(Collectors.toCollection(ArrayList::new));
         if (lines.size() > MAXIMUM_BODY_LINE_COUNT) {
             shownLines.add("외 " + (lines.size() - MAXIMUM_BODY_LINE_COUNT) + "건");
         }
-        return new OperatorAlertMessage(toTitle(dueAlerts.size(), recoveredAlerts.size()), String.join("\n", shownLines),
-                OPEN_PATH, dueAlerts.size() + recoveredAlerts.size());
+        return new OperatorAlertMessage(toTitle(dueIncidents.size(), recoveredIncidents.size()), String.join("\n", shownLines),
+                OPEN_PATH, dueIncidents.size() + recoveredIncidents.size());
     }
 
     private static String toTitle(int dueCount, int recoveredCount) {

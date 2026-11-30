@@ -43,7 +43,7 @@ public class AdminSourceController {
         List<AdminSourceRow> sourceRows = adminSourceService.findAllSources();
         model.addAttribute("sourceRows", sourceRows);
         model.addAttribute("sourceHealth", AdminSourceHealth.of(sourceRows));
-        model.addAttribute("activeHealthAlertsBySourceCode", adminHealthService.findActiveAlertsByTarget());
+        model.addAttribute("activeIncidentsBySourceCode", adminHealthService.findActiveIncidentsByTarget());
         return SOURCES_VIEW;
     }
 

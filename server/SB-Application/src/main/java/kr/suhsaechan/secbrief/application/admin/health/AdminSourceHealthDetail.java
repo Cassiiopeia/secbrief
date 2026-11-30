@@ -10,5 +10,5 @@ public record AdminSourceHealthDetail(long sourceId, String sourceCode, String d
                                       boolean isSourceEnabled, boolean isBaselineLearning, int baselineObservedDayCount,
                                       long baselineArticleCount, List<AdminSourceHealthWeekdayRow> weekdayRows,
                                       List<HealthCheckPreview> previews, List<AdminSourceHealthDayRow> dayRows,
-                                      List<AdminHealthAlertRow> alertHistory) {
+                                      List<AdminHealthIncidentRow> incidentHistory) {
 }

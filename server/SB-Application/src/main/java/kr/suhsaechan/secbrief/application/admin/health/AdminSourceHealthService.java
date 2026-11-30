@@ -34,7 +34,7 @@ public class AdminSourceHealthService {
 
     // 그래프 일 수 (오늘 포함), 감지 기록 행 수
     public static final int CHART_DAY_COUNT = 14;
-    private static final int ALERT_HISTORY_LIMIT = 30;
+    private static final int INCIDENT_HISTORY_LIMIT = 30;
 
     private final SourceRepository sourceRepository;
     private final SourceHealthSnapshotLoader sourceHealthSnapshotLoader;
@@ -54,7 +54,7 @@ public class AdminSourceHealthService {
         return new AdminSourceHealthDetail(source.getId(), source.getCode(), source.getDisplayName(),
                 source.getIntervalMinutes(), source.isEnabled(), baseline.isLearning(), baseline.observedDayCount(),
                 baseline.articleCount(), toWeekdayRows(baseline), sourcePreviews, loadDayRows(source.getId(), baseline, now),
-                adminHealthService.findAlertHistory(source.getCode(), ALERT_HISTORY_LIMIT));
+                adminHealthService.findIncidentHistory(source.getCode(), INCIDENT_HISTORY_LIMIT));
     }
 
     // 오늘 포함 14일, 수집이 없던 날은 0 (오늘 기대 건수는 지금까지만)

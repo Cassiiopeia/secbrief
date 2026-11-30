@@ -113,9 +113,6 @@ public enum ErrorCode {
     CATALOG_PROPOSAL_TARGET_INVALID(HttpStatus.BAD_REQUEST, "합칠 항목을 같은 종류의 목록에서 골라 주세요."),
 
     // 이상 감지 · 운영자 알림 (#167)
-    HEALTH_ALERT_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 감지 항목이에요. 화면을 새로 고쳐 주세요."),
-    HEALTH_ALERT_ALREADY_RESOLVED(HttpStatus.CONFLICT, "이미 회복한 항목이에요. 화면을 새로 고쳐 주세요."),
-    HEALTH_MUTE_DURATION_INVALID(HttpStatus.BAD_REQUEST, "무시할 기간을 목록에서 골라 주세요."),
     HEALTH_MONITOR_UNKNOWN(HttpStatus.BAD_REQUEST, "모르는 감시 항목이에요. 화면을 새로 고쳐 주세요."),
     HEALTH_RULE_THRESHOLD_INVALID(HttpStatus.BAD_REQUEST, "기준값을 안내한 범위 안의 숫자로 정해 주세요."),
     OPERATOR_ALERT_SUBSCRIPTION_INVALID(HttpStatus.BAD_REQUEST, "이 브라우저의 알림 등록 값을 읽지 못했어요. 다시 등록해 주세요."),

@@ -137,14 +137,14 @@
     <!--/* 감지 기록 */-->
     <section class="card border border-base-300 bg-base-100 xl:col-span-2">
       <div class="card-body p-0 py-4">
-        <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('감지 기록', '최근 30건이에요. 처리는 이상 감지 화면에서 해요.')}"></div></div>
+        <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('감지 기록', '최근 30건이에요. 확인·무시는 검토할 일 화면에서 해요.')}"></div></div>
         <div class="overflow-x-auto">
           <table class="table admin-stack-table">
             <thead>
             <tr><th>감시 항목</th><th>내용</th><th>기간</th><th>상태</th></tr>
             </thead>
             <tbody>
-            <tr th:each="alertRow : ${detail.alertHistory}">
+            <tr th:each="alertRow : ${detail.incidentHistory}">
               <td class="admin-stack-primary whitespace-nowrap" th:text="${alertRow.monitorLabel}">출처 멈춤</td>
               <td class="max-w-md text-sm" data-label="내용" th:text="${alertRow.summary}">요약</td>
               <td class="admin-number whitespace-nowrap text-sm" data-label="기간">
@@ -153,11 +153,11 @@
               </td>
               <td data-label="상태">
                 <span th:replace="~{admin/fragments/admin-ui :: toneBadge(
-                     ${alertRow.status.name() == 'PENDING'} ? 'error' : (${alertRow.status.name() == 'RESOLVED'} ? 'success' : 'ghost'),
-                     ${alertRow.statusLabel()})}"></span>
+                     ${!alertRow.isActive()} ? 'success' : (${alertRow.isReviewPending()} ? 'error' : 'ghost'),
+                     ${alertRow.isActive()} ? ${alertRow.reviewStatusLabel} : '회복')}"></span>
               </td>
             </tr>
-            <th:block th:if="${#lists.isEmpty(detail.alertHistory)}">
+            <th:block th:if="${#lists.isEmpty(detail.incidentHistory)}">
               <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(4, '아직 감지한 이상이 없어요')}"></tr>
             </th:block>
             </tbody>

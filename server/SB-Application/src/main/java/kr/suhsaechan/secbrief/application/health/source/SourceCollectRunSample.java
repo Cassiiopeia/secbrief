@@ -7,7 +7,7 @@ import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 
 /**
  * 끝난 수집 1회 판정 재료: 시작·끝 시각, 성공 여부, 새 글·합친 글·받은 항목·못 읽은 항목 수, 응답 코드, 에러 코드
- * 항목 수·응답 코드는 V0.16.0 이전 기록·이전 서버가 끝낸 기록이면 null (판정에서 뺌)
+ * 항목 수·응답 코드는 V0.18.0 이전 기록·이전 서버가 끝낸 기록이면 null (판정에서 뺌)
  */
 public record SourceCollectRunSample(Instant startedAt, Instant finishedAt, boolean isSuccess, int newCount,
                                      Integer mergedCount, Integer fetchedCount, Integer rejectedCount, Integer httpStatus,

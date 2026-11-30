@@ -14,7 +14,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `SB-Common` | ErrorCode, CustomException, 표준 응답(ApiResponse, ErrorResponse), BaseEntity |
 | `SB-Domain-Member` | 푸시 기기(토큰, 켠 알림 종류, 방해 금지 시간), 알림함 기록(긴급 알림·공지사항), 보류 푸시, 푸시 발송 규약과 Expo 구현 |
 | `SB-Domain-Advisory` | 수집한 보안 공지·뉴스, 취약점, 관심 제품 |
-| `SB-Domain-Operation` | 운영 감시: 이상 감지 항목·대상별 기준, 운영자 알림 기기·보낸 기록, 웹 알림 발송(RFC 8291 암호화·RFC 8292 VAPID, JDK HTTP) (#167) |
+| `SB-Domain-Operation` | 운영 감시: 감지 기록·대상별 기준, 운영자 알림 기기·보낸 기록, 웹 알림 발송(RFC 8291 암호화·RFC 8292 VAPID, JDK HTTP) (#167) |
 | `SB-Application` | 여러 도메인을 묶는 유스케이스 (수집, AI 제목 분석·요약, 임베딩, 긴급 알림·알림함·공지·방해 금지, 이미지 저장) |
 | `SB-Web` | 시작점, Controller, 전역 예외 처리, 스케줄러, Flyway 마이그레이션 |
 | `SB-Tool` | 로컬 전용 도구 (요약 하네스 평가, 밀린 요약 적재). 서버 이미지에 들어가지 않음 |
@@ -275,9 +275,9 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 
 설계: [docs/superpowers/specs/2026-11-29-source-health-monitoring-design.md](../docs/superpowers/specs/2026-11-29-source-health-monitoring-design.md)
 
-- 감시 항목은 `HealthMonitor` 빈 하나로 더한다 (code·이름·기준값 설정 키·판정). 저장·쿨다운·회복·알림·관리자 처리는 공통 틀(`HealthCheckRunner` > `HealthAlertLifecycle` > `OperatorAlertNotifier`)이 맡는다. 판정 1회 안에서 같은 재료는 `HealthCheckTickCache` 로 한 번만 읽는다.
-- 출처 감시 4종(`SOURCE_STALLED`, `SOURCE_COLLECT_FAILING`, `SOURCE_FORMAT_CHANGED`, `SOURCE_SURGE`)은 기사 게시 시각 최근 8주 기준선(요일 평균 + 시간대 비중)과 `collect_run` 항목 수·응답 코드(V0.16.0, 이전 기록은 null 이라 판정에서 뺌)로 판정한다.
-- 감지 항목(`health_alert`) 상태는 `PENDING`·`ACKNOWLEDGED`·`IGNORED`(기간)·`RESOLVED`. 정상이 20분 이어지면 회복이다. 처리기(`HealthAlertHandler`)는 판정과 분리되어 공통 검토 큐(#168)로 옮길 때 처리기만 바꾼다.
+- 감시 항목은 `HealthMonitor` 빈 하나로 더한다 (code·이름·기준값 설정 키·판정). 감지 기록·쿨다운·회복·알림은 공통 틀(`HealthCheckRunner` > `HealthIncidentLifecycle` > `OperatorAlertNotifier`), 운영자 처리는 공통 검토 큐가 맡는다. 판정 1회 안에서 같은 재료는 `HealthCheckTickCache` 로 한 번만 읽는다.
+- 출처 감시 4종(`SOURCE_STALLED`, `SOURCE_COLLECT_FAILING`, `SOURCE_FORMAT_CHANGED`, `SOURCE_SURGE`)은 기사 게시 시각 최근 8주 기준선(요일 평균 + 시간대 비중)과 `collect_run` 항목 수·응답 코드(V0.18.0, 이전 기록은 null 이라 판정에서 뺌)로 판정한다.
+- 감지 기록(`health_incident`, 이상 1번 = 1행)은 감지 원천 데이터다 (처음·마지막 감지, 회복, 알림 시각). 운영자 처리는 공통 검토 큐 종류 `OPERATION_HEALTH`(V0.18.0 review_kind 행, `HealthReviewKindHandler`: 확인·무시 1일)이고, 감지 기록 1건이 검토 대상 1개다. 정상이 20분 이어지면 회복이고, 대기로 남은 대상은 시스템이 `recover` 로 처리한다.
 - 운영자 알림은 관리자 웹 알림(Web Push)이다. 서버 키(VAPID)는 설정 저장소 비밀값(`OPERATOR_ALERT_VAPID_KEY_PAIR`, 마스터 키로 암호화)에 처음 등록 때 만들어 둔다. 새 외부 비밀값은 없다. 구독 주소는 허용한 푸시 서비스 호스트만 받는다.
-- 과다 알림 방지: 한 판정의 항목은 한 통으로 묶고, 같은 항목은 쿨다운(기본 360분)마다 1번, 한 시간 상한(기본 6통)을 넘으면 다음 판정으로 미룬다. 확인·무시한 항목은 보내지 않는다.
-- 관리자: `/admin/health`(상태 탭·확인·무시·알림 기기·시험 알림), `/admin/sources/{code}/health`(14일 그래프·요일별 기준선·지금 판정·출처별 기준 조정), 대시보드 확인할 일 "출처 이상", 출처 표 배지. 서비스 워커는 `/admin/js/operator-alert-worker.js`(범위 `/admin/`).
+- 과다 알림 방지: 한 판정의 항목은 한 통으로 묶고, 같은 항목은 쿨다운(기본 360분)마다 1번, 한 시간 상한(기본 6통)을 넘으면 다음 판정으로 미룬다. 확인·무시한 대상(검토 큐 대기 아님)은 보내지 않는다. NVD 원문 변경 추적 실패(#153)도 감시 항목 `SOURCE_CHANGE_TRACKING_FAILING` 으로 같은 판정을 재사용한다.
+- 관리자: `/admin/health`(진행 중·최근 회복 기록·알림 기기·시험 알림), 확인·무시는 `/admin/reviews/OPERATION_HEALTH`(대시보드 "검토할 일"에 함께 셈), `/admin/sources/{code}/health`(14일 그래프·요일별 기준선·지금 판정·출처별 기준 조정), 출처 표 배지. 서비스 워커는 `/admin/js/operator-alert-worker.js`(범위 `/admin/`).

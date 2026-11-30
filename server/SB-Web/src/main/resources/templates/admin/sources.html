@@ -58,12 +58,12 @@
                 <span th:replace="~{admin/fragments/admin-ui :: sourceStatusBadge(${sourceRow})}"></span>
               </div>
             </td>
-            <!--/* 회복 전 감지 항목 (처리 대기는 빨강, 확인·무시는 회색) + 출처 상태 화면 */-->
-            <td data-label="이상 감지" th:with="activeAlerts=${activeHealthAlertsBySourceCode.get(sourceRow.code)}">
+            <!--/* 진행 중 감지 기록 (처리 대기는 빨강, 확인·무시는 회색) + 출처 상태 화면 */-->
+            <td data-label="이상 감지" th:with="activeAlerts=${activeIncidentsBySourceCode.get(sourceRow.code)}">
               <div class="flex flex-col items-end gap-1 sm:items-start">
                 <th:block th:if="${activeAlerts != null}" th:each="activeAlert : ${activeAlerts}">
-                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${activeAlert.status.name() == 'PENDING'} ? 'error' : 'ghost',
-                       |${activeAlert.monitorLabel} · ${activeAlert.statusLabel()}|)}"></span>
+                  <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${activeAlert.isReviewPending()} ? 'error' : 'ghost',
+                       |${activeAlert.monitorLabel} · ${activeAlert.reviewStatusLabel}|)}"></span>
                 </th:block>
                 <th:block th:if="${activeAlerts == null and sourceRow.isEnabled()}">
                   <span th:replace="~{admin/fragments/admin-ui :: toneBadge('success', '이상 없음')}"></span>

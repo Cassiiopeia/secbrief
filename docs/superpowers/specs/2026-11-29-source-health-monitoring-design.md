@@ -26,12 +26,12 @@
 
 ```
 SB-Domain-Operation (새 모듈, 운영 감시 도메인)
-  operation/health   HealthAlert(감지 항목) · HealthAlertStatus · HealthCheckRule(대상별 기준)
+  operation/health   HealthIncident(감지 기록) · HealthCheckRule(대상별 기준)
   operation/alert    OperatorAlertSubscription(알림 받는 기기) · OperatorAlertDispatch(보낸 기록)
   operation/alert/webpush  WebPushSender · 내용 암호화(RFC 8291) · VAPID 서명(RFC 8292)
 SB-Application
-  application/health          HealthMonitor(감시 항목 인터페이스) · HealthCheckRunner(판정 틱) · HealthAlertLifecycle(상태 전이)
-                              HealthAlertHandler(처리기: 확인·무시) · HealthCheckRuleService(기준 조정)
+  application/health          HealthMonitor(감시 항목 인터페이스) · HealthCheckRunner(판정 틱) · HealthIncidentLifecycle(감지·회복 + 검토 큐 근거)
+                              HealthReviewKindHandler(검토 큐 처리기: 확인·무시) · HealthCheckRuleService(기준 조정)
   application/health/source   출처 감시 4종 · SourceCollectBaseline(기준선) · 출처 14일 그래프
   application/operatoralert   OperatorAlertChannel(채널 인터페이스) · OperatorAlertNotifier(묶음·쿨다운·상한) · 웹 알림 채널
 SB-Web
@@ -80,19 +80,15 @@ SB-Web
 - 최근 6시간 새 글 ≥ 최소(기본 30건)이고 기대 건수 × 배수(기본 5배) 이상이면 이상이다. 학습 중이거나 첫 수집 24시간 안이면 보지 않는다.
 - 최근 6시간에 수집한 글 중 같은 출처 30일 안의 기존 글과 제목이 같은 글이 5건 이상이고 절반 이상이면 이상이다 (중복 판정 실패).
 
-## 5. 상태와 처리 (#144 후보 큐와 같은 모양)
+## 5. 감지 기록과 운영자 처리 (공통 검토 큐 #168)
 
-`health_alert`: 종류(monitor_code) + 대상(target_key, 활성 상태 안에서 유일) + 표시 이름 + 상태 + 처음·마지막 감지 시각 + 처리 시각.
-
-| 상태 | 뜻 | 들어가는 경우 |
-|---|---|---|
-| PENDING | 처리 대기 | 처음 감지, 무시 기간이 끝났는데 아직 이상 |
-| ACKNOWLEDGED | 확인함 (알림 멈춤, 이상은 계속 추적) | 관리자 확인 |
-| IGNORED | 무시 (muted_until 까지) | 관리자 무시(1시간·6시간·1일·7일) |
-| RESOLVED | 회복 | 정상 판정이 20분 이어짐 (자동 해제) |
-
-- 처리 기록은 관리자 기록(admin_audit_log)에 남긴다: `HEALTH_ALERT_ACKNOWLEDGE`, `HEALTH_ALERT_IGNORE`, `HEALTH_RULE_UPDATE`, `OPERATOR_ALERT_DEVICE_*`.
-- 처리기(HealthAlertHandler)는 판정(HealthCheckRunner)과 분리한다. 나중에 공통 검토 큐(#168)로 옮길 때 처리기만 갈아 끼운다.
+- 감지 원천 데이터: `health_incident` (이상 1번 = 1행). 감시 항목 code + 대상 + 처음·마지막 감지 + 회복 시각 + 알림 시각. 처리 상태는 갖지 않는다.
+- 운영자가 처리할 항목: 공통 검토 큐 종류 `OPERATION_HEALTH` (V0.18.0 review_kind 행). 감지 기록 1건 = 검토 대상 1개 (대상 키 `incident-{id}:{감시}:{대상}`), 근거 = 날짜별 이상 판정 횟수, 1회부터 추천.
+- 처리기 `HealthReviewKindHandler`: 확인(알림 멈춤, 회복하면 회복 알림), 무시(공통, 1일: 기한 뒤 아직 이상이면 다음 근거 때 큐가 다시 대기로).
+- 회복: 정상 판정이 20분 이어지면 감지 기록을 닫고, 아직 대기인 검토 대상은 시스템이 `recover` 로 처리한다 (처리 기록 남음).
+- 알림 대상: 진행 중 + 검토 대상이 대기 + 쿨다운 지남.
+- 처리 기록·감사는 공통 큐(review_action_log, admin_audit_log `HEALTH_ALERT_ACKNOWLEDGE`·`REVIEW_ITEM_IGNORE`). 기준 조정·알림 기기는 `HEALTH_RULE_UPDATE`, `OPERATOR_ALERT_DEVICE_*`.
+- 원문 변경 추적 실패(#153)는 `SOURCE_CHANGE_TRACKING_FAILING` 감시 항목으로 같은 판정(AdminSourceChangeService)을 재사용한다. 대시보드는 #153 신호가 따로 있다.
 
 ## 6. 운영자 알림
 
@@ -116,21 +112,20 @@ SB-Web
 - 회복 후 쿨다운 안에 다시 감지되면 알림 시각을 물려받아 바로 보내지 않는다 (깜빡임 방지).
 - 한 시간 상한(기본 6통)을 넘으면 다음 틱으로 미룬다.
 
-## 7. 데이터 (V0.16.0)
+## 7. 데이터 (V0.18.0, #168 V0.17.0 다음)
 
 - `collect_run` 열 추가(전부 null 허용, 이전 서버는 모르는 열이라 건드리지 않음): `fetched_count`, `rejected_count`, `duplicate_count`, `merged_count`, `http_status`.
-- 새 표: `health_alert`, `health_check_rule`, `operator_alert_subscription`, `operator_alert_dispatch`.
+- 새 표: `health_incident`, `health_check_rule`, `operator_alert_subscription`, `operator_alert_dispatch` + review_kind 행 `OPERATION_HEALTH`.
 - 배포 전환 중 이전 서버: 새 표를 읽지 않고, collect_run 새 열은 null 로 남긴다. 판정은 null 기록을 뺀다.
 
 ## 8. 관리자 화면
 
-- 대시보드 확인할 일: "출처 이상 N건" (처리 대기만, #150의 "24시간 서버 오류"와 겹치지 않음).
-- `/admin/health` 이상 감지: 상태별 탭 목록(확인·무시), 운영자 알림 기기(이 기기 등록·해제·시험 알림), 최근 보낸 알림, 감시 항목과 기본 기준.
+- 대시보드 확인할 일: 공통 검토 큐 "검토할 일"에 함께 셈 (#150의 "24시간 서버 오류"와 겹치지 않음).
+- `/admin/health` 이상 감지: 진행 중·최근 7일 회복 기록(처리 상태 배지, 확인·무시는 `/admin/reviews/OPERATION_HEALTH`), 운영자 알림 기기(이 기기 등록·해제·시험 알림), 최근 보낸 알림, 감시 항목과 기본 기준.
 - 출처 관리 표: 출처마다 감지 상태 배지 + "상태 보기".
 - `/admin/sources/{id}/health`: 최근 14일 그래프(새 글·기대 건수·실패·못 읽은 항목, admin-chart-theme.js 색), 요일별 기준선, 감시 항목별 지금 판정, 출처별 기준 조정, 감지 기록.
 
 ## 9. 하지 않는 것
 
 - 메일·메신저 채널 (비밀값이 필요해지면 그때 application-prod.yml 에 둔다)
-- 공통 검토 큐 통합 (#168에서)
 - 출처 자동 끄기 (사람이 판단)
