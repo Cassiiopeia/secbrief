@@ -114,6 +114,18 @@ secbrief:
     flush-enabled: true
     # 이용 집계 저장 틱 (60초): 메모리 카운터를 api_usage_daily 에 더함
     flush-tick-milliseconds: 60000
+  search-query:
+    # 검색어 집계 저장 스케줄러 켜기 (#166, false: 메모리에만 세고 저장·검토 큐 안 함)
+    flush-enabled: true
+    # 검색어 집계 저장 틱 (60초): 메모리 칸을 search_query_daily 에 더하고 실패 신호를 검토 큐에
+    flush-tick-milliseconds: 60000
+  review:
+    # 검토 근거 보관 정리 켜기 (#168, 기간은 review_kind.evidence_retention_days, 검색어 일별 집계도 같은 기간)
+    retention-enabled: true
+    # 보관 정리 틱 (6시간)
+    retention-tick-milliseconds: 21600000
+    # 기동 후 첫 정리까지 대기 (20분)
+    retention-initial-delay-milliseconds: 1200000
   feed-http:
     # 출처 호출의 IPv4 주소를 먼저 시도 (IPv6 경로가 응답 없이 멈추는 망 대비). 주소가 여러 개면 연결 실패 시 다음 주소로 (#77)
     prefer-ipv4: true

@@ -110,8 +110,6 @@ public enum ErrorCode {
     CATALOG_TOPIC_CODE_INVALID(HttpStatus.BAD_REQUEST, "주제 코드는 영어 대문자·숫자·_ 로 32자 안에서 정해 주세요."),
     CATALOG_TOPIC_DESCRIPTION_TOO_LONG(HttpStatus.BAD_REQUEST, "AI 설명은 300자 안으로 써 주세요."),
     CATALOG_TOPIC_GENERAL_REQUIRED(HttpStatus.BAD_REQUEST, "일반 주제는 숨길 수 없어요. 맞는 주제가 없을 때 쓰는 기본값이에요."),
-    CATALOG_PROPOSAL_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 후보예요. 화면을 새로 고쳐 주세요."),
-    CATALOG_PROPOSAL_ALREADY_RESOLVED(HttpStatus.CONFLICT, "이미 처리한 후보예요. 화면을 새로 고쳐 주세요."),
     CATALOG_PROPOSAL_TARGET_INVALID(HttpStatus.BAD_REQUEST, "합칠 항목을 같은 종류의 목록에서 골라 주세요."),
 
     // 이상 감지 · 운영자 알림 (#167)
@@ -125,6 +123,12 @@ public enum ErrorCode {
     OPERATOR_ALERT_SUBSCRIPTION_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 알림 기기예요. 화면을 새로 고쳐 주세요."),
     OPERATOR_ALERT_KEY_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "운영자 알림 서버 키를 만들거나 읽지 못했어요. 암호화 마스터 키 설정을 확인해 주세요."),
     OPERATOR_ALERT_NO_RECIPIENT(HttpStatus.BAD_REQUEST, "알림 받을 기기를 먼저 등록해 주세요."),
+    // 공통 검토 큐 (#168, 모든 종류 공통)
+    REVIEW_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "없는 후보예요. 화면을 새로 고쳐 주세요."),
+    REVIEW_ITEM_ALREADY_RESOLVED(HttpStatus.CONFLICT, "이미 처리한 후보예요. 화면을 새로 고쳐 주세요."),
+    REVIEW_ACTION_NOT_FOUND(HttpStatus.BAD_REQUEST, "이 후보에 할 수 없는 처리예요. 화면을 새로 고쳐 주세요."),
+    REVIEW_ACTION_INPUT_REQUIRED(HttpStatus.BAD_REQUEST, "처리에 필요한 값을 모두 넣어 주세요."),
+    SEARCH_ALIAS_TARGET_INVALID(HttpStatus.BAD_REQUEST, "별칭을 더할 제품·기술 분야를 목록에서 골라 주세요."),
 
     // 관심 기술 1개 켜기 (지금 카탈로그에 없는 code, #128)
     INTEREST_TAG_NOT_FOUND(HttpStatus.NOT_FOUND, "찾는 관심 기술이 없어요. 목록을 새로 고친 뒤 다시 골라 주세요."),

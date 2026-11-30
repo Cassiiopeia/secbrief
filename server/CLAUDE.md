@@ -41,6 +41,17 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 제목 번역은 한글로만 쓴다 (`ArticleTitleAnalysisPrompt` 지시). 원문에 없는 한자가 섞이면(`ArticleTitleAnalysisPolicy.findHanjaNotInOriginal`) 그 건만 묶어 고쳐 쓰기를 1번 부르고(`TranslatedTitleRepairPrompt`, 호출 기록 `TITLE_TRANSLATION_REPAIR`), 그래도 남으면 번역을 버려 원문 제목으로 보인다 (#87).
 - 취약점 기록 제목(NVD `CVE-…: 설명`, GHSA `패키지: 결함`)은 번역하지 않고 제품 + 결함 종류만 45자 안팎으로 쓴다. CVE 번호(배지·확인된 정보에 있음)·경로·함수명은 빼고 버전은 원문에 있을 때만 (`ArticleTitleAnalysisPrompt.VULNERABILITY_RECORD_TITLE_RULES`, 고쳐 쓰기 지시도 같은 원본, #123). 이미 저장된 제목은 다시 쓰지 않는다.
 
+## 공통 검토 큐 (#168) · 검색 실패 검색어 (#166)
+
+설계: [docs/superpowers/specs/2026-11-29-review-queue-foundation-design.md](../docs/superpowers/specs/2026-11-29-review-queue-foundation-design.md)
+
+- 자동으로 찾은 후보(분류 후보, 검색 실패 검색어, 앞으로 보도 묶음·출처 이상·요약 품질·알림 오탐)는 모두 `review_*` 표 하나로 쌓는다. 새 큐가 자기 표·상태 enum 을 만들면 규칙 테스트(`docs/architecture/rules/review-*`)가 막는다.
+- 새 큐 붙이기: (1) 마이그레이션으로 `review_kind` 행 (이름·근거 이름·단위·추천 기준·무시 기한·근거 보관·전용 화면) (2) 감지 지점에서 `ReviewItemRecorder.record(new ReviewSignal(종류, 대상 키, 표기, 나온 곳, ReviewEvidence.ofArticle(id) 또는 ofCount(키, 예시, 횟수)))` (3) `@Component ReviewKindHandler` (동작 목록 + 실행). 대기 확인·잠금·무시 기한·처리 기록·감사·관리자 표는 공통이 한다.
+- 관리자: `/admin/reviews` (종류별 대기·추천 + 처리 기록, 대시보드 신호), `/admin/reviews/{kind}` (전용 화면 없는 종류), 처리 POST 는 `/admin/reviews/items/{id}/actions/{code}` 한 곳 (`returnTo` 는 `/admin/` 아래만).
+- #144 `catalog_proposal` 은 V0.17.0 이 `review_*` 로 옮겼다 (id 그대로). 배포 전환 중 이전 서버가 쓰는 값은 트리거가 `review_*` 에 더한다. 이전 표·트리거는 다음 배포에서 지운다.
+- 검색 API `previousQuery`(선택): 앱이 30초 안 이어 찾을 때 앞 검색어. 검색어는 메모리에서 세고 1분마다 `search_query_daily`(서울 날짜 + 정규화 키, 기기·IP·시각 없음)에 더한다. 메일·전화번호·IP 꼴 검색어는 세지 않는다. 0건·바로 다시 검색은 `SEARCH_MISS` 큐 근거, 보관 기간은 그 종류의 근거 보관 기간(90일) 한 곳.
+- 검색 글자 일치는 검색어가 카탈로그 제품·분야를 가리키면(`CatalogEntry.isNamedAs`) 그 code 기사와 항목 이름·강한 낱말도 찾는다. 별칭 원본은 분류 카탈로그 `match_terms` 하나다.
+
 ## 외부 연동 설정 (환경변수 또는 운영 설정 파일)
 
 값이 비어 있으면 그 기능만 건너뛰고 서버 기동·수집·조회는 그대로 동작한다. 값은 커밋·로그에 남기지 않는다.

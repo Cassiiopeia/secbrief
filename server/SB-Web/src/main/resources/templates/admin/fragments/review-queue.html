@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<!--
+  공통 검토 큐 조각 (#168, 모든 종류가 같이 씀): 대기 표, 처리 메뉴, 처리한 표, 처리 기록 표, 종류 카드
+  쓰는 쪽:
+    <div th:replace="~{admin/fragments/review-queue :: pendingTable(${items}, '후보', true, '근거 기사', '예시 제목', '빈 표 문구', '/admin/돌아올 화면')}"></div>
+  종류 칸은 isKindShown(여러 종류를 한 표에), 예시 칸은 sampleHeader 가 null 이면 숨김
+    <div th:replace="~{admin/fragments/review-queue :: resolvedTable(${items}, '후보', '근거 기사', '빈 표 문구')}"></div>
+  items: ReviewItemView 목록 (ReviewQueueQueryService), 처리 POST 는 /admin/reviews/items/{id}/actions/{code} 한 곳
+-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/* 대기 표: 이름(추천 배지·나온 곳), 종류(선택), 근거 수, 예시(선택), 마지막 본 때, 처리 메뉴 */-->
+<div th:fragment="pendingTable(items, nameHeader, isKindShown, evidenceHeader, sampleHeader, emptyMessage, returnTo)"
+     class="admin-review-table overflow-x-auto" th:with="isSampleShown=${sampleHeader != null}">
+  <table class="table admin-stack-table">
+    <thead>
+    <tr><th th:text="${nameHeader}">후보</th><th th:if="${isKindShown}">종류</th><th class="text-right" th:text="${evidenceHeader}">근거</th>
+      <th th:if="${isSampleShown}" th:text="${sampleHeader}">예시</th><th>마지막으로 본 때</th><th class="text-right">처리</th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="item : ${items}" th:with="row=${item.row}">
+      <td class="admin-stack-primary">
+        <div class="flex flex-wrap items-center gap-1">
+          <span class="font-medium" th:text="${row.displayName}">이름</span>
+          <th:block th:if="${row.isRecommended()}">
+            <span th:replace="~{admin/fragments/admin-ui :: toneBadge('warning', '추천')}"></span>
+          </th:block>
+        </div>
+        <th:block th:if="${item.originLabel != null}">
+          <span class="text-xs text-base-content/50" th:text="${item.originLabel}">나온 곳</span>
+        </th:block>
+      </td>
+      <td data-label="종류" th:if="${isKindShown}">
+        <span th:replace="~{admin/fragments/admin-ui :: toneBadge('info', ${row.kindShortName})}"></span>
+      </td>
+      <td class="admin-number text-right" th:attr="data-label=${evidenceHeader}" th:text="${row.evidenceCount} + ${row.evidenceUnit}">0건</td>
+      <td th:if="${isSampleShown}" th:attr="data-label=${sampleHeader}">
+        <ul class="max-w-md space-y-0.5 text-sm">
+          <li class="truncate" th:each="sampleText : ${row.sampleTexts}" th:text="${sampleText}" th:title="${sampleText}">예시</li>
+        </ul>
+      </td>
+      <td class="admin-number whitespace-nowrap text-sm" data-label="마지막으로 본 때"
+          th:text="${@adminDateTimeFormatter.format(row.lastSeenAt)}">-</td>
+      <td class="text-right" data-label="처리">
+        <th:block th:if="${item.hasActions()}">
+          <div th:replace="~{admin/fragments/review-queue :: actionMenu(${item}, ${returnTo})}"></div>
+        </th:block>
+        <th:block th:unless="${item.hasActions()}">
+          <span th:replace="~{admin/fragments/admin-ui :: toneBadge('ghost', '처리기 없음')}"></span>
+        </th:block>
+      </td>
+    </tr>
+    <th:block th:if="${#lists.isEmpty(items)}">
+      <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(${4 + (isKindShown ? 1 : 0) + (isSampleShown ? 1 : 0)}, ${emptyMessage})}"></tr>
+    </th:block>
+    </tbody>
+  </table>
+</div>
+
+<!--/* 처리 메뉴: 동작마다 폼 1개 (제목·칸·버튼, 확인 창), 첫 폼 밑으로 구분선 */-->
+<details th:fragment="actionMenu(item, returnTo)" class="dropdown dropdown-end">
+  <summary class="btn btn-primary btn-sm whitespace-nowrap" th:attr="aria-label=${item.row.displayName} + ' 처리'">처리</summary>
+  <div class="dropdown-content z-20 mt-1 w-80 space-y-4 rounded-box border border-base-300 bg-base-100 p-4 text-left shadow">
+    <form method="post" th:each="actionView, actionStatus : ${item.actions}"
+          th:with="action=${actionView.action}"
+          th:action="@{/admin/reviews/items/{itemId}/actions/{actionCode}(itemId=${item.row.id}, actionCode=${action.code})}"
+          th:classappend="${(action.title != null or !#lists.isEmpty(action.fields)) ? 'space-y-2' : ''} + ' ' + ${!actionStatus.first ? 'border-t border-base-300 pt-3' : ''}"
+          th:attr="data-confirm-title=${action.confirmTitle},data-confirm-label=${action.confirmLabel},data-confirm-message=${actionView.confirmMessage}">
+      <input type="hidden" name="returnTo" th:value="${returnTo}"/>
+      <th:block th:if="${action.title != null}">
+        <p class="text-sm font-bold" th:text="${action.title}">동작</p>
+      </th:block>
+      <th:block th:each="fieldView : ${actionView.fields}" th:with="field=${fieldView.field}">
+        <th:block th:if="${field.isSelect()}">
+          <th:block th:if="${field.isLabelVisible()}">
+            <label class="form-control">
+              <span class="label-text text-xs" th:text="${field.label}">칸</span>
+              <select class="select select-sm w-full" th:name="${field.name}" th:required="${field.isRequired()}">
+                <th:block th:if="${field.emptyOptionLabel != null}">
+                  <option value="" th:text="${field.emptyOptionLabel}">없음</option>
+                </th:block>
+                <option th:each="option : ${field.options}" th:value="${option.value}" th:text="${option.label}"
+                        th:selected="${option.value == fieldView.value}">선택지</option>
+              </select>
+            </label>
+          </th:block>
+          <th:block th:unless="${field.isLabelVisible()}">
+            <select class="select select-sm w-full" th:name="${field.name}" th:required="${field.isRequired()}"
+                    th:attr="aria-label=${item.row.displayName} + ' ' + ${field.label}">
+              <th:block th:if="${field.emptyOptionLabel != null}">
+                <option value="" th:text="${field.emptyOptionLabel}">없음</option>
+              </th:block>
+              <option th:each="option : ${field.options}" th:value="${option.value}" th:text="${option.label}"
+                      th:selected="${option.value == fieldView.value}">선택지</option>
+            </select>
+          </th:block>
+        </th:block>
+        <th:block th:unless="${field.isSelect()}">
+          <label class="form-control">
+            <span class="label-text text-xs" th:text="${field.label}">칸</span>
+            <input type="text" class="input input-sm w-full" th:name="${field.name}" th:value="${fieldView.value}"
+                   th:required="${field.isRequired()}" th:attr="maxlength=${field.maximumLength > 0 ? field.maximumLength : null}"
+                   th:placeholder="${field.placeholder}"/>
+          </label>
+        </th:block>
+      </th:block>
+      <button type="submit" class="btn btn-sm w-full" th:classappend="${action.buttonTone.buttonClass}"
+              th:text="${action.buttonLabel}">처리</button>
+    </form>
+  </div>
+</details>
+
+<!--/* 처리한 표: 이름, 결과(동작 이름 + 결과 대상, 무시는 회색), 근거 수, 처리한 때 */-->
+<div th:fragment="resolvedTable(items, nameHeader, evidenceHeader, emptyMessage)" class="overflow-x-auto">
+  <table class="table admin-stack-table">
+    <thead>
+    <tr><th th:text="${nameHeader}">후보</th><th>결과</th><th class="text-right" th:text="${evidenceHeader}">근거</th><th>처리한 때</th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="item : ${items}" th:with="row=${item.row}">
+      <td class="admin-stack-primary font-medium" th:text="${row.displayName}">이름</td>
+      <td data-label="결과">
+        <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${row.isIgnored()} ? 'ghost' : 'success',
+             ${row.resolvedTarget == null} ? ${item.resultLabel} : |${item.resultLabel} ${row.resolvedTarget}|)}"></span>
+      </td>
+      <td class="admin-number text-right" th:attr="data-label=${evidenceHeader}" th:text="${row.evidenceCount} + ${row.evidenceUnit}">0건</td>
+      <td class="admin-number whitespace-nowrap text-sm" data-label="처리한 때"
+          th:text="${row.resolvedAt == null} ? '-' : ${@adminDateTimeFormatter.format(row.resolvedAt)}">-</td>
+    </tr>
+    <th:block th:if="${#lists.isEmpty(items)}">
+      <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(4, ${emptyMessage})}"></tr>
+    </th:block>
+    </tbody>
+  </table>
+</div>
+
+<!--/* 처리 기록 표: 때, 누가, 대상(종류 배지), 동작, 결과 대상, 설명 */-->
+<div th:fragment="actionLogTable(actionLogs)" class="overflow-x-auto">
+  <table class="table admin-stack-table">
+    <thead>
+    <tr><th>때</th><th>누가</th><th>대상</th><th>동작</th><th>결과</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="actionLog : ${actionLogs}">
+      <td class="admin-stack-primary admin-number whitespace-nowrap text-sm" th:text="${@adminDateTimeFormatter.format(actionLog.createdAt)}">-</td>
+      <td data-label="누가" class="text-sm" th:text="${actionLog.actor}">admin</td>
+      <td data-label="대상">
+        <div class="flex flex-wrap items-center gap-1">
+          <span th:replace="~{admin/fragments/admin-ui :: toneBadge('info', ${actionLog.kindShortName})}"></span>
+          <span class="font-medium" th:text="${actionLog.displayName}">이름</span>
+        </div>
+      </td>
+      <td data-label="동작" th:text="${actionLog.actionLabel}">동작</td>
+      <td data-label="결과" class="font-mono text-xs" th:text="${actionLog.resolvedTarget == null} ? '-' : ${actionLog.resolvedTarget}">-</td>
+      <td data-label="설명" class="text-sm text-base-content/70" th:text="${actionLog.detail == null} ? '-' : ${actionLog.detail}">-</td>
+    </tr>
+    <th:block th:if="${#lists.isEmpty(actionLogs)}">
+      <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, '아직 처리한 기록이 없어요')}"></tr>
+    </th:block>
+    </tbody>
+  </table>
+</div>
+
+<!--/* 종류 카드 1개: 이름·설명, 대기·추천 수, 화면으로 */-->
+<a th:fragment="kindCard(kindSummary)" th:href="@{${kindSummary.adminPath}}"
+   class="card border bg-base-100 transition-colors hover:border-primary"
+   th:classappend="${kindSummary.hasRecommended()} ? 'border-warning/60' : 'border-base-300'">
+  <div class="card-body gap-2 p-4">
+    <div class="flex items-center justify-between gap-2">
+      <span class="font-bold" th:text="${kindSummary.name}">종류</span>
+      <span th:replace="~{admin/fragments/admin-ui :: toneBadge('info', ${kindSummary.shortName})}"></span>
+    </div>
+    <p class="text-sm text-base-content/70" th:text="${kindSummary.description}">설명</p>
+    <div class="mt-auto">
+      <p class="text-sm">
+        <span class="admin-number text-2xl font-bold" th:text="${#numbers.formatInteger(kindSummary.pendingCount, 1, 'COMMA')}">0</span>
+        <span>건 대기</span>
+        <span th:classappend="${kindSummary.hasRecommended()} ? 'font-bold' : 'text-base-content/60'"
+              th:text="|· 추천 ${kindSummary.recommendedCount}건|">추천</span>
+      </p>
+      <p class="text-xs text-base-content/60"
+         th:text="|${kindSummary.evidenceLabel} ${kindSummary.recommendEvidenceCount}${kindSummary.evidenceUnit} 이상이면 추천|">기준</p>
+    </div>
+  </div>
+</a>
+
+</body>
+</html>

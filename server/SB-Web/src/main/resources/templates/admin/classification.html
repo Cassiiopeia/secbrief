@@ -113,140 +113,15 @@
              th:href="@{/admin/classification(tab='proposals', kind=${kindTab.kind})}"
              th:classappend="${kindTab.kind == selectedKind} ? 'tab-active'" th:text="${kindTab.label}">주제</a>
         </div>
-        <div class="overflow-x-auto">
-          <table class="table admin-stack-table">
-            <thead>
-            <tr><th>후보</th><th>종류</th><th class="text-right">근거 기사</th><th>예시 제목</th><th>마지막으로 본 때</th><th class="text-right">처리</th></tr>
-            </thead>
-            <tbody>
-            <tr th:each="proposal : ${pendingProposals}" th:with="kindName=${proposal.kind.name()}">
-              <td class="admin-stack-primary">
-                <div class="flex flex-wrap items-center gap-1">
-                  <span class="font-medium" th:text="${proposal.displayName}">이름</span>
-                  <th:block th:if="${proposal.isHighlighted()}">
-                    <span th:replace="~{admin/fragments/admin-ui :: toneBadge('warning', '추천')}"></span>
-                  </th:block>
-                </div>
-                <span class="text-xs text-base-content/50" th:text="${proposal.source.name() == 'AI'} ? 'AI 가 낸 이름' : '제목 속 이름'">AI</span>
-              </td>
-              <td data-label="종류">
-                <span th:replace="~{admin/fragments/admin-ui :: toneBadge('info',
-                     ${kindName == 'TOPIC'} ? '주제' : (${kindName == 'FIELD'} ? '기술 분야' : '제품'))}"></span>
-              </td>
-              <td class="admin-number text-right" data-label="근거 기사" th:text="${proposal.articleCount} + '건'">0건</td>
-              <td data-label="예시 제목">
-                <ul class="max-w-md space-y-0.5 text-sm">
-                  <li class="truncate" th:each="sampleTitle : ${proposal.sampleTitles}" th:text="${sampleTitle}" th:title="${sampleTitle}">제목</li>
-                </ul>
-              </td>
-              <td class="admin-number whitespace-nowrap text-sm" data-label="마지막으로 본 때"
-                  th:text="${@adminDateTimeFormatter.format(proposal.lastSeenAt)}">-</td>
-              <td class="text-right" data-label="처리">
-                <details class="dropdown dropdown-end">
-                  <summary class="btn btn-primary btn-sm whitespace-nowrap" th:attr="aria-label=${proposal.displayName} + ' 처리'">처리</summary>
-                  <div class="dropdown-content z-20 mt-1 w-80 space-y-4 rounded-box border border-base-300 bg-base-100 p-4 text-left shadow">
-                    <!--/* 승인: 새 항목 */-->
-                    <form method="post" class="space-y-2"
-                          th:action="@{/admin/classification/proposals/{proposalId}/approve(proposalId=${proposal.id})}"
-                          data-confirm-title="새 항목으로 만들까요?" data-confirm-label="승인"
-                          th:attr="data-confirm-message=|「${proposal.displayName}」 이름으로 새 항목을 만들고 근거 기사 ${proposal.articleCount}건을 다시 분류해요. 코드는 나중에 바꿀 수 없어요.|">
-                      <p class="text-sm font-bold">새 항목으로 승인</p>
-                      <label class="form-control">
-                        <span class="label-text text-xs" th:text="${kindName == 'TOPIC'} ? '코드 (예: MALWARE)' : '코드 (예: web-app)'">코드</span>
-                        <input type="text" name="code" class="input input-sm w-full" required maxlength="64" th:value="${proposal.suggestedCode}"/>
-                      </label>
-                      <label class="form-control">
-                        <span class="label-text text-xs">이름</span>
-                        <input type="text" name="name" class="input input-sm w-full" required maxlength="80" th:value="${proposal.displayName}"/>
-                      </label>
-                      <label class="form-control">
-                        <span class="label-text text-xs">짧은 이름</span>
-                        <input type="text" name="shortName" class="input input-sm w-full" maxlength="40" placeholder="비우면 이름과 같아요"/>
-                      </label>
-                      <th:block th:if="${kindName == 'TOPIC'}">
-                        <label class="form-control">
-                          <span class="label-text text-xs">AI 설명 (영어 한 줄)</span>
-                          <input type="text" name="aiDescription" class="input input-sm w-full" maxlength="300" placeholder="예: malware families, RATs, infostealers"/>
-                        </label>
-                      </th:block>
-                      <th:block th:if="${kindName == 'PRODUCT'}">
-                        <label class="form-control">
-                          <span class="label-text text-xs">기술 분야</span>
-                          <select name="fieldCode" class="select select-sm w-full">
-                            <option value="">없음</option>
-                            <option th:each="fieldOption : ${fieldOptions}" th:value="${fieldOption.code}" th:text="${fieldOption.name}">분야</option>
-                          </select>
-                        </label>
-                        <label class="form-control">
-                          <span class="label-text text-xs">인기 묶음</span>
-                          <select name="groupCode" class="select select-sm w-full">
-                            <option value="">검색으로만</option>
-                            <option th:each="groupOption : ${groupOptions}" th:value="${groupOption.code}" th:text="${groupOption.name}">묶음</option>
-                          </select>
-                        </label>
-                      </th:block>
-                      <button type="submit" class="btn btn-primary btn-sm w-full">승인</button>
-                    </form>
-                    <!--/* 합치기: 기존 항목 별칭으로 */-->
-                    <form method="post" class="space-y-2 border-t border-base-300 pt-3"
-                          th:action="@{/admin/classification/proposals/{proposalId}/merge(proposalId=${proposal.id})}"
-                          data-confirm-title="기존 항목에 합칠까요?" data-confirm-label="합치기"
-                          th:attr="data-confirm-message=|「${proposal.displayName}」 이름을 고른 항목의 별칭으로 더하고 근거 기사 ${proposal.articleCount}건을 다시 분류해요.|">
-                      <p class="text-sm font-bold">기존 항목에 합치기</p>
-                      <select name="targetCode" class="select select-sm w-full" required
-                              th:attr="aria-label=${proposal.displayName} + ' 합칠 항목'">
-                        <option value="">항목 고르기</option>
-                        <option th:each="targetOption : ${mergeTargetOptions[proposal.kind]}" th:value="${targetOption.code}"
-                                th:text="|${targetOption.name} (${targetOption.code})|">항목</option>
-                      </select>
-                      <button type="submit" class="btn btn-outline btn-sm w-full">합치기</button>
-                    </form>
-                    <!--/* 무시 */-->
-                    <form method="post" class="border-t border-base-300 pt-3"
-                          th:action="@{/admin/classification/proposals/{proposalId}/ignore(proposalId=${proposal.id})}"
-                          data-confirm-title="후보를 무시할까요?" data-confirm-label="무시"
-                          th:attr="data-confirm-message=|「${proposal.displayName}」 이름이 다시 나와도 대기로 올리지 않아요.|">
-                      <button type="submit" class="btn btn-ghost btn-sm w-full">무시</button>
-                    </form>
-                  </div>
-                </details>
-              </td>
-            </tr>
-            <th:block th:if="${#lists.isEmpty(pendingProposals)}">
-              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(6, '대기 중인 후보가 없어요. AI 가 기존 목록으로 잘 분류하고 있어요.')}"></tr>
-            </th:block>
-            </tbody>
-          </table>
-        </div>
+        <div th:replace="~{admin/fragments/review-queue :: pendingTable(${pendingProposals}, '후보', true, '근거 기사', '예시 제목',
+             '대기 중인 후보가 없어요. AI 가 기존 목록으로 잘 분류하고 있어요.', ${proposalsReturnPath})}"></div>
       </div>
     </section>
 
     <section class="card border border-base-300 bg-base-100">
       <div class="card-body p-0 py-4">
         <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('최근 처리한 후보', '최근 20개')}"></div></div>
-        <div class="overflow-x-auto">
-          <table class="table admin-stack-table">
-            <thead>
-            <tr><th>후보</th><th>결과</th><th class="text-right">근거 기사</th><th>처리한 때</th></tr>
-            </thead>
-            <tbody>
-            <tr th:each="proposal : ${resolvedProposals}" th:with="statusName=${proposal.status.name()}">
-              <td class="admin-stack-primary font-medium" th:text="${proposal.displayName}">이름</td>
-              <td data-label="결과">
-                <span th:replace="~{admin/fragments/admin-ui :: toneBadge(
-                     ${statusName == 'IGNORED'} ? 'ghost' : 'success',
-                     ${statusName == 'APPROVED'} ? |승인 ${proposal.resolvedCode}| : (${statusName == 'MERGED'} ? |합침 ${proposal.resolvedCode}| : '무시'))}"></span>
-              </td>
-              <td class="admin-number text-right" data-label="근거 기사" th:text="${proposal.articleCount} + '건'">0건</td>
-              <td class="admin-number whitespace-nowrap text-sm" data-label="처리한 때"
-                  th:text="${proposal.resolvedAt == null} ? '-' : ${@adminDateTimeFormatter.format(proposal.resolvedAt)}">-</td>
-            </tr>
-            <th:block th:if="${#lists.isEmpty(resolvedProposals)}">
-              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(4, '아직 처리한 후보가 없어요')}"></tr>
-            </th:block>
-            </tbody>
-          </table>
-        </div>
+        <div th:replace="~{admin/fragments/review-queue :: resolvedTable(${resolvedProposals}, '후보', '근거 기사', '아직 처리한 후보가 없어요')}"></div>
       </div>
     </section>
   </th:block>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('검색어', 'search-queries', ~{::content})}">
+<body>
+
+<!--/* 검색어 현황 (#166): 기간 숫자 > 검색 실패 검토 큐 > 인기·실패 표 > 최근 처리 (검색어는 정규화 값만, 기기·시각 없음) */-->
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('검색어',
+         '앱 검색어를 날짜별로 세요. 결과가 없거나 바로 다른 낱말로 다시 찾은 검색어는 검토 큐에 올라와요. 별칭을 더하면 그 검색어로 바로 소식이 나와요.')}"></div>
+    <div role="tablist" class="tabs tabs-box w-fit">
+      <a role="tab" class="tab" th:each="dayOption : ${periodDayOptions}" th:href="@{/admin/search-queries(days=${dayOption})}"
+         th:classappend="${dayOption == periodDays} ? 'tab-active'" th:text="|최근 ${dayOption}일|">최근 7일</a>
+    </div>
+  </div>
+
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="검색 숫자">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('검색',
+         ${#numbers.formatInteger(summary.searchCount, 1, 'COMMA')} + '회', |최근 ${summary.days}일, 오늘 포함|, 'search')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('결과 0건',
+         ${summary.zeroResultPercent()} + '%', |${#numbers.formatInteger(summary.zeroResultCount, 1, 'COMMA')}회 결과가 없었어요|, 'search-x')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('바로 다시 검색',
+         ${summary.refinedPercent()} + '%', |${#numbers.formatInteger(summary.refinedCount, 1, 'COMMA')}회 30초 안에 다른 낱말로 다시 찾았어요|, 'repeat')}"></div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body p-0 py-4">
+      <div class="px-4">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('검색 실패 검토',
+             ${kindSummary == null} ? '' : |실패 검색 ${kindSummary.recommendEvidenceCount}회 이상이면 추천이에요. 무시하면 ${kindSummary.ignoreDays}일 동안 다시 올리지 않아요.|)}"></div>
+      </div>
+      <div th:replace="~{admin/fragments/review-queue :: pendingTable(${pendingItems}, '검색어', false, '실패 검색', null,
+           '검토할 검색어가 없어요. 검색이 잘 되고 있어요.', ${returnPath})}"></div>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body p-0 py-4">
+        <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('인기 검색어', '검색 많은 순 20개')}"></div></div>
+        <div th:replace="~{admin/search-queries :: searchQueryTable(${popularRows}, '아직 센 검색어가 없어요')}"></div>
+      </div>
+    </section>
+    <section class="card border border-base-300 bg-base-100">
+      <div class="card-body p-0 py-4">
+        <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('실패 많은 검색어', '결과 0건 + 바로 다시 검색 많은 순 20개')}"></div></div>
+        <div th:replace="~{admin/search-queries :: searchQueryTable(${failingRows}, '실패한 검색어가 없어요')}"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body p-0 py-4">
+      <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('최근 처리한 검색어', '최근 20개')}"></div></div>
+      <div th:replace="~{admin/fragments/review-queue :: resolvedTable(${resolvedItems}, '검색어', '실패 검색', '아직 처리한 검색어가 없어요')}"></div>
+    </div>
+  </section>
+</main>
+
+<!--/* 검색어 표: 검색어, 검색 수, 0건, 바로 다시 검색, 실패율 */-->
+<div th:fragment="searchQueryTable(rows, emptyMessage)" class="overflow-x-auto">
+  <table class="table admin-stack-table">
+    <thead>
+    <tr><th>검색어</th><th class="text-right">검색</th><th class="text-right">0건</th><th class="text-right">다시 검색</th><th class="text-right">실패율</th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="row : ${rows}">
+      <td class="admin-stack-primary font-medium" th:text="${row.displayQuery}">검색어</td>
+      <td class="admin-number text-right" data-label="검색" th:text="${#numbers.formatInteger(row.searchCount, 1, 'COMMA')}">0</td>
+      <td class="admin-number text-right" data-label="0건" th:text="${#numbers.formatInteger(row.zeroResultCount, 1, 'COMMA')}">0</td>
+      <td class="admin-number text-right" data-label="다시 검색" th:text="${#numbers.formatInteger(row.refinedCount, 1, 'COMMA')}">0</td>
+      <td class="admin-number text-right" data-label="실패율">
+        <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${row.failurePercent() >= 50} ? 'warning' : 'ghost', ${row.failurePercent()} + '%')}"></span>
+      </td>
+    </tr>
+    <th:block th:if="${#lists.isEmpty(rows)}">
+      <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(5, ${emptyMessage})}"></tr>
+    </th:block>
+    </tbody>
+  </table>
+</div>
+
+</body>
+</html>

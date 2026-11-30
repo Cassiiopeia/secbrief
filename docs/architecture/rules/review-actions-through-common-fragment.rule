@@ -1,0 +1,5 @@
+description=검토 후보 승인·합치기·무시 폼은 공통 조각 review-queue.html 만 (처리 POST 는 /admin/reviews/items/{id}/actions/{code} 한 곳, #168)
+paths=server/SB-Web/src/main/resources/templates/admin/
+extensions=.html
+exclude=server/SB-Web/src/main/resources/templates/admin/fragments/review-queue.html
+pattern=th:action="@\{[^"]*/(approve|merge|ignore)\b

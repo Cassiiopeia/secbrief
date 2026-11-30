@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
  */
 public final class CatalogNameNormalizer {
 
-    // 비교 값 최대 길이 (catalog_proposal.normalized_name)
+    // 비교 값 최대 길이 (분류 후보 대상 키 review_item.target_key 안)
     public static final int MAXIMUM_NORMALIZED_LENGTH = 80;
     private static final Pattern IGNORED_CHARACTERS = Pattern.compile("[\\s·ㆍ\\-_.]+");
 

@@ -48,7 +48,10 @@ public enum AdminAuditAction {
     OPERATOR_ALERT_DEVICE_REGISTER("운영자 알림 기기 등록", "OPERATOR_ALERT"),
     OPERATOR_ALERT_DEVICE_REMOVE("운영자 알림 기기 해제", "OPERATOR_ALERT"),
     OPERATOR_ALERT_TEST_SEND("운영자 시험 알림", "OPERATOR_ALERT"),
-    LOG_DOWNLOAD("로그 내려받기", "LOG");
+        LOG_DOWNLOAD("로그 내려받기", "LOG"),
+    REVIEW_ITEM_IGNORE("검토 후보 무시", "REVIEW_ITEM"),
+    SEARCH_QUERY_ALIAS_ADD("검색어 별칭 추가", "REVIEW_ITEM"),
+    SEARCH_QUERY_PRODUCT_ADD("검색어로 제품 추가", "REVIEW_ITEM");
 
     private final String label;
     private final String targetType;
