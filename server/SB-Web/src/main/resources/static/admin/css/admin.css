@@ -102,6 +102,52 @@
     }
 }
 
+/* 사이드바 메뉴: 줄 간격을 줄여 접힌 상태로 1280x800 에 다 들어오게 (#188, 묶음은 admin-layout.html) */
+.admin-sidebar-menu {
+    padding: 0.5rem 0.75rem 0.75rem;
+}
+
+.admin-sidebar-menu li > a {
+    padding-block: 0.25rem;
+}
+
+.admin-sidebar-menu .menu-title {
+    padding-top: 0.625rem;
+    padding-bottom: 0.125rem;
+}
+
+.admin-sidebar-menu > .menu-title:first-child {
+    padding-top: 0.25rem;
+}
+
+/* 접는 묶음 머리글(설정·계정): 다른 묶음 제목과 같은 모양 + 오른쪽 화살표(daisyUI), 안쪽 메뉴는 들여쓰기·세로줄 없이 */
+.admin-sidebar-menu details > summary.menu-title {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    list-style: none;
+    cursor: pointer;
+}
+
+.admin-sidebar-menu details > summary.menu-title::-webkit-details-marker {
+    display: none;
+}
+
+/* 펼침 화살표 위로: daisyUI 펼침 규칙이 뒤에 다시 나오는 닫힘 규칙에 덮여 늘 아래를 가리킴 */
+.admin-sidebar-menu details[open] > summary.menu-title::after {
+    translate: 0 1px;
+    rotate: 45deg;
+}
+
+.admin-sidebar-menu details > ul {
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+}
+
+.admin-sidebar-menu details > ul::before {
+    display: none;
+}
+
 /* 사이드바 열고 닫는 움직임은 메뉴 버튼을 눌렀을 때만 (admin-ui.js 가 admin-drawer-animating 을 잠시 붙임) */
 /* 폭이 lg 밑으로 줄 때(창 크기·화면 회전) 사이드바가 미끄러지며 회색 막이 0.3초 남지 않게 (#154) */
 .drawer:not(.admin-drawer-animating) > .drawer-side,
