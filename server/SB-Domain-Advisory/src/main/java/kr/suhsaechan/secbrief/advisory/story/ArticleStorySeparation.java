@@ -33,7 +33,7 @@ public class ArticleStorySeparation {
     private StorySeparationReason reason;
 
     @Column(nullable = false)
-    private boolean wasAutoJoined;
+    private boolean isAutoJoinedPair;
 
     // 나누기로 뺀 기사 (SPLIT 만, 무시는 null)
     private Long splitArticleId;
@@ -42,9 +42,9 @@ public class ArticleStorySeparation {
     private Instant createdAt;
 
     /** 나누기: 뺀 기사 <-> 남은 기사 1쌍 */
-    public static ArticleStorySeparation ofSplit(long splitArticleId, long remainingArticleId, boolean wasAutoJoined,
+    public static ArticleStorySeparation ofSplit(long splitArticleId, long remainingArticleId, boolean isAutoJoinedPair,
                                                  Instant createdAt) {
-        return create(splitArticleId, remainingArticleId, StorySeparationReason.SPLIT, wasAutoJoined, splitArticleId, createdAt);
+        return create(splitArticleId, remainingArticleId, StorySeparationReason.SPLIT, isAutoJoinedPair, splitArticleId, createdAt);
     }
 
     /** 후보 무시: 두 기사 1쌍 */
@@ -53,13 +53,13 @@ public class ArticleStorySeparation {
     }
 
     private static ArticleStorySeparation create(long firstArticleId, long secondArticleId, StorySeparationReason reason,
-                                                 boolean wasAutoJoined, Long splitArticleId, Instant createdAt) {
+                                                 boolean isAutoJoinedPair, Long splitArticleId, Instant createdAt) {
         ArticleStorySeparationId id = ArticleStorySeparationId.of(firstArticleId, secondArticleId);
         ArticleStorySeparation separation = new ArticleStorySeparation();
         separation.articleIdLow = id.articleIdLow();
         separation.articleIdHigh = id.articleIdHigh();
         separation.reason = reason;
-        separation.wasAutoJoined = wasAutoJoined;
+        separation.isAutoJoinedPair = isAutoJoinedPair;
         separation.splitArticleId = splitArticleId;
         separation.createdAt = createdAt;
         return separation;

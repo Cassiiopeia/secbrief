@@ -14,6 +14,6 @@ public interface ArticleStorySeparationRepository extends JpaRepository<ArticleS
 
     // 자동 정확도 집계: 자동으로 묶였다가 관리자가 나눈 기사 수
     @Query("select count(distinct s.splitArticleId) from ArticleStorySeparation s "
-            + "where s.reason = kr.suhsaechan.secbrief.advisory.story.StorySeparationReason.SPLIT and s.wasAutoJoined = true")
+            + "where s.reason = kr.suhsaechan.secbrief.advisory.story.StorySeparationReason.SPLIT and s.isAutoJoinedPair = true")
     long countAutoJoinedSplitArticles();
 }

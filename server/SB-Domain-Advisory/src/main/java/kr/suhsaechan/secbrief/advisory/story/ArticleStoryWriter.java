@@ -76,9 +76,9 @@ public class ArticleStoryWriter {
                 .toList();
         // 다시 묶지 않을 쌍 (나간 기사 <-> 남은 기사 전부, 자동으로 묶였던 쌍인지 함께)
         for (ArticleStoryMember remainingMember : remainingMembers) {
-            boolean wasAutoJoined = splitMember.isAutoJoined() && remainingMember.isAutoJoined();
+            boolean isAutoJoinedPair = splitMember.isAutoJoined() && remainingMember.isAutoJoined();
             articleStorySeparationRepository.save(ArticleStorySeparation.ofSplit(articleId, remainingMember.getArticleId(),
-                    wasAutoJoined, now));
+                    isAutoJoinedPair, now));
         }
         articleStoryMemberRepository.delete(splitMember);
         log.info("[article story] split : story={}, article={}, remaining={}", story.getId(), articleId, remainingMembers.size());

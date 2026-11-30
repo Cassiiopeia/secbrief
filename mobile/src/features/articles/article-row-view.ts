@@ -67,7 +67,7 @@ export interface ArticleRowView {
   productCode?: string;
 }
 
-/** 소식 > 표시 내용: 제목(번역 우선) > 원문 제목 > 제목 아래 줄 > 메타 > 머리 줄(상태 배지·분류) > 배지 > CVSS > 해시태그 > 대표 이미지 > 큰 카드 주제 커버 */
+/** 소식 > 표시 내용: 제목(번역 우선) > 원문 제목 > 제목 아래 줄 > 메타 > 머리 줄(상태 배지·분류) > 카드 아래 줄(관련 보도) > 배지 > CVSS > 해시태그 > 대표 이미지 > 큰 카드 주제 커버 */
 export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: TagCatalogIndex): ArticleRowView {
   const metaLabel = toMetaLabel(item, now);
   // 같은 사건 묶음 (#163): 카드 맨 아래 줄·읽기 도우미에 "관련 보도 N건" (머리 줄은 그대로)

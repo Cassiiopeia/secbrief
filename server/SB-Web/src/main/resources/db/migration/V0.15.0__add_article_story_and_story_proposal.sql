@@ -33,15 +33,15 @@ create index idx_article_story_member_story on article_story_member (story_id, a
 
 -- 다시 묶지 않을 기사 쌍 (article_id_low < article_id_high)
 create table article_story_separation (
-    article_id_low    bigint        not null references article (id) on delete cascade,
-    article_id_high   bigint        not null references article (id) on delete cascade,
+    article_id_low        bigint        not null references article (id) on delete cascade,
+    article_id_high       bigint        not null references article (id) on delete cascade,
     -- StorySeparationReason: SPLIT 관리자 나누기, IGNORED 후보 무시
-    reason            varchar(16)   not null,
+    reason                varchar(16)   not null,
     -- 나누기 전 규칙이 자동으로 묶었던 쌍인지 (자동 정확도 집계)
-    was_auto_joined   boolean       not null default false,
+    is_auto_joined_pair   boolean       not null default false,
     -- 나누기로 묶음에서 뺀 기사 (SPLIT 만, 자동 정확도는 이 기사 수로 셈)
-    split_article_id  bigint,
-    created_at        timestamptz   not null,
+    split_article_id      bigint,
+    created_at            timestamptz   not null,
     primary key (article_id_low, article_id_high),
     check (article_id_low < article_id_high)
 );

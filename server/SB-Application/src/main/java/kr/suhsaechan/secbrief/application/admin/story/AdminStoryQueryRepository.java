@@ -39,7 +39,7 @@ public class AdminStoryQueryRepository {
                 (select count(*) from story_proposal where status = :pendingStatus) as pending_proposal_count,
                 (select count(*) from article_story_member where joined_by = :autoJoinSource) as auto_joined_article_count,
                 (select count(distinct split_article_id) from article_story_separation
-                  where reason = 'SPLIT' and was_auto_joined) as auto_joined_split_article_count
+                  where reason = 'SPLIT' and is_auto_joined_pair) as auto_joined_split_article_count
             """;
 
     // 후보 + 두 기사 (대기: 점수 높은 순 > 최근 본 순, 처리됨: 처리 때 최근 순)

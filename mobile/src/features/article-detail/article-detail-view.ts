@@ -54,7 +54,7 @@ export interface ArticleDetailView {
 
 /**
  * 기사 상세 > 표시 내용: 기사 표시 내용 > 브리핑 > 요약 > 핵심 > 대응 > 확인된 정보(+ EPSS) > 원문 변경·철회·다시 쓰는 중 (#153)
- * > 대응 모아보기 (비었으면 함께 볼 소식(자기 자신 제외), 그것도 없으면 다른 소식 이동)
+ * > 같은 사건 보도 (#163) > 대응 모아보기 (비었으면 함께 볼 소식(자기 자신 제외), 그것도 없으면 다른 소식 이동)
  */
 export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDetailView {
   const keyPoints = detail.keyPoints.map((keyPoint) => keyPoint.trim()).filter((keyPoint) => keyPoint !== '');
