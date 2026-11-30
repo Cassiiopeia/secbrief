@@ -45,7 +45,7 @@
     </div>
   </section>
 
-  <div class="grid gap-6 xl:grid-cols-2">
+  <div class="grid gap-6 xl:grid-cols-2 xl:items-start">
     <!--/* 운영자 알림 기기: 이 브라우저 등록 (admin-operator-alert.js) */-->
     <section class="card border border-base-300 bg-base-100" data-operator-alert
              th:attr="data-key-url=@{/admin/health/operator-alert/key},data-register-url=@{/admin/health/operator-alert/devices},data-worker-url=@{/admin/js/operator-alert-worker.js},data-worker-scope=@{/admin/}">
@@ -94,7 +94,7 @@
                   </th:block>
                 </div>
               </td>
-              <td class="text-right" data-label="작업">
+              <td class="w-px whitespace-nowrap text-right" data-label="작업">
                 <form method="post" th:action="@{/admin/health/operator-alert/devices/{subscriptionId}/remove(subscriptionId=${deviceRow.id})}"
                       data-confirm-title="이 기기의 알림을 해제할까요?" data-confirm-label="해제" data-confirm-tone="danger"
                       th:attr="data-confirm-message=|「${deviceRow.deviceLabel}」로 더는 운영자 알림을 보내지 않아요.|">
