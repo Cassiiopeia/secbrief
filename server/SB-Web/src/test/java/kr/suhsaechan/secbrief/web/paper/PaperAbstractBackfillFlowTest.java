@@ -23,7 +23,11 @@ import kr.suhsaechan.secbrief.advisory.paper.collector.CollectedPaper;
 import kr.suhsaechan.secbrief.advisory.paper.collector.PaperAbstractFetcher;
 import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
 import kr.suhsaechan.secbrief.application.paper.PaperAbstractBackfillService;
+import kr.suhsaechan.secbrief.application.paper.PaperAbstractBackfillState;
+import kr.suhsaechan.secbrief.application.paper.PaperAbstractBackfillStatus;
 import kr.suhsaechan.secbrief.application.paper.PaperAbstractFetchRecorder;
+import kr.suhsaechan.secbrief.common.config.ConfigKey;
+import kr.suhsaechan.secbrief.common.config.SystemConfigService;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.web.support.PostgresContainerTestSupport;
@@ -38,6 +42,7 @@ import org.springframework.test.context.ActiveProfiles;
  * 학회 논문 초록 채우기 (#221, DB, 초록 받기 구현은 가짜):
  * 다시 받을 수 있는 출처(요약 허용 + 받기 구현)만 > 채우면 요약 대기·보관 안 함, 못 찾으면 30일 동안 다시 안 부름,
  * 요약 대기 상한·연속 실패 중단, 같은 출처 다시 수집에 초록이 오면 초록 없음 행만 채움
+ * 오늘 처리 수는 DB 시도 시각으로 세어 서버를 다시 띄워도 하루 상한 유지 (#225)
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -138,6 +143,27 @@ class PaperAbstractBackfillFlowTest extends PostgresContainerTestSupport {
     }
 
     @Test
+    void dailyLimitSurvivesRestartBecauseTodayCountComesFromDatabase() {
+        Instant now = Instant.now();
+        for (int index = 1; index <= 3; index++) {
+            paperTestPapers.save("NDSS", conferencePaper("ndss-daily-" + index, "Invented Daily Paper " + index, null), now);
+        }
+        given(ndssFetcher.fetchAbstractText(any())).willReturn(Optional.empty());
+
+        assertThat(createBackfillService(10, 2, 30).backfillMissingAbstracts()).isZero();
+        verify(ndssFetcher, times(2)).fetchAbstractText(any());
+
+        // 서버 재시작 = 새 서비스 > 오늘 시도 2건을 DB 에서 다시 세어 쉼
+        PaperAbstractBackfillService restartedService = createBackfillService(10, 2, 30);
+        restartedService.backfillMissingAbstracts();
+        verify(ndssFetcher, times(2)).fetchAbstractText(any());
+        PaperAbstractBackfillStatus status = restartedService.loadStatus();
+        assertThat(status.state()).isEqualTo(PaperAbstractBackfillState.DAILY_LIMIT_REACHED);
+        assertThat(status.todayFetchCount()).isEqualTo(2);
+        assertThat(status.remainingTargetCount()).isEqualTo(1);
+    }
+
+    @Test
     void refetchFillsAbstractOfSummarizedPaperWithoutChangingStatus() {
         Instant now = Instant.now();
         paperTestPapers.save("NDSS", conferencePaper("ndss-done-one", "Invented Done Paper", null), now);
@@ -173,10 +199,19 @@ class PaperAbstractBackfillFlowTest extends PostgresContainerTestSupport {
         assertThat(readPaper("usenixsecurity26/invented-talk").get("abstract_text")).isNull();
     }
 
-    // 요청 간격 0 (테스트는 기다리지 않음), 한 틱 10건, 하루 300건
+    // 한 틱 10건, 하루 300건
     private PaperAbstractBackfillService createBackfillService(int pendingCeiling) {
+        return createBackfillService(10, 300, pendingCeiling);
+    }
+
+    // 관리자 설정 3개는 가짜, 요청 간격 0 (테스트는 기다리지 않음), 틱 시간 상한 5분
+    private PaperAbstractBackfillService createBackfillService(int batchSize, int dailyLimit, int pendingCeiling) {
+        SystemConfigService systemConfigService = mock(SystemConfigService.class);
+        given(systemConfigService.getInt(ConfigKey.PAPER_ABSTRACT_BACKFILL_BATCH_SIZE)).willReturn(batchSize);
+        given(systemConfigService.getInt(ConfigKey.PAPER_ABSTRACT_BACKFILL_DAILY_LIMIT)).willReturn(dailyLimit);
+        given(systemConfigService.getInt(ConfigKey.PAPER_ABSTRACT_BACKFILL_PENDING_CEILING)).willReturn(pendingCeiling);
         return new PaperAbstractBackfillService(List.of(ndssFetcher, ieeeSpFetcher, crossrefFetcher), sourceRepository,
-                paperRepository, paperAbstractFetchRecorder, clock, 10, 300, pendingCeiling, 0);
+                paperRepository, paperAbstractFetchRecorder, systemConfigService, clock, 300, 0);
     }
 
     // 학회 논문 (게시일 없음, 초록 보관 안 함), 출판처 링크는 NDSS 모양

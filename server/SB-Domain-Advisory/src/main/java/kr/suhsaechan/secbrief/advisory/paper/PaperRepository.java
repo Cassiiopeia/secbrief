@@ -44,6 +44,15 @@ public interface PaperRepository extends JpaRepository<Paper, Long>, JpaSpecific
     List<Paper> findAbstractFetchTargets(@Param("sourceIds") Collection<Long> sourceIds,
                                          @Param("retryBefore") Instant retryBefore, Limit limit);
 
+    /** 초록 다시 받기 남은 대상 수 (#225, 관리자 상태 줄): findAbstractFetchTargets 와 같은 조건 */
+    @Query("select count(p) from Paper p where p.summaryStatus = kr.suhsaechan.secbrief.advisory.paper.PaperSummaryStatus.NO_ABSTRACT "
+            + "and p.abstractText is null and p.hiddenAt is null and p.source.id in :sourceIds "
+            + "and (p.abstractFetchAttemptedAt is null or p.abstractFetchAttemptedAt < :retryBefore)")
+    long countAbstractFetchTargets(@Param("sourceIds") Collection<Long> sourceIds, @Param("retryBefore") Instant retryBefore);
+
+    /** since 이후 초록 다시 받기를 시도한 논문 수 (#225): 오늘 처리 수를 재시작과 상관없이 셈 */
+    long countByAbstractFetchAttemptedAtGreaterThanEqual(Instant since);
+
     /** 제목 분류 대기: 초록 없음 + 아직 분류 안 함 (최신 게시 먼저, 숨긴 논문 제외) */
     @Query("select p from Paper p where p.summaryStatus = kr.suhsaechan.secbrief.advisory.paper.PaperSummaryStatus.NO_ABSTRACT "
             + "and p.titleClassifiedAt is null and p.hiddenAt is null order by p.publishedAt desc, p.id desc")

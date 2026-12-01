@@ -30,6 +30,12 @@ spring:
       # 제보 사진 (#149): 장당 5MB 판정은 FeedbackSubmissionPolicy 가 FEEDBACK_IMAGE_TOO_LARGE 로 거부
       # 컨트롤러 인자를 읽을 때 풀기: 위 상한을 넘는 요청도 전역 예외 처리(표준 에러 응답 FEEDBACK_UPLOAD_TOO_LARGE)로 가게
       resolve-lazily: true
+  task:
+    scheduling:
+      # 기본 주기 작업 실행기 (기사·알림·정리 틱, 한 줄로 차례대로). 논문 틱은 secbrief.paper.scheduler-pool-size 의 전용 실행기 (#225)
+      pool:
+        size: 1
+      thread-name-prefix: scheduling-
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -323,6 +329,8 @@ secbrief:
   paper:
     # 보안 논문 (#193) 주기 작업 켜기 (false: 논문 수집·요약·트렌드·묶음 알림 안 함, 저장된 논문 조회는 그대로)
     enabled: ${PAPER_ENABLED:true}
+    # 논문 틱 전용 실행기 스레드 수 (#225): 틱 5개 중 오래 걸리는 수집·요약·초록 다시 받기가 서로 기다리지 않게 3
+    scheduler-pool-size: 3
     # 논문 출처 수집 틱 (10분, 실제 주기는 출처별 interval_minutes), 기동 후 첫 틱 (4분)
     collect-tick-milliseconds: 600000
     collect-initial-delay-milliseconds: 240000
@@ -332,13 +340,11 @@ secbrief:
     summary-tick-milliseconds: 300000
     summary-initial-delay-milliseconds: 300000
     summary-tick-budget-seconds: 90
-    # 초록 없음 논문 초록 다시 받기 (#221): 틱 (10분), 기동 후 첫 틱 (9분), 한 틱 최대 건수, 하루 최대 건수,
-    # 요약 대기가 이만큼 쌓이면 쉼 (보관하지 않는 학회 초록을 오래 들고 있지 않게), 논문 사이 요청 간격 (2초)
+    # 초록 없음 논문 초록 다시 받기 (#221): 틱 (10분), 기동 후 첫 틱 (9분), 한 틱이 새 논문을 시작할 수 있는 시간 (5분, #225),
+    # 논문 사이 요청 간격 (2초). 건수·하루 상한·쉬는 요약 대기 건수는 관리자 설정 PAPER_ABSTRACT_BACKFILL_*
     abstract-backfill-tick-milliseconds: 600000
     abstract-backfill-initial-delay-milliseconds: 540000
-    abstract-backfill-batch-size: 10
-    abstract-backfill-daily-limit: 300
-    abstract-backfill-pending-ceiling: 30
+    abstract-backfill-tick-budget-seconds: 300
     abstract-backfill-request-interval-milliseconds: 2000
     # arXiv API 요청 시작 사이 최소 간격 (3.1초): API 이용 조건 3초에 1회 (#221)
     arxiv-api-request-interval-milliseconds: 3100
