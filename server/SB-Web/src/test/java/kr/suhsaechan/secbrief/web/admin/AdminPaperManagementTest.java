@@ -151,6 +151,15 @@ class AdminPaperManagementTest extends PostgresContainerTestSupport {
     }
 
     @Test
+    void showsAbstractBackfillStatusLineWithDefaultSettings() throws Exception {
+        // 초록 다시 받기 상태 한 줄 (#225): 기본 하루 상한 300, 쉬는 요약 대기 30
+        perform(get(PAPERS_PATH)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("초록 다시 받기: ")))
+                .andExpect(content().string(containsString("/300건 · 요약 대기 ")))
+                .andExpect(content().string(containsString("/30건 · 남은 논문 ")));
+    }
+
+    @Test
     void showsKeyNeededBadgeForKciWithoutKey() throws Exception {
         perform(get(PAPERS_PATH + "?tab=sources")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("KCI_PAPERS")))

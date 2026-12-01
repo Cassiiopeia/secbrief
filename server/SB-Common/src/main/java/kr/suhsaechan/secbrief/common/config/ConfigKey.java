@@ -153,6 +153,16 @@ public enum ConfigKey {
     PAPER_SUMMARY_DAILY_LIMIT(ConfigGroup.PAPER, "논문 요약 하루 상한",
             "하루(서울 날짜)에 논문 초록을 요약하는 AI 호출의 최대 수예요. 넘으면 남은 논문은 다음 날 요약해요. 0 이면 요약하지 않아요.",
             ConfigValueRule.integerBetween(0, 10000), "200", null, false),
+    // 초록 없음 논문 초록 다시 받기 (#221, #225): 요청 간격(논문 사이 2초, arXiv 3.1초)은 운영 설정에 고정, 한 틱 시간 상한도 운영 설정
+    PAPER_ABSTRACT_BACKFILL_BATCH_SIZE(ConfigGroup.PAPER, "초록 다시 받기 한 틱 건수",
+            "초록 다시 받기 틱 한 번에 초록을 찾아볼 최대 논문 수예요. 요청 간격 때문에 한 틱 시간 상한에 닿으면 남은 논문은 다음 틱에 받아요.",
+            ConfigValueRule.integerBetween(1, 500), "10", null, false),
+    PAPER_ABSTRACT_BACKFILL_DAILY_LIMIT(ConfigGroup.PAPER, "초록 다시 받기 하루 상한",
+            "하루(서울 날짜)에 초록을 찾아볼 최대 논문 수예요. 관리자가 직접 다시 받은 논문도 함께 세요. 0 이면 다시 받지 않아요.",
+            ConfigValueRule.integerBetween(0, 10000), "300", null, false),
+    PAPER_ABSTRACT_BACKFILL_PENDING_CEILING(ConfigGroup.PAPER, "초록 다시 받기를 쉬는 요약 대기 건수",
+            "요약 대기 논문이 이 수 이상이면 초록 다시 받기를 쉬어요. 받은 학회 초록은 요약한 뒤 지우므로, 요약이 따라오는 만큼만 받아요.",
+            ConfigValueRule.integerBetween(1, 10000), "30", null, false),
     // 공공데이터포털 KCI 논문정보서비스 인증키 (개발계정 하루 5,000건)
     KCI_API_KEY(ConfigGroup.PAPER, "KCI 논문정보 API 키",
             "공공데이터포털에서 받은 KCI 논문정보서비스 인증키예요. 없으면 KCI 출처는 수집하지 않고 논문 화면에 '키 필요'로 보여요.",

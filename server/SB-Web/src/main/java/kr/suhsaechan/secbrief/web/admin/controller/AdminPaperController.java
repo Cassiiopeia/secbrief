@@ -67,6 +67,7 @@ public class AdminPaperController {
         String selectedTab = TAB_KEYS.contains(tab) ? tab : PAPERS_TAB;
         model.addAttribute("selectedTab", selectedTab);
         model.addAttribute("overview", adminPaperService.loadOverview());
+        model.addAttribute("abstractBackfillStatus", adminPaperService.loadAbstractBackfillStatus());
         switch (selectedTab) {
             case TRENDS_TAB -> addTrendAttributes(week, model);
             case TOPICS_TAB -> model.addAttribute("topicRows", adminPaperTopicService.findAllTopics());

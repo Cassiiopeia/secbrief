@@ -83,7 +83,8 @@
 | KCI | 공공데이터포털 응답의 초록 (한글 > 영문) | 수집 때 | 키 없음, 확인 전 |
 
 - 초록 다시 받기 (`PaperAbstractBackfillService`, 10분 틱): 켜진 출처 중 초록 사용이 `SUMMARIZE` 이고 받기 구현(`PaperAbstractFetcher`: NDSS·IEEE S&P·Crossref)이 있는 출처의 초록 없음 논문만. Crossref 학술지(`CC_LICENSE_ONLY`)는 다시 받지 않는다 (#217 판정 유지).
-- 처리량: 한 틱 10건, 하루 300건, 논문 사이 2초, arXiv 는 3.1초 간격 (API 조건 3초에 1회), Crossref 는 수집과 같은 2초 간격을 공유. 요약 대기가 30건 이상이면 쉰다 (보관하지 않는 초록을 요약 전까지 오래 들고 있지 않게). 값은 `secbrief.paper.abstract-backfill-*`.
+- 처리량: 한 틱 10건, 하루 300건, 논문 사이 2초, arXiv 는 3.1초 간격 (API 조건 3초에 1회), Crossref 는 수집과 같은 2초 간격을 공유. 요약 대기가 30건 이상이면 쉬고, 틱 중에도 요약 대기가 상한에 닿으면 멈춘다 (보관하지 않는 초록을 요약 전까지 오래 들고 있지 않게). 한 틱 건수·하루 상한·쉬는 요약 대기 건수는 관리자 설정 `PAPER_ABSTRACT_BACKFILL_*` (#225), 오늘 처리 수는 `abstract_fetch_attempted_at` 으로 세어 재시작해도 유지. 요청 간격과 한 틱 시간 상한(5분)은 `secbrief.paper.abstract-backfill-*`. 쉬는 이유는 상태가 바뀔 때만 info 로그(`[paper abstract] state changed`)로 남기고 관리자 논문 화면에 한 줄로 보여 준다.
+- 실행기 (#225): 논문 틱 5개는 전용 실행기 `paperTaskScheduler`(스레드 `secbrief.paper.scheduler-pool-size`, 기본 3)에서 돌아 기사 틱(기본 실행기 1 스레드)과 서로 막지 않는다. 모든 틱은 fixedDelay 라 같은 틱은 겹쳐 돌지 않는다.
 - 못 찾은 논문은 시도 시각(`paper.abstract_fetch_attempted_at`)을 남기고 30일 뒤에 다시 본다 (arXiv 에 늦게 올라오는 논문). 요청 실패도 시도로 남기고, 연속 3건 실패면 그 틱을 멈춘다.
 - 받은 초록은 수집한 초록과 같은 규칙: 80자 미만은 없음으로 보고, 채우면 요약 대기, 요약이 끝나면 지우고 해시만 남긴다 (`is_abstract_retained` false). arXiv 에서 찾은 초록이어도 논문의 출판처 링크·라이선스 값은 학회 것을 그대로 둔다.
 - 관리자 다시 요약: 초록이 남아 있지 않아도 다시 받을 수 있는 출처면 그 자리에서 다시 받아 요약 대기에 넣는다 (못 찾으면 `PAPER_ABSTRACT_NOT_AVAILABLE`).
