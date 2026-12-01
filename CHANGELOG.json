@@ -1,15 +1,36 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-01T00:34:25Z",
-    "currentVersion": "0.14.4",
+    "lastUpdated": "2026-12-01T02:28:45Z",
+    "currentVersion": "0.14.5",
     "projectType": "spring",
     "projectTypes": [
       "spring",
       "react-native-expo"
     ],
-    "totalReleases": 24
+    "totalReleases": 25
   },
   "releases": [
+    {
+      "version": "0.14.5",
+      "project_type": "spring",
+      "project_types": [
+        "spring",
+        "react-native-expo"
+      ],
+      "date": "2026-12-01",
+      "pr_number": 223,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **버그 수정**\n  * 학회 논문(USENIX Security·NDSS·IEEE S&P·ACM CCS)도 AI 요약을 보여 줘요\n  * 이미 모은 학회 논문도 초록을 다시 받아 차례로 요약해요",
+      "parsed_changes": {
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "학회 논문(USENIX Security·NDSS·IEEE S&P·ACM CCS)도 AI 요약을 보여 줘요",
+            "이미 모은 학회 논문도 초록을 다시 받아 차례로 요약해요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.14.4",
       "project_type": "spring",
