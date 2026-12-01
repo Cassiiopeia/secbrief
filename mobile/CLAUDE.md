@@ -115,6 +115,7 @@ python3 brand/generate_platform_assets.py   # 레포 루트에서 실행 (Python
 - 화면은 디자인 시스템을 `@/design` 진입점으로만 import 한다.
 - 색을 바꿀 때는 `brand/brand-colors.json`, `src/design/tokens/sb-colors.ts`, `app.json` 을 함께 바꾼다.
 - 글꼴 이름은 굵기마다 따로다 (`sbFontFamily`). `fontWeight` 로 굵기를 고르지 않는다.
+- 글자 토큰 줄높이는 글꼴 기본 줄높이 이상이다 (SecBriefSans 1.194em, Mono 1.16em). 낮으면 iOS 는 글자 위, Android 는 아래가 잘린다 (#244). 줄높이·글자 크기는 `sb-typography.ts` 에서만 정한다 (`tests/design/sb-typography-line-height.test.ts`). 촘촘한 줄 간격이 필요하면 줄높이를 낮추지 말고 부품 안에서 줄을 겹친다 (`SbMasthead`).
 - 글꼴 파일은 `brand/generate_font_subsets.py` 생성물이다. 손으로 바꾸지 않고 원본(`brand/fonts/source`)에서 다시 만든다. 네이티브는 앱에 내장, 웹만 실행 중에 불러온다 (첫 화면을 막지 않음).
 - 화면 문구는 한국어 해요체. 오류 화면에는 에러 코드를 함께 보여 준다.
 - 패키지는 `npx expo install <이름>` 으로만 추가한다 (SDK 에 맞는 버전).
