@@ -1,254 +1,444 @@
-# 리텐션: SNS 로그인 · 좋아요 · 관심 있어요 · 저장 설계 초안 (#127)
+# 리텐션: 재방문 측정 · 저장 · 좋아요 · Firebase 로그인 설계 (#127)
 
-상태: **초안 (사용자 결정 전)**. 구현은 승인 뒤 단계별 이슈로 나눈다.
-기준: `develop` 575d16a (v0.14.5), 2026-12-01.
+상태: **확정 (2026-12-01)**. 이 문서의 계약(§6)과 작업 목록(§11)대로 서버·앱을 나눠 병렬 구현한다.
+기준: `develop` baae783 (v0.14.5 이후), 2026-12-01.
 
-## 0. 지금 상태 (코드에서 확인한 것)
+## 0. 확정한 결정
+
+사용자 결정(2026-12-01)과 나머지 ★추천안을 모두 확정했다. 바꾸려면 이 표부터 고친다.
+
+| # | 질문 | 확정 | 근거 |
+|---|---|---|---|
+| 1 | 이번 범위 | **로그인까지 한 번에**: 재방문 측정 + 저장 + 좋아요 + Apple·Google 로그인 + 계정 삭제 + 기기 데이터 합치기 | 사용자 |
+| 2 | 재방문 측정 | 식별값 없는 코호트 건수 (`app_open_daily`) | ★ |
+| 3 | 좋아요 수 | **기사 상세에 숫자 표시** (목록 카드에는 안 보임, #137 배지 정책) | 사용자 |
+| 4 | 관심 있어요 | 새 버튼 없음. 기존 `SbSubscribePill`(#128) "알림 받기" 그대로 | ★ |
+| 5 | 상세 아래 줄 | 원문 보기 + 좋아요(숫자) + 저장 + 공유. 링크 복사는 확인된 정보 카드 끝 "원문 링크 복사" 행으로 | 시안 (a) A안 |
+| 6 | 저장한 소식 들어가는 곳 | 더보기 "내 소식" 묶음 맨 위 행 > 새 화면 `saved-articles` | ★ + 시안 (b) A안 |
+| 7 | 로그인 공급자 | **Apple + Google, Android·iOS 모두**, **기존 Firebase 프로젝트 하나의 Firebase Authentication** (새 프로젝트 안 만듦). 카카오는 다음 단계 | 사용자 |
+| 8 | 로그인 때 합치기 | 관심 기술·저장·읽음 합집합, 받는 방식은 기존 계정 값, 알림 종류·방해 금지·논문 묶음은 기기 | ★ (사용자 확인) |
+| 9 | 로그아웃 | 기기에 사본 남김, 알림 유지, 계정 연결만 끊음 | ★ (사용자 확인) |
+| 10 | 장기 미사용 계정 | 2년 미접속이면 삭제. 삭제 30일 전부터 앱을 열면 안내 1번 | ★ |
+| 11 | 읽음 동기화 | 최근 500건 | ★ |
+| 12 | 저장한 글 알림 | 이번 범위 밖 (다음 단계, 기본 꺼짐으로) | ★ |
+| 13 | 화면 | 시안 3묶음 x 3안 비교 후 A안 확정 (§8) | 사용자 위임 > 추천 |
+
+## 1. 지금 상태 (코드에서 확인)
 
 | 영역 | 지금 | 위치 |
 |---|---|---|
-| 사용자 식별 | 계정 없음. 서버가 아는 기기는 **알림을 켠 기기의 푸시 토큰**뿐 (`push_device`, 알림을 모두 끄면 행 삭제) | V0.5.0, #119 |
-| 관심 기술 | 기기 저장(`secbrief.alertInterests`) + 기기 등록 때 서버 `push_device` 관심 행에 복사. 단건 켜고 끄기 `PUT /api/v1/push-devices/interest` (#128 `SbSubscribePill`) | #93, #128 |
-| 읽음 기록 | 기기에만 (`secbrief.readArticleIds` 최근 500건, `secbrief.notificationReadState`) | 앱 |
-| 설치 id | 기기 임의 UUID(`secbrief.installationId`). 서버는 의견 보내기에서만 SHA-256 해시로 저장 | #149 |
-| 이용 집계 | `api_usage_daily(usage_date, usage_group, request_count)`: 경로 묶음별 **요청 건수만** (IP·UA·기기 값 읽지 않음) | `ApiUsageCountFilter` |
-| 알림 지표 | 알림 기록별 대상·받음·실패·무효 기기 수, `open_count`(누름 횟수), 피드백 HELPFUL·NOT_RELEVANT | #129, #148, #165 |
-| 공유 지표 | 공유 페이지 방문·인앱 브라우저·앱에서 열기·스토어 누름 일별 건수 | #126, #129 |
-| 반응·저장 | **없음** | - |
-| 서버 인증 | Spring Security 는 관리자 폼 로그인 전용. 공개 API 는 인증 없음 | `SecurityConfig` |
-| 개인정보처리방침 | `site/privacy.html`: "회원가입과 로그인을 요구하지 않습니다", "기기 식별값은 푸시 토큰 말고는 수집하지 않습니다" | `site/` |
+| 사용자 식별 | 계정 없음. 서버가 아는 기기는 알림을 켠 기기의 푸시 토큰뿐 (`push_device`) | V0.5.0, #119 |
+| 관심 기술·받는 방식 | 기기(`secbrief.alertInterests`, `secbrief.alertDigest`) + 기기 등록 때 `push_device` 에 복사 | #93, #128 |
+| 읽음 기록 | 기기에만 (`secbrief.readArticleIds` 최근 500건) | `read-article-storage.ts` |
+| 설치 id | 기기 임의 UUID(`secbrief.installationId`), 서버는 의견 보내기에서만 SHA-256 해시 저장 | #149 `FeedbackSubmissionPolicy` |
+| 이용 집계 | `api_usage_daily(usage_date, usage_group, request_count)` 건수만 | `ApiUsageCountFilter`, `ApiUsageGroup` |
+| 서버 인증 | Spring Security 는 관리자 폼 로그인 전용, `/api/**` 는 모두 `permitAll` | `SecurityConfig` |
+| Firebase | Android `google-services.json` 만 (FCM 용, `GOOGLE_SERVICES_JSON` 비밀값). iOS 워크플로는 `GOOGLE_SERVICE_INFO_PLIST` 를 파일로 쓰지만 **`app.config.js` 가 `ios.googleServicesFile` 을 넣지 않아 지금은 쓰이지 않음** | `mobile/app.config.js`, iOS TestFlight 워크플로 220행 |
+| Firebase 서비스 계정 | **서버에 없음.** FCM 발송 서비스 계정(`secbrief-push-sender`)은 Expo 프로젝트에만 등록돼 있음 | `mobile/CLAUDE.md` |
+| 개인정보처리방침 | `site/privacy.html` (시행일 2026-11-26): "회원가입과 로그인을 요구하지 않습니다", "기기 식별값은 푸시 토큰 말고는 수집하지 않습니다". **#149 의견 보내기(설치 id 해시·회신 이메일·기기 정보·첨부 사진)도 빠져 있음** | §10 |
 
-> 확인 필요: develop 의 `site/privacy.html` 에는 #149 의 설치 id 해시·회신용 이메일(선택) 문구가 보이지 않는다. 이 설계와 별개로 지금 방침이 실제 수집과 맞는지 먼저 확인한다.
+## 2. 목표와 지표
 
-## 1. 목표와 측정 지표
+목표: 다시 열 이유를 만든다 (나중에 읽을 글, 내 기술 소식, 기기를 바꿔도 이어짐). 효과를 재려면 재방문 측정이 함께 들어가야 한다.
 
-목표: **다시 열 이유를 만든다** (나중에 읽을 글이 쌓여 있음, 내 기술 소식이 옴, 기기를 바꿔도 이어짐).
-기능을 늘리기 전에 **지금 재방문을 잴 수 있게** 만드는 것이 먼저다. 지금은 D1·D7 을 잴 방법이 없다.
-
-| 지표 | 정의 | 지금 잴 수 있나 |
+| 지표 | 정의 | 출처 |
 |---|---|---|
-| 화면 요청 수 | 일별 오늘·소식 목록·상세·검색 요청 건수 | **있음** (`api_usage_daily`, 순 사용자 아님) |
-| 알림 누름률 | 알림 기록별 누름 ÷ 받은 기기 | **있음** (`open_count` ÷ `accepted_device_count`, 누름은 같은 기기 중복 포함) |
-| 알림 켠 기기 수 | `push_device` 행 수, 관심 기술 켠 기기 수 | **있음** (스냅숏, 일별 추이는 없음) |
-| 알림 만족 | HELPFUL ÷ (HELPFUL + NOT_RELEVANT) | **있음** (#165) |
-| 공유 > 앱 유도 | 공유 페이지 사람 방문 > 앱에서 열기·스토어 누름 | **있음** (#129) |
-| D1 / D7 / D30 재방문 | 설치(첫 실행) 날 코호트 중 N일 뒤 앱을 연 비율 | **없음** > 1단계에서 추가 |
-| 일 활성 기기(DAU) | 그날 앱을 연 기기 수 | **없음** > 1단계 코호트 집계의 합으로 얻음 |
-| 저장 수 / 저장 후 읽음률 | 일별 저장 건수, 저장한 글을 다시 연 비율 | **없음** (기능 없음) > 1단계 |
-| 구독 알약 노출·누름 | #128 알약이 보인 수·누른 수 | **없음** (#128 후속으로 남김) > 1단계 |
-| 좋아요 수 | 기사별·일별 | **없음** > 2단계 |
-| 로그인 전환율 | 로그인 안내 노출 > 로그인 완료 | **없음** > 3단계 |
+| D1 / D7 / D30 | 첫 실행 날(서울) 코호트 중 N일 뒤 앱을 연 기기 비율 | `app_open_daily` |
+| 일 활성 기기 | 그날 앱을 연 기기 수 | `app_open_daily` 합 |
+| 저장 · 저장 풀기 | 일별 건수 | `api_usage_daily` (`ARTICLE_SAVE`, `ARTICLE_UNSAVE`) |
+| 좋아요 | 일별 수, 기사별 수 | `article_like` |
+| 로그인 안내 > 로그인 | 안내 노출·닫기 > 가입·로그인 | `api_usage_daily` (`LOGIN_PROMPT_*`, `ACCOUNT_*`) |
+| 구독 알약 | #128 알약 보임·누름 | `api_usage_daily` (`SUBSCRIBE_PILL_*`) |
+| 알림 누름률·만족 | 기존 값 | #129, #165 |
 
-### 1.1 식별값 없이 D1·D7 재는 방법 (추천)
+### 2.1 식별값 없는 코호트 집계
 
-- 앱이 **처음 실행한 날(서울 날짜)** 을 기기에 저장한다 (`secbrief.firstOpenedOn`, 이미 설치된 앱은 업데이트 뒤 첫 실행일 = 코호트 시작으로 둠).
-- 서울 날짜마다 첫 앞으로 오기(foreground)에서 1번 `POST /api/v1/app-opens {firstOpenedOn, platform}` 를 보낸다.
-- 서버는 `app_open_daily(open_date, first_opened_on, platform, open_count)` 를 +1 만 한다. **설치 id·토큰·IP 를 받지도 저장하지도 않는다** (`ApiUsageCountFilter` 와 같은 원칙).
-- D1 = `open_date = 코호트일+1` 건수 ÷ `open_date = 코호트일` 건수. DAU = 그날 행 합.
-- 한계: 앱 삭제 후 재설치·저장소 초기화는 새 코호트가 된다. 기기가 같은 날 2번 보내는 버그는 막을 수 없다 (기기 쪽 "오늘 보냄" 표시로 막음). 소수 표본이라 주 단위로 본다.
-- 대안: 설치 id 해시로 `app_installation_active_day` 를 남기면 정확하지만 **새 기기 식별값 저장**이라 방침·스토어 선언이 바뀐다. 1단계에는 쓰지 않는다.
+- 기기는 처음 실행한 서울 날짜를 `secbrief.firstOpenedOn` 에 둔다 (업데이트 뒤 첫 실행 = 코호트 시작).
+- 서울 날짜가 바뀐 뒤 첫 앞으로 오기에서 1번 `POST /api/v1/app-opens` (보낸 날은 `secbrief.lastAppOpenReportedOn`).
+- 서버는 `(open_date, first_opened_on, platform)` 행을 +1 만 한다. 설치 id·토큰·IP 를 받지도 저장하지도 않는다.
+- 한계: 재설치·저장소 초기화는 새 코호트. 표본이 작아 주 단위로 본다.
 
-## 2. 로그인 선택지
+## 3. 로그인 구조 (Firebase Authentication)
 
-### 2.1 방식 비교
+### 3.1 한 줄 흐름
 
-| 안 | 내용 | 장점 | 단점 |
+```
+앱: 공급자 로그인(Apple·Google) > 자격을 Firebase Auth 에 넘김 > Firebase ID 토큰
+앱 > 서버: Authorization: Bearer <Firebase ID 토큰> (로그인·/api/v1/me/** 만)
+서버: Firebase 공개키(JWKS)로 서명·iss·aud·exp·auth_time·sub 검증 > uid 로 계정 찾기/만들기
+```
+
+- **자체 세션·refresh 토큰을 만들지 않는다.** Firebase SDK 가 기기에서 세션을 유지하고 ID 토큰(1시간)을 알아서 새로 받는다. 앱은 요청마다 `getIdToken()` 값을 붙인다. 그래서 `expo-secure-store`·세션 표가 필요 없다.
+- 공개 API(`/api/**`)는 지금처럼 인증 없이 열려 있다. 토큰은 `/api/v1/auth/**`, `/api/v1/me/**` 와 "있으면 계정으로" 처리하는 좋아요·기기 등록에서만 읽는다.
+
+### 3.2 공급자별 앱 처리
+
+| 공급자 · 플랫폼 | 앱에서 | Firebase 로 넘기기 |
+|---|---|---|
+| Google · Android·iOS | `react-native-nitro-google-signin` 으로 Google ID 토큰 (Android Credential Manager) | `GoogleAuthProvider.credential(idToken)` > `signInWithCredential` |
+| Apple · iOS | `expo-apple-authentication` `signInAsync({ requestedScopes: [], nonce: sha256(rawNonce) })` > `identityToken`, `authorizationCode` | `new OAuthProvider('apple.com').credential({ idToken, rawNonce })` > `signInWithCredential` |
+| Apple · Android | 네이티브 Apple 로그인 없음 > **Firebase 웹 흐름** `signInWithPopup(auth, new OAuthProvider('apple.com'))` (RNFirebase 가 Android `startActivityForSignInWithProvider` 로 바꿔 Custom Tab 을 띄움) | 같은 호출 안에서 끝남 |
+
+- 이름·이메일은 요청하지 않는다 (Apple `requestedScopes: []`). 다만 **Google 로그인은 Firebase 사용자 기록에 이메일·이름·사진이 남는다** (Firebase 가 Google 계정 정보로 사용자를 만듦). 우리 서버는 uid 와 공급자 이름만 저장하고 토큰의 이메일 값은 버린다. 이 점은 방침에 적는다 (§10).
+- Firebase 설정 "이메일 주소당 계정 1개"는 기본값 그대로 둔다. Apple 이메일 숨기기를 쓰면 같은 사람이 Apple·Google 로 계정 2개를 가질 수 있다. 공급자 연결(한 계정에 둘 다)은 이번 범위 밖.
+
+### 3.3 서버 토큰 검증 (Firebase ID 토큰만)
+
+| 항목 | 값 |
+|---|---|
+| 공개키 | `https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com` (JWK, `Cache-Control: max-age` 만큼 캐시. X.509 형식은 `.../robot/v1/metadata/x509/securetoken@system.gserviceaccount.com`) |
+| 헤더 | `alg = RS256`, `kid` 가 공개키 중 하나 |
+| `aud` | Firebase 프로젝트 ID |
+| `iss` | `https://securetoken.google.com/<프로젝트 ID>` |
+| `exp` 미래, `iat`·`auth_time` 과거, `sub` 비지 않음 (= uid) | |
+| 공급자 | `firebase.sign_in_provider` (`google.com` > `GOOGLE`, `apple.com` > `APPLE`, 그 밖은 거부) |
+
+- 구현: `spring-security-oauth2-jose` 의 `NimbusJwtDecoder.withJwkSetUri(...)` + 위 검사 validator. **비밀값이 필요 없다** (프로젝트 ID 는 공개 설정값 `secbrief.auth.firebase.project-id`).
+- Firebase Admin SDK·서비스 계정은 **쓰지 않는다.** 서버에 Firebase 서비스 계정이 없고(FCM 은 Expo 가 발송), 검증은 공개키로 충분하다. Firebase 사용자 삭제는 앱이 한다 (§5). 관리자가 대신 지워야 할 때는 Firebase 콘솔에서 uid 로 지운다.
+- Apple identity token·Google ID token 을 서버가 직접 검증하지 않는다 (Firebase 가 검증해 ID 토큰을 줌). 참고 근거는 §12.
+
+### 3.4 Firebase · Apple · Google 콘솔에 필요한 설정 (다른 에이전트가 브라우저로 처리)
+
+기존 Firebase 프로젝트(Android FCM 에 쓰는 것) 하나에서 한다. 새 프로젝트를 만들지 않는다.
+
+| # | 어디 | 할 일 | 결과물 |
 |---|---|---|---|
-| A. 계정 없음 유지 | 반응·저장은 기기에만 (또는 설치 id 해시) | 개인정보·심사 변화 최소, 바로 시작 | 기기를 바꾸면 사라짐 |
-| **B. 익명 기본 + 선택 로그인 (추천, 3단계)** | 지금처럼 쓰고, 원하는 사람만 로그인해 동기화 | 진입 장벽 없음, 서비스 원칙(최소 수집) 유지 | 합치기 규칙·계정 삭제·심사 부담 |
-| C. 로그인 필수 | 첫 화면에서 로그인 | 사용자 수·식별 명확 | 이탈 큼. 보안 소식 읽기에 계정이 필요할 이유가 없음. Apple 5.1.1 (계정 없이 쓸 수 있는 기능에 로그인 강요 금지) 위험. **비추천** |
+| F1 | Firebase > Authentication | 시작하기, Sign-in method 에서 **Google 사용** (프로젝트 지원 이메일 지정) | - |
+| F2 | Firebase > 프로젝트 설정 > 내 앱 | **iOS 앱 추가**: 번들 ID `kr.suhsaechan.secbrief`, Team ID `CUK22HY6YC` (App Store ID 는 있으면) | `GoogleService-Info.plist` > GitHub 비밀값 `GOOGLE_SERVICE_INFO_PLIST` 갱신 |
+| F3 | Firebase > Android 앱 `kr.suhsaechan.secbrief` | **SHA-1·SHA-256 등록**: Play 앱 서명 키, 업로드 키, (로컬 디버그 키) | `google-services.json` 다시 받기(oauth_client 가 들어감) > 비밀값 `GOOGLE_SERVICES_JSON` 갱신 |
+| F4 | Google Cloud > OAuth 동의 화면 (같은 프로젝트) | 앱 이름 `시큐브리프`, 지원 이메일, 개인정보처리방침 URL, 앱 홈 URL | - |
+| A1 | Apple Developer > Identifiers > App ID `kr.suhsaechan.secbrief` | **Sign in with Apple** 기능 켜기 (Primary App ID) | 수동 서명 프로비저닝 프로파일 **다시 만들기** > iOS 서명 비밀값 갱신 |
+| A2 | Apple Developer > Identifiers > Services IDs | 새 Services ID (예 `kr.suhsaechan.secbrief.signin`), Sign in with Apple 켜고 Primary App ID 연결, Domains `<프로젝트 ID>.firebaseapp.com`, **Return URL `https://<프로젝트 ID>.firebaseapp.com/__/auth/handler`** | Services ID |
+| A3 | Apple Developer > Keys | Sign in with Apple 키 만들기 (Primary App ID 연결) | Key ID, `.p8` (Firebase 콘솔에만 넣음, 레포·서버에 두지 않음) |
+| F5 | Firebase > Authentication > Apple | **Apple 사용**: Services ID(A2), OAuth 코드 흐름 칸에 Team ID `CUK22HY6YC`·Key ID·`.p8` 내용(A3) | Android 웹 흐름, iOS `revokeToken` 이 이 값을 씀 |
+| F6 | Firebase > Authentication > 설정 > 승인된 도메인 | `<프로젝트 ID>.firebaseapp.com` 이 있는지 확인 (기본) | - |
+| S1 | 서버 설정 | `secbrief.auth.firebase.project-id=<프로젝트 ID>` (공개 값, `application.yml`) | - |
 
-### 2.2 공급자 순서
+- Apple 비공개 이메일 릴레이 등록은 필요 없다 (Firebase 가 사용자에게 메일을 보내지 않음).
+- 비밀값 단일 원본: Apple `.p8` 은 Firebase 콘솔 한 곳에만 둔다. 서버는 Apple·Google 비밀값을 갖지 않는다.
 
-| 순서 | 공급자 | 이유 | 앱 쪽 (구현 때 Expo SDK 58 문서로 확인) |
+### 3.5 앱 패키지와 네이티브 빌드
+
+| 패키지 | 버전(2026-12-01 npm) | 용도 | Expo Go | 설정 |
+|---|---|---|---|---|
+| `@react-native-firebase/app`, `@react-native-firebase/auth` | 27.2.0 (Expo 58·RN 0.88 에서 시험됨) | Firebase Auth | **안 됨** (개발 빌드 필요) | plugins 에 둘 다, `expo-build-properties` `ios.useFrameworks: "dynamic"` (v27 은 SPM 전용, `static` 금지), `ios.googleServicesFile`·`android.googleServicesFile` |
+| `expo-build-properties` | SDK 58 | 위 iOS 설정 | - | `npx expo install` |
+| `expo-apple-authentication` | 58.0.3 | iOS Apple 로그인 | 됨 (빌드는 config plugin) | `ios.usesAppleSignIn: true`, plugins 에 추가. Android·웹 지원 안 함 |
+| `react-native-nitro-google-signin` + `react-native-nitro-modules` | 2.3.1 (MIT, 2026-10-31) | Google ID 토큰 (Android Credential Manager, iOS Google Sign-In SDK) | **안 됨** | plugins 에 추가, `googleServicesFile` 로 웹 클라이언트 id·iOS URL scheme 자동 |
+| `expo-crypto` | 58.0.9 | Apple nonce SHA-256 | 됨 | - |
+
+- 고른 이유: `@react-native-google-signin/google-signin` 무료판은 **폐기 예정인 Android 레거시 Google Sign-In SDK** 위에 있고 Credential Manager 판은 유료다. RNFirebase·Expo 문서가 둘째 후보로 `react-native-nitro-google-signin`(무료, Credential Manager)을 함께 소개한다.
+- **네이티브 빌드가 필요하다.** 모두 config plugin + prebuild 로 들어가며 앱 업데이트(스토어 심사)를 거친다. OTA 로는 못 넣는다.
+- `useFrameworks: "dynamic"` 은 다른 네이티브 모듈(expo-notifications, reanimated, @expo/ui 등) 빌드에 영향을 줄 수 있다. 구현 첫 작업(M1)으로 iOS·Android 빌드가 되는지 먼저 확인한다. 안 되면 진행을 멈추고 보고한다.
+- 웹 빌드(`react-native-web`)에서는 로그인 구역을 숨긴다 (RNFirebase 는 네이티브 전용, 파일 `.web.ts` 로 빈 구현).
+
+## 4. 기기 데이터 > 계정 합치기 (로그인할 때 1번, 서버 한 트랜잭션)
+
+| 데이터 | 빈 계정 (처음 로그인) | 쓰던 계정 (두 번째 기기) | 로그인 뒤 원본 |
 |---|---|---|---|
-| 1 | **Apple** | iOS 에서 다른 SNS 로그인을 넣으면 같은 수준의 개인정보 보호 로그인을 함께 줘야 함 (App Store 심사 지침 4.8). Sign in with Apple 이 이 조건을 채움 | `expo-apple-authentication` (Expo 공식) |
-| 1 | **Google** | Android 사용자 기본 계정 | `@react-native-google-signin/google-signin` 또는 `expo-auth-session` (택1, 확인 필요) |
-| 2 | 카카오 | 국내 사용자 친숙. 대신 네이티브 SDK·카카오 개발자 앱 등록·심사 문구 추가 | 커뮤니티 config plugin (EAS 빌드 필요, 확인 필요) |
+| 관심 기술 (제품·분야·생태계 code) | 기기 값 | 합집합 (카탈로그에 없는 code 는 버림) | 계정 `account_interest` |
+| 받는 방식 (즉시·아침 요약, 시각) | 기기 값 | 계정 값 유지 | 계정 `account` 열 |
+| 저장한 소식 | 기기 값 | 합집합, 저장 시각은 이른 것, 300개 넘으면 오래된 것부터 버림 | 계정 `account_saved_article` |
+| 읽은 소식 | 기기 값 | 합집합 후 최근 500 | 계정 `account_read_article` |
+| 좋아요 (설치 id 해시 행) | 이 설치 행을 계정 행으로 옮김 | 같은 기사 중복은 1개 | 계정 행 |
+| 알림 종류·방해 금지·논문 묶음 | 기기 | 기기 | 기기 (`push_device`) |
+| 알림함 읽음 기록 | 기기 | 기기 | 기기 |
 
-- Apple 을 빼고 카카오·Google 만 넣으면 iOS 심사에서 거절될 수 있다. **iOS 에는 Apple 을 늘 함께** 둔다.
-- 4.8 문구는 2024년에 "Sign in with Apple 필수"에서 "같은 조건의 로그인 제공"으로 바뀌었다고 알고 있으나, **구현 시점의 지침 원문을 다시 확인**한다.
+- 서버가 합친 결과(`mergedState`)를 돌려주고 앱은 그 값으로 기기 저장소를 덮어쓴다 (기기 사본 = 계정 값의 캐시).
+- `push_device.account_id` 로 로그인한 기기를 계정에 잇는다. 알림 판정(`AlertRoutingPolicy`)은 계정이 연결된 기기면 계정 관심 기술·받는 방식을, 아니면 기기 값을 읽는다 (사본을 두 곳에 두지 않음).
+- 로그인 중 관심 기술·받는 방식 변경은 `/api/v1/me/**` 로 보낸다. 로그인한 기기가 `PUT /api/v1/push-devices` 를 부르면 서버는 요청의 관심 기술·받는 방식을 무시하고 계정 값을 돌려준다.
+- 로그아웃: Firebase `signOut` + `POST /api/v1/auth/sign-out`(기기 연결 끊기). 서버는 끊을 때 계정 관심 기술·받는 방식을 `push_device` 에 복사해 알림이 끊기지 않게 한다. 기기 사본은 그대로 둔다.
+- 다른 계정으로 로그인하면 그 계정과 지금 기기 사본을 같은 규칙으로 합친다.
 
-### 2.3 개인정보 최소화
+## 5. 계정 삭제 흐름
 
-- **받는 것**: 공급자 이름 + 공급자 사용자 번호(sub)뿐. 이름·이메일·프로필 사진·전화번호·생일은 요청 범위(scope)에 넣지 않고, 받더라도 저장하지 않는다.
-  - Apple: `requestedScopes` 비움. Google: `openid` 만 (id token 에 이메일이 와도 버림). 카카오: 회원번호만 (닉네임·이메일 동의 항목 끔).
-- **저장 형태**: sub 원문 대신 `HMAC-SHA256(공급자:sub, 서버 비밀)` 만 저장해 같은 사람 찾기에만 쓴다. 비밀은 설정 저장소 비밀값(AES-256-GCM, 기존 방식)으로 둔다.
-- **공급자 토큰 저장 안 함**: Apple 계정 삭제 때 필요한 토큰 철회는 삭제 화면에서 Apple 로그인을 한 번 더 받아 그 인가 코드로 처리한다 (refresh token 을 보관하지 않음).
-- 서버 세션: 자체 발급 access token(짧게, 예 1시간) + refresh token(회전, 예 90일, 서버는 해시만). 기기는 `expo-secure-store` 에 보관 (새 패키지).
-- 공개 API 는 지금처럼 인증 없이 열려 있고, 로그인은 `/api/v1/me/**` 에만 필요하다.
+```
+더보기 > 계정 관리 > 계정 삭제
+  > 확인 대화상자 (SbDialog: 지워지는 것 목록, 취소 · 삭제하기)
+  > 같은 공급자로 다시 로그인 (Firebase 가 최근 로그인을 요구, iOS Apple 은 authorizationCode 를 새로 받음)
+  > iOS Apple 이면 revokeToken(auth, authorizationCode)   (Firebase 가 Apple /auth/revoke 호출)
+  > DELETE /api/v1/me   (계정·관심 기술·저장·읽음·좋아요(계정 행) 삭제, push_device.account_id 비움, 감사 기록)
+  > Firebase currentUser.delete()
+  > 결과 화면 "계정을 삭제했어요" (기기 사본은 남음, 로그아웃 상태)
+```
 
-### 2.4 기기 데이터 > 계정 합치기
+- 순서 이유: 우리 서버 데이터 삭제를 먼저 끝낸다. Firebase 사용자 삭제가 실패하면 에러 코드와 "다시 시도" 를 보이고, 다시 누르면 Firebase 삭제만 한다 (서버 `DELETE /api/v1/me` 는 계정이 없어도 204).
+- 다시 로그인 취소·실패: 아무것도 지우지 않고 대화상자를 닫는다 (토스트 + 에러 코드).
+- **Android 에서 Apple 계정을 지울 때는 Apple 토큰 철회를 앱에서 할 수 없다** (RNFirebase 27 `revokeToken` 은 Android 에서 동작하지 않음: 네이티브 코드 "Revocation is not implemented on Android"). 결과 화면에 "Apple ID 설정 > Apple로 로그인에서 시큐브리프 연결을 끊을 수 있어요" 한 줄을 더한다. iOS 앱(심사 대상)에서는 철회한다.
+- 관리자 삭제(이메일 요청): `/admin/accounts` 에서 계정 번호로 삭제 > 서버 데이터 삭제 + 감사 기록 + 화면에 Firebase uid 를 보여 주고 "Firebase 콘솔에서 이 uid 를 지워 주세요" 안내 (Admin SDK 없음).
+- `site/delete-data.html` 을 계정 기준으로 고친다 (앱 안 삭제 경로 + 이메일 요청).
+- 장기 미사용: 매일 1번, `last_seen_at` 2년 지난 계정 삭제. 23개월 지난 계정이 앱을 열면 `GET /api/v1/me/state` 응답 `deletionScheduledOn` 으로 안내 1번.
 
-로그인 요청에 기기 상태를 함께 보내고, 서버가 한 트랜잭션에서 합친 결과를 돌려준다. 앱은 돌려받은 값으로 기기 값을 맞춘다.
+## 6. 서버 <-> 앱 API 계약 (확정)
 
-| 데이터 | 처음 로그인 (빈 계정) | 이미 쓰던 계정 (두 번째 기기) | 단일 원본 (로그인 뒤) |
-|---|---|---|---|
-| 관심 기술 (제품·분야·생태계) | 기기 값 그대로 | **합집합** | 계정 |
-| 받는 방식(즉시·아침 요약, 시각) | 기기 값 | 계정 값 유지 (기기 값 버림) | 계정 |
-| 저장한 소식 | 기기 값 | 합집합, 저장 시각은 이른 것 | 계정 |
-| 읽은 소식 | 기기 값 (최근 500) | 합집합 후 최근 500 | 계정 |
-| 좋아요 (2단계 설치 id 해시 행) | 그 설치의 행을 계정으로 옮김 | 같은 기사 중복은 1개로 | 계정 |
-| 알림 종류·방해 금지 시간·논문 묶음 | **기기에 둠** (기기마다 시간대·쓰임이 다름) | 기기에 둠 | 기기 (`push_device`) |
-| 알림함 읽음 기록 | 기기에 둠 (기기 전용 기록이 섞여 있음) | 기기에 둠 | 기기 |
+공통: 응답은 기존 `ApiResponse.of` 감싸기, 오류는 `CustomException(ErrorCode)` (본문 `errorCode`). 날짜는 `YYYY-MM-DD`(서울), 시각은 ISO-8601 UTC. `platform` 은 `ANDROID`·`IOS`·`WEB`.
+인증이 필요한 곳은 헤더 `Authorization: Bearer <Firebase ID 토큰>`. "선택" 은 있으면 계정으로, 없으면 설치 id 로 처리한다.
+배포 전환 중 이전 서버가 404 를 주면 앱은 조용히 넘긴다 (화면은 그대로, 로그인 구역은 "잠시 뒤 다시 시도해 주세요" + 에러 코드).
 
-- `push_device.account_id`(선택)를 두어 로그인한 기기를 계정에 잇는다. 알림 판정(`AlertRoutingPolicy`)은 계정이 연결된 기기면 **계정 관심 기술**을, 아니면 기기 관심 기술을 읽는다 (사본을 두 곳에 두지 않음).
-- 알림을 모두 꺼서 `push_device` 행이 지워져도 계정 값은 남는다.
-- 로그아웃: 기기에 마지막 사본을 남기고 연결만 끊는다 (알림이 갑자기 끊기지 않게). 추천안, 결정 질문 9.
-- 계정 삭제: 계정·연결·저장·읽음·좋아요(계정 행)·세션 즉시 삭제, `push_device.account_id` 는 비움. Apple 토큰 철회 실패는 재시도 표에 남겨 다시 한다.
+### 6.1 재방문 · 사용 이벤트 (인증 없음)
 
-## 3. 반응 기능 정의 (겹치지 않게)
+| API | 요청 | 응답 |
+|---|---|---|
+| `POST /api/v1/app-opens` | `{"firstOpenedOn":"2026-11-20","platform":"IOS"}` | 204. 미래 날짜·2020-01-01 이전·모르는 플랫폼은 세지 않고 204 |
+| `POST /api/v1/usage-events` | `{"type":"ARTICLE_SAVE"}` | 204. type: `ARTICLE_SAVE`, `ARTICLE_UNSAVE`, `SUBSCRIBE_PILL_SHOWN`, `SUBSCRIBE_PILL_TAPPED`, `LOGIN_PROMPT_SHOWN`, `LOGIN_PROMPT_DISMISSED`. 모르는 type 은 세지 않고 204 |
 
-| 반응 | 한 문장 정의 | 누가 보나 | 무엇에 쓰나 | 대상 | 익명 | 로그인 |
-|---|---|---|---|---|---|---|
-| **저장** | "나중에 다시 읽을 글" 개인 목록 | 나만 | 저장한 소식 목록, (나중) 안 읽은 저장 글 알림 | 기사 | **기기에 저장** (1단계) | 계정 동기화 (3단계) |
-| **관심 있어요** | "이 제품·분야 소식을 더 받을래요" = **관심 기술 추가** | 나만 | 내 기술 칩, 관심 알림, 아침 요약 | 기사가 아니라 **태그(제품·분야·생태계)** | 지금 #128 그대로 됨 | 계정 동기화 |
-| **좋아요** | "이 브리핑이 도움됐어요" 공개 반응 | 운영자 (사용자 공개는 결정 질문 3) | 인기 정렬 신호, AI 브리핑 품질 신호(#164 와 같이 봄) | 기사 | 설치 id 해시 1행 (2단계) | 계정 행 |
+### 6.2 기사 묶음 · 좋아요
 
-- **관심 있어요는 새 버튼을 만들지 않는다.** 기사 상세 영향 대상 옆 `SbSubscribePill`(#128)이 이미 같은 일을 한다. 글자를 "알림 받기"로 둘지 "관심 있어요"로 바꿀지만 정한다 (결정 질문 4). 관심 기술이 곧 알림 조건이라 두 단어가 다른 상태를 가리키면 안 된다.
-- 저장과 좋아요의 차이: 저장은 **나를 위한 목록**(다시 열 이유), 좋아요는 **글에 대한 평가**(모두를 위한 신호). 한 버튼이 두 뜻을 갖지 않게 아이콘도 다르게 (북마크 / 엄지).
-- 알림 피드백(#165 "도움됐어요·관련 없어요")은 **알림 1건**에 대한 평가로 그대로 둔다. 좋아요는 기사 단위.
+`GET /api/v1/articles/by-ids?ids=12,15,9` (최대 50, 없는·숨긴 id 는 빠짐, 순서는 요청 순서) > 기존 목록(`ArticlePageResponse`)의 항목과 같은 카드 모양 배열:
+```json
+{"articles":[{"id":12,"title":"...","kindLabel":"취약점","sourceName":"KISA 보호나라","publishedAt":"2026-12-01T00:12:00Z","...":"(목록 항목과 같은 칸)"}]}
+```
 
-## 4. 데이터 모델 초안
+기사 상세 `GET /api/v1/articles/{id}` 응답에 `"likeCount": 12` (정수, 0 이상) 를 더한다.
 
-### 1단계
+| API | 요청 (인증 선택) | 응답 |
+|---|---|---|
+| `PUT /api/v1/articles/{id}/like` | `{"installationId":"<uuid>"}` | `{"articleId":12,"isLiked":true,"likeCount":13}` (이미 눌렀어도 같은 응답) |
+| `DELETE /api/v1/articles/{id}/like` | `{"installationId":"<uuid>"}` | `{"articleId":12,"isLiked":false,"likeCount":12}` |
+| `POST /api/v1/articles/likes/state` | `{"installationId":"<uuid>","articleIds":[12,15]}` (≤50) | `{"likedArticleIds":[12]}` |
+
+- 주인: 토큰이 있으면 계정, 없으면 `SHA-256(installationId)` (#149 와 같은 해시, `FeedbackSubmissionPolicy` 의 해시를 공통으로 뺌).
+- 속도 제한: 주인당 1분 30번, 서버 전체 1분 600번 > 429 `REACTION_RATE_LIMITED`. 없는 기사 404 `ARTICLE_NOT_FOUND`(기존).
+
+### 6.3 로그인 · 계정 (인증 필수)
+
+`POST /api/v1/auth/sign-in`
+```json
+{
+  "installationId": "<uuid>",
+  "platform": "IOS",
+  "pushToken": "ExponentPushToken[...] 또는 null",
+  "deviceState": {
+    "interests": {"productCodes":["fortios"],"fieldCodes":["network"],"ecosystemCodes":[]},
+    "digest": {"deliveryMode":"DIGEST","digestTime":"08:00"},
+    "savedArticles": [{"articleId":12,"savedAt":"2026-12-01T01:00:00Z"}],
+    "readArticleIds": [12, 9]
+  }
+}
+```
+응답:
+```json
+{
+  "account": {"id": 31, "provider": "GOOGLE", "isNewAccount": true},
+  "mergedState": {
+    "interests": {"productCodes":["fortios"],"fieldCodes":["network"],"ecosystemCodes":[]},
+    "digest": {"deliveryMode":"DIGEST","digestTime":"08:00"},
+    "savedArticles": [{"articleId":12,"savedAt":"2026-12-01T01:00:00Z"}],
+    "readArticleIds": [12, 9]
+  }
+}
+```
+- `interests` 는 기존 `InterestsRequest`(제품·분야·생태계 code 목록, 소문자 code), `digest` 는 `DigestSettingsRequest`(`deliveryMode` IMMEDIATE·DIGEST, `digestTime` HH:mm) 와 같은 이름·값. 카탈로그에 없는 code 는 빠진 채 돌아온다. `pushToken` 이 있고 그 기기 행이 있으면 `push_device.account_id` 연결.
+
+| API | 요청 | 응답 |
+|---|---|---|
+| `POST /api/v1/auth/sign-out` | `{"pushToken":"... 또는 null"}` | 204 (기기 연결 끊고 계정 값을 기기 행에 복사) |
+| `GET /api/v1/me/state` | - | `mergedState` 와 같은 모양 + `"deletionScheduledOn": null 또는 "2027-01-01"`. 부를 때 `last_seen_at` 갱신 |
+| `PUT /api/v1/me/saved-articles/{articleId}` | - | `{"articleId":12,"savedAt":"..."}` (이미 있으면 같은 응답). 300개면 409 `SAVED_ARTICLE_LIMIT_EXCEEDED` |
+| `DELETE /api/v1/me/saved-articles/{articleId}` | - | 204 |
+| `GET /api/v1/me/saved-articles` | - | `{"articles":[{ "savedAt":"...", "article":{목록 카드 모양} }]}` 최신 저장순, 최대 300 (지워진 기사는 빠짐) |
+| `POST /api/v1/me/read-articles` | `{"articleIds":[12,9]}` (≤50, 추가만) | 204 (최근 500 유지) |
+| `PUT /api/v1/me/interests` | 기존 `InterestsRequest` 모양 | 기존 `InterestsResponse` 모양 |
+| `PUT /api/v1/me/interests/toggle` | 기존 `InterestToggleRequest` 모양 | 기존 단건 응답 모양 |
+| `PUT /api/v1/me/digest` | 기존 `DigestSettingsRequest` 모양 | 기존 `DigestSettingsResponse` 모양 |
+| `DELETE /api/v1/me` | - | 204 (계정이 없어도 204) |
+
+새 오류 코드:
+
+| 코드 | HTTP | 사용자 문구 (해요체) |
+|---|---|---|
+| `AUTH_TOKEN_MISSING` | 401 | 로그인이 필요해요. 다시 로그인해 주세요. |
+| `AUTH_TOKEN_INVALID` | 401 | 로그인 정보를 확인하지 못했어요. 다시 로그인해 주세요. |
+| `AUTH_PROVIDER_NOT_SUPPORTED` | 400 | 지원하지 않는 로그인 방식이에요. |
+| `ACCOUNT_NOT_FOUND` | 404 | 계정을 찾지 못했어요. 다시 로그인해 주세요. |
+| `SAVED_ARTICLE_LIMIT_EXCEEDED` | 409 | 저장은 300개까지 할 수 있어요. 오래된 소식을 풀어 주세요. |
+| `REACTION_RATE_LIMITED` | 429 | 잠시 뒤 다시 눌러 주세요. |
+
+앱 쪽에서만 쓰는 코드 (서버 응답 없음): `AUTH_SIGN_IN_CANCELLED`(토스트 없음), `AUTH_SIGN_IN_FAILED`, `AUTH_PROVIDER_DELETE_FAILED`.
+
+계약 예시 파일(`server/SB-Web/src/test/resources/contract/`, 서버 테스트가 실제 응답 키와 맞춤 + 앱 `tests/config/api-shape-contract.test.ts` 가 매퍼로 읽음): `articles-by-ids.json`, `article-like.json`, `article-like-state.json`, `auth-sign-in.json`, `me-state.json`, `me-saved-articles.json`.
+
+## 7. 데이터 모델 (Flyway 한 파일, 지금 기준 다음 번호 `V0.19.0__add_retention_accounts_likes.sql`)
 
 ```sql
--- 앱 연 기기 수 코호트 집계 (식별값 없음: 기기가 서울 날짜마다 1번 보냄)
+-- 앱 연 기기 수 코호트 (식별값 없음: 기기가 서울 날짜마다 1번 보냄)
 create table app_open_daily (
-    open_date        date        not null,  -- 서울 날짜
-    first_opened_on  date        not null,  -- 기기가 처음 실행한 서울 날짜 (코호트)
-    platform         varchar(16) not null,  -- ANDROID, IOS, WEB
+    open_date        date        not null,   -- 서울 날짜
+    first_opened_on  date        not null,   -- 기기 첫 실행 서울 날짜 (코호트)
+    platform         varchar(16) not null,   -- ANDROID, IOS, WEB
     open_count       bigint      not null default 0,
     primary key (open_date, first_opened_on, platform)
 );
-```
-- 저장은 기기만: `secbrief.savedArticles` `[{articleId, savedAt}]` (최대 300건, 넘으면 저장할 때 오래된 것부터 빼고 토스트로 알림).
-- 저장·구독 알약 지표는 기존 `api_usage_daily` 에 묶음 추가: `ARTICLE_SAVE`, `ARTICLE_UNSAVE`, `SUBSCRIBE_PILL_SHOWN`, `SUBSCRIBE_PILL_TAPPED` (건수만, `POST /api/v1/usage-events`).
 
-### 2단계
-
-```sql
--- 기사 반응 (지금은 LIKE 만): 주인은 설치 id 해시 또는 계정 중 하나
-create table article_reaction (
+-- 계정: Firebase uid 와 공급자만 (이름·이메일 없음)
+create table account (
+    id                 bigint generated by default as identity primary key,
+    firebase_uid       varchar(128) not null unique,   -- Firebase 가 만든 임의 id (공급자 sub 아님)
+    provider           varchar(16)  not null,          -- AccountProvider: APPLE, GOOGLE (마지막 로그인)
+    alert_delivery_mode varchar(16) not null default 'DIGEST',
+    digest_time        time         not null default '08:00',
+    created_at         timestamptz  not null default now(),
+    last_seen_at       timestamptz  not null default now(),
+    deletion_notice_shown_at timestamptz
+);
+create table account_interest (
+    account_id  bigint      not null references account (id) on delete cascade,
+    kind        varchar(16) not null,   -- InterestKind: PRODUCT, FIELD, ECOSYSTEM
+    code        varchar(64) not null,   -- catalog_tag.code
+    primary key (account_id, kind, code)
+);
+create table account_saved_article (
+    account_id  bigint      not null references account (id) on delete cascade,
+    article_id  bigint      not null references article (id) on delete cascade,
+    saved_at    timestamptz not null,
+    primary key (account_id, article_id)
+);
+create table account_read_article (
+    account_id  bigint      not null references account (id) on delete cascade,
+    article_id  bigint      not null references article (id) on delete cascade,
+    read_at     timestamptz not null,
+    primary key (account_id, article_id)
+);
+-- 좋아요: 주인은 설치 id 해시 또는 계정 중 하나
+create table article_like (
     id                    bigint generated by default as identity primary key,
     article_id            bigint      not null references article (id) on delete cascade,
-    reaction_kind         varchar(16) not null,   -- ArticleReactionKind: LIKE
-    installation_id_hash  varchar(64),            -- 익명 (SHA-256, #149 와 같은 해시)
-    account_id            bigint,                 -- 3단계에서 FK 추가
+    installation_id_hash  varchar(64),
+    account_id            bigint references account (id) on delete cascade,
     created_at            timestamptz not null default now(),
     check ((installation_id_hash is null) <> (account_id is null))
 );
-create unique index ux_article_reaction_installation on article_reaction (article_id, reaction_kind, installation_id_hash) where installation_id_hash is not null;
-create unique index ux_article_reaction_account on article_reaction (article_id, reaction_kind, account_id) where account_id is not null;
+create unique index ux_article_like_installation on article_like (article_id, installation_id_hash) where installation_id_hash is not null;
+create unique index ux_article_like_account on article_like (article_id, account_id) where account_id is not null;
+create index ix_article_like_created_at on article_like (created_at);
+
+alter table push_device add column account_id bigint references account (id) on delete set null;
 ```
 
-### 3단계 (로그인)
+- `digest_time`·`alert_delivery_mode` 기본값은 `PushDevice` 기본값(`DEFAULT_DIGEST_TIME` 08:00, `AlertDeliveryMode.DIGEST`)과 같다.
+- 가입·로그인·삭제·인증 실패 일별 건수는 `api_usage_daily` 에 묶음으로 (`ACCOUNT_SIGN_UP`, `ACCOUNT_SIGN_IN`, `ACCOUNT_DELETE`, `ACCOUNT_AUTH_FAILED`).
+- develop 에 같은 번호가 먼저 생기면 다음 빈 번호로 올린다.
 
-| 표 | 열 (요약) | 비고 |
-|---|---|---|
-| `account` | id, created_at, last_seen_at | 이름·이메일 없음 |
-| `account_identity` | account_id, provider(APPLE·GOOGLE·KAKAO), subject_hash, linked_at | unique(provider, subject_hash). 한 계정에 공급자 여러 개 연결 가능 |
-| `account_session` | id, account_id, refresh_token_hash, platform, created_at, expires_at, last_used_at | 회전 때 이전 행 폐기 |
-| `account_interest` | account_id, kind, code | 계정 관심 기술 (단일 원본) |
-| `account_alert_digest` | account_id, delivery_mode, digest_time | 받는 방식 |
-| `account_saved_article` | account_id, article_id, saved_at | 기사 삭제 시 cascade |
-| `account_read_article` | account_id, article_id, read_at | 최근 500건만 유지 |
-| `account_deletion_retry` | id, provider, payload_hash, attempt_count, next_attempt_at | Apple 토큰 철회 재시도 (개인 값 없음) |
-| `push_device.account_id` | nullable FK, on delete set null | |
+## 8. 화면 (시안 비교 후 확정)
 
-모듈: 엔티티·저장소는 `SB-Domain-Member` `member.account`, 합치기·로그인 유스케이스는 `SB-Application` `application.account`, 공급자 토큰 검증은 공급자마다 `SocialIdentityVerifier` 구현 1개 (Apple·Google JWKS, 카카오 OIDC), 진입점·보안 필터는 `SB-Web`.
+시안: pro-ui-design HTML (레포 토큰·글꼴·Material Icons 사본, 실제 앱 렌더 아님). 라이트·다크 캡처는 #127 댓글.
 
-## 5. API 초안
+| 묶음 | A안 (확정) | B안 | C안 | A안을 고른 이유 |
+|---|---|---|---|---|
+| (a) 상세 저장·좋아요 | 아래 고정 줄: 원문 보기 + 엄지·숫자 + 북마크 + 공유 | 좋아요는 제목 아래 알약 | 저장은 머리 오른쪽 | 행동이 한 줄에 모이고 스크롤해도 보임. 누른 자리에서 숫자·채움이 바로 바뀜. 지금 줄에서 아이콘 1개만 늘어남 |
+| (b) 저장한 소식 | 한 줄 목록 + 행 오른쪽 채운 북마크(누르면 풀기, 되돌리기 토스트) + 빈 상태 그림 | 저장한 날로 묶음 | 전체·안 읽음 칩 + 길게 눌러 풀기 | 상세와 같은 북마크라 뜻이 바로 통함. 묶음 제목·칩 없이 짧음(오버하지 않기) |
+| (c) 계정 | 더보기 맨 위 짧은 카드("기기를 바꿔도 이어 봐요" + 로그인) > 아래 시트(Apple·Google·방침 링크). 로그인 뒤 "계정" 묶음 + 맨 아래 "계정 관리"(로그아웃·계정 삭제) | 더보기 아래쪽 한 줄 | 머리 사람 아이콘 > 계정 전체 화면 | 이유와 버튼이 한 곳. 같은 시트를 저장 5건째 안내에도 그대로 씀 |
 
-| 단계 | API | 요청 > 응답 |
-|---|---|---|
-| 1 | `POST /api/v1/app-opens` | `{firstOpenedOn, platform}` > 204 (미래 날짜·모르는 플랫폼은 400 없이 무시하고 204) |
-| 1 | `GET /api/v1/articles/by-ids?ids=1,2,3` | 저장한 소식 목록용 기사 카드 묶음 (최대 50, 없는 id 는 빠짐, 기존 목록 응답과 같은 카드 모양) |
-| 1 | `POST /api/v1/usage-events?type=ARTICLE_SAVE\|...` | 건수 +1 > 204 (공유 이벤트와 같은 방식) |
-| 2 | `PUT /api/v1/articles/{id}/reactions/LIKE` / `DELETE` | `{installationId}` > `{isLiked}`. 속도 제한(설치당 1분 30번, 전체 1시간 상한) `REACTION_RATE_LIMITED` |
-| 2 | `POST /api/v1/articles/reactions/state` | `{installationId, articleIds[≤50]}` > `{likedArticleIds[]}` |
-| 3 | `POST /api/v1/auth/{provider}/sign-in` | `{idToken 또는 authorizationCode, nonce, installationId, deviceState{interests, digest, savedArticles, readArticleIds, pushToken}}` > `{accessToken, refreshToken, accessTokenExpiresInSeconds, account{id, providers[]}, mergedState}` |
-| 3 | `POST /api/v1/auth/refresh` · `POST /api/v1/auth/sign-out` | refresh 회전 / 이 기기 세션 폐기 + 기기 연결 끊기 |
-| 3 | `GET /api/v1/me/state` | `{interests, digest, savedArticles, readArticleIds}` (앱 시작·앞으로 올 때) |
-| 3 | `PUT·DELETE /api/v1/me/saved-articles/{articleId}`, `GET /api/v1/me/saved-articles?cursor=` | 저장 |
-| 3 | `PUT /api/v1/me/interests` (+ 단건 켜고 끄기) | 로그인 기기는 #128 API 대신 이쪽 |
-| 3 | `POST /api/v1/me/identities/{provider}` · `DELETE` | 공급자 연결 추가·해제 (마지막 1개는 해제 불가) |
-| 3 | `DELETE /api/v1/me` | `{appleAuthorizationCode?}` > 계정 전체 삭제 + Apple 철회 |
+확정 화면 규칙:
 
-- 응답 모양은 기존 규칙대로 `ApiResponse.of`, 오류는 `CustomException(ErrorCode)` (새 코드: `AUTH_TOKEN_INVALID`, `AUTH_PROVIDER_NOT_SUPPORTED`, `AUTH_SESSION_EXPIRED`, `ACCOUNT_LAST_IDENTITY`, `REACTION_RATE_LIMITED`).
-- 공개 API 계약 예시 파일(`contract/*.json`)과 앱 `api-shape-contract.test.ts` 에 새 응답을 더한다.
-- 배포 전환 중 이전 서버가 새 요청을 받으면 404 가 날 수 있으므로 앱은 1·2단계 호출 실패를 조용히 넘긴다 (화면은 그대로).
+- **상세 아래 줄** `SbBottomActionBar`: 주 버튼 원문 보기 > `SbCountIconButton`(새 부품: 아이콘 + 고정폭 숫자, `thumb-up-off-alt`/`thumb-up-alt`) > `SbIconButton` 북마크(`bookmark-border`/`bookmark`) > 공유. 링크 복사 아이콘은 빼고 확인된 정보 카드 끝에 "원문 링크 복사" 행(기존 `copyOriginalArticleLink`, 토스트).
+- 좋아요·저장은 낙관적 갱신(누르면 바로 바뀌고, 실패하면 되돌리고 토스트 + 에러 코드). 햅틱 `SbHaptics` 가벼움.
+- 저장 토스트: "저장했어요" + "저장한 소식 보기" 동작 (`showSbToast` 에 동작 칸이 없으면 부품에 추가). 풀기: "저장을 풀었어요" + "되돌리기".
+- **저장한 소식 화면** `app/saved-articles.tsx`: `SbScreenHeader` "저장한 소식" > `SbArticleRow` compact(읽은 글은 `readLabel`) + 오른쪽 북마크 버튼 > 빈 상태 `SbEmptyState`(`state-feed-empty`, "저장한 소식이 없어요" / "소식 아래 북마크를 누르면 여기에 모여요"). 최신 저장순. 비로그인은 기기 목록 + `by-ids`, 로그인은 `/me/saved-articles`.
+- **더보기**: 로그인 전 맨 위 `SbBriefCard` 류 카드(제목 "기기를 바꿔도 이어 봐요", 한 줄 "저장한 소식과 관심 기술을 계정에 남겨요", 주 버튼 "로그인") > 묶음 "내 소식": "저장한 소식" 행(오른쪽 개수). 로그인 뒤 카드 대신 묶음 "계정": "Google 계정으로 로그인했어요"/"Apple 계정으로 로그인했어요" 행 + "저장한 소식" 행, 맨 아래(앱 정보 위) 묶음 "계정 관리": 로그아웃, 계정 삭제(위험 색 `severityCritical`). 웹은 카드·계정 묶음 숨김.
+- **로그인 시트** `SbBottomSheet`: 제목 "로그인", 한 줄 "저장한 소식과 관심 기술이 계정에 남아요", Apple 버튼(검정, 다크는 흰색) · Google 버튼(흰 바탕 테두리, 다크는 어두운 바탕) 같은 높이·모서리, 글자 "Apple로 계속하기"·"Google로 계속하기", 로고는 각 사 가이드 자산, 아래 "개인정보처리방침" 링크. iOS·Android 모두 두 버튼 (iOS 는 Apple 을 위, 4.8).
+- **로그인 안내 시트**: 같은 시트, 제목 "저장한 소식을 계정에 남길까요?", 한 줄 "로그인하면 기기를 바꿔도 이어 봐요", 두 버튼 + "나중에 할게요". 저장 5건째 또는 관심 기술 저장 직후 중 먼저 오는 때 **평생 1번** (`secbrief.loginPromptShown`).
+- **계정 삭제 확인** `SbDialog`: 제목 "계정을 삭제할까요?", 본문 "저장한 소식, 관심 기술, 읽은 기록, 좋아요가 계정에서 바로 지워져요. 이 기기에 있는 사본은 남아요.", 취소(quiet) · 삭제하기(위험 색).
+- 목록 카드에 좋아요 수·저장 표시는 넣지 않는다 (머리 줄을 늘리지 않음). 목록 길게 눌러 저장은 다음 단계.
 
-## 6. 관리자 화면 (사이드바 "알림·사용자" 묶음)
+## 9. 관리자 화면 (사이드바 "알림·사용자" 묶음)
 
-| 단계 | 화면 | 내용 |
-|---|---|---|
-| 1 | `/admin/retention` | 코호트 표 (첫 실행 주·일 x D1·D7·D30, 플랫폼 거르기), 일 활성 기기 추이, 알림 누름률 추이(기존 값), 저장·저장 해제·구독 알약 노출·누름 일별 |
-| 1 | 대시보드 카드 | "어제 앱 연 기기 N · D1 N%" 한 줄 |
-| 2 | `/admin/reactions` | 최근 7일 좋아요 많은 기사 표(브리핑 품질 점검 #164 결과와 나란히), 일별 좋아요 수, 속도 제한 걸린 건수 |
-| 3 | `/admin/accounts` | 계정 수·공급자별 수·일별 가입·삭제·로그인 실패(사유별). 개인을 찾는 검색은 **계정 번호만**. 이메일 삭제 요청 처리용 "계정 번호로 삭제"(감사 기록), Apple 철회 재시도 대기 건수 |
+| 화면 | 내용 |
+|---|---|
+| `/admin/retention` | ① 코호트 표: 첫 실행 주(또는 일) x 첫날 기기 수·D1·D7·D30 %, 플랫폼 거르기 ② 일 활성 기기 추이(최근 60일) ③ 일별 저장·저장 풀기·구독 알약 보임·누름·로그인 안내 보임·닫기 ④ 좋아요: 최근 7일 많은 기사 20개(제목·좋아요 수·브리핑 품질 #164 결과 링크), 일별 좋아요 수, 속도 제한 건수 ⑤ 알림 누름률 추이(기존 값 재사용) |
+| 대시보드 카드 | "어제 앱 연 기기 N · 지난주 코호트 D1 N%" 한 줄, 누르면 `/admin/retention` |
+| `/admin/accounts` | 계정 수(공급자별), 일별 가입·로그인·삭제·인증 실패, 알림 연결 기기 수, 2년 미접속 삭제 예정 수. 개인 찾기는 **계정 번호만** > 상세(가입일, 마지막 접속일, 공급자, 저장·관심 기술·읽음·좋아요 개수, 연결 기기 수, Firebase uid) > "계정 삭제"(사유 입력, 감사 기록 `AdminAuditController` 방식) |
 
-## 7. 앱 화면 위치 (디자인 시스템·카드 위계 #137)
+## 10. 개인정보처리방침·스토어 선언에 더할 항목
 
-| 자리 | 넣는 것 | 지키는 규칙 |
-|---|---|---|
-| 기사 상세 아래 고정 줄 (`SbBottomActionBar`) | **저장**(북마크, 켜짐 채움) 추가. 2단계에 좋아요(엄지) | 지금 줄(원문 보기 + 링크 복사 + 공유)에 아이콘이 늘어 붐비지 않게: 원문 보기(주 버튼) + 저장 + 공유로 두고 링크 복사는 공유 시트 안 "원문 링크 복사"로 옮기는 안 (결정 질문 5) |
-| 기사 상세 영향 대상 | 관심 있어요 = 기존 `SbSubscribePill` | 새 부품 없음 |
-| 목록 카드 (`SbArticleRow`·`SbHeadlineCard`) | 저장한 글이면 아래 작은 줄(`SbArticleFootnote`)에 작은 북마크 표시 | **머리 줄을 늘리지 않음**, 좋아요 수 배지 없음 (#137 배지 정책) |
-| 목록 행 길게 누르기 | 저장 / 저장 해제 (2단계, 햅틱 + 토스트) | `SbPressable`, `showSbToast` |
-| 더보기 탭 맨 위 | "저장한 소식 N" 행 > 새 화면 `saved` (최신 저장순, 읽은 글 흐리게, 빈 상태 그림) | `SbEmptyState`(새 그림은 `pro-image`, 같은 세트), `SbListRow` |
-| 저장 토스트 | "저장했어요 · 저장한 소식 보기" | 해요체·긍정형 |
-| 더보기 탭 "계정" 묶음 (3단계) | 로그인 전: "기기를 바꿔도 이어 봐요" 짧은 카드 + 로그인 버튼. 로그인 뒤: 연결된 서비스, 로그아웃, 계정 삭제 | 공급자 버튼은 각 사 가이드 모양(Apple 버튼 규격). 설명 줄 과하게 붙이지 않음 |
-| 로그인 시트 | Apple · Google (· 카카오) 버튼 3줄, 하단 개인정보처리방침 링크 | `SbBottomSheet` |
-| 로그인 안내 시점 | 저장 5건째·관심 기술 저장 직후 **1번만** "기기를 바꿔도 저장한 소식이 남아요" | 반복 노출 금지 (기기에 닫은 기록) |
-| 계정 삭제 | 2단계 확인 (`SbDialog`) > 결과 화면 | 에러 코드 함께 |
+`site/privacy.html` 시행일을 배포일로 바꾸고 아래를 반영한다. **1·2번은 이번 기능과 별개로 지금도 빠져 있다 (#149).**
 
-## 8. 단계 나누기
+1. **의견 보내기·버그 제보 (#149)**: 내용, 분류, 첨부 사진(선택), 회신 이메일(선택), 설치 id 의 SHA-256 해시(같은 기기 제보 묶기·남용 제한), 앱 버전·빌드·OS 버전·기기 모델·화면 경로·에러 코드·진단 정보. 보관 기간·삭제 요청 방법.
+2. 알림 설정에 서버가 저장하는 값 갱신: 관심 기술, 받는 방식·시각, 방해 금지 시간, 논문 묶음 설정 (지금 방침은 "켠 알림 종류"만 적음).
+3. **계정(선택)**: Apple·Google 로그인 시 Firebase 사용자 id(uid)·공급자 이름, 계정에 남기는 관심 기술·받는 방식·저장한 소식·읽은 소식(최근 500)·좋아요, 가입일·마지막 접속일. 목적: 기기 간 이어 보기. 보관: 삭제할 때까지, 2년 미접속이면 삭제.
+4. **처리 위탁·국외 이전**: Google(Firebase Authentication, 미국) — Google 로그인 때 Firebase 가 공급자가 준 이메일·이름·사진을 사용자 기록에 보관, Apple(Sign in with Apple, 이메일 숨기기 가능). 기존 Expo·FCM·APNs 항목 유지.
+5. **좋아요**: 비로그인은 설치 id 의 SHA-256 해시와 함께 저장, 로그인하면 계정으로 옮김. 기사별 좋아요 수는 앱에 공개(누가 눌렀는지는 공개 안 함).
+6. **재방문 집계**: 첫 실행 날짜·플랫폼별 하루 열린 횟수만, 기기 식별값 없음.
+7. 기기에 저장되는 정보 갱신: 저장한 소식, 읽은 기록, 설치 id, 첫 실행 날짜, 로그인 세션(Firebase SDK).
+8. 삭제: 앱 > 더보기 > 계정 관리 > 계정 삭제, 또는 이메일 요청(계정 번호 없이도 처리 방법). Apple 연결 끊기 안내.
+9. "회원가입과 로그인을 요구하지 않습니다" > "로그인 없이 모든 소식을 볼 수 있고, 원하는 경우에만 로그인해요" 로, "기기 식별값은 푸시 토큰 말고는 수집하지 않습니다" 문장 고치기.
 
-| 단계 | 범위 | 새 개인정보 | 대략 규모 |
+스토어: App Store 개인정보 라벨(식별자: 사용자 id — 앱 기능, 사용 데이터: 제품 상호작용 — 분석·앱 기능, 연락처: 이메일 — 의견 보내기 선택 입력), 계정 삭제 URL. Play 데이터 보안 양식(같은 항목 + 계정 삭제 웹 주소 `delete-data.html`). 배포 전 갱신.
+
+## 11. 구현 작업 목록 (서버·앱 병렬)
+
+계약은 §6, 모델은 §7, 화면은 §8 이 원본이다. 서로 기다리지 않도록 계약 예시 JSON 을 서버가 먼저 커밋하지 않아도 앱은 §6 예시로 매퍼·테스트를 만든다 (서버 계약 파일이 들어오면 같은 파일을 읽게 맞춤).
+
+### 11.1 서버
+
+| # | 작업 | 파일 (예정) | 테스트 |
 |---|---|---|---|
-| **1단계 (추천 최소 범위)** | ① 코호트 재방문 집계(`app_open_daily`) + `/admin/retention` ② 기사 **저장**(기기만) + 저장한 소식 화면 + `articles/by-ids` ③ 저장·구독 알약 건수 집계 ④ 관심 있어요 = #128 알약 문구 결정만 | **없음** (건수만) | 서버 1~2일, 앱 2~3일 |
-| 2단계 | 좋아요(설치 id 해시) + `/admin/reactions`, 목록 길게 눌러 저장, 저장한 글 알림(안 읽은 저장 글 3일 뒤 1번, 기본 꺼짐) | 설치 id 해시 (방침·스토어 선언 갱신) | 서버 2일, 앱 2일 |
-| 3단계 | Apple + Google 로그인, 합치기, 동기화(관심 기술·받는 방식·저장·읽음), 계정 삭제, `/admin/accounts`, 방침·스토어 선언·삭제 페이지 갱신 | 공급자 사용자 번호(해시), 세션 | 서버 5~7일, 앱 4~5일, 심사 1~2회 |
-| 4단계 | 카카오 로그인, 아침 요약 개인화(저장·좋아요 반영), 연속 방문 표시 | 카카오 회원번호(해시) | 1단계 지표를 본 뒤 결정 |
+| S1 | 마이그레이션 | `SB-Web/.../db/migration/V0.19.0__add_retention_accounts_likes.sql` | Flyway 적용 통합 테스트(기존 Testcontainers) |
+| S2 | 앱 열림 집계 | `SB-Domain-Member` `member.retention.AppOpenDaily`·`AppOpenDailyRepository`(upsert +1), `SB-Application` `application.retention.AppOpenRecordService`(날짜·플랫폼 검사), `SB-Web` `controller.AppOpenController` | 검사 규칙 단위, upsert 통합 |
+| S3 | 사용 이벤트 | `ApiUsageGroup` 에 §2 묶음 10개 + `ApiUsageKind` 2개(`RETENTION`, `ACCOUNT`), `controller.UsageEventController` | `ApiUsageGroupTest` 갱신, 모르는 type 무시 |
+| S4 | 기사 묶음 | `ArticleController` `GET /by-ids` (최대 50, 숨김 제외, 요청 순서) | 컨트롤러 통합 + `articles-by-ids.json` 계약 |
+| S5 | 설치 id 해시 공통화 | `FeedbackSubmissionPolicy` 의 SHA-256 을 `SB-Common` `InstallationIdHasher` 로 빼고 둘 다 사용 | 기존 의견 보내기 테스트 유지 |
+| S6 | 좋아요 | `SB-Domain-Member` `member.reaction.ArticleLike`·`ArticleLikeRepository`, `SB-Application` `application.reaction.ArticleLikeService`·`ArticleLikeRateLimiter`(`FeedbackRateLimiter` 방식), `controller.ArticleLikeController`, 상세 응답 `likeCount` | 중복 누름 멱등, 속도 제한, 계정/설치 주인, `article-like*.json` 계약 |
+| S7 | Firebase 토큰 검증 | `SB-Web` `config.FirebaseAuthProperties`(`secbrief.auth.firebase.project-id`), `auth.FirebaseIdTokenVerifier`(NimbusJwtDecoder + validator), `auth.SignedInAccountArgumentResolver`(`@SignedInFirebaseUser` 필수·선택 두 가지), build.gradle `spring-security-oauth2-jose` | 테스트용 RSA 키로 만든 토큰: 정상, iss·aud·exp·alg·공급자 틀림, 헤더 없음 |
+| S8 | 계정·합치기 | `SB-Domain-Member` `member.account`(`Account`, `AccountProvider`, `AccountInterest`, `AccountSavedArticle`, `AccountReadArticle`, 저장소), `SB-Application` `application.account`(`AccountSignInService`, `DeviceStateMergePolicy`, `AccountStateService`, `AccountSavedArticleService`, `AccountSignOutService`, `AccountDeletionService`), `controller.AuthController`, `controller.MeController` | `DeviceStateMergePolicy` 단위(§4 표 각 줄), 로그인·로그아웃·삭제 통합, `auth-sign-in.json`·`me-*.json` 계약 |
+| S9 | 알림 판정 연결 | `PushDevice.accountId`, `PushDeviceService` 등록 때 토큰이 있으면 연결·계정 값 반환, `AlertRoutingPolicy`·아침 요약이 계정 값 읽기 | `AlertRoutingPolicyTest` 에 계정 연결 기기 경우 추가 |
+| S10 | 장기 미사용 삭제 | `SB-Web` `scheduler.InactiveAccountCleanupScheduler`(매일 1번, 2년) | 경계 날짜 단위 |
+| S11 | 오류 코드 | `ErrorCode` 에 §6 6개 | - |
+| S12 | 관리자 | `AdminRetentionController` + `templates/admin/retention.html`, `AdminAccountController` + `accounts.html`·`account-detail.html`, `fragments/admin-menu.html` 메뉴 2개, 대시보드 카드 | 화면 렌더 통합(빈 데이터·데이터 있음) |
+| S13 | 방침·삭제 페이지 | `site/privacy.html`(§10), `site/delete-data.html` | 링크 확인 |
 
-1단계를 먼저 두는 이유: 지금 재방문을 잴 수 없어 로그인의 효과도 잴 수 없다. 저장은 계정 없이도 "다시 열 이유"를 주고, 개인정보·심사 변화가 없다.
+### 11.2 앱
 
-## 9. 비용·위험
+| # | 작업 | 파일 (예정) | 테스트 |
+|---|---|---|---|
+| M1 | **먼저**: 패키지·네이티브 설정 | `npx expo install @react-native-firebase/app @react-native-firebase/auth expo-build-properties expo-apple-authentication expo-crypto react-native-nitro-google-signin react-native-nitro-modules`, `app.json` plugins·`ios.usesAppleSignIn`, `app.config.js` 에 `ios.googleServicesFile`(파일 있을 때만, Android 와 같은 방식) | `npx expo prebuild` iOS·Android 성공, 실제 빌드 1번씩. 실패하면 멈추고 보고 |
+| M2 | 앱 열림 보고 | `features/retention/app-open-report-effect.tsx`, `data/sources/app-open-source.ts`, 저장 키 `firstOpenedOn`·`lastAppOpenReportedOn` | 서울 날짜 하루 1번 단위 |
+| M3 | 사용 이벤트 | `data/sources/usage-event-source.ts` (실패 무시), 알약·저장·안내에서 부름 | - |
+| M4 | 저장(기기·계정) | `data/sources/saved-article-storage.ts`(`secbrief.savedArticles`, 300개), `data/sources/saved-article-source.ts`(by-ids, /me/saved-articles), `features/saved-articles/`(화면·`use-saved-articles`·뷰 상태), `app/saved-articles.tsx` | 300개 한도, 로그인/비로그인 분기, 빈 상태 |
+| M5 | 상세 아래 줄 | 디자인 시스템 `SbCountIconButton` 추가, `article-detail-screen.tsx` 줄 교체, 링크 복사 행 이동, 토스트 동작 칸 | 아키텍처 규칙 테스트 통과 |
+| M6 | 좋아요 | `data/sources/article-like-source.ts`, `data/mappers/article-like-mapper.ts`, `features/article-detail/use-article-like.ts`(낙관적 갱신) | 매퍼 계약 테스트 |
+| M7 | Firebase 로그인 | `data/sources/firebase-auth-client.ts`(+ `.web.ts` 빈 구현, RNFirebase 는 여기서만 import), `apple-sign-in-client.ts`, `google-sign-in-client.ts`, `secbrief-api-client.ts` 에 인증 헤더(`/auth/`·`/me/` 와 좋아요·기기 등록), `data/sources/account-source.ts` | 아키텍처 규칙: RNFirebase·Google·Apple 패키지 import 는 이 파일들만 |
+| M8 | 합치기 반영·동기화 | `features/account/`(`account-sign-in-service.ts`: 기기 상태 모으기 > sign-in > 기기 저장소 덮어쓰기, `account-state-sync-effect.tsx`: 시작·앞으로 올 때 `/me/state`, 읽음 묶어 보내기) | 덮어쓰기 단위, 계약 매퍼 |
+| M9 | 더보기·시트·삭제 | `features/account/account-section.tsx`, `login-sheet.tsx`, `login-prompt-policy.ts`(5건째·관심 기술 저장 직후, 평생 1번), `account-deletion-flow.ts`, 결과 화면, 문구 `account-texts.ts` 한 곳 | 안내 정책 단위, 삭제 순서 단위(모의 클라이언트) |
+| M10 | 계약·문서 | `tests/config/api-shape-contract.test.ts` 에 §6 파일, `mobile/CLAUDE.md` 화면 표·규칙 갱신 | `npx tsc --noEmit`, `npx expo lint`, `npx jest` |
 
-| 항목 | 내용 | 대응 |
+### 11.3 운영 (브라우저 에이전트)
+
+§3.4 F1~F6, A1~A3, S1. 끝나면 `GOOGLE_SERVICE_INFO_PLIST`·`GOOGLE_SERVICES_JSON`·iOS 프로비저닝 비밀값 갱신 여부를 이슈에 남긴다. 실제 로그인 확인은 비밀값 갱신 뒤 테스트 빌드로.
+
+## 12. 확인한 근거 (2026-12-01)
+
+| 항목 | 확인 내용 | 근거 |
 |---|---|---|
-| App Store 4.8 | 다른 SNS 로그인이 있으면 같은 조건의 로그인(Sign in with Apple) 필요 | 3단계에 Apple 을 처음부터 함께 |
-| App Store 5.1.1(v) | 계정을 만들 수 있으면 **앱 안에서 계정 삭제** 필수, Sign in with Apple 은 삭제 때 토큰 철회 | 계정 삭제 화면 + 재인증 철회 + 재시도 |
-| Google Play 계정 삭제 정책 | 앱 안 삭제 경로 + 웹에서 삭제를 요청할 수 있는 주소 | `site/delete-data.html` 을 계정 기준으로 고침 |
-| 스토어 개인정보 선언 | App Store 개인정보 라벨(식별자·사용 데이터), Play 데이터 보안 양식 | 2·3단계 배포 전에 갱신 (1단계는 변화 없음) |
-| 개인정보처리방침 | 지금 "로그인 없음, 푸시 토큰 말고 식별값 없음" | 2·3단계마다 시행일 갱신. #149 반영 여부 먼저 확인 |
-| 개인정보보호법 | SNS 사용자 번호도 개인정보 | 수집 항목·목적·보관 기간 고지, 장기 미사용 계정 처리 기준 (결정 질문 10) |
-| 남용 | 익명 좋아요 부풀리기 | 설치당·전체 속도 제한, 좋아요는 정렬 보조 신호로만 |
-| 보안 | 세션 탈취, 공급자 토큰 위조 | JWKS 서명·aud·nonce 검증, refresh 회전·해시 저장, `/api/v1/me/**` 만 인증 |
-| 운영 | 공급자 키 관리 (Apple 서비스 키, Google OAuth 클라이언트, 카카오 앱 키) | 설정 저장소 비밀값, 비밀값 커밋 금지 |
-| 비용 | 공급자 로그인 자체는 무료 (Apple 개발자 계정은 이미 있음). 서버 저장량 작음 | - |
+| App Store 4.8 | 제3자·소셜 로그인으로 주 계정을 만들면 **같은 조건의 다른 로그인**(이름·이메일만 수집, 이메일 숨기기 허용, 동의 없는 광고 추적 없음)을 함께 줘야 함. Sign in with Apple 이 조건을 채움. 예외 5개(자사 계정만 등)는 해당 없음 | https://developer.apple.com/app-store/review/guidelines/#login-services |
+| App Store 5.1.1(v) | 계정 기능이 핵심이 아니면 로그인 없이 쓰게, 계정을 만들 수 있으면 앱 안 삭제 필수, 소셜 자격 철회 경로 필요 | 같은 문서 5.1.1(v) |
+| Apple 토큰 검증 | 서명(`https://appleid.apple.com/auth/keys`, kid), nonce, `iss=https://appleid.apple.com`, `aud=client_id`, `exp` | https://developer.apple.com/documentation/signinwithapple/verifying-a-user |
+| Apple 철회 | `POST https://appleid.apple.com/auth/revoke` (client_id, client_secret JWT, token, token_type_hint). 인가 코드는 1회용·5분 | https://developer.apple.com/documentation/signinwithapplerestapi/revoke-tokens , .../generate-and-validate-tokens |
+| Google ID 토큰 | 공개키 `https://www.googleapis.com/oauth2/v3/certs`, `iss` = `accounts.google.com`/`https://accounts.google.com`, `aud` = 앱 클라이언트 id, `exp`. Java `GoogleIdTokenVerifier` | https://developers.google.com/identity/sign-in/android/backend-auth |
+| Firebase ID 토큰 | RS256, kid, `aud`=프로젝트 ID, `iss=https://securetoken.google.com/<id>`, `exp`·`iat`·`auth_time`, `sub`=uid. JWK 주소 응답 확인(`max-age` 약 5시간) | https://firebase.google.com/docs/auth/admin/verify-id-tokens |
+| Firebase Android Apple | Services ID + Return URL `https://<id>.firebaseapp.com/__/auth/handler` + 키·Team ID 를 Firebase Apple 공급자에 입력, `startActivityForSignInWithProvider` | https://firebase.google.com/docs/auth/android/apple |
+| RNFirebase + Expo | config plugin, Expo Go 불가, `useFrameworks: "dynamic"`(v27 SPM 전용), Expo 58·RN 0.88 시험 | https://rnfirebase.io/ |
+| RNFirebase 소셜 | Apple `OAuthProvider('apple.com').credential({idToken, rawNonce})`, `revokeToken` iOS 만(Android 무동작 — 27.2.0 네이티브 코드에서도 확인), Google 은 nitro 또는 google-signin | https://rnfirebase.io/auth/social-auth |
+| expo-apple-authentication | SDK 58 ~58.0.3, iOS 전용, `usesAppleSignIn` + plugin, `requestedScopes` 기본 `[]`, `nonce` 입력 | https://docs.expo.dev/versions/v58.0.0/sdk/apple-authentication/ |
+| Google 로그인 패키지 | Expo 가이드: nitro(Credential Manager) 또는 google-signin, 둘 다 개발 빌드 필요. google-signin 무료판은 폐기 예정 레거시 SDK | https://docs.expo.dev/guides/google-authentication/ , https://react-native-google-signin.github.io/docs/install |
 
-## 10. 하지 않는 것
+## 13. 위험과 대응
 
-- 로그인 필수, 이메일·이름·프로필 수집, 공개 프로필·댓글·팔로우.
-- 광고·외부 분석 도구(Firebase Analytics 등) 추가. 지표는 서버 건수 집계로만.
-- 좋아요 수를 카드에 보이기 (결정 질문 3 에서 바꾸지 않는 한).
-- 알림 종류·방해 금지 시간의 계정 동기화 (기기 설정으로 둠).
+| 위험 | 대응 |
+|---|---|
+| `useFrameworks: dynamic` 으로 다른 iOS 모듈 빌드 실패 | M1 에서 먼저 확인, 실패 시 중단·보고 |
+| 서명 프로파일에 Sign in with Apple 이 없어 archive 실패 | A1 뒤 프로파일 재발급·비밀값 갱신을 배포 전 확인 |
+| SHA-1 누락으로 Android Google 로그인 실패(`DEVELOPER_ERROR`) | Play 앱 서명 키·업로드 키 둘 다 등록, google-services.json 다시 받기 |
+| Android 에서 Apple 토큰 철회 불가 | 결과 화면 안내, iOS 에서는 철회 |
+| ID 토큰은 Firebase 사용자 삭제 뒤에도 만료(1시간)까지 유효 | `/me/**` 는 계정이 없으면 `ACCOUNT_NOT_FOUND`, 계정을 다시 만드는 곳은 `sign-in` 하나 |
+| 익명 좋아요 부풀리기 | 속도 제한, 좋아요는 표시·운영 참고용(정렬에 쓰지 않음) |
+| 배포 순서 | 서버 먼저 배포(새 API 는 추가만), 앱은 404 를 조용히 넘김 |
+| 방침 미갱신 | S13 을 앱 배포 전 필수로 |
 
-## 11. 사용자가 결정할 질문 (★ = 추천)
+## 14. 하지 않는 것
 
-1. **1단계 범위**: ★ 지표(코호트) + 기기 저장 + 저장한 소식 화면 / 로그인까지 한 번에
-2. **재방문 측정 방식**: ★ 식별값 없는 코호트 건수 / 설치 id 해시로 일별 기록 (정확하지만 방침 변경)
-3. **좋아요 수 공개**: ★ 사용자에게 숫자 안 보임, 운영·정렬 신호로만 / 상세에 숫자 표시 / 좋아요 기능 자체를 빼고 저장만
-4. **관심 있어요 글자**: ★ 기존 #128 알약 하나로 통합, 글자는 "알림 받기" 유지 / "관심 있어요"로 바꿈 (두 버튼으로 나누지는 않음)
-5. **상세 아래 줄**: ★ 원문 보기 + 저장 + 공유, 링크 복사는 공유 시트로 / 4개 아이콘 유지
-6. **저장한 소식 들어가는 곳**: ★ 더보기 탭 맨 위 행 / 탐색 탭 / 새 하단 탭
-7. **로그인 공급자 순서**: ★ 3단계에 Apple + Google, 카카오는 4단계 / 카카오도 3단계에
-8. **로그인 때 합치기**: ★ 관심 기술·저장·읽음은 합집합, 받는 방식은 기존 계정 값, 알림 종류·방해 금지는 기기 유지 / 매번 사용자에게 고르게
-9. **로그아웃 때 기기 데이터**: ★ 기기에 사본 남김 (알림 유지) / 기기 값도 지움
-10. **장기 미사용 계정**: ★ 2년 미접속 시 30일 전 앱 안 안내 후 삭제 / 사용자가 지울 때까지 보관
-11. **읽음 기록 동기화**: ★ 최근 500건 동기화 / 동기화하지 않음
-12. **저장한 글 알림 (2단계)**: ★ 기본 꺼짐, 더보기에서 켬 / 기본 켬
-13. **시안**: ★ 1단계 화면(상세 아래 줄·저장한 소식·관리자 코호트 표)을 `pro-ui-design` 으로 2~3안 비교 후 확정 / 바로 구현
+- 로그인 필수, 이름·이메일 수집·표시, 공개 프로필·댓글·팔로우.
+- 자체 세션·refresh 토큰, Firebase Admin SDK·서비스 계정 보관.
+- 카카오 로그인, 공급자 연결(한 계정에 Apple·Google 둘 다), 저장한 글 알림, 목록 길게 눌러 저장, 목록 카드 좋아요 수.
+- 광고·외부 분석 도구. 지표는 서버 건수 집계로만.
+- 알림 종류·방해 금지 시간·논문 묶음의 계정 동기화.
