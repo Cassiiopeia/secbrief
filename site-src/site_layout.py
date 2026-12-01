@@ -29,7 +29,7 @@ def build_software_application_json_ld():
         "@context": "https://schema.org", "@type": "MobileApplication",
         "name": content.SITE_NAME, "alternateName": content.SITE_ALTERNATE_NAMES,
         "operatingSystem": operating_systems, "applicationCategory": "NewsApplication",
-        "description": "KISA, CISA KEV, NVD, GitHub 보안 권고, 국내외 보안 매체 소식을 모아 한국어 한 줄 결론과 원문 링크로 보여 주는 보안 뉴스·취약점 알림 앱",
+        "description": "KISA, CISA KEV, NVD, GitHub 보안 권고, 국내외 보안 매체 소식을 모아 한국어 한 줄 요약과 원문 링크로 보여 주는 보안 뉴스·취약점 알림 앱",
         "inLanguage": "ko", "url": content.SITE_URL, "image": content.absolute_url("assets/icon/icon-512.png"),
         "downloadUrl": download_urls, "installUrl": download_urls,
         "offers": [{"@type": "Offer", "price": "0", "priceCurrency": "KRW", "url": url} for url in download_urls],
