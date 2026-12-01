@@ -12,9 +12,10 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import kr.suhsaechan.secbrief.advisory.ai.ArticleTitleAnalysisPolicy;
 import kr.suhsaechan.secbrief.advisory.paper.PaperSummary;
+import kr.suhsaechan.secbrief.advisory.policy.PoliteSentencePolicy;
 
 /**
- * 논문 요약 초안 검증 (AI 호출 없음): 빈 필수값, 길이, 초록·제목에 없는 수치, 원문에 없는 한자, 모르는 분야
+ * 논문 요약 초안 검증 (AI 호출 없음): 빈 필수값, 길이, 해요체가 아닌 문장, 초록·제목에 없는 수치, 원문에 없는 한자, 모르는 분야
  * 문제 1개 = 영어 한 줄 (고쳐 쓰기 지시에 그대로 실림)
  */
 public final class PaperSummaryPolicy {
@@ -24,6 +25,8 @@ public final class PaperSummaryPolicy {
     // 한 자리 정수 뒤에 이 글자가 오면 수치로 봄 (그 밖의 한 자리 정수는 "3가지" 같은 개수 표현이라 검사하지 않음)
     private static final Pattern MEASURE_SUFFIX = Pattern.compile("^\\s*(%|배|퍼센트|x|×)");
     private static final int MAXIMUM_TRANSLATED_TITLE_LENGTH = 80;
+    // 해요체 문제 문구 (논문 요약·트렌드 단락 공통, 고쳐 쓰기 지시에 그대로 실림)
+    static final String NOT_POLITE_PROBLEM_FORMAT = "%s must end every sentence in Korean 해요체 \"~요.\", rewrite: %s";
 
     private PaperSummaryPolicy() {
     }
@@ -50,6 +53,11 @@ public final class PaperSummaryPolicy {
         for (String hanja : ArticleTitleAnalysisPolicy.findHanjaNotInOriginal(request.title(), toAllText(draft))) {
             problems.add("remove Hanja " + hanja + ", write it in Hangul");
         }
+        // 문장 필드 4개 해요체 (제목·키워드는 명사 그대로, 수치 문제 뒤: 실패 사유 첫 줄은 수치 우선)
+        addNotPoliteProblem(problems, "oneLine", summary.oneLine());
+        addNotPoliteProblem(problems, "problem", summary.problem());
+        addNotPoliteProblem(problems, "approach", summary.approach());
+        addNotPoliteProblem(problems, "result", summary.result());
         boolean isKnownTopic = request.topicChoices().stream().anyMatch(choice -> choice.code().equals(draft.topicCode()));
         if (!isKnownTopic) {
             problems.add("topicCode must be one of the topic choices");
@@ -109,6 +117,11 @@ public final class PaperSummaryPolicy {
         if (text.length() > maximumLength) {
             problems.add(fieldName + " must be at most " + maximumLength + " characters");
         }
+    }
+
+    private static void addNotPoliteProblem(List<String> problems, String fieldName, String text) {
+        PoliteSentencePolicy.findNonPoliteSentence(text)
+                .ifPresent(sentence -> problems.add(NOT_POLITE_PROBLEM_FORMAT.formatted(fieldName, sentence)));
     }
 
     private static String toAllText(PaperSummaryDraft draft) {
