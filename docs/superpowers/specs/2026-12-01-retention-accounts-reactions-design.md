@@ -33,7 +33,7 @@
 | 설치 id | 기기 임의 UUID(`secbrief.installationId`), 서버는 의견 보내기에서만 SHA-256 해시 저장 | #149 `FeedbackSubmissionPolicy` |
 | 이용 집계 | `api_usage_daily(usage_date, usage_group, request_count)` 건수만 | `ApiUsageCountFilter`, `ApiUsageGroup` |
 | 서버 인증 | Spring Security 는 관리자 폼 로그인 전용, `/api/**` 는 모두 `permitAll` | `SecurityConfig` |
-| Firebase | Android `google-services.json` 만 (FCM 용, `GOOGLE_SERVICES_JSON` 비밀값). iOS 워크플로는 `GOOGLE_SERVICE_INFO_PLIST` 를 파일로 쓰지만 **`app.config.js` 가 `ios.googleServicesFile` 을 넣지 않아 지금은 쓰이지 않음** | `mobile/app.config.js`, iOS TestFlight 워크플로 220행 |
+| Firebase | 프로젝트 `secbrief-515308`. Android `google-services.json`(FCM, 비밀값 `GOOGLE_SERVICES_JSON`). iOS 앱 등록·`GOOGLE_SERVICE_INFO_PLIST` 비밀값 있음(2026-12-01), iOS 워크플로가 파일로 쓰지만 **`app.config.js` 가 `ios.googleServicesFile` 을 넣지 않아 아직 쓰이지 않음** | `mobile/app.config.js`, iOS TestFlight 워크플로 220~226행 |
 | Firebase 서비스 계정 | **서버에 없음.** FCM 발송 서비스 계정(`secbrief-push-sender`)은 Expo 프로젝트에만 등록돼 있음 | `mobile/CLAUDE.md` |
 | 개인정보처리방침 | `site/privacy.html` (시행일 2026-11-26): "회원가입과 로그인을 요구하지 않습니다", "기기 식별값은 푸시 토큰 말고는 수집하지 않습니다". **#149 의견 보내기(설치 id 해시·회신 이메일·기기 정보·첨부 사진)도 빠져 있음** | §10 |
 
@@ -77,7 +77,7 @@
 |---|---|---|
 | Google · Android·iOS | `react-native-nitro-google-signin` 으로 Google ID 토큰 (Android Credential Manager) | `GoogleAuthProvider.credential(idToken)` > `signInWithCredential` |
 | Apple · iOS | `expo-apple-authentication` `signInAsync({ requestedScopes: [], nonce: sha256(rawNonce) })` > `identityToken`, `authorizationCode` | `new OAuthProvider('apple.com').credential({ idToken, rawNonce })` > `signInWithCredential` |
-| Apple · Android | 네이티브 Apple 로그인 없음 > **Firebase 웹 흐름** `signInWithPopup(auth, new OAuthProvider('apple.com'))` (RNFirebase 가 Android `startActivityForSignInWithProvider` 로 바꿔 Custom Tab 을 띄움) | 같은 호출 안에서 끝남 |
+| Apple · Android | 네이티브 Apple 로그인 없음 > **Firebase 웹 흐름** `signInWithPopup(auth, new OAuthProvider('apple.com'))` (RNFirebase 가 Android `startActivityForSignInWithProvider` 로 바꿔 Custom Tab 을 띄움) | 같은 호출 안에서 끝남. **§3.6 플래그가 켜질 때까지 버튼 숨김** |
 
 - 이름·이메일은 요청하지 않는다 (Apple `requestedScopes: []`). 다만 **Google 로그인은 Firebase 사용자 기록에 이메일·이름·사진이 남는다** (Firebase 가 Google 계정 정보로 사용자를 만듦). 우리 서버는 uid 와 공급자 이름만 저장하고 토큰의 이메일 값은 버린다. 이 점은 방침에 적는다 (§10).
 - Firebase 설정 "이메일 주소당 계정 1개"는 기본값 그대로 둔다. Apple 이메일 숨기기를 쓰면 같은 사람이 Apple·Google 로 계정 2개를 가질 수 있다. 공급자 연결(한 계정에 둘 다)은 이번 범위 밖.
@@ -97,25 +97,35 @@
 - Firebase Admin SDK·서비스 계정은 **쓰지 않는다.** 서버에 Firebase 서비스 계정이 없고(FCM 은 Expo 가 발송), 검증은 공개키로 충분하다. Firebase 사용자 삭제는 앱이 한다 (§5). 관리자가 대신 지워야 할 때는 Firebase 콘솔에서 uid 로 지운다.
 - Apple identity token·Google ID token 을 서버가 직접 검증하지 않는다 (Firebase 가 검증해 ID 토큰을 줌). 참고 근거는 §12.
 
-### 3.4 Firebase · Apple · Google 콘솔에 필요한 설정 (다른 에이전트가 브라우저로 처리)
+### 3.4 Firebase · Apple · Google 콘솔에 필요한 설정 (2026-12-01 진행 상태)
 
-기존 Firebase 프로젝트(Android FCM 에 쓰는 것) 하나에서 한다. 새 프로젝트를 만들지 않는다.
+기존 Firebase 프로젝트 **`secbrief-515308`**(Android FCM 에 쓰는 것) 하나에서 한다. 새 프로젝트를 만들지 않는다.
 
-| # | 어디 | 할 일 | 결과물 |
-|---|---|---|---|
-| F1 | Firebase > Authentication | 시작하기, Sign-in method 에서 **Google 사용** (프로젝트 지원 이메일 지정) | - |
-| F2 | Firebase > 프로젝트 설정 > 내 앱 | **iOS 앱 추가**: 번들 ID `kr.suhsaechan.secbrief`, Team ID `CUK22HY6YC` (App Store ID 는 있으면) | `GoogleService-Info.plist` > GitHub 비밀값 `GOOGLE_SERVICE_INFO_PLIST` 갱신 |
-| F3 | Firebase > Android 앱 `kr.suhsaechan.secbrief` | **SHA-1·SHA-256 등록**: Play 앱 서명 키, 업로드 키, (로컬 디버그 키) | `google-services.json` 다시 받기(oauth_client 가 들어감) > 비밀값 `GOOGLE_SERVICES_JSON` 갱신 |
-| F4 | Google Cloud > OAuth 동의 화면 (같은 프로젝트) | 앱 이름 `시큐브리프`, 지원 이메일, 개인정보처리방침 URL, 앱 홈 URL | - |
-| A1 | Apple Developer > Identifiers > App ID `kr.suhsaechan.secbrief` | **Sign in with Apple** 기능 켜기 (Primary App ID) | 수동 서명 프로비저닝 프로파일 **다시 만들기** > iOS 서명 비밀값 갱신 |
-| A2 | Apple Developer > Identifiers > Services IDs | 새 Services ID (예 `kr.suhsaechan.secbrief.signin`), Sign in with Apple 켜고 Primary App ID 연결, Domains `<프로젝트 ID>.firebaseapp.com`, **Return URL `https://<프로젝트 ID>.firebaseapp.com/__/auth/handler`** | Services ID |
-| A3 | Apple Developer > Keys | Sign in with Apple 키 만들기 (Primary App ID 연결) | Key ID, `.p8` (Firebase 콘솔에만 넣음, 레포·서버에 두지 않음) |
-| F5 | Firebase > Authentication > Apple | **Apple 사용**: Services ID(A2), OAuth 코드 흐름 칸에 Team ID `CUK22HY6YC`·Key ID·`.p8` 내용(A3) | Android 웹 흐름, iOS `revokeToken` 이 이 값을 씀 |
-| F6 | Firebase > Authentication > 설정 > 승인된 도메인 | `<프로젝트 ID>.firebaseapp.com` 이 있는지 확인 (기본) | - |
-| S1 | 서버 설정 | `secbrief.auth.firebase.project-id=<프로젝트 ID>` (공개 값, `application.yml`) | - |
+| # | 어디 | 할 일 | 결과물 | 상태 |
+|---|---|---|---|---|
+| F1 | Firebase > Authentication | 시작하기, Sign-in method 에서 **Google 사용** (프로젝트 지원 이메일 지정) | - | **완료** |
+| F2 | Firebase > 프로젝트 설정 > 내 앱 | **iOS 앱 추가**: 번들 ID `kr.suhsaechan.secbrief`, Team ID `CUK22HY6YC` | `GoogleService-Info.plist` > GitHub 비밀값 `GOOGLE_SERVICE_INFO_PLIST`(plist 원문) | **완료** |
+| F3 | Firebase > Android 앱 `kr.suhsaechan.secbrief` | **SHA-1·SHA-256 등록**: 앱 서명 키 | `google-services.json` 다시 받기 > 비밀값 `GOOGLE_SERVICES_JSON`(원문) | **완료** (지금 앱 서명 키). 업로드 키·로컬 디버그 키는 테스트 APK 를 그 키로 서명할 때만 추가 |
+| F4 | Google Cloud > OAuth 동의 화면 (같은 프로젝트) | 앱 이름 `시큐브리프`, 지원 이메일, 개인정보처리방침 URL, 앱 홈 URL | - | 확인 필요 |
+| F5a | Firebase > Authentication > Apple | **Apple 사용** (iOS 기본 흐름: 번들 ID 로 받은 identity token 검증) | iOS Apple 로그인 | **완료** |
+| A1 | Apple Developer > Identifiers > App ID `kr.suhsaechan.secbrief` | **Sign in with Apple** 기능 켜기 (Primary App ID) | 수동 서명 프로비저닝 프로파일 **다시 만들기** > iOS 서명 비밀값 갱신 | 확인 필요 (iOS 빌드 전 필수) |
+| A2 | Apple Developer > Identifiers > Services IDs | Services ID **`kr.suhsaechan.secbrief.signin`**, Sign in with Apple 켜고 Primary App ID 연결, Domains `secbrief-515308.firebaseapp.com`, **Return URL `https://secbrief-515308.firebaseapp.com/__/auth/handler`** | Services ID | **대기** (Apple 2단계 인증) |
+| A3 | Apple Developer > Keys | Sign in with Apple 키 만들기 (Primary App ID 연결) | Key ID, `.p8` (Firebase 콘솔에만 넣음, 레포·서버에 두지 않음) | **대기** |
+| F5b | Firebase > Authentication > Apple | Services ID(A2), OAuth 코드 흐름 칸에 Team ID `CUK22HY6YC`·Key ID·`.p8` 내용(A3) | Android Apple 웹 흐름, **iOS 계정 삭제 때 `revokeToken`** 이 이 값을 씀 | **대기** |
+| F6 | Firebase > Authentication > 설정 > 승인된 도메인 | `secbrief-515308.firebaseapp.com` 이 있는지 확인 (기본) | - | 확인 필요 |
+| S1 | 서버 설정 | `secbrief.auth.firebase.project-id: secbrief-515308` (공개 값, `application.yml`) | - | 구현 때 (S7) |
 
+- 공개 값 (레포에 둬도 됨): 프로젝트 ID `secbrief-515308`, iOS URL 스킴(REVERSED_CLIENT_ID) `com.googleusercontent.apps.105680224180-f48b01l7aamd1sciujkhen2oqtupns00`. URL 스킴은 Google 로그인 plugin 이 plist 에서 읽으므로 손으로 적지 않는다 (plist 가 없는 로컬 빌드만 plugin `iosUrlScheme` 옵션).
+- **A2·A3·F5b 가 끝나기 전**: Android 의 Apple 버튼은 서버 설정으로 숨긴다 (§3.6). iOS Apple 로그인은 되지만 **계정 삭제 때 Apple 토큰 철회가 실패한다** > iOS 에 로그인 기능을 배포하기 전에 A2·A3·F5b 를 끝내야 한다 (5.1.1(v)). 앱은 철회 실패를 삭제 실패로 보지 않고 계속 진행하되 `api_usage_daily` `ACCOUNT_APPLE_REVOKE_FAILED` 로 센다.
+- `GOOGLE_SERVICE_INFO_PLIST`: iOS TestFlight 워크플로(`PROJECT-REACT-NATIVE-EXPO-IOS-TESTFLIGHT.yaml` 220~226행)가 이미 이 비밀값을 `mobile/GoogleService-Info.plist` 로 쓴다. 빠진 것은 **`app.config.js` 가 `ios.googleServicesFile` 을 넣는 부분**이다 (M1). 다른 iOS 빌드 워크플로가 생기면 같은 단계를 넣는다.
 - Apple 비공개 이메일 릴레이 등록은 필요 없다 (Firebase 가 사용자에게 메일을 보내지 않음).
-- 비밀값 단일 원본: Apple `.p8` 은 Firebase 콘솔 한 곳에만 둔다. 서버는 Apple·Google 비밀값을 갖지 않는다.
+- 비밀값 단일 원본: Apple `.p8` 은 Firebase 콘솔 한 곳에만 둔다. 서버는 Apple·Google·Firebase 비밀값을 갖지 않는다 (서비스 계정 없음, §3.3 공개키 검증).
+
+### 3.6 Android Apple 버튼 켜기 (서버 설정 플래그)
+
+- 설정 저장소(`SystemConfigService`) 키 `authAppleOnAndroidEnabled` (1 켬, 0 끔, 기본 0). 관리자 `/admin/settings` 에서 바꾼다. 켜는 조건: A2·A3·F5b 완료 후 Android 테스트 빌드에서 Apple 로그인 확인.
+- `GET /api/v1/auth/providers?platform=ANDROID|IOS` > `{"providers":["APPLE","GOOGLE"]}` (표시 순서). iOS 는 늘 `APPLE`·`GOOGLE` (4.8), Android 는 플래그가 0 이면 `GOOGLE` 만. 앱 바이너리를 바꾸지 않고 켤 수 있다 (Android Apple 은 Firebase 웹 흐름이라 앱 쪽 설정이 없음).
+- 앱: 로그인 시트를 열 때 조회, 실패하면 iOS 는 Apple·Google, Android 는 Google 만 보인다. 결과는 앱 실행 동안만 기억한다.
 
 ### 3.5 앱 패키지와 네이티브 빌드
 
@@ -157,6 +167,7 @@
   > 확인 대화상자 (SbDialog: 지워지는 것 목록, 취소 · 삭제하기)
   > 같은 공급자로 다시 로그인 (Firebase 가 최근 로그인을 요구, iOS Apple 은 authorizationCode 를 새로 받음)
   > iOS Apple 이면 revokeToken(auth, authorizationCode)   (Firebase 가 Apple /auth/revoke 호출)
+                                                          (실패해도 계속, ACCOUNT_APPLE_REVOKE_FAILED 로 셈: §3.4 F5b 전에는 실패함)
   > DELETE /api/v1/me   (계정·관심 기술·저장·읽음·좋아요(계정 행) 삭제, push_device.account_id 비움, 감사 기록)
   > Firebase currentUser.delete()
   > 결과 화면 "계정을 삭제했어요" (기기 사본은 남음, 로그아웃 상태)
@@ -232,6 +243,7 @@
 
 | API | 요청 | 응답 |
 |---|---|---|
+| `GET /api/v1/auth/providers?platform=ANDROID` (인증 없음) | - | `{"providers":["GOOGLE"]}` (§3.6, 표시 순서) |
 | `POST /api/v1/auth/sign-out` | `{"pushToken":"... 또는 null"}` | 204 (기기 연결 끊고 계정 값을 기기 행에 복사) |
 | `GET /api/v1/me/state` | - | `mergedState` 와 같은 모양 + `"deletionScheduledOn": null 또는 "2027-01-01"`. 부를 때 `last_seen_at` 갱신 |
 | `PUT /api/v1/me/saved-articles/{articleId}` | - | `{"articleId":12,"savedAt":"..."}` (이미 있으면 같은 응답). 300개면 409 `SAVED_ARTICLE_LIMIT_EXCEEDED` |
@@ -256,7 +268,7 @@
 
 앱 쪽에서만 쓰는 코드 (서버 응답 없음): `AUTH_SIGN_IN_CANCELLED`(토스트 없음), `AUTH_SIGN_IN_FAILED`, `AUTH_PROVIDER_DELETE_FAILED`.
 
-계약 예시 파일(`server/SB-Web/src/test/resources/contract/`, 서버 테스트가 실제 응답 키와 맞춤 + 앱 `tests/config/api-shape-contract.test.ts` 가 매퍼로 읽음): `articles-by-ids.json`, `article-like.json`, `article-like-state.json`, `auth-sign-in.json`, `me-state.json`, `me-saved-articles.json`.
+계약 예시 파일(`server/SB-Web/src/test/resources/contract/`, 서버 테스트가 실제 응답 키와 맞춤 + 앱 `tests/config/api-shape-contract.test.ts` 가 매퍼로 읽음): `articles-by-ids.json`, `article-like.json`, `article-like-state.json`, `auth-providers.json`, `auth-sign-in.json`, `me-state.json`, `me-saved-articles.json`.
 
 ## 7. 데이터 모델 (Flyway 한 파일, 지금 기준 다음 번호 `V0.19.0__add_retention_accounts_likes.sql`)
 
@@ -316,7 +328,7 @@ alter table push_device add column account_id bigint references account (id) on 
 ```
 
 - `digest_time`·`alert_delivery_mode` 기본값은 `PushDevice` 기본값(`DEFAULT_DIGEST_TIME` 08:00, `AlertDeliveryMode.DIGEST`)과 같다.
-- 가입·로그인·삭제·인증 실패 일별 건수는 `api_usage_daily` 에 묶음으로 (`ACCOUNT_SIGN_UP`, `ACCOUNT_SIGN_IN`, `ACCOUNT_DELETE`, `ACCOUNT_AUTH_FAILED`).
+- 가입·로그인·삭제·인증 실패 일별 건수는 `api_usage_daily` 에 묶음으로 (`ACCOUNT_SIGN_UP`, `ACCOUNT_SIGN_IN`, `ACCOUNT_DELETE`, `ACCOUNT_AUTH_FAILED`, `ACCOUNT_APPLE_REVOKE_FAILED`).
 - develop 에 같은 번호가 먼저 생기면 다음 빈 번호로 올린다.
 
 ## 8. 화면 (시안 비교 후 확정)
@@ -336,7 +348,7 @@ alter table push_device add column account_id bigint references account (id) on 
 - 저장 토스트: "저장했어요" + "저장한 소식 보기" 동작 (`showSbToast` 에 동작 칸이 없으면 부품에 추가). 풀기: "저장을 풀었어요" + "되돌리기".
 - **저장한 소식 화면** `app/saved-articles.tsx`: `SbScreenHeader` "저장한 소식" > `SbArticleRow` compact(읽은 글은 `readLabel`) + 오른쪽 북마크 버튼 > 빈 상태 `SbEmptyState`(`state-feed-empty`, "저장한 소식이 없어요" / "소식 아래 북마크를 누르면 여기에 모여요"). 최신 저장순. 비로그인은 기기 목록 + `by-ids`, 로그인은 `/me/saved-articles`.
 - **더보기**: 로그인 전 맨 위 `SbBriefCard` 류 카드(제목 "기기를 바꿔도 이어 봐요", 한 줄 "저장한 소식과 관심 기술을 계정에 남겨요", 주 버튼 "로그인") > 묶음 "내 소식": "저장한 소식" 행(오른쪽 개수). 로그인 뒤 카드 대신 묶음 "계정": "Google 계정으로 로그인했어요"/"Apple 계정으로 로그인했어요" 행 + "저장한 소식" 행, 맨 아래(앱 정보 위) 묶음 "계정 관리": 로그아웃, 계정 삭제(위험 색 `severityCritical`). 웹은 카드·계정 묶음 숨김.
-- **로그인 시트** `SbBottomSheet`: 제목 "로그인", 한 줄 "저장한 소식과 관심 기술이 계정에 남아요", Apple 버튼(검정, 다크는 흰색) · Google 버튼(흰 바탕 테두리, 다크는 어두운 바탕) 같은 높이·모서리, 글자 "Apple로 계속하기"·"Google로 계속하기", 로고는 각 사 가이드 자산, 아래 "개인정보처리방침" 링크. iOS·Android 모두 두 버튼 (iOS 는 Apple 을 위, 4.8).
+- **로그인 시트** `SbBottomSheet`: 제목 "로그인", 한 줄 "저장한 소식과 관심 기술이 계정에 남아요", Apple 버튼(검정, 다크는 흰색) · Google 버튼(흰 바탕 테두리, 다크는 어두운 바탕) 같은 높이·모서리, 글자 "Apple로 계속하기"·"Google로 계속하기", 로고는 각 사 가이드 자산, 아래 "개인정보처리방침" 링크. 보이는 버튼은 `GET /api/v1/auth/providers` 순서대로: iOS 는 늘 Apple(위)·Google (4.8), Android 는 §3.6 플래그가 켜지기 전까지 Google 만.
 - **로그인 안내 시트**: 같은 시트, 제목 "저장한 소식을 계정에 남길까요?", 한 줄 "로그인하면 기기를 바꿔도 이어 봐요", 두 버튼 + "나중에 할게요". 저장 5건째 또는 관심 기술 저장 직후 중 먼저 오는 때 **평생 1번** (`secbrief.loginPromptShown`).
 - **계정 삭제 확인** `SbDialog`: 제목 "계정을 삭제할까요?", 본문 "저장한 소식, 관심 기술, 읽은 기록, 좋아요가 계정에서 바로 지워져요. 이 기기에 있는 사본은 남아요.", 취소(quiet) · 삭제하기(위험 색).
 - 목록 카드에 좋아요 수·저장 표시는 넣지 않는다 (머리 줄을 늘리지 않음). 목록 길게 눌러 저장은 다음 단계.
@@ -375,11 +387,11 @@ alter table push_device add column account_id bigint references account (id) on 
 |---|---|---|---|
 | S1 | 마이그레이션 | `SB-Web/.../db/migration/V0.19.0__add_retention_accounts_likes.sql` | Flyway 적용 통합 테스트(기존 Testcontainers) |
 | S2 | 앱 열림 집계 | `SB-Domain-Member` `member.retention.AppOpenDaily`·`AppOpenDailyRepository`(upsert +1), `SB-Application` `application.retention.AppOpenRecordService`(날짜·플랫폼 검사), `SB-Web` `controller.AppOpenController` | 검사 규칙 단위, upsert 통합 |
-| S3 | 사용 이벤트 | `ApiUsageGroup` 에 §2 묶음 10개 + `ApiUsageKind` 2개(`RETENTION`, `ACCOUNT`), `controller.UsageEventController` | `ApiUsageGroupTest` 갱신, 모르는 type 무시 |
+| S3 | 사용 이벤트 | `ApiUsageGroup` 에 §2·§7 묶음 11개 + `ApiUsageKind` 2개(`RETENTION`, `ACCOUNT`), `controller.UsageEventController` | `ApiUsageGroupTest` 갱신, 모르는 type 무시 |
 | S4 | 기사 묶음 | `ArticleController` `GET /by-ids` (최대 50, 숨김 제외, 요청 순서) | 컨트롤러 통합 + `articles-by-ids.json` 계약 |
 | S5 | 설치 id 해시 공통화 | `FeedbackSubmissionPolicy` 의 SHA-256 을 `SB-Common` `InstallationIdHasher` 로 빼고 둘 다 사용 | 기존 의견 보내기 테스트 유지 |
 | S6 | 좋아요 | `SB-Domain-Member` `member.reaction.ArticleLike`·`ArticleLikeRepository`, `SB-Application` `application.reaction.ArticleLikeService`·`ArticleLikeRateLimiter`(`FeedbackRateLimiter` 방식), `controller.ArticleLikeController`, 상세 응답 `likeCount` | 중복 누름 멱등, 속도 제한, 계정/설치 주인, `article-like*.json` 계약 |
-| S7 | Firebase 토큰 검증 | `SB-Web` `config.FirebaseAuthProperties`(`secbrief.auth.firebase.project-id`), `auth.FirebaseIdTokenVerifier`(NimbusJwtDecoder + validator), `auth.SignedInAccountArgumentResolver`(`@SignedInFirebaseUser` 필수·선택 두 가지), build.gradle `spring-security-oauth2-jose` | 테스트용 RSA 키로 만든 토큰: 정상, iss·aud·exp·alg·공급자 틀림, 헤더 없음 |
+| S7 | Firebase 토큰 검증 | `SB-Web` `config.FirebaseAuthProperties`(`secbrief.auth.firebase.project-id`), `auth.FirebaseIdTokenVerifier`(NimbusJwtDecoder + validator), `auth.SignedInAccountArgumentResolver`(`@SignedInFirebaseUser` 필수·선택 두 가지), build.gradle `spring-security-oauth2-jose`, `application.yml` `secbrief.auth.firebase.project-id: secbrief-515308`, `controller.AuthProviderController` + `SystemConfigService` 키 `authAppleOnAndroidEnabled`(관리자 설정 화면에 노출) | 테스트용 RSA 키로 만든 토큰: 정상, iss·aud·exp·alg·공급자 틀림, 헤더 없음. 공급자 목록: iOS 늘 둘, Android 플래그 0/1 |
 | S8 | 계정·합치기 | `SB-Domain-Member` `member.account`(`Account`, `AccountProvider`, `AccountInterest`, `AccountSavedArticle`, `AccountReadArticle`, 저장소), `SB-Application` `application.account`(`AccountSignInService`, `DeviceStateMergePolicy`, `AccountStateService`, `AccountSavedArticleService`, `AccountSignOutService`, `AccountDeletionService`), `controller.AuthController`, `controller.MeController` | `DeviceStateMergePolicy` 단위(§4 표 각 줄), 로그인·로그아웃·삭제 통합, `auth-sign-in.json`·`me-*.json` 계약 |
 | S9 | 알림 판정 연결 | `PushDevice.accountId`, `PushDeviceService` 등록 때 토큰이 있으면 연결·계정 값 반환, `AlertRoutingPolicy`·아침 요약이 계정 값 읽기 | `AlertRoutingPolicyTest` 에 계정 연결 기기 경우 추가 |
 | S10 | 장기 미사용 삭제 | `SB-Web` `scheduler.InactiveAccountCleanupScheduler`(매일 1번, 2년) | 경계 날짜 단위 |
@@ -391,7 +403,7 @@ alter table push_device add column account_id bigint references account (id) on 
 
 | # | 작업 | 파일 (예정) | 테스트 |
 |---|---|---|---|
-| M1 | **먼저**: 패키지·네이티브 설정 | `npx expo install @react-native-firebase/app @react-native-firebase/auth expo-build-properties expo-apple-authentication expo-crypto react-native-nitro-google-signin react-native-nitro-modules`, `app.json` plugins·`ios.usesAppleSignIn`, `app.config.js` 에 `ios.googleServicesFile`(파일 있을 때만, Android 와 같은 방식) | `npx expo prebuild` iOS·Android 성공, 실제 빌드 1번씩. 실패하면 멈추고 보고 |
+| M1 | **먼저**: 패키지·네이티브 설정 | `npx expo install @react-native-firebase/app @react-native-firebase/auth expo-build-properties expo-apple-authentication expo-crypto react-native-nitro-google-signin react-native-nitro-modules`, `app.json` plugins·`ios.usesAppleSignIn`, `app.config.js` 에 `ios.googleServicesFile`(파일 있을 때만, Android 와 같은 방식. 비밀값·워크플로 단계는 이미 있음) | `npx expo prebuild` iOS·Android 성공, 실제 빌드 1번씩. 실패하면 멈추고 보고 |
 | M2 | 앱 열림 보고 | `features/retention/app-open-report-effect.tsx`, `data/sources/app-open-source.ts`, 저장 키 `firstOpenedOn`·`lastAppOpenReportedOn` | 서울 날짜 하루 1번 단위 |
 | M3 | 사용 이벤트 | `data/sources/usage-event-source.ts` (실패 무시), 알약·저장·안내에서 부름 | - |
 | M4 | 저장(기기·계정) | `data/sources/saved-article-storage.ts`(`secbrief.savedArticles`, 300개), `data/sources/saved-article-source.ts`(by-ids, /me/saved-articles), `features/saved-articles/`(화면·`use-saved-articles`·뷰 상태), `app/saved-articles.tsx` | 300개 한도, 로그인/비로그인 분기, 빈 상태 |
@@ -399,12 +411,12 @@ alter table push_device add column account_id bigint references account (id) on 
 | M6 | 좋아요 | `data/sources/article-like-source.ts`, `data/mappers/article-like-mapper.ts`, `features/article-detail/use-article-like.ts`(낙관적 갱신) | 매퍼 계약 테스트 |
 | M7 | Firebase 로그인 | `data/sources/firebase-auth-client.ts`(+ `.web.ts` 빈 구현, RNFirebase 는 여기서만 import), `apple-sign-in-client.ts`, `google-sign-in-client.ts`, `secbrief-api-client.ts` 에 인증 헤더(`/auth/`·`/me/` 와 좋아요·기기 등록), `data/sources/account-source.ts` | 아키텍처 규칙: RNFirebase·Google·Apple 패키지 import 는 이 파일들만 |
 | M8 | 합치기 반영·동기화 | `features/account/`(`account-sign-in-service.ts`: 기기 상태 모으기 > sign-in > 기기 저장소 덮어쓰기, `account-state-sync-effect.tsx`: 시작·앞으로 올 때 `/me/state`, 읽음 묶어 보내기) | 덮어쓰기 단위, 계약 매퍼 |
-| M9 | 더보기·시트·삭제 | `features/account/account-section.tsx`, `login-sheet.tsx`, `login-prompt-policy.ts`(5건째·관심 기술 저장 직후, 평생 1번), `account-deletion-flow.ts`, 결과 화면, 문구 `account-texts.ts` 한 곳 | 안내 정책 단위, 삭제 순서 단위(모의 클라이언트) |
+| M9 | 더보기·시트·삭제 | `features/account/account-section.tsx`, `login-sheet.tsx`, `login-prompt-policy.ts`(5건째·관심 기술 저장 직후, 평생 1번), `auth-provider-source.ts`(§3.6 조회·실패 시 기본값), `account-deletion-flow.ts`, 결과 화면, 문구 `account-texts.ts` 한 곳 | 안내 정책 단위, 삭제 순서 단위(모의 클라이언트, Apple 철회 실패해도 진행), 공급자 기본값 단위 |
 | M10 | 계약·문서 | `tests/config/api-shape-contract.test.ts` 에 §6 파일, `mobile/CLAUDE.md` 화면 표·규칙 갱신 | `npx tsc --noEmit`, `npx expo lint`, `npx jest` |
 
 ### 11.3 운영 (브라우저 에이전트)
 
-§3.4 F1~F6, A1~A3, S1. 끝나면 `GOOGLE_SERVICE_INFO_PLIST`·`GOOGLE_SERVICES_JSON`·iOS 프로비저닝 비밀값 갱신 여부를 이슈에 남긴다. 실제 로그인 확인은 비밀값 갱신 뒤 테스트 빌드로.
+§3.4 표의 "대기·확인 필요" 줄: A2·A3·F5b(Apple 2단계 인증 뒤), A1 프로비저닝 프로파일 재발급·서명 비밀값 갱신, F4·F6 확인. A2·A3·F5b 가 끝나면 Android 테스트 빌드로 Apple 로그인을 확인하고 `authAppleOnAndroidEnabled` 를 1 로 바꾼다. **iOS 로그인 기능 배포 전 A2·A3·F5b 완료 필수** (계정 삭제 때 Apple 토큰 철회).
 
 ## 12. 확인한 근거 (2026-12-01)
 
@@ -429,6 +441,7 @@ alter table push_device add column account_id bigint references account (id) on 
 | `useFrameworks: dynamic` 으로 다른 iOS 모듈 빌드 실패 | M1 에서 먼저 확인, 실패 시 중단·보고 |
 | 서명 프로파일에 Sign in with Apple 이 없어 archive 실패 | A1 뒤 프로파일 재발급·비밀값 갱신을 배포 전 확인 |
 | SHA-1 누락으로 Android Google 로그인 실패(`DEVELOPER_ERROR`) | Play 앱 서명 키·업로드 키 둘 다 등록, google-services.json 다시 받기 |
+| Apple Services ID·키(A2·A3·F5b) 대기 | Android Apple 버튼 숨김(§3.6), iOS 로그인 배포 전 완료 필수 |
 | Android 에서 Apple 토큰 철회 불가 | 결과 화면 안내, iOS 에서는 철회 |
 | ID 토큰은 Firebase 사용자 삭제 뒤에도 만료(1시간)까지 유효 | `/me/**` 는 계정이 없으면 `ACCOUNT_NOT_FOUND`, 계정을 다시 만드는 곳은 `sign-in` 하나 |
 | 익명 좋아요 부풀리기 | 속도 제한, 좋아요는 표시·운영 참고용(정렬에 쓰지 않음) |
