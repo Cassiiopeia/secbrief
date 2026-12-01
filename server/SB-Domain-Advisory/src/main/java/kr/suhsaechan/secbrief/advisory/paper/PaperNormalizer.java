@@ -48,7 +48,7 @@ public final class PaperNormalizer {
         Instant publishedAt = collectedPaper.publishedAt();
         // 게시일 없음·미래 시각 > 수집 시각으로 대체 (목록 순서가 앞으로 튀지 않게)
         boolean isPublishedAtEstimated = publishedAt == null || publishedAt.isAfter(collectedAt);
-        String abstractText = toAbstractText(collectedPaper.abstractText());
+        String abstractText = toUsableAbstractText(collectedPaper.abstractText());
         return Optional.of(new PaperDraft(
                 externalId,
                 toDoi(collectedPaper.doi()),
@@ -86,7 +86,8 @@ public final class PaperNormalizer {
         return cleanText.isEmpty() ? null : cleanText;
     }
 
-    private static String toAbstractText(String abstractText) {
+    /** 받은 초록 > 요약 입력 (공백 정리, 80자 미만이면 null: 초록 없음) */
+    public static String toUsableAbstractText(String abstractText) {
         String cleanText = toCleanText(abstractText);
         return cleanText == null || cleanText.length() < MINIMUM_ABSTRACT_LENGTH ? null : cleanText;
     }

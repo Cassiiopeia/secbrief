@@ -73,13 +73,13 @@
       <div class="card-body gap-4">
         <div th:replace="~{admin/fragments/admin-ui :: cardHeader('처리', '바꾼 내용은 관리자 기록에 남아요')}"></div>
 
-        <form method="post" th:if="${detail.hasAbstractText()}"
+        <form method="post" th:if="${detail.canRequestResummary()}"
               th:action="@{/admin/papers/{paperId}/resummary(paperId=${detail.id})}"
               data-confirm-title="다시 요약할까요?" data-confirm-label="다시 요약"
-              data-confirm-message="시도 횟수를 0으로 돌리고 요약 대기에 넣어요. AI 호출은 다음 요약 작업이 하루 상한 안에서 해요.">
+              th:attr="data-confirm-message=${detail.hasAbstractText()} ? '시도 횟수를 0으로 돌리고 요약 대기에 넣어요. AI 호출은 다음 요약 작업이 하루 상한 안에서 해요.' : '출처에서 초록을 다시 받아 요약 대기에 넣어요. 초록을 못 찾으면 그대로 둬요.'">
           <button type="submit" class="btn btn-primary btn-sm w-full"><i data-lucide="refresh-cw" class="size-4"></i>다시 요약</button>
         </form>
-        <p class="text-sm text-base-content/60" th:if="${!detail.hasAbstractText()}">초록이 남아 있지 않아 다시 요약할 수 없어요.</p>
+        <p class="text-sm text-base-content/60" th:if="${!detail.canRequestResummary()}">초록이 남아 있지 않아 다시 요약할 수 없어요.</p>
 
         <form method="post" class="flex flex-col gap-2" th:action="@{/admin/papers/{paperId}/topic(paperId=${detail.id})}"
               data-confirm-title="분야를 바꿀까요?" data-confirm-label="바꾸기"

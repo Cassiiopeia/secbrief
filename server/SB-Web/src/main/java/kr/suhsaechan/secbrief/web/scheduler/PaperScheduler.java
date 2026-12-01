@@ -1,5 +1,6 @@
 package kr.suhsaechan.secbrief.web.scheduler;
 
+import kr.suhsaechan.secbrief.application.paper.PaperAbstractBackfillService;
 import kr.suhsaechan.secbrief.application.paper.PaperCollectService;
 import kr.suhsaechan.secbrief.application.paper.PaperDigestService;
 import kr.suhsaechan.secbrief.application.paper.PaperSummaryProcessService;
@@ -12,7 +13,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * 보안 논문 틱 4개 (#193): 출처 수집(10분), 초록 요약(5분), 지난주 트렌드 다시 계산(1시간), 논문 묶음 알림(15분)
+ * 보안 논문 틱 5개 (#193): 출처 수집(10분), 초록 요약(5분), 초록 없음 논문 초록 다시 받기(10분, #221), 지난주 트렌드 다시 계산(1시간), 논문 묶음 알림(15분)
  * secbrief.paper.enabled=false 면 빈을 만들지 않음 (테스트), 묶음 알림은 secbrief.push.enabled 도 켜져 있어야 보냄
  */
 @Slf4j
@@ -23,6 +24,7 @@ public class PaperScheduler {
 
     private final PaperCollectService paperCollectService;
     private final PaperSummaryProcessService paperSummaryProcessService;
+    private final PaperAbstractBackfillService paperAbstractBackfillService;
     private final PaperTrendService paperTrendService;
     private final PaperDigestService paperDigestService;
     @Value("${secbrief.push.enabled}")
@@ -38,6 +40,16 @@ public class PaperScheduler {
             initialDelayString = "${secbrief.paper.summary-initial-delay-milliseconds}")
     public void summarizePapers() {
         paperSummaryProcessService.processPendingSummaries();
+    }
+
+    @Scheduled(fixedDelayString = "${secbrief.paper.abstract-backfill-tick-milliseconds}",
+            initialDelayString = "${secbrief.paper.abstract-backfill-initial-delay-milliseconds}")
+    public void backfillPaperAbstracts() {
+        try {
+            paperAbstractBackfillService.backfillMissingAbstracts();
+        } catch (RuntimeException exception) {
+            log.warn("[paper abstract] tick failed : cause={}", exception.getClass().getSimpleName());
+        }
     }
 
     @Scheduled(fixedDelayString = "${secbrief.paper.trend-tick-milliseconds}",

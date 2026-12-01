@@ -144,14 +144,34 @@ class PaperCollectFlowTest extends PostgresContainerTestSupport {
 
     @Test
     void dropsAbstractsForTitleLinkOnlySource() {
+        // 관리자가 제목·링크만으로 되돌린 출처 (끝나면 시드 값 요약으로 되돌림)
+        jdbcTemplate.update("update source set paper_abstract_use = 'TITLE_LINK_ONLY' where code = 'ACM_CCS'");
+        try {
+            Source conferenceSource = sourceRepository.findByCode("ACM_CCS").orElseThrow();
+            given(crossrefCollector.collect(any())).willReturn(PaperCollectOutcome.ofPapers(List.of(
+                    journalPaper("10.9999/conference.1", "https://creativecommons.org/licenses/by/4.0/"))));
+
+            paperCollectService.collectSource(conferenceSource);
+
+            assertThat(jdbcTemplate.queryForObject(
+                    "select count(*) from paper where abstract_text is null and summary_status = 'NO_ABSTRACT'",
+                    Integer.class)).isEqualTo(1);
+        } finally {
+            jdbcTemplate.update("update source set paper_abstract_use = 'SUMMARIZE' where code = 'ACM_CCS'");
+        }
+    }
+
+    // #221: 4대 학회는 라이선스와 관계없이 초록 요약 (비영리·변경 금지 CC 도 유지), 요약 뒤 지우는 초록
+    @Test
+    void keepsAbstractsForSummarizeConferenceSource() {
         Source conferenceSource = sourceRepository.findByCode("ACM_CCS").orElseThrow();
         given(crossrefCollector.collect(any())).willReturn(PaperCollectOutcome.ofPapers(List.of(
-                journalPaper("10.9999/conference.1", "https://creativecommons.org/licenses/by/4.0/"))));
+                journalPaper("10.9999/conference.2", "http://creativecommons.org/licenses/by-nc-nd/4.0/"))));
 
         paperCollectService.collectSource(conferenceSource);
 
-        assertThat(jdbcTemplate.queryForObject("select count(*) from paper where abstract_text is null and summary_status = 'NO_ABSTRACT'",
-                Integer.class)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject("select count(*) from paper where abstract_text is not null "
+                + "and summary_status = 'PENDING' and is_abstract_retained = false", Integer.class)).isEqualTo(1);
     }
 
     // 시험용 Crossref 논문 (초록은 지어낸 문장, 최소 길이 80자를 넘김)

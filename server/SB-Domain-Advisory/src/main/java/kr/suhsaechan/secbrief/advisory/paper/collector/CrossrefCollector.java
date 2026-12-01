@@ -7,6 +7,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import kr.suhsaechan.secbrief.advisory.collector.FeedHttpClient;
 import kr.suhsaechan.secbrief.advisory.collector.RequestIntervalThrottle;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
@@ -68,6 +69,13 @@ public class CrossrefCollector implements PaperCollector {
             }
         }
         return PaperCollectOutcome.ofPapers(papers);
+    }
+
+    /** DOI 1건의 Crossref 초록 (없으면 empty, 수집과 같은 요청 간격 공유, #221) */
+    public Optional<String> fetchWorkAbstractText(String doi) {
+        requestThrottle.awaitTurn();
+        return Optional.ofNullable(CrossrefWorksParser.parseWorkAbstractText(
+                feedHttpClient.fetch(CrossrefWorksUrl.toWorkUrl(doi), JSON_ACCEPT_HEADER)));
     }
 
     private static String toFromCreatedDate(PaperCollectRequest request) {
