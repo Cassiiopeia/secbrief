@@ -1,6 +1,6 @@
 """
 주간 KEV 카드 정의 생성: 공개 API(최근 7일 CISA KEV) > data/weekly-kev-{날짜}.json + 글에 붙일 공유 링크 목록
-카드에는 앱이 이미 보여 주는 값(CVE, 제품, 한국어 제목, 한 줄 결론)만 씀. 숫자·버전을 새로 만들지 않음
+카드에는 앱이 이미 보여 주는 값(CVE, 제품, 한국어 제목, 핵심 요약)만 씀. 숫자·버전을 새로 만들지 않음
 
 사용:
   python3 docs/marketing/cards/build_weekly_kev_card.py
@@ -40,7 +40,7 @@ def fetch_recent_kev_articles(now: datetime) -> list:
 
 
 def to_card_row(article: dict) -> dict:
-    """기사 > 카드 행 (코드: CVE, 제목: 한국어 제목, 줄: 한 줄 결론)"""
+    """기사 > 카드 행 (코드: CVE, 제목: 한국어 제목, 줄: 핵심 요약)"""
     korean_title = CVE_PREFIX_PATTERN.sub("", article.get("translatedTitle") or article["title"])
     return {"code": article.get("cveId") or "", "title": korean_title, "line": article.get("oneLine") or ""}
 
