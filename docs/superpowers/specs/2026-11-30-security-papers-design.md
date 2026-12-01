@@ -24,13 +24,13 @@
 |---|---|---|---|---|---|---|
 | arXiv cs.CR | RSS `https://rss.arxiv.org/rss/cs.CR` 200 (항목마다 `dc:rights` 라이선스), API `https://export.arxiv.org/api/query` 200 | 없음 | 있음 | [arXiv API Terms of Use](https://info.arxiv.org/help/api/tou.html): 제목·초록·저자·분류 등 descriptive metadata 는 CC0 1.0, "Retrieve, store, transform, and share" 허용. e-print(PDF·소스) 저장·제공 금지, 초록 페이지 링크 권장, 3초에 1회, arXiv 보증처럼 표시 금지 | **허용** | 평일 신규 약 50 + 교차 등재 약 21 (11/30 피드) |
 | IACR ePrint | RSS `https://eprint.iacr.org/rss/`, OAI-PMH `https://eprint.iacr.org/oai` 200 | 없음 | 있음 | [Metadata Harvesting](https://eprint.iacr.org/rss/): "Metadata on this site is offered under a Creative Commons CC0 license", PDF 는 논문별 라이선스 | **허용** | 약 20 (11/25~30 OAI 106건) |
-| Crossref | `https://api.crossref.org` 200 | 없음 | 출판사가 넣은 건만 (CCS 이름 2025-10 이후 9,873건 중 1,927건, IEEE S&P 0건, NDSS 10.14722 0건) | [REST API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/): 메타데이터는 사실(CC0), "Some abstracts ... may be subject to copyright by publishers or authors". [Retrieve metadata](https://www.crossref.org/documentation/retrieve-metadata/): 초록은 출판 라이선스 유지 | 메타데이터 허용, 초록은 건별 `license` 가 CC BY 계열일 때만 | 학술지 몇 건 |
+| Crossref | `https://api.crossref.org` 200 | 없음 | 출판사가 넣은 건만 (CCS 이름 2025-10 이후 9,873건 중 1,927건, IEEE S&P 0건, NDSS 10.14722 0건) | [REST API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/): 메타데이터는 사실(CC0), "Some abstracts ... may be subject to copyright by publishers or authors". [Retrieve metadata](https://www.crossref.org/documentation/retrieve-metadata/): 초록은 출판 라이선스 유지 | 메타데이터 허용, 초록은 건별 `license` 가 CC0·CC BY·CC BY-SA 일 때만 (NC·ND 제외, #217) | 학술지 몇 건 |
 | OpenAlex | `https://api.openalex.org` 200 | 무료 키 권장 (키 없으면 IP 공용 하루 $0.10, 키 있으면 하루 $1) | 역색인만 (`abstract_inverted_index`, 문서: 법적 이유로 평문 미제공) | [Pricing](https://help.openalex.org/hc/en-us/articles/24397762024087-Pricing): "Every record is released under a CC0". [ToS PDF](https://openalex.org/OpenAlex_termsofservice.pdf): 상표 사용 제한. 초록 자체는 출판사 기록에서 옴 | 메타데이터 허용, 초록 요약은 보류 | 보안 개념 필터 한 달 4,120건, 잡음 많음 (법학·수학 섞임) |
 | Semantic Scholar | Graph API, 키 없이 429 | 사실상 필요 | 있음 | [API License](https://www.semanticscholar.org/product/api/license): AI2 가 S2 Data 권리 보유, 재배포·재판매·재라이선스 금지, 인용 표시 의무. 상업 앱 표시 허용 문구 확인 못 함 | **확인 못 함, 제외** | - |
 | USENIX Security | 회차 technical-sessions 페이지 200 | - | 페이지에 공개 | 페이지 문구 "Paper abstracts are available to everyone", "Copyright to the individual works is retained by the author[s]". 재사용 조건 문서 못 찾음 | **확인 못 함** (제목·링크만 가능) | 연 1회 묶음 |
 | NDSS | `ndss2026/accepted-papers/` 200 | - | 논문 페이지에 있음 | 재사용 조건 문서 못 찾음, Crossref 에 초록 없음 | **확인 못 함** (제목·링크만 가능) | 연 1회 묶음 |
 | IEEE S&P | `sp2026.ieee-security.org/accepted-papers.html` 200 | Xplore API 키 필요 | Crossref 에 없음 | Xplore API 약관 확인 못 함 | **확인 못 함** (제목·링크만 가능) | 연 1회 묶음 |
-| ACM CCS | `dl.acm.org` 403 (자동 요청 차단) | - | Crossref 일부 | Crossref 건별 `license` 따름 | 조건부 (CC BY 건만 요약) | 연 1회 묶음 |
+| ACM CCS | `dl.acm.org` 403 (자동 요청 차단) | - | Crossref 일부 | Crossref 건별 `license` 따름 | 조건부 (CC0·CC BY·CC BY-SA 건만 요약) | 연 1회 묶음 |
 | KCI (한국연구재단) | 공공데이터포털 [KCI 논문정보서비스](https://www.data.go.kr/data/15085348/openapi.do) (`apis.data.go.kr/B552540/KCIOpenApi`) | 필요 (개발계정 하루 5,000건, 무료) | 응답 항목에 초록 | 포털 표기 "이용허락범위 제한 없음". 초록 저작권은 저자·학회에 있어 학회지별 확인 필요 | 메타데이터 허용, 초록 요약은 학회지별 확인 | 정보보호 분야 하루 몇 건 |
 | 정보보호학회논문지 (KIISC) | KoreaScience 저널 페이지 200 (ISSN 1598-3986 / 2288-2715), Crossref 0건 | - | KoreaScience·KCI 에 있음 | 학회지 재사용 라이선스 확인 못 함 | **확인 못 함** (KCI 경유 메타데이터·링크만) | 월 1회 발행분 |
 | DBpia | Open API `api.dbpia.co.kr` | 필요 | - | 이용약관 확인 못 함 | **확인 못 함, 제외** | - |
@@ -46,13 +46,25 @@
 |---|---|---|---|---|---|---|
 | `ARXIV_CS_CR` | arXiv cs.CR | `ARXIV_RSS` | `https://rss.arxiv.org/rss/cs.CR` (new·cross 만, replace 제외, ETag) | 6시간 | `SUMMARIZE` 요약 | 보관 (CC0) |
 | `IACR_EPRINT` | IACR ePrint | `IACR_OAI` | `https://eprint.iacr.org/oai` (`ListRecords from=since-1일`, resumptionToken 10쪽) | 하루 | `SUMMARIZE` 요약 | 보관 (CC0) |
-| `CROSSREF_SECURITY_JOURNALS` | 보안 학술지 (Crossref) | `CROSSREF_API` | ISSN 4개 (TIFS, TDSC, ACM TOPS, Computers & Security) | 하루 | `CC_LICENSE_ONLY` 건별 CC BY 계열·CC0 초록만 | 요약 뒤 지움 |
+| `CROSSREF_SECURITY_JOURNALS` | 보안 학술지 (Crossref) | `CROSSREF_API` | ISSN 4개 (TIFS, TDSC, ACM TOPS, Computers & Security) | 하루 | `CC_LICENSE_ONLY` 건별 CC0·CC BY·CC BY-SA 초록만 (NC·ND 제외) | 요약 뒤 지움 |
 | `ACM_CCS` | ACM CCS (Crossref) | `CROSSREF_API` | `query.container-title=ACM SIGSAC ... Communications Security` + 낱말 전부 맞는 학회명만 | 하루 | `TITLE_LINK_ONLY` 제목·링크만 | - |
 | `USENIX_SECURITY` | USENIX Security | `USENIX_SESSIONS` | `.../usenixsecurity{yy}/technical-sessions` (올해·내년, 404 연도는 건너뜀) | 하루 | `TITLE_LINK_ONLY` 제목·링크만 | - |
 | `IEEE_SP` | IEEE S&P | `IEEE_SP_ACCEPTED` | `https://sp{yyyy}.ieee-security.org/accepted-papers.html` | 하루 | `TITLE_LINK_ONLY` 제목·링크만 | - |
 | `NDSS` | NDSS | `NDSS_ACCEPTED` | `.../ndss{yyyy}/accepted-papers/` (제목·링크만이면 논문 페이지를 열지 않음. 요약으로 바꾸면 새 논문 페이지만 한 번에 40건, 1초 간격) | 하루 | `TITLE_LINK_ONLY` 제목·링크만 | - |
 | `KCI_PAPERS` | KCI 국내 학술지 | `KCI_API` | 공공데이터포털 `openApiM310List` (학술지 ID별, 마지막 쪽부터 3쪽) | 하루 | `TITLE_LINK_ONLY` 메타데이터·링크만 | - |
 
+- `CC_LICENSE_ONLY` 건별 라이선스 판정 (#217, 허용 목록 방식, `PaperAbstractUse` 한 곳):
+
+  | 라이선스 | 요약 | 근거 |
+  |---|---|---|
+  | CC0 (`/publicdomain/zero/`) | 허용 | 권리 포기 |
+  | CC BY (`/licenses/by/`) | 허용 | 출처 표시만 조건 (출처 링크를 항상 붙임) |
+  | CC BY-SA (`/licenses/by-sa/`) | 허용 | 변경물은 같은 조건 공유. 요약은 앱 안 표시만이고 출처·라이선스 링크를 함께 보임 |
+  | CC BY-ND, BY-NC-ND | 제외 | AI 요약은 원문을 바꿔 만든 변경물(Adapted Material)로 볼 수 있어 변경 금지 조건에 걸림 |
+  | CC BY-NC, BY-NC-SA, BY-NC-ND | 제외 | 앱은 상업 서비스로 볼 수 있어 비영리 조건에 걸림 |
+  | 그 밖의 주소 (출판사 TDM 라이선스, Public Domain Mark 등), 값 없음 | 제외 | 이용 조건 미확인 |
+
+  주소 뒤 버전·국가·`legalcode`(`/by/4.0/`, `/by/3.0/us/`, `/by/4.0/legalcode`)는 그대로 인정한다. 2026-12-01 운영 Crossref 195건 중 by-nc 1건·by-nc-nd 1건이 있었고, 둘 다 초록이 없어 요약된 적은 없다.
 - 초록 사용 범위는 출처 행 값(`source.paper_abstract_use`)이 단일 원본이다. 수집 서비스가 저장 전에 범위 밖 초록을 버린다(저장·해시·요약 입력 모두 안 함). 약관을 확인하면 관리자 논문 화면 출처 탭에서 바꾸고 다음 수집부터 적용한다. 값이 없는 논문 출처는 제목·링크만으로 본다.
 - 제목·링크만 출처도 AI 제목 분류(한국어 제목·분야)는 한다. 입력은 원문 제목뿐이다.
 - ACM DL(403)은 Crossref 로 대신한다. IEEE S&P 는 Crossref 에 없어 accepted-papers 페이지의 제목·저자만 받고, 출판처 링크는 그 페이지다.
@@ -149,7 +161,7 @@
 - 초록에 없는 수치·버전을 만들어 싣기
 
 ## 8. 결정 (2026-11-30, 사용자)
-1. **출처 범위**: 전부 넣는다 (arXiv cs.CR, IACR ePrint, KCI, Crossref, 4대 학회 USENIX Security·IEEE S&P·ACM CCS·NDSS). **초록 요약 범위 (2026-12-01 재결정)**: arXiv·ePrint 는 초록 요약, Crossref 는 링크 보강 + 건별 CC BY 계열 초록만, KCI 는 메타데이터만, 4대 학회는 약관 확인 전까지 제목·링크만 (1.2 표 `paper_abstract_use`). 원문 초록·PDF 재게시 금지, 공식 출판처 링크 필수. Semantic Scholar·DBpia·ScienceON 은 키·약관 문제로 제외. KCI 키는 관리자 설정(비밀값 암호화 저장), 없으면 건너뛰고 관리자 화면에 "키 필요". 학회는 공개 accepted-papers 페이지나 Crossref, ACM DL(403)은 Crossref 로.
+1. **출처 범위**: 전부 넣는다 (arXiv cs.CR, IACR ePrint, KCI, Crossref, 4대 학회 USENIX Security·IEEE S&P·ACM CCS·NDSS). **초록 요약 범위 (2026-12-01 재결정)**: arXiv·ePrint 는 초록 요약, Crossref 는 링크 보강 + 건별 CC0·CC BY·CC BY-SA 초록만, KCI 는 메타데이터만, 4대 학회는 약관 확인 전까지 제목·링크만 (1.2 표 `paper_abstract_use`). 원문 초록·PDF 재게시 금지, 공식 출판처 링크 필수. Semantic Scholar·DBpia·ScienceON 은 키·약관 문제로 제외. KCI 키는 관리자 설정(비밀값 암호화 저장), 없으면 건너뛰고 관리자 화면에 "키 필요". 학회는 공개 accepted-papers 페이지나 Crossref, ACM DL(403)은 Crossref 로.
 2. **앱 위치**: 별도 하단 탭. 앱 구현은 다음 단계(다른 작업), 이번에는 5장 API 계약을 확정한다.
 3. **알림**: 원하는 사용자에게만 묶음으로. 기존 알림 기기·방해 금지 시간·알림함·피드백 구조를 재사용해 논문 분야 구독 + 주기(주간 묶음). 기본 꺼짐. 주기는 `PaperDigestCadence` 값 1개를 더해 늘린다.
 4. **초록 보관**: CC0 출처(arXiv·ePrint)만 서버 내부에 재요약용으로 보관하고 API 로는 절대 내보내지 않는다. 나머지는 중복 확인용 해시만 남긴다 (요약 대기 동안만 요약 입력으로 들고 있음).
