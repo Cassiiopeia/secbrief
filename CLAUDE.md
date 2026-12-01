@@ -9,6 +9,7 @@
 |------|------|--------|------|
 | App | `mobile/` | [mobile/CLAUDE.md](mobile/CLAUDE.md) | React Native(Expo) 모바일 앱 (Android, iOS) |
 | Backend | `server/` | [server/CLAUDE.md](server/CLAUDE.md) | Spring 멀티모듈 (수집·정리·알림·API) |
+| Site | `site-src/` > `site/` | `site-src/build_site.py` | 소개 사이트 secbrief.suhsaechan.kr (생성기·문구 원본은 site-src, 결과 site/ 는 손으로 안 고침. 배포 `bash site-src/synology/deploy_synology.sh`, 주간 브리핑은 PROJECT-SITE-SYNOLOGY-DEPLOY) |
 | Brand | `brand/` | `brand/brand-colors.json` | 브랜드 색·아이콘 단일 원본 |
 | Docs | `docs/` | `docs/superpowers/specs/` | 기획·설계 문서 |
 
