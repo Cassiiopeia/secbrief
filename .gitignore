@@ -53,3 +53,6 @@ Thumbs.db
 # projectops: Auto-added entries
 # ====================================================================
 /.claude/settings.local.json
+
+# 소개 사이트 생성기 파이썬 캐시
+site-src/__pycache__/

@@ -1,13 +1,172 @@
-<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>시큐브리프 - 보안 뉴스·취약점 모아보기</title><link rel="stylesheet" href="style.css"></head><body><main>
-<h1>시큐브리프</h1><p class="muted">보안 뉴스·취약점 모아보기</p><nav><a href="./">소개</a><a href="privacy.html">개인정보처리방침</a><a href="terms.html">이용약관</a><a href="support.html">문의</a></nav>
-<p>시큐브리프는 봐야 할 보안 소식을 한 앱에서 한국어로 따라가게 해 주는 앱이에요. KISA 보호나라, CISA KEV, NVD, GitHub 보안 권고, 보안 뉴스 매체 같은 공개 출처를 모아 보여 줘요.</p>
-<div class="card"><ul>
-<li>국내외 보안 소식과 취약점 정보를 한 곳에서 한국어로 볼 수 있어요.</li>
-<li>모든 정리 글에 출처 링크를 붙여서 원문을 바로 확인할 수 있어요.</li>
-<li>회원가입과 로그인 없이 바로 쓸 수 있고, 광고도 없어요.</li>
-</ul></div>
-<p>기사 본문은 옮겨 싣지 않고, 제목·링크·직접 쓴 요약만 보여 줘요.</p>
-<h2>안내 문서</h2>
-<ul><li><a href="privacy.html">개인정보처리방침</a></li><li><a href="terms.html">이용약관</a></li><li><a href="support.html">문의·지원</a></li></ul>
-<footer>© 2026 SUHSAECHAN · 시큐브리프</footer></main></body></html>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시큐브리프(SecBrief) | 보안 뉴스·취약점 알림을 한국어 한 줄로</title>
+<meta name="description" content="시큐브리프(SecBrief)는 KISA, CISA KEV, NVD, GitHub 보안 권고, 국내외 보안 매체 소식을 모아 한국어 한 줄 결론과 원문 링크로 보여 주는 보안 뉴스·취약점 알림 앱이에요. 악용 중 취약점, 관심 기술 알림, 보안 트렌드, 보안 논문 요약까지.">
+<meta name="keywords" content="시큐브리프, SecBrief, secbrief, secbreif, 시큐 브리프, 보안 뉴스 앱, 취약점 알림, CISA KEV, KISA 보안 공지, CVE 알림, 보안 브리핑, 보안 트렌드, 보안 논문 요약, 취약점 관리"><link rel="canonical" href="https://secbrief.suhsaechan.kr/">
+<link rel="alternate" hreflang="ko" href="https://secbrief.suhsaechan.kr/">
+<link rel="alternate" hreflang="x-default" href="https://secbrief.suhsaechan.kr/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#131313">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-itunes-app" content="app-id=6837211510">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="시큐브리프 SecBrief">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="시큐브리프(SecBrief) | 보안 뉴스·취약점 알림을 한국어 한 줄로">
+<meta property="og:description" content="시큐브리프(SecBrief)는 KISA, CISA KEV, NVD, GitHub 보안 권고, 국내외 보안 매체 소식을 모아 한국어 한 줄 결론과 원문 링크로 보여 주는 보안 뉴스·취약점 알림 앱이에요. 악용 중 취약점, 관심 기술 알림, 보안 트렌드, 보안 논문 요약까지.">
+<meta property="og:url" content="https://secbrief.suhsaechan.kr/">
+<meta property="og:image" content="https://secbrief.suhsaechan.kr/assets/og/home.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="시큐브리프(SecBrief) | 보안 뉴스·취약점 알림을 한국어 한 줄로">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="시큐브리프(SecBrief) | 보안 뉴스·취약점 알림을 한국어 한 줄로">
+<meta name="twitter:description" content="시큐브리프(SecBrief)는 KISA, CISA KEV, NVD, GitHub 보안 권고, 국내외 보안 매체 소식을 모아 한국어 한 줄 결론과 원문 링크로 보여 주는 보안 뉴스·취약점 알림 앱이에요. 악용 중 취약점, 관심 기술 알림, 보안 트렌드, 보안 논문 요약까지.">
+<meta name="twitter:image" content="https://secbrief.suhsaechan.kr/assets/og/home.png">
+<link rel="icon" href="assets/icon/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon/favicon-180.png">
+<link rel="preload" href="assets/fonts/SecBriefSans-ExtraBold.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/SecBriefSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=1">
+<script defer src="assets/site.js?v=1"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "시큐브리프", "alternateName": ["SecBrief", "시큐 브리프", "secbrief"], "url": "https://secbrief.suhsaechan.kr/", "inLanguage": "ko"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "시큐브리프", "alternateName": ["SecBrief", "시큐 브리프", "secbrief"], "operatingSystem": "iOS", "applicationCategory": "NewsApplication", "description": "KISA, CISA KEV, NVD, GitHub 보안 권고, 국내외 보안 매체 소식을 모아 한국어 한 줄 결론과 원문 링크로 보여 주는 보안 뉴스·취약점 알림 앱", "inLanguage": "ko", "url": "https://secbrief.suhsaechan.kr/", "image": "https://secbrief.suhsaechan.kr/assets/icon/icon-512.png", "downloadUrl": ["https://apps.apple.com/kr/app/id6837211510"], "installUrl": ["https://apps.apple.com/kr/app/id6837211510"], "offers": [{"@type": "Offer", "price": "0", "priceCurrency": "KRW", "url": "https://apps.apple.com/kr/app/id6837211510"}], "author": {"@type": "Person", "name": "서새찬"}, "publisher": {"@type": "Organization", "name": "콜리랩(KOLLYLAB)"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "시큐브리프(SecBrief)는 어떤 앱인가요?", "acceptedAnswer": {"@type": "Answer", "text": "KISA 보호나라, CISA KEV, NVD, GitHub 보안 권고, 국내외 보안 매체 같은 공개 출처의 보안 소식과 취약점을 모아 한국어 한 줄 결론과 원문 링크로 보여 주는 앱이에요."}}, {"@type": "Question", "name": "어떤 출처를 모으나요?", "acceptedAnswer": {"@type": "Answer", "text": "KISA 보호나라·취약점 정보·보고서, CISA KEV, NVD, GitHub 보안 권고, Ubuntu·Debian·Red Hat 보안 공지, Node.js 보안 릴리스, 보안뉴스·데일리시큐 같은 국내 매체와 BleepingComputer·The Hacker News 같은 해외 매체를 모아요. 논문은 arXiv, IACR ePrint, USENIX Security, NDSS, KCI를 봐요."}}, {"@type": "Question", "name": "AI 요약을 그대로 믿어도 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "요약은 빨리 훑어보는 용도예요. 조치하기 전에는 꼭 원문을 확인해 주세요. 영향 버전과 조치 버전은 원문에 있는 값만 싣고, 모든 소식에 원문 링크를 붙여요."}}, {"@type": "Question", "name": "관심 기술 알림은 어떻게 받나요?", "acceptedAnswer": {"@type": "Answer", "text": "앱에서 쓰는 제품, 분야, 오픈소스 생태계를 고르면 그 소식만 알려 드려요. 지금 악용 중인 취약점은 고르지 않아도 알려 드리고, 방해 금지 시간과 아침 요약도 정할 수 있어요."}}, {"@type": "Question", "name": "가입해야 쓸 수 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "가입하지 않아도 소식과 취약점을 바로 볼 수 있어요."}}, {"@type": "Question", "name": "무료인가요?", "acceptedAnswer": {"@type": "Answer", "text": "내려받기는 무료예요."}}, {"@type": "Question", "name": "어떤 기기에서 쓸 수 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "iPhone은 App Store에서 받을 수 있어요. Android는 Google Play 출시를 준비하고 있어요."}}]}</script>
+</head>
+<body class="page-home">
+<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+<header class="site-header header-dark" data-header>
+  <a class="brand" href="./" aria-label="시큐브리프 홈"><img src="assets/icon/favicon-180.png" width="30" height="30" alt="">시큐브리프</a>
+  <nav class="header-nav" aria-label="주요 메뉴"><a href="features/">기능</a><a href="for/">누구에게</a><a href="briefing/">이번 주 브리핑</a><a href="#faq">자주 묻는 질문</a></nav>
+  <a class="header-cta" href="#download">앱 받기</a>
+</header>
+<main id="main">
+<section class="hero">
+  <div class="hero-art" aria-hidden="true"></div>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1><span class="eyebrow"><i aria-hidden="true"></i>시큐브리프 SecBrief · 보안 뉴스·취약점 알림</span>
+        <span class="hero-headline">흩어진 보안 공지,<br><em>한 앱에서 한국어로.</em></span></h1>
+      <p class="hero-lead">KISA, CISA KEV, NVD, GitHub 보안 권고와 국내외 보안 매체 소식을 모아 한 줄 결론과 원문 링크로 보여 줘요.</p>
+      <div class="store-buttons store-light" id="download"><a class="store-button store-primary" href="https://apps.apple.com/kr/app/id6837211510" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.5 2.1-3.7 2.2-3.8-1.2-1.7-3-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8 2.2-1.3 3.1-2.5c1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.2zM13.9 5.2c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span><small>App Store에서</small>내려받기</span></a><span class="store-button store-secondary is-pending" aria-disabled="true"><svg width="18" height="20" viewBox="0 0 24 26" fill="currentColor" aria-hidden="true"><path d="M1 1.5v23l12-11.5zM14.5 14.4l3 2.9-13 7.4zM14.5 11.6l-10-10.3 13 7.4zM19 10l3.4 2c.8.5.8 1.5 0 2L19 16l-3.3-3z"/></svg><span><small>Google Play</small>출시 준비 중</span></span></div>
+      <p class="hero-note">가입하지 않아도 바로 볼 수 있어요</p>
+    </div>
+    <div class="hero-stage">
+      <div class="phone phone-hero"><div class="phone-screen"><img src="assets/shots/home.webp" width="600" height="1304" alt="시큐브리프 홈 화면: 사이버 위기 경보, AI가 고른 주요 소식, 긴급 소식 카드" fetchpriority="high"></div></div>
+      <div class="hero-chip chip-1"><span class="tag tag-mint">악용 중</span><b>CISA KEV 새 등재</b></div><div class="hero-chip chip-2"><span class="tag tag-violet">한 줄 결론</span><b>패치 며칠 만에 악용되고 있어요</b></div><div class="hero-chip chip-3"><span class="tag tag-mint">관심 기술</span><b>쓰는 제품 소식만 알림</b></div>
+    </div>
+  </div>
+</section>
+<section class="sources band-dark" id="sources">
+  <div class="wrap section-head reveal"><p class="kicker">공개 출처</p><h2>봐야 할 곳을 대신 돌아요</h2>
+    <p>공개 출처 28곳과 논문 출처 5곳을 모아요. 국내외 공개 보안 출처를 주기적으로 모아요. 모든 소식에 게시자, 게시일, 원문 링크가 붙어 있어요.</p></div>
+  <div class="marquee" aria-label="모으는 출처"><div class="marquee-track"><span>KISA 보호나라</span><span>CISA KEV</span><span>NVD</span><span>데일리시큐</span><span>The Hacker News</span><span>BleepingComputer</span><span>GitHub 보안 권고</span><span>KISA 취약점 정보</span><span>KISA 보고서·가이드</span><span>Ubuntu 보안 공지</span><span>Debian 보안 권고</span><span>Red Hat 보안 권고</span><span>Node.js 보안 릴리스</span><span>GitHub 보안 권고 (고위험)</span><span>보안뉴스</span><span>SecurityWeek</span><span>Dark Reading</span><span>The Record</span><span>Help Net Security</span><span>Krebs on Security</span><span>CyberScoop</span><span>SANS ISC</span><span>The Register 보안</span><span>Ars Technica 보안</span><span>WIRED 보안</span><span>CSO Online</span><span>Infosecurity Magazine</span><span>Schneier on Security</span><span>arXiv</span><span>IACR ePrint</span><span>USENIX Security</span><span>NDSS</span><span>KCI</span><span>KISA 보호나라</span><span>CISA KEV</span><span>NVD</span><span>데일리시큐</span><span>The Hacker News</span><span>BleepingComputer</span><span>GitHub 보안 권고</span><span>KISA 취약점 정보</span><span>KISA 보고서·가이드</span><span>Ubuntu 보안 공지</span><span>Debian 보안 권고</span><span>Red Hat 보안 권고</span><span>Node.js 보안 릴리스</span><span>GitHub 보안 권고 (고위험)</span><span>보안뉴스</span><span>SecurityWeek</span><span>Dark Reading</span><span>The Record</span><span>Help Net Security</span><span>Krebs on Security</span><span>CyberScoop</span><span>SANS ISC</span><span>The Register 보안</span><span>Ars Technica 보안</span><span>WIRED 보안</span><span>CSO Online</span><span>Infosecurity Magazine</span><span>Schneier on Security</span><span>arXiv</span><span>IACR ePrint</span><span>USENIX Security</span><span>NDSS</span><span>KCI</span></div></div>
+  <div class="stream" aria-label="최근 모은 소식"><div class="stream-track"><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 30일(월) · CVE-2026-61500</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-61500" rel="noopener nofollow" target="_blank">Rejetto HFS 약한 난수 생성기 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 30일(월) · CVE-2026-125160</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-125160" rel="noopener nofollow" target="_blank">TYPO3 CMS 정보 노출 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 27일(금)</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-129243" rel="noopener nofollow" target="_blank">CVE-2026-129243: OSGeo GeoServer의 잘못된 권한 부여 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 27일(금)</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-120705" rel="noopener nofollow" target="_blank">CVE-2026-120705: OSGeo GeoServer의 XML 인젝션 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span class="tag tag-line">CVSS 9.8</span><span>NVD · 11월 26일(목) · CVE-2026-136716</span></p><h3><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-136716" rel="noopener nofollow" target="_blank">Drupal core 강제 탐색 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span class="tag tag-line">CVSS 9.8</span><span>NVD · 11월 26일(목) · CVE-2026-132165</span></p><h3><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-132165" rel="noopener nofollow" target="_blank">Drupal core 인증 누락 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 25일(수)</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-133311" rel="noopener nofollow" target="_blank">CVE-2026-133311: Mitel MiCollab 약한 인증 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 25일(수)</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-133275" rel="noopener nofollow" target="_blank">CVE-2026-133275: Mitel MiCollab 위험한 유형의 파일 무제한 업로드 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span>SecurityWeek · 12월 1일(화)</span></p><h3><a href="https://www.securityweek.com/react2keys-campaign-steals-50000-credentials-via-react2shell-exploitation/" rel="noopener nofollow" target="_blank">React2Keys Campaign Steals 50,000 Credentials via React2Shell Exploitation</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span>SecurityWeek · 12월 1일(화)</span></p><h3><a href="https://www.securityweek.com/canadian-government-detects-suspected-ai-assisted-cyberattack-warns-some-services-may-go-offline/" rel="noopener nofollow" target="_blank">캐나다 정부, AI 지원 사이버 공격 의심 사례 탐지 및 일부 서비스 중단 가능성 경고</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span>데일리시큐 · 12월 1일(화)</span></p><h3><a href="https://www.dailysecu.com/news/articleView.html?idxno=209881" rel="noopener nofollow" target="_blank">더존비즈온 백업서버 해킹 여파로 한화커넥트도 정보 유출 우려</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span>SecurityWeek · 12월 1일(화)</span></p><h3><a href="https://www.securityweek.com/critical-wordpress-wp-rocket-vulnerability-exploited-days-after-patching/" rel="noopener nofollow" target="_blank">WordPress WP Rocket 치명적 취약점, 패치 후 며칠 만에 악용</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 30일(월) · CVE-2026-61500</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-61500" rel="noopener nofollow" target="_blank">Rejetto HFS 약한 난수 생성기 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 30일(월) · CVE-2026-125160</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-125160" rel="noopener nofollow" target="_blank">TYPO3 CMS 정보 노출 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 27일(금)</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-129243" rel="noopener nofollow" target="_blank">CVE-2026-129243: OSGeo GeoServer의 잘못된 권한 부여 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 27일(금)</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-120705" rel="noopener nofollow" target="_blank">CVE-2026-120705: OSGeo GeoServer의 XML 인젝션 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span class="tag tag-line">CVSS 9.8</span><span>NVD · 11월 26일(목) · CVE-2026-136716</span></p><h3><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-136716" rel="noopener nofollow" target="_blank">Drupal core 강제 탐색 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span class="tag tag-line">CVSS 9.8</span><span>NVD · 11월 26일(목) · CVE-2026-132165</span></p><h3><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-132165" rel="noopener nofollow" target="_blank">Drupal core 인증 누락 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 25일(수)</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-133311" rel="noopener nofollow" target="_blank">CVE-2026-133311: Mitel MiCollab 약한 인증 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 25일(수)</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-133275" rel="noopener nofollow" target="_blank">CVE-2026-133275: Mitel MiCollab 위험한 유형의 파일 무제한 업로드 취약점</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span>SecurityWeek · 12월 1일(화)</span></p><h3><a href="https://www.securityweek.com/react2keys-campaign-steals-50000-credentials-via-react2shell-exploitation/" rel="noopener nofollow" target="_blank">React2Keys Campaign Steals 50,000 Credentials via React2Shell Exploitation</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span>SecurityWeek · 12월 1일(화)</span></p><h3><a href="https://www.securityweek.com/canadian-government-detects-suspected-ai-assisted-cyberattack-warns-some-services-may-go-offline/" rel="noopener nofollow" target="_blank">캐나다 정부, AI 지원 사이버 공격 의심 사례 탐지 및 일부 서비스 중단 가능성 경고</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span>데일리시큐 · 12월 1일(화)</span></p><h3><a href="https://www.dailysecu.com/news/articleView.html?idxno=209881" rel="noopener nofollow" target="_blank">더존비즈온 백업서버 해킹 여파로 한화커넥트도 정보 유출 우려</a></h3></article><article class="briefing-item is-compact"><p class="item-meta"><span>SecurityWeek · 12월 1일(화)</span></p><h3><a href="https://www.securityweek.com/critical-wordpress-wp-rocket-vulnerability-exploited-days-after-patching/" rel="noopener nofollow" target="_blank">WordPress WP Rocket 치명적 취약점, 패치 후 며칠 만에 악용</a></h3></article></div></div>
+</section>
+<section class="story" id="how">
+  <div class="wrap">
+    <div class="section-head reveal"><p class="kicker">이렇게 써요</p><h2>아침에 한 번 열면, 오늘 볼 보안 소식이 끝나요</h2></div>
+    <div class="story-grid">
+      <div class="story-steps"><article class="story-step is-active" data-step="home">
+        <p class="step-number">01</p>
+        <h3>오늘의 보안 소식,<br>한 화면에</h3>
+        <p>사이버 위기 경보 단계, AI가 고른 주요 소식, 긴급 소식을 홈에서 바로 봐요.</p>
+        <a class="text-link" href="features/korean-briefing/">자세히 보기 →</a>
+        <div class="phone phone-step"><div class="phone-screen"><img src="assets/shots/home.webp" width="600" height="1304" alt="홈 화면: 경보 단계와 주요 소식" loading="lazy" decoding="async"></div></div>
+      </article><article class="story-step" data-step="exploited">
+        <p class="step-number">02</p>
+        <h3>지금 악용 중인 취약점,<br>따로 모아 봐요</h3>
+        <p>CISA KEV에 오른 취약점을 &#x27;악용 중&#x27; 필터 하나로 골라 봐요. 주요·전체로 넓혀 볼 수도 있어요.</p>
+        <a class="text-link" href="features/vulnerability-alerts/">자세히 보기 →</a>
+        <div class="phone phone-step"><div class="phone-screen"><img src="assets/shots/exploited.webp" width="600" height="1304" alt="취약점 탭: 악용 중 필터를 켠 CISA KEV 목록" loading="lazy" decoding="async"></div></div>
+      </article><article class="story-step" data-step="briefing">
+        <p class="step-number">03</p>
+        <h3>영어 기사도<br>한국어 한 줄 결론으로</h3>
+        <p>AI가 옮긴 제목과 한 줄 결론, 무슨 일인지, 왜 중요한지, 영향받는 대상을 원문 링크와 함께 보여 줘요.</p>
+        <a class="text-link" href="features/korean-briefing/">자세히 보기 →</a>
+        <div class="phone phone-step"><div class="phone-screen"><img src="assets/shots/briefing.webp" width="600" height="1304" alt="기사 상세: 한 줄 결론, 무슨 일이에요, 왜 중요해요" loading="lazy" decoding="async"></div></div>
+      </article><article class="story-step" data-step="response">
+        <p class="step-number">04</p>
+        <h3>대응 자료까지<br>한곳에</h3>
+        <p>같은 사건을 다룬 다른 보도와 확인된 취약점 정보를 묶어서, 원문을 찾아 헤매지 않게 해요.</p>
+        <a class="text-link" href="features/vulnerability-alerts/">자세히 보기 →</a>
+        <div class="phone phone-step"><div class="phone-screen"><img src="assets/shots/response.webp" width="600" height="1304" alt="대응 모아보기: 같은 사건 보도, 확인된 취약점 정보, 관련 기사" loading="lazy" decoding="async"></div></div>
+      </article><article class="story-step" data-step="interests">
+        <p class="step-number">05</p>
+        <h3>쓰는 기술만 골라<br>알림 받아요</h3>
+        <p>제품, 분야, 생태계를 고르면 그 소식만 알려 드려요. 악용 중인 취약점은 고르지 않아도 알려 드려요.</p>
+        <a class="text-link" href="features/interest-alerts/">자세히 보기 →</a>
+        <div class="phone phone-step"><div class="phone-screen"><img src="assets/shots/interests.webp" width="600" height="1304" alt="관심 기술 고르기: 제품, 분야, 생태계" loading="lazy" decoding="async"></div></div>
+      </article><article class="story-step" data-step="papers">
+        <p class="step-number">06</p>
+        <h3>보안 논문도<br>한국어 요약으로</h3>
+        <p>주간 연구 흐름과 최신 보안 논문을 분야별로 보고, 초록 이용이 허락된 논문은 한국어 요약까지 읽어요.</p>
+        <a class="text-link" href="features/paper-summaries/">자세히 보기 →</a>
+        <div class="phone phone-step"><div class="phone-screen"><img src="assets/shots/papers.webp" width="600" height="1304" alt="논문 탭: 주간 연구 흐름과 최신 논문" loading="lazy" decoding="async"></div></div>
+      </article></div>
+      <div class="story-phone" aria-hidden="true"><div class="story-glow"></div><div class="phone phone-story"><div class="phone-screen"><img class="is-active" data-shot="home" src="assets/shots/home.webp" width="600" height="1304" alt="" loading="lazy"><img class="" data-shot="exploited" src="assets/shots/exploited.webp" width="600" height="1304" alt="" loading="lazy"><img class="" data-shot="briefing" src="assets/shots/briefing.webp" width="600" height="1304" alt="" loading="lazy"><img class="" data-shot="response" src="assets/shots/response.webp" width="600" height="1304" alt="" loading="lazy"><img class="" data-shot="interests" src="assets/shots/interests.webp" width="600" height="1304" alt="" loading="lazy"><img class="" data-shot="papers" src="assets/shots/papers.webp" width="600" height="1304" alt="" loading="lazy"></div></div></div>
+    </div>
+  </div>
+</section>
+<section class="features" id="features"><div class="wrap">
+  <div class="section-head reveal"><p class="kicker">기능</p><h2>보안 소식을 따라가는 다섯 가지 방법</h2></div>
+  <div class="feature-grid"><a class="feature-card reveal" href="features/vulnerability-alerts/">
+      <img src="assets/icons/alert.webp" width="120" height="120" alt="" loading="lazy">
+      <h3>취약점 알림</h3><p>CISA KEV에 오른 악용 중 취약점과 긴급 소식을 바로 알려 드려요.</p><span class="text-link">자세히 보기 →</span></a><a class="feature-card reveal" href="features/korean-briefing/">
+      <img src="assets/icons/briefing.webp" width="120" height="120" alt="" loading="lazy">
+      <h3>한국어 브리핑</h3><p>해외 보안 기사도 한국어 제목과 한 줄 결론으로 읽어요.</p><span class="text-link">자세히 보기 →</span></a><a class="feature-card reveal" href="features/security-trends/">
+      <img src="assets/icons/trend.webp" width="120" height="120" alt="" loading="lazy">
+      <h3>보안 트렌드</h3><p>이번 주 많이 나온 주제와 낱말, 지난주보다 늘어난 흐름을 봐요.</p><span class="text-link">자세히 보기 →</span></a><a class="feature-card reveal" href="features/paper-summaries/">
+      <img src="assets/icons/paper.webp" width="120" height="120" alt="" loading="lazy">
+      <h3>보안 논문 요약</h3><p>최신 보안 논문과 주간 연구 흐름을 한국어로 훑어봐요.</p><span class="text-link">자세히 보기 →</span></a><a class="feature-card reveal" href="features/interest-alerts/">
+      <img src="assets/icons/interest.webp" width="120" height="120" alt="" loading="lazy">
+      <h3>관심 기술 알림</h3><p>쓰는 제품·분야·오픈소스 생태계를 고르면 그 소식만 알려 드려요.</p><span class="text-link">자세히 보기 →</span></a></div></div></section>
+<section class="audiences" id="for"><div class="wrap">
+  <div class="section-head reveal"><p class="kicker">누구에게 맞나요</p><h2>보는 자리마다 필요한 소식이 달라요</h2></div>
+  <div class="audience-grid"><a class="audience-card reveal" href="for/security-practitioners/">
+      <img src="assets/covers/vulnerability.webp" width="640" height="320" alt="" loading="lazy">
+      <div><h3>보안 실무자</h3><p>악용 중 취약점, 긴급 알림, 대응 자료 묶음으로 취약점 관리를 빠르게.</p></div></a><a class="audience-card reveal" href="for/privacy-officers/">
+      <img src="assets/covers/privacy.webp" width="640" height="320" alt="" loading="lazy">
+      <div><h3>개인정보보호 담당자</h3><p>개인정보 유출·랜섬웨어·정책 소식을 주제별로 모아 봐요.</p></div></a><a class="audience-card reveal" href="for/developers/">
+      <img src="assets/covers/supply-chain.webp" width="640" height="320" alt="" loading="lazy">
+      <div><h3>개발자</h3><p>npm·PyPI·Maven 같은 생태계별 GitHub 보안 권고를 골라 받아요.</p></div></a><a class="audience-card reveal" href="for/it-operators/">
+      <img src="assets/covers/remote-access.webp" width="640" height="320" alt="" loading="lazy">
+      <div><h3>IT 운영자</h3><p>운영 중인 장비·서버 제품의 보안 공지를 놓치지 않아요.</p></div></a><a class="audience-card reveal" href="for/students/">
+      <img src="assets/covers/general.webp" width="640" height="320" alt="" loading="lazy">
+      <div><h3>보안 공부하는 학생</h3><p>보안 트렌드와 논문 요약으로 지금 업계의 흐름을 따라가요.</p></div></a></div></div></section>
+<section class="principles band-dark">
+  <div class="wrap"><div class="section-head reveal"><p class="kicker">믿고 볼 수 있게</p><h2>정리는 짧게, 근거는 늘 원문으로</h2></div>
+  <ol class="principle-list"><li class="reveal"><b>01</b><h3>공개 출처만 모아요</h3><p>KISA, 제품 공식 보안 공지, NVD 같은 공개 자료만 수집해요.</p></li><li class="reveal"><b>02</b><h3>버전 숫자는 원문 그대로</h3><p>영향 버전과 조치 버전은 원문에 있는 값만 실어요. 원문에 없으면 없다고 보여 줘요.</p></li><li class="reveal"><b>03</b><h3>모든 정리에 원문 링크</h3><p>기사 본문은 옮겨 싣지 않아요. 제목, 직접 쓴 요약, 원문 링크로 바로 확인하게 해요.</p></li><li class="reveal"><b>04</b><h3>수집이 늦어도 화면은 열려요</h3><p>요약이 아직 없거나 수집이 실패한 소식도 원문 링크로 볼 수 있어요.</p></li></ol></div>
+</section>
+<section class="briefing-teaser">
+  <div class="wrap">
+    <div class="section-head reveal"><p class="kicker">이번 주 보안 브리핑 · 11월 25일(수) ~ 12월 1일(화)</p><h2>지난 7일, 악용이 확인된 취약점</h2>
+      <p>CISA KEV에 새로 오른 취약점 13건 중 일부예요. 제목을 누르면 원문으로 가요.</p></div>
+    <div class="briefing-list reveal"><article class="briefing-item"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 30일(월) · CVE-2026-61500</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-61500" rel="noopener nofollow" target="_blank">Rejetto HFS 약한 난수 생성기 취약점</a></h3><p class="item-summary">Rejetto HTTP File Server에서 인증 없이 관리자 세션을 위조해 코드를 실행할 수 있어요.</p></article><article class="briefing-item"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 30일(월) · CVE-2026-125160</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-125160" rel="noopener nofollow" target="_blank">TYPO3 CMS 정보 노출 취약점</a></h3><p class="item-summary">TYPO3 CMS에서 인증 없이 업로드 저장 경로를 알아낼 수 있어요.</p></article><article class="briefing-item"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 27일(금)</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-129243" rel="noopener nofollow" target="_blank">CVE-2026-129243: OSGeo GeoServer의 잘못된 권한 부여 취약점</a></h3><p class="item-summary">GeoServer에서 인증 없이 원격 공격자가 보호된 작업을 실행할 수 있어요.</p></article><article class="briefing-item"><p class="item-meta"><span class="tag tag-mint">악용 중</span><span>CISA KEV · 11월 27일(금)</span></p><h3><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-120705" rel="noopener nofollow" target="_blank">CVE-2026-120705: OSGeo GeoServer의 XML 인젝션 취약점</a></h3><p class="item-summary">OSGeo GeoServer에서 인증 없이 로컬 텍스트 파일을 읽거나 외부 URL을 가져올 수 있어요.</p></article></div>
+    <a class="button-outline" href="briefing/">이번 주 브리핑 전체 보기 →</a>
+  </div>
+</section>
+<section class="faq" id="faq"><div class="wrap faq-grid">
+  <div class="section-head reveal"><p class="kicker">자주 묻는 질문</p><h2>궁금한 점을 모았어요</h2></div>
+  <div class="faq-list reveal"><details class="faq-item"><summary>시큐브리프(SecBrief)는 어떤 앱인가요?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>KISA 보호나라, CISA KEV, NVD, GitHub 보안 권고, 국내외 보안 매체 같은 공개 출처의 보안 소식과 취약점을 모아 한국어 한 줄 결론과 원문 링크로 보여 주는 앱이에요.</p></details><details class="faq-item"><summary>어떤 출처를 모으나요?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>KISA 보호나라·취약점 정보·보고서, CISA KEV, NVD, GitHub 보안 권고, Ubuntu·Debian·Red Hat 보안 공지, Node.js 보안 릴리스, 보안뉴스·데일리시큐 같은 국내 매체와 BleepingComputer·The Hacker News 같은 해외 매체를 모아요. 논문은 arXiv, IACR ePrint, USENIX Security, NDSS, KCI를 봐요.</p></details><details class="faq-item"><summary>AI 요약을 그대로 믿어도 되나요?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>요약은 빨리 훑어보는 용도예요. 조치하기 전에는 꼭 원문을 확인해 주세요. 영향 버전과 조치 버전은 원문에 있는 값만 싣고, 모든 소식에 원문 링크를 붙여요.</p></details><details class="faq-item"><summary>관심 기술 알림은 어떻게 받나요?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>앱에서 쓰는 제품, 분야, 오픈소스 생태계를 고르면 그 소식만 알려 드려요. 지금 악용 중인 취약점은 고르지 않아도 알려 드리고, 방해 금지 시간과 아침 요약도 정할 수 있어요.</p></details><details class="faq-item"><summary>가입해야 쓸 수 있나요?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>가입하지 않아도 소식과 취약점을 바로 볼 수 있어요.</p></details><details class="faq-item"><summary>무료인가요?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>내려받기는 무료예요.</p></details><details class="faq-item"><summary>어떤 기기에서 쓸 수 있나요?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>iPhone은 App Store에서 받을 수 있어요. Android는 Google Play 출시를 준비하고 있어요.</p></details></div></div></section>
+<section class="final band-dark"><div class="final-art" aria-hidden="true"></div>
+  <div class="wrap final-inner"><img src="assets/icon/icon-512.png" width="88" height="88" alt="" loading="lazy" class="final-icon">
+  <h2>오늘 볼 보안 소식,<br><em>시큐브리프에서 한 번에.</em></h2>
+  <div class="store-buttons store-light"><a class="store-button store-primary" href="https://apps.apple.com/kr/app/id6837211510" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.5 2.1-3.7 2.2-3.8-1.2-1.7-3-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8 2.2-1.3 3.1-2.5c1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.2zM13.9 5.2c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span><small>App Store에서</small>내려받기</span></a><span class="store-button store-secondary is-pending" aria-disabled="true"><svg width="18" height="20" viewBox="0 0 24 26" fill="currentColor" aria-hidden="true"><path d="M1 1.5v23l12-11.5zM14.5 14.4l3 2.9-13 7.4zM14.5 11.6l-10-10.3 13 7.4zM19 10l3.4 2c.8.5.8 1.5 0 2L19 16l-3.3-3z"/></svg><span><small>Google Play</small>출시 준비 중</span></span></div></div></section>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="./"><img src="assets/icon/favicon-180.png" width="30" height="30" alt="" loading="lazy">시큐브리프</a>
+      <p>SecBrief · 보안 뉴스·취약점 알림을 한국어 한 줄로</p>
+    </div>
+    <nav aria-label="기능"><h2>기능</h2><a href="features/vulnerability-alerts/">취약점 알림</a><a href="features/korean-briefing/">한국어 브리핑</a><a href="features/security-trends/">보안 트렌드</a><a href="features/paper-summaries/">보안 논문 요약</a><a href="features/interest-alerts/">관심 기술 알림</a><a href="briefing/">이번 주 보안 브리핑</a></nav>
+    <nav aria-label="누구에게"><h2>누구에게</h2><a href="for/security-practitioners/">보안 실무자</a><a href="for/privacy-officers/">개인정보보호 담당자</a><a href="for/developers/">개발자</a><a href="for/it-operators/">IT 운영자</a><a href="for/students/">보안 공부하는 학생</a></nav>
+    <nav aria-label="안내"><h2>안내</h2><a href="privacy.html">개인정보처리방침</a><a href="terms.html">이용약관</a><a href="support.html">문의·지원</a><a href="delete-data.html">데이터 삭제</a></nav>
+  </div>
+  <div class="wrap footer-business">
+    <p>상호 콜리랩(KOLLYLAB) · 대표 서새찬 · 사업자등록번호 331-37-01670 · 통신판매업 신고 제2026-서울강남-06142호 · 문의 <a href="mailto:chan4760@gmail.com">chan4760@gmail.com</a></p>
+    <p>시큐브리프는 공개된 보안 자료만 모아요. 기사 본문은 싣지 않고 원문 링크로 안내해요. © 2026 콜리랩(KOLLYLAB)</p>
+  </div>
+</footer>
+</body>
+</html>
