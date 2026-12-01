@@ -36,6 +36,7 @@ export function NewsScreen() {
       <ArticleInfiniteList
         articlePagesQuery={articlePagesQuery}
         listPurpose="feed"
+        hasFeedAds
         hasLeadCard
         impliedKind={baseFilter.kind}
         skeletonVariant="articleRows"

@@ -268,6 +268,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `PRICE_OPENAI_INPUT_PER_1M`, `PRICE_OPENAI_OUTPUT_PER_1M` | 없음 | 0.10, 0.50 (기본 모델 `gpt-6-luna` 요금, 모델을 바꾸면 같이 바꿈) |
 | `PRICE_GOOGLE_INPUT_PER_1M`, `PRICE_GOOGLE_OUTPUT_PER_1M` | 없음 | 0.30, 2.50 (기본 모델 `gemini-3.5-flash-lite` 요금, 생각 토큰도 출력 단가) |
 | `URGENT_ALERT_ENABLED` | 없음 (`push.enabled=false` 면 이 값과 무관하게 꺼짐) | true |
+| `AD_ENABLED` (앱 광고 원격 끄기, #231) | 없음. 앱은 `GET /api/v1/ads/config` → `{isAdEnabled}` 로 실행마다 읽음 | false (꺼져 있으면 앱이 동의 창·광고 요청을 하지 않음) |
 
 - 비밀 종류는 AES-256-GCM 으로 암호화해 저장한다 (`enc:v1:` + Base64(nonce ‖ 암호문 ‖ tag), AAD = 설정 키 이름). 값은 화면·이력·감사 기록·로그에 남기지 않는다.
 - 키는 제공자(Anthropic·OpenAI·Google)별 목록의 우선순위대로 쓰고 401·402·403·429·529·5xx·연결 실패·크레딧 부족이면 다음 키로 넘어간다 (실패한 키는 5분 뒤로 미룸). 호출마다 `ai_call_log` 에 제공자·모델·키 별명과 함께 1행이 남는다. 이 순회·기록은 `AiApiKeyCallRunner` 한 곳이 맡는다.
