@@ -217,6 +217,22 @@ describe('기기 알림 연동은 한 곳', () => {
   });
 });
 
+describe('광고 SDK 는 한 곳 (#231)', () => {
+  test('react-native-google-mobile-ads·expo-tracking-transparency 는 features/ads 의 SDK 시작·네이티브 광고 칸에서만 import 한다', () => {
+    const adSdkPattern = /from '(react-native-google-mobile-ads|expo-tracking-transparency)'/;
+    expect(listSourceFiles('').filter((file) => adSdkPattern.test(readSource(file))).sort()).toEqual([
+      path.join('features', 'ads', 'ad-sdk.ts'),
+      path.join('features', 'ads', 'feed-native-ad.tsx'),
+    ]);
+  });
+
+  test('네이티브 전용 광고 파일마다 웹 대체 파일이 있다 (웹 묶음에 광고 SDK 가 들어가지 않게)', () => {
+    for (const fileName of ['ad-sdk.web.ts', 'feed-native-ad.web.tsx']) {
+      expect(fs.existsSync(path.join(SOURCE_ROOT, 'features', 'ads', fileName))).toBe(true);
+    }
+  });
+});
+
 describe('기기 저장소는 한 곳', () => {
   test('AsyncStorage 는 data/sources/device-json-storage.ts 에서만 import 한다 (키 목록 DEVICE_STORAGE_KEYS)', () => {
     expect(listSourceFiles('').filter((file) => /from '@react-native-async-storage\/async-storage'/.test(readSource(file)))).toEqual([

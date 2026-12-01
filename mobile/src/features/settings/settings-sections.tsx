@@ -5,6 +5,8 @@ import { appInfo, toAppVersionLabel } from '@/core/config/app-info';
 import { supportLinks, toContactMailUrl } from '@/core/config/support-links';
 import { SbListRow, SbSectionHeader } from '@/design';
 
+import { useAdReadiness } from '../ads/ad-readiness-store';
+import { showAdPrivacyOptions } from '../ads/ad-sdk';
 import { openOriginalArticle } from '../articles/open-original-article';
 import { openFeedbackScreen } from '../feedback/feedback-launch';
 import { DigestSettingsSection, InterestEntrySection } from '../interests/interest-settings-section';
@@ -86,7 +88,7 @@ function SettingsContactSection() {
   );
 }
 
-/** 앱 정보 구역: 버전·빌드 > 개인정보처리방침 > 이용약관 > 수집 출처(요약, 누르면 출처별 화면) > AI 번역 안내 */
+/** 앱 정보 구역: 버전·빌드 > 개인정보처리방침 > 이용약관 > (광고 개인정보 설정) > 수집 출처(요약, 누르면 출처별 화면) > AI 번역 안내 */
 function SettingsAppInfoSection() {
   const versionLabel = toAppVersionLabel(appInfo.version, appInfo.buildNumber);
   return (
@@ -105,6 +107,7 @@ function SettingsAppInfoSection() {
         accessibilityLabel="이용약관 열기"
         onPress={() => openOriginalArticle(supportLinks.termsUrl)}
       />
+      <AdPrivacyOptionsRow />
       <CollectSourceSummaryRow />
       <SbListRow
         title="해외 소식 제목은 AI 가 번역해요"
@@ -130,6 +133,20 @@ function CollectSourceSummaryRow() {
       trailingIconName={NEXT_ICON_NAME}
       accessibilityLabel={`수집 출처 열기, ${summaryDetail}`}
       onPress={() => router.push(APP_ROUTES.collectSources)}
+    />
+  );
+}
+
+/** 광고 개인정보 설정 행 (#231): Google 동의가 바꿀 수 있게 하라고 한 지역(EEA·영국·미국 일부 주)에서만 보임 */
+function AdPrivacyOptionsRow() {
+  const { isPrivacyOptionsRequired } = useAdReadiness();
+  if (!isPrivacyOptionsRequired) return null;
+  return (
+    <SbListRow
+      title="광고 개인정보 설정"
+      trailingIconName={NEXT_ICON_NAME}
+      accessibilityLabel="광고 개인정보 설정 열기"
+      onPress={() => void showAdPrivacyOptions().catch((error: unknown) => console.warn('[ads] privacy options failed', error))}
     />
   );
 }

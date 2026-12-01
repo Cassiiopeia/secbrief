@@ -170,7 +170,12 @@ public enum ConfigKey {
     // KCI 학술지 ID (sereId, 쉼표 구분): KCI 기관정보 서비스의 기관학술지 조회로 확인
     KCI_JOURNAL_IDS(ConfigGroup.PAPER, "KCI 학술지 ID 목록",
             "수집할 국내 보안 학술지의 KCI 학술지 ID(sereId)를 쉼표로 적어 주세요. 비어 있으면 KCI 출처는 수집하지 않아요.",
-            ConfigValueRule.optionalText(500), "", null, false);
+            ConfigValueRule.optionalText(500), "", null, false),
+
+    // 앱 광고 원격 끄기 (#231): 앱은 GET /api/v1/ads/config 로 읽고, 꺼져 있으면 동의 창·광고 요청 모두 하지 않음
+    AD_ENABLED(ConfigGroup.APP_AD, "앱 광고 보이기",
+            "끄면 앱이 광고를 부르지 않고 동의 창도 띄우지 않아요. 앱은 다음 실행 때 바뀐 값을 읽어요.",
+            ConfigValueRule.toggle(), "false", null, false);
 
     private final ConfigGroup group;
     // 화면 표시 이름·설명 (해요체)
