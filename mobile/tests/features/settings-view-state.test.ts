@@ -1,12 +1,13 @@
 /**
- * 설정: 문의 메일 주소(앱 버전 제목), 지원 페이지와 같은 주소, 출처 행 문구 3종
+ * 설정: 문의 메일 주소(앱 버전 제목), 지원 페이지와 같은 주소, 출처 행 문구 3종, 출처 요약, 버전·빌드 표시
  */
 import * as fs from 'fs';
 import * as path from 'path';
 
 import { supportLinks, toContactMailUrl } from '@/core/config/support-links';
 import type { CollectSourceStatus } from '@/data/models/collect-source-status';
-import { toSourceStatusRowView } from '@/features/settings/settings-view-state';
+import { toAppVersionLabel } from '@/core/config/app-info';
+import { toSourceStatusRowView, toSourceStatusSummaryView } from '@/features/settings/settings-view-state';
 
 import { NOW } from './briefing-item-fixtures';
 
@@ -49,4 +50,16 @@ test('한 번도 못 모은 출처', () => {
 });
 test('마지막 시도 실패', () => {
   expect(toSourceStatusRowView({ ...kisaStatus, isLastCollectSucceeded: false }, NOW).detail).toMatch(/다음 주기에 다시 모아요$/);
+});
+test('출처 요약: 모두 정상', () => {
+  expect(toSourceStatusSummaryView([kisaStatus, ghsaStatus])).toEqual({ detail: '2곳 모두 정상', hasDelayedSource: false });
+});
+test('출처 요약: 실패·아직 못 모은 출처는 지연', () => {
+  const statuses = [kisaStatus, { ...ghsaStatus, isLastCollectSucceeded: false }, { ...kisaStatus, code: 'NVD', lastCollectedAt: undefined }];
+  expect(toSourceStatusSummaryView(statuses)).toEqual({ detail: '3곳 중 2곳 지연', hasDelayedSource: true });
+});
+test('버전·빌드 표시', () => {
+  expect(toAppVersionLabel('0.15.0', '33')).toBe('0.15.0 (빌드 33)');
+  expect(toAppVersionLabel('0.15.0', undefined)).toBe('0.15.0');
+  expect(toAppVersionLabel('0.15.0', '')).toBe('0.15.0');
 });

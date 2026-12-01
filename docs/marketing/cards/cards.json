@@ -1,0 +1,148 @@
+{
+  "_comment": "홍보 카드 정의. 문구 원본은 docs/marketing/04-hook-copy-bank.md, 바꾸면 render_cards.py 다시 실행",
+  "cards": [
+    {
+      "id": "sq-launch",
+      "layout": "headline",
+      "width": 1080,
+      "height": 1080,
+      "background": "square-dark.png",
+      "eyebrow": "보안 소식 한국어 브리핑",
+      "headline": "보안 공지,\n아직도 사이트\n다섯 곳 돌면서\n보세요?",
+      "body": "KISA · CISA KEV · NVD · GitHub 권고\n제조사 공지까지 한 앱에서 봐요",
+      "footer": "",
+      "textWidthPercent": 56
+    },
+    {
+      "id": "sq-exploited",
+      "layout": "headline",
+      "width": 1080,
+      "height": 1080,
+      "background": "square-dark.png",
+      "eyebrow": "악용 중 알림",
+      "headline": "공격이 이미\n시작된 취약점부터\n먼저 알려 드려요",
+      "body": "CISA KEV 등재 · KISA 긴급 공지는\n관심 기술을 안 골라도 바로 알려요",
+      "footer": "",
+      "textWidthPercent": 56
+    },
+    {
+      "id": "sq-briefing",
+      "layout": "headline",
+      "width": 1080,
+      "height": 1080,
+      "background": "square-dark.png",
+      "eyebrow": "AI 브리핑",
+      "headline": "긴 권고문 대신\n핵심부터 읽어요",
+      "body": "무슨 일 · 왜 중요 · 영향 대상 · 대응 안내\n모든 브리핑에 원문 링크가 붙어요",
+      "footer": "",
+      "textWidthPercent": 56
+    },
+    {
+      "id": "sq-interest",
+      "layout": "notification",
+      "width": 1080,
+      "height": 1080,
+      "background": "square-dark.png",
+      "textWidthPercent": 80,
+      "eyebrow": "관심 기술 알림",
+      "headline": "관심 기술로 고른\n소식, 이렇게 와요",
+      "headlineSize": 66,
+      "notifications": [
+        {
+          "title": "악용 중 · Rejetto HFS",
+          "time": "지금",
+          "text": "인증 없이 관리자 세션을 위조해 코드를 실행할 수 있어요."
+        },
+        {
+          "title": "아침 요약",
+          "time": "오전 8:00",
+          "text": "급하지 않은 관심 기술 소식을 하루 한 번 모아 드려요."
+        }
+      ],
+      "footer": ""
+    },
+    {
+      "id": "sq-papers",
+      "layout": "headline",
+      "width": 1080,
+      "height": 1080,
+      "background": "square-dark.png",
+      "eyebrow": "보안 논문",
+      "headline": "새 보안 논문도\n한국어로\n훑어봐요",
+      "body": "arXiv · IACR ePrint · USENIX · NDSS · KCI\n초록 이용이 허락된 논문은 한국어 요약까지",
+      "footer": "",
+      "textWidthPercent": 56
+    },
+    {
+      "id": "sq-tester",
+      "layout": "headline",
+      "width": 1080,
+      "height": 1080,
+      "background": "square-dark.png",
+      "eyebrow": "Android 테스터 모집",
+      "headline": "Play 정식 출시까지\n테스터 한 분이\n더 필요해요",
+      "body": "구글 계정 메일만 알려 주세요\n14일 동안 테스트에 참여해 주시면 돼요",
+      "footer": "",
+      "textWidthPercent": 56
+    },
+    {
+      "id": "og-launch",
+      "alsoWriteTo": [
+        "site/og-image.png"
+      ],
+      "layout": "headline",
+      "width": 1200,
+      "height": 630,
+      "background": "wide-dark.png",
+      "textWidthPercent": 60,
+      "eyebrow": "보안 소식 한국어 브리핑",
+      "headline": "흩어진 보안 공지,\n한 앱에서 한국어로",
+      "headlineSize": 84,
+      "body": "KISA · CISA KEV · NVD · GitHub 권고 · 논문",
+      "bodySize": 38,
+      "scale": 0.82
+    },
+    {
+      "id": "og-tester",
+      "layout": "headline",
+      "width": 1200,
+      "height": 630,
+      "background": "wide-dark.png",
+      "textWidthPercent": 60,
+      "eyebrow": "Android 테스터 모집",
+      "headline": "정식 출시 전에\n먼저 써 보세요",
+      "headlineSize": 84,
+      "body": "구글 계정 메일만 있으면 돼요",
+      "bodySize": 38,
+      "scale": 0.82
+    },
+    {
+      "id": "video-title",
+      "layout": "headline",
+      "width": 1920,
+      "height": 1080,
+      "background": "hero-dark.png",
+      "contentAnchor": "bottom",
+      "textWidthPercent": 75,
+      "eyebrow": "시큐브리프",
+      "headline": "흩어진 보안 소식을\n핵심만 한국어로",
+      "headlineSize": 88,
+      "footer": "보안 뉴스 · 취약점 알림",
+      "scale": 1.1
+    },
+    {
+      "id": "video-end",
+      "layout": "headline",
+      "width": 1920,
+      "height": 1080,
+      "background": "hero-dark.png",
+      "contentAnchor": "bottom",
+      "textWidthPercent": 75,
+      "eyebrow": "무료 · 가입 없이 바로",
+      "headline": "시큐브리프를\n지금 찾아보세요",
+      "headlineSize": 88,
+      "footer": "App Store · Google Play · 검색: 시큐브리프 · SecBrief",
+      "scale": 1.1
+    }
+  ]
+}

@@ -21,7 +21,7 @@ mobile/
 
 ## 화면 구성
 
-하단 탭 6개 + 탭 밖 스택 화면 10개. 기사를 누르면 브라우저가 아니라 앱 안 상세를 연다 (원문은 상세의 원문 보기 버튼).
+하단 탭 6개 + 탭 밖 스택 화면 12개. 기사를 누르면 브라우저가 아니라 앱 안 상세를 연다 (원문은 상세의 원문 보기 버튼).
 
 | 라우트 | 화면 | 역할 |
 |---|---|---|
@@ -30,7 +30,9 @@ mobile/
 | `(tabs)/vulnerability` | 취약점 | 주요만 / 악용 중 / 전체, 출처 묶음 칩(내 기술·+N), 생태계·분야 칩, 오픈소스는 주요 카드 + 그 밖 한 줄 행 (#93). `?group=&segment=&fieldCode=&ecosystemCode=&today=1` 로 열 수 있음 |
 | `(tabs)/explore` | 탐색 | 검색 들머리, 키워드 순위, 주제 동향, 행사 소식 |
 | `(tabs)/papers` | 논문 | 보안 논문 (#193): 주간 연구 흐름(많은 분야 3개 막대 + 단락, 자세히 보기) > 분야 칩(서버 분야) > 새 논문 묶음 알림 알약 > 최신 논문 무한 목록(cursor) |
-| `(tabs)/settings` | 더보기 | 알림 설정(새 논문 묶음 포함), 출처, 문의, 약관, 앱 정보 |
+| `(tabs)/settings` | 더보기 | 알림 설정(새 논문 묶음 포함) > 문의 > 앱 정보(버전·빌드, 개인정보처리방침, 이용약관, 수집 출처 요약, AI 번역 안내). 내용은 `SettingsSections` 하나 (#230) |
+| `app-settings` | 설정 | 더보기와 같은 `SettingsSections` 를 뒤로 머리 아래에. 프로필 톱니에서 여는 자리 (#127) |
+| `collect-sources` | 수집 출처 | 요약(N곳 모두 정상 / N곳 중 M곳 지연: 마지막 시도 실패·아직 못 모음) > 출처별 지역·종류·마지막 갱신 (#230) |
 | `articles/[articleId]` | 기사 상세 | AI 브리핑(한 줄 결론, 무슨 일, 왜 중요, 영향 대상, 대응 — 없으면 이전 요약 카드), 확인된 정보, 대응 모아보기(공식 대응 > 확인된 취약점 정보 > 관련 기사, 비면 함께 보면 좋은 소식), 아래 줄 원문 보기·원문 링크 복사·공유. `?focus=responseGuide` 면 대응 모아보기로 내려감 |
 | `alert-level` | 사이버위기 경보 | 지금 단계(5단계 막대, 시작일, 한 줄 뜻) > 이번 주 위협 숫자 3개(악용 중 KEV·긴급·KISA 보안공지, 누르면 목록) > 해외 지표(CIS MS-ISAC, SANS InfoCon) > 변경 이력(최근 5건 > 더 보기). KISA 경보단계 글을 누르면 기사 상세 대신 여기로 |
 | `search` | 검색 | 글자·의미 검색, 요즘 키워드 |
@@ -63,6 +65,8 @@ mobile/
 - 대응 모아보기 문구(구역 이름·설명·묶인 이유)는 `features/response-guide/response-guide-texts.ts` 가 단일 원본이다. 행은 `ResponseGuideRow` 하나를 기사 상세와 알림 상세가 함께 쓴다.
 - 논문 (#193): API 는 `data/sources/paper-source.ts` 한 곳, 분야 이름은 서버 `GET /api/v1/papers/topics` 만 쓴다 (앱에 분야 목록·이름을 두지 않음). 새 논문 묶음 알림 설정은 기기(`secbrief.paperDigest`)와 `PUT /api/v1/push-devices/paper-digest` 에 저장하고, 문구·켜기 규칙은 `features/papers/paper-digest-view-state.ts` 한 곳 (빈 분야 목록 = 모든 분야, 기본 꺼짐).
 - 시각 선택기는 디자인 시스템 `SbTimePickerRow` 한 곳: iOS 행 안 SwiftUI 선택기(`@expo/ui/swift-ui` `DatePicker`, 읽기 도우미 문구를 선택기에 붙임, #119), Android 시각 창(`@expo/ui/community/datetime-picker`), 웹은 글자만.
+
+- 광고 (#231, `docs/superpowers/specs/2026-12-01-admob-design.md`): 소식 탭 목록에만 네이티브 광고(앞 6건 뒤 첫 광고, 15건 간격, 최대 3개, `features/ads/feed-ad-slots.ts`). 기사 상세·전면·앱 시작 광고 없음. 시작 순서는 서버 스위치(`GET /api/v1/ads/config`, 관리자 `AD_ENABLED`, 기본 꺼짐) > UMP 동의 > iOS ATT > SDK 시작 (`AdLaunchEffect`). 광고 SDK import 는 `features/ads/ad-sdk.ts`·`feed-native-ad.tsx` 두 곳만, 둘 다 `.web` 대체 파일이 있음. 광고 단위 ID 는 `core/config/ad-config.ts`(개발 = Google 테스트 단위), 앱 ID 는 app.json 플러그인 (지금은 Google 샘플, 출시 전 교체).
 
 의존 방향: `core ← data ← features · design ← app`. 계층 밖은 `@/계층/...` 로만 import 한다.
 
