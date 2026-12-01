@@ -32,8 +32,8 @@
       "height": 1080,
       "background": "square-dark.png",
       "eyebrow": "AI 브리핑",
-      "headline": "긴 권고문 대신\n한 줄 결론부터",
-      "body": "무슨 일 · 왜 중요한지 · 영향 대상 · 대응\n모든 브리핑에 원문 링크가 붙어요",
+      "headline": "긴 권고문 대신\n핵심부터 읽어요",
+      "body": "무슨 일 · 왜 중요 · 영향 대상 · 대응 안내\n모든 브리핑에 원문 링크가 붙어요",
       "footer": "",
       "textWidthPercent": 56
     },
@@ -45,7 +45,7 @@
       "background": "square-dark.png",
       "textWidthPercent": 80,
       "eyebrow": "관심 기술 알림",
-      "headline": "내가 쓰는 제품에\n해당하면, 이렇게 와요",
+      "headline": "관심 기술로 고른\n소식, 이렇게 와요",
       "headlineSize": 66,
       "notifications": [
         {
@@ -125,7 +125,7 @@
       "contentAnchor": "bottom",
       "textWidthPercent": 75,
       "eyebrow": "시큐브리프",
-      "headline": "흩어진 보안 소식을\n한 줄 결론으로",
+      "headline": "흩어진 보안 소식을\n핵심만 한국어로",
       "headlineSize": 88,
       "footer": "보안 뉴스 · 취약점 알림",
       "scale": 1.1
