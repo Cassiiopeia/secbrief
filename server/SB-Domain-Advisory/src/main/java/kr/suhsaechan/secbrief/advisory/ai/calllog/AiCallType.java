@@ -19,7 +19,9 @@ public enum AiCallType {
     PAPER_SUMMARY("논문 요약"),
     PAPER_SUMMARY_REPAIR("논문 요약 고쳐 쓰기"),
     PAPER_TITLE_CLASSIFICATION("논문 제목 분류"),
-    PAPER_TREND("논문 트렌드");
+    PAPER_TREND("논문 트렌드"),
+    // 검증에 걸린 트렌드 단락 고쳐 쓰기 (단락마다 최대 1회, #213)
+    PAPER_TREND_REPAIR("논문 트렌드 고쳐 쓰기");
 
     private final String label;
 }

@@ -39,10 +39,14 @@ public final class PaperSummaryPrompt {
             - Use ONLY facts stated in the abstract or title. Never add numbers, versions, datasets, products or claims that are not there.
             - Numbers (percentages, counts, speedups, versions) may appear only if the same number appears in the abstract or title.
             - Do not copy abstract sentences. Rewrite in your own words.
-            - Korean 해요체 is not needed; write plain noun-ending sentences (예: "~를 제안함", "~를 확인함"). Use Hangul, no Hanja.
-            - translatedTitle: natural Korean title, keep product/algorithm names in English, at most 80 characters.
+            - Write oneLine, problem, approach and result in polite informal Korean (해요체): every sentence ends in "~요."
+              (예: "~를 제안했어요.", "~를 확인했어요.", "~할 수 있게 했어요."). Never noun or memo endings such as "~함", "~음", "~됨",
+              and never "~습니다" or "~다". Use Hangul, no Hanja.
+            - translatedTitle: natural Korean title (a noun phrase, not a sentence), keep product/algorithm names in English, at most 80 characters.
             - oneLine: one sentence, at most %d characters, what the paper contributes.
+              (style only, not content: "새 표본 추출 방식으로 기존 기법을 그래프 학습에도 쓸 수 있게 했어요.", not "~적용 가능하게 함")
             - problem: what problem it tackles. approach: how. result: what it found or achieved. Each at most %d characters.
+              (style only: problem "기존 방식은 노드끼리 영향을 주고받는 구조를 다루기 어려워요.", not "~다루기 어려움")
             - topicCode: the single best code from the topic choices.
             - keywords: up to %d short Korean or English terms.
             """.formatted(MAXIMUM_ONE_LINE_LENGTH, MAXIMUM_KEY_POINT_LENGTH, MAXIMUM_KEYWORD_COUNT);

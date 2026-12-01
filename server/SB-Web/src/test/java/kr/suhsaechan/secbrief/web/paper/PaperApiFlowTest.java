@@ -41,7 +41,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 논문 공개 API (DB): 분야 목록, 목록(분야 조건·커서), 상세(숨기면 404), 어떤 응답에도 초록 원문 없음,
- * 주간 트렌드(건수는 늘, 단락은 게시 뒤에만, 주기 작업은 건수 매번 다시 계산·단락 1번)
+ * 주간 트렌드(건수는 늘, 단락은 게시 뒤에만, 주기 작업은 건수 매번 다시 계산·단락 1번, 문체 규칙에 걸린 자동 초안만 다시 씀)
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -142,7 +142,7 @@ class PaperApiFlowTest extends PostgresContainerTestSupport {
     @Test
     void showsTrendCountsAlwaysAndParagraphOnlyAfterPublish() throws Exception {
         given(paperTrendWriter.isAvailable()).willReturn(true);
-        given(paperTrendWriter.write(any())).willReturn(Optional.of("가상 방어 연구가 많았음"));
+        given(paperTrendWriter.write(any())).willReturn(Optional.of("가상 방어 연구가 많았어요."));
 
         int writtenCount = paperTrendService.generateWeek(lastWeekStartDate);
 
@@ -161,7 +161,7 @@ class PaperApiFlowTest extends PostgresContainerTestSupport {
                 .publish("tester", Instant.now()));
 
         mockMvc.perform(get("/api/v1/papers/trends").param("weekStartDate", lastWeekStartDate.toString()))
-                .andExpect(jsonPath("$.data.topics[0].trendSummary").value("가상 방어 연구가 많았음"));
+                .andExpect(jsonPath("$.data.topics[0].trendSummary").value("가상 방어 연구가 많았어요."));
         mockMvc.perform(get("/api/v1/papers/trends").param("weekStartDate", "2001-01-01"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.errorCode").value("PAPER_TREND_NOT_FOUND"));
@@ -172,7 +172,7 @@ class PaperApiFlowTest extends PostgresContainerTestSupport {
     @Test
     void refreshesLastWeekCountsAfterPapersArriveAndWritesSummaryOnce() throws Exception {
         given(paperTrendWriter.isAvailable()).willReturn(true);
-        given(paperTrendWriter.write(any())).willReturn(Optional.of("가상 방어 연구가 많았음"));
+        given(paperTrendWriter.write(any())).willReturn(Optional.of("가상 방어 연구가 많았어요."));
 
         // 수집 전 주기 작업: 0건 행 생성 (#209 운영 상태)
         paperTestPapers.clear();
@@ -196,6 +196,29 @@ class PaperApiFlowTest extends PostgresContainerTestSupport {
         assertThat(paperTrendService.refreshLastWeek()).isZero();
         verify(paperTrendWriter, times(2)).write(any());
         mockMvc.perform(get("/api/v1/papers/trends")).andExpect(jsonPath("$.data.totalPaperCount").value(3));
+    }
+
+    @Test
+    void refreshRewritesMemoStyleDraftButKeepsAdminEditedParagraph() {
+        given(paperTrendWriter.isAvailable()).willReturn(true);
+        given(paperTrendWriter.write(any())).willReturn(Optional.of("가상 방어 연구가 많았음"));
+        assertThat(paperTrendService.refreshLastWeek()).isEqualTo(2);
+
+        // 관리자가 암호 분야 단락을 고침 (개조식이어도 덮지 않음)
+        transactionTemplate.executeWithoutResult(status -> paperTrendWeekRepository
+                .findByWeekStartDateAndTopicCode(lastWeekStartDate, "CRYPTOGRAPHY").orElseThrow()
+                .editSummary("관리자가 쓴 단락임", "tester"));
+        // 다음 주기 (#213): 해요체가 아닌 자동 초안만 다시 씀
+        given(paperTrendWriter.write(any())).willReturn(Optional.of("가상 방어 연구가 많았어요."));
+
+        assertThat(paperTrendService.refreshLastWeek()).isEqualTo(1);
+        assertThat(paperTrendWeekRepository.findByWeekStartDateAndTopicCode(lastWeekStartDate, "AI_SECURITY"))
+                .map(trendWeek -> trendWeek.getTrendSummary()).contains("가상 방어 연구가 많았어요.");
+        assertThat(paperTrendWeekRepository.findByWeekStartDateAndTopicCode(lastWeekStartDate, "CRYPTOGRAPHY"))
+                .map(trendWeek -> trendWeek.getTrendSummary()).contains("관리자가 쓴 단락임");
+        // 그다음 주기: 해요체 단락은 그대로 (AI 다시 부르지 않음)
+        assertThat(paperTrendService.refreshLastWeek()).isZero();
+        verify(paperTrendWriter, times(3)).write(any());
     }
 
     // 요약 완료로 바꿈 (AI 대신 직접)

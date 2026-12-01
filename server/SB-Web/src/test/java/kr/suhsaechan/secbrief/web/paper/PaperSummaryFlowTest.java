@@ -130,7 +130,7 @@ class PaperSummaryFlowTest extends PostgresContainerTestSupport {
         assertThat(arxivPaper.getAbstractText()).isNotNull();
         assertThat(journalPaper.getAbstractText()).isNull();
         assertThat(journalPaper.getAbstractHash()).isNotNull();
-        assertThat(journalPaper.findSummary()).map(PaperSummary::oneLine).contains("가상 방어가 공격 성공률 45%를 낮춤");
+        assertThat(journalPaper.findSummary()).map(PaperSummary::oneLine).contains("가상 방어가 공격 성공률 45%를 낮췄어요.");
     }
 
     @Test
@@ -138,7 +138,7 @@ class PaperSummaryFlowTest extends PostgresContainerTestSupport {
         paperTestPapers.save("ARXIV_CS_CR", PaperTestPapers.arxivPaper("2611.00004", "Made Up Fuzzing Result", PUBLISHED_AT),
                 Instant.now());
         PaperSummaryDraft inventedNumberDraft = new PaperSummaryDraft("가상 퍼징 결과",
-                new PaperSummary("가상 퍼징이 버그 999개를 찾음", "가상 문제", "가상 방법", "가상 결과", List.of("퍼징")), "SOFTWARE_VULNERABILITY");
+                new PaperSummary("가상 퍼징이 버그 999개를 찾았어요.", "가상 문제가 있어요.", "가상 방법을 써요.", "가상 결과가 나왔어요.", List.of("퍼징")), "SOFTWARE_VULNERABILITY");
         given(paperSummarizer.summarize(any())).willReturn(PaperSummaryOutcome.succeeded(inventedNumberDraft));
         given(paperSummarizer.repair(any(), any(), any())).willReturn(PaperSummaryOutcome.succeeded(inventedNumberDraft));
 
@@ -176,8 +176,8 @@ class PaperSummaryFlowTest extends PostgresContainerTestSupport {
 
     // 초록에 있는 수치(45.0 > 45)만 쓴 초안
     private static PaperSummaryDraft acceptedDraft() {
-        return new PaperSummaryDraft("가상 메시지 브로커 방어", new PaperSummary("가상 방어가 공격 성공률 45%를 낮춤",
-                "가상 브로커를 노리는 공격", "입력 검사와 응답 검사를 겹쳐 둠", "합성 시도 664건을 막음", List.of("메시지 브로커", "방어")),
+        return new PaperSummaryDraft("가상 메시지 브로커 방어", new PaperSummary("가상 방어가 공격 성공률 45%를 낮췄어요.",
+                "가상 브로커를 노리는 공격을 다뤄요.", "입력 검사와 응답 검사를 겹쳐 뒀어요.", "합성 시도 664건을 막았어요.", List.of("메시지 브로커", "방어")),
                 "SYSTEM_CLOUD");
     }
 }

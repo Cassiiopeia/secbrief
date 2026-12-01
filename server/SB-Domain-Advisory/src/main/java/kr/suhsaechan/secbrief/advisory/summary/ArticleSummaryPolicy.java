@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import kr.suhsaechan.secbrief.advisory.policy.PoliteSentencePolicy;
 import kr.suhsaechan.secbrief.advisory.policy.SourceGroundingPolicy;
 import kr.suhsaechan.secbrief.advisory.policy.TextSimilarityPolicy;
 
@@ -66,10 +67,6 @@ public final class ArticleSummaryPolicy {
     private static final Pattern CVE_ID = Pattern.compile("(?i)CVE-\\d{4}-\\d{4,}");
     // 문장으로 쓴 조건 (해요체·합쇼체 끝): 조건은 짧은 값이고 영향 설명은 '왜 중요' 자리
     private static final Pattern SENTENCE_ENDING = Pattern.compile("(요|니다)[.!]?$");
-    // 해요체 문장 끝: 한 줄 결론(목록 카드)과 대응(번호 목록)은 "~요." 로 끝나야 함 (신문 제목처럼 명사로 끝난 글 제외)
-    private static final Pattern POLITE_SENTENCE_ENDING = Pattern.compile("요[.!?]?$");
-    // 한국어 문장 끝 (한글 뒤의 마침표·물음표·느낌표 + 공백): 버전 숫자 사이의 점은 문장 끝이 아님
-    private static final Pattern SENTENCE_BOUNDARY = Pattern.compile("(?<=[가-힣])[.!?]\\s+");
     private static final String NUMBER_FRAGMENT_SEPARATOR = ", ";
 
     private ArticleSummaryPolicy() {
@@ -189,7 +186,7 @@ public final class ArticleSummaryPolicy {
 
     // 무슨 일의 첫 문장이 한 줄 결론과 거의 같은 글이면 걸림 (앱이 둘을 위아래로 이어 보여 줌, 걸린 글 조각: 그 첫 문장)
     private static Optional<SummaryProblem> findRepeatProblem(String whatHappened, String oneLine) {
-        String firstSentence = SENTENCE_BOUNDARY.split(whatHappened, 2)[0];
+        String firstSentence = PoliteSentencePolicy.splitSentences(whatHappened)[0];
         if (TextSimilarityPolicy.similarity(firstSentence, oneLine) < MINIMUM_REPEAT_SIMILARITY) {
             return Optional.empty();
         }
@@ -198,8 +195,8 @@ public final class ArticleSummaryPolicy {
 
     // 글의 문장 중 다른 글의 어느 문장과 거의 같은 첫 문장 (없으면 빈 값)
     private static Optional<String> findRepeatedSentence(String text, String otherText) {
-        String[] otherSentences = SENTENCE_BOUNDARY.split(otherText);
-        for (String sentence : SENTENCE_BOUNDARY.split(text)) {
+        String[] otherSentences = PoliteSentencePolicy.splitSentences(otherText);
+        for (String sentence : PoliteSentencePolicy.splitSentences(text)) {
             for (String otherSentence : otherSentences) {
                 if (TextSimilarityPolicy.similarity(sentence, otherSentence) >= MINIMUM_REPEAT_SIMILARITY) {
                     return Optional.of(sentence);
@@ -210,7 +207,8 @@ public final class ArticleSummaryPolicy {
     }
 
     private static Optional<SummaryProblem> findPoliteEndingProblem(String fieldName, String sentence) {
-        return POLITE_SENTENCE_ENDING.matcher(sentence).find()
+        // 한 줄 결론(목록 카드)과 대응(번호 목록)은 "~요." 로 끝나야 함 (신문 제목처럼 명사로 끝난 글 제외)
+        return PoliteSentencePolicy.isPoliteSentence(sentence)
                 ? Optional.empty()
                 : Optional.of(new SummaryProblem(fieldName, REASON_NOT_POLITE_SENTENCE, null));
     }
