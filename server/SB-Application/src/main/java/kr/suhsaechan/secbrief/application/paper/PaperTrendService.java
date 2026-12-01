@@ -29,7 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 주간 트렌드 만들기 (#193): 주(서울 월요일) 분야별 건수·지난주 건수·대표 논문 3편 저장 > 논문이 있는 분야마다 AI 단락 초안
- * 주기 작업: 지난주(끝난 주) 건수·대표 논문을 매번 다시 계산, 단락은 없는 분야만 1번 (#209)
+ * 주기 작업: 지난주(끝난 주) 건수·대표 논문을 매번 다시 계산, 단락은 없거나 문체 규칙에 걸린 자동 초안만 다시 씀 (#209, #213)
  * 관리자 다시 만들기: 아무 주나 건수 + 초안 단락 다시 씀 (게시·관리자가 고친 단락은 덮지 않음)
  */
 @Slf4j
@@ -62,7 +62,7 @@ public class PaperTrendService {
     }
 
     /**
-     * 지난주(끝난 주) 다시 계산 (주기 작업): 건수·대표 논문 갱신 > 단락 없는 분야만 AI 단락
+     * 지난주(끝난 주) 다시 계산 (주기 작업): 건수·대표 논문 갱신 > 단락 없거나 문체 규칙에 걸린 자동 초안만 AI 단락
      * 수집·요약이 늦게 끝난 논문도 다음 주기에 반영 (#209)
      * @return 단락을 쓴 분야 수
      */
@@ -109,7 +109,7 @@ public class PaperTrendService {
     }
 
     // 분야별 건수·지난주 건수·대표 논문 저장 (몇 번 돌려도 같은 결과), 반환: 단락을 쓸 행 id
-    // 단락을 쓸 행: 대표 논문 있음 + 자동 초안 상태 + (다시 쓰기 허용 또는 아직 단락 없음)
+    // 단락을 쓸 행: 대표 논문 있음 + 자동 초안 상태 + (다시 쓰기 허용 또는 단락 없음 또는 문체 규칙에 걸린 초안)
     private List<Long> saveCounts(LocalDate weekStartDate, List<PaperTopic> topics, boolean isDraftRewriteAllowed) {
         Instant weekStart = weekStartDate.atStartOfDay(SeoulCalendar.SEOUL).toInstant();
         Instant weekEnd = weekStartDate.plusWeeks(1).atStartOfDay(SeoulCalendar.SEOUL).toInstant();
@@ -130,7 +130,7 @@ public class PaperTrendService {
                     representativePaperIds, generatedAt);
             PaperTrendWeek savedTrendWeek = paperTrendWeekRepository.save(trendWeek);
             if (!representativePaperIds.isEmpty() && savedTrendWeek.isDraftSummaryWritable()
-                    && (isDraftRewriteAllowed || !savedTrendWeek.hasTrendSummary())) {
+                    && (isDraftRewriteAllowed || needsTrendSummary(savedTrendWeek))) {
                 trendWeekIdsToWrite.add(savedTrendWeek.getId());
             }
         }
@@ -161,6 +161,12 @@ public class PaperTrendService {
         transactionTemplate.executeWithoutResult(status -> paperTrendWeekRepository.findById(trendWeekId)
                 .ifPresent(storedTrendWeek -> storedTrendWeek.replaceDraftSummary(trendSummary.get())));
         return true;
+    }
+
+    // 자동 초안을 (다시) 써야 하는지: 단락 없음 또는 해요체 아님·지난주 0편인데 비교 (#213, 관리자가 고친 단락은 호출부에서 제외)
+    private static boolean needsTrendSummary(PaperTrendWeek trendWeek) {
+        return !trendWeek.hasTrendSummary()
+                || PaperTrendWriter.hasStyleProblem(trendWeek.getTrendSummary(), trendWeek.getPreviousWeekCount());
     }
 
     private static PaperTrendPaper toTrendPaper(Paper paper, PaperSummary summary) {

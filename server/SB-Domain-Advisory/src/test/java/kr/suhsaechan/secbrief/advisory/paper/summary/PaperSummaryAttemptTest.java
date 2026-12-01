@@ -20,9 +20,9 @@ class PaperSummaryAttemptTest {
             "An invented abstract about a toy system that reports 12 imaginary findings in a pretend evaluation setting.",
             List.of(new PaperTopicChoice("OTHER", "other")));
     private static final PaperSummaryDraft VALID_DRAFT = new PaperSummaryDraft("가상 논문",
-            new PaperSummary("가상 시스템에서 발견 12건을 보고함", "문제", "방법", "결과", List.of()), "OTHER");
+            new PaperSummary("가상 시스템에서 발견 12건을 보고했어요.", "문제가 있어요.", "방법을 바꿨어요.", "결과를 얻었어요.", List.of()), "OTHER");
     private static final PaperSummaryDraft INVENTED_NUMBER_DRAFT = new PaperSummaryDraft("가상 논문",
-            new PaperSummary("가상 시스템에서 발견 77건을 보고함", "문제", "방법", "결과", List.of()), "OTHER");
+            new PaperSummary("가상 시스템에서 발견 77건을 보고했어요.", "문제가 있어요.", "방법을 바꿨어요.", "결과를 얻었어요.", List.of()), "OTHER");
 
     private final PaperSummarizer summarizer = mock(PaperSummarizer.class);
 
