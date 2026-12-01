@@ -54,7 +54,7 @@ class AdminPaperManagementTest extends PostgresContainerTestSupport {
         jdbcTemplate.update("delete from paper where external_id like ?", TEST_EXTERNAL_ID_PREFIX + "%");
         jdbcTemplate.update("delete from paper_topic where code = ?", NEW_TOPIC_CODE);
         jdbcTemplate.update("update paper_topic set is_visible = true where code = 'OTHER'");
-        jdbcTemplate.update("update source set paper_abstract_use = 'TITLE_LINK_ONLY' where code = 'NDSS'");
+        jdbcTemplate.update("update source set paper_abstract_use = 'SUMMARIZE' where code = 'NDSS'");
     }
 
     @Test
@@ -171,11 +171,12 @@ class AdminPaperManagementTest extends PostgresContainerTestSupport {
                 .andExpect(content().string(containsString("/admin/papers/sources/" + ndssSourceId + "/abstract-use")))
                 .andExpect(content().string(containsString("제목·링크만")));
 
-        perform(post(PAPERS_PATH + "/sources/" + ndssSourceId + "/abstract-use").param("paperAbstractUse", "SUMMARIZE"))
+        // NDSS 는 V0.18.7 부터 요약 (#221) > 제목·링크만으로 바꿔 봄 (끝나면 요약으로 되돌림)
+        perform(post(PAPERS_PATH + "/sources/" + ndssSourceId + "/abstract-use").param("paperAbstractUse", "TITLE_LINK_ONLY"))
                 .andExpect(redirectedUrl(PAPERS_PATH + "?tab=sources"))
-                .andExpect(flash().attribute("flashMessage", containsString("초록 요약")));
+                .andExpect(flash().attribute("flashMessage", containsString("제목·링크만")));
         assertThat(jdbcTemplate.queryForObject("select paper_abstract_use from source where id = ?", String.class, ndssSourceId))
-                .isEqualTo("SUMMARIZE");
+                .isEqualTo("TITLE_LINK_ONLY");
         assertThat(countAudit("PAPER_SOURCE_ABSTRACT_USE_CHANGE", ndssSourceId)).isEqualTo(1);
 
         perform(post(PAPERS_PATH + "/sources/" + ndssSourceId + "/abstract-use").param("paperAbstractUse", "EVERYTHING"))

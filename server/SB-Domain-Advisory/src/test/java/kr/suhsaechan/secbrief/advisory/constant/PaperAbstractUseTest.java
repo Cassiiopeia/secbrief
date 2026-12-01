@@ -16,6 +16,10 @@ class PaperAbstractUseTest {
     void summarizeAlwaysUsesAbstract() {
         assertThat(PaperAbstractUse.SUMMARIZE.isAbstractUsable(null)).isTrue();
         assertThat(PaperAbstractUse.SUMMARIZE.canFetchAbstract()).isTrue();
+        // 저장된 논문 초록 다시 받기는 출처 전체 요약 허용만 (#221)
+        assertThat(PaperAbstractUse.SUMMARIZE.canRefetchAbstract()).isTrue();
+        assertThat(PaperAbstractUse.CC_LICENSE_ONLY.canRefetchAbstract()).isFalse();
+        assertThat(PaperAbstractUse.TITLE_LINK_ONLY.canRefetchAbstract()).isFalse();
     }
 
     // 운영 Crossref 실제 값(/legalcode, http) 포함

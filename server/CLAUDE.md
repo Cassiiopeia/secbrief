@@ -27,6 +27,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 스키마 변경은 Flyway 파일로만 한다 (`ddl-auto: validate`). 파일명은 `V{version.yml 버전}__설명.sql`.
   기존 행을 앱 코드와 같은 변환으로 고쳐야 할 때만 Java 마이그레이션(`SB-Web` `db.migration.V{버전 _ 구분}__설명`)을 쓴다 (예: 논문 LaTeX 악센트 `LatexAccentDecoder`, #200).
 - 논문 제목·저자의 LaTeX 악센트(`D\"orre`, `\v{S}alko`, `\ss`)는 정규화(`PaperNormalizer`)에서 `LatexAccentDecoder` 한 곳으로 유니코드로 바꾼다. 수식 명령(`\alpha`, `\vec{x}`)은 그대로 둔다 (#200).
+- 저장된 논문의 초록 다시 받기는 출처 초록 사용이 `SUMMARIZE` 인 출처만 `PaperAbstractFetcher` 구현(수집 방식마다 1개)으로 한다. arXiv 대신 찾기는 제목 정규화 키(`PaperTitleKey`) 완전 일치만 쓰고, 학회 초록은 요약 뒤 지운다 (#221).
 - 주기 작업은 `SB-Web`의 `web.scheduler` 패키지에 둔다.
 - JSON·HTML 응답은 Spring 이 gzip 한다 (`server.compression`, 1KB 이상). 앞단 DSM nginx·Traefik 은 압축하지 않는다 (#134).
 - 기사 이미지 `GET /api/v1/articles/{id}/image?width=` 는 240·480 사본 또는 저장본(800)으로 맞춘다 (`ArticleImageWidthPolicy`, 거부 없음). 사본은 처음 요청 때 만들어 MinIO `{저장본 키}_w{폭}.jpg` 에 1번 저장하고, 응답은 메모리 캐시(32MB)·ETag(304) (#134).

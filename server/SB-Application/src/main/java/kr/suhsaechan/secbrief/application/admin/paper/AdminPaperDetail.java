@@ -38,10 +38,12 @@ public record AdminPaperDetail(
         Instant hiddenAt,
         // 초록이 남아 있는지 (다시 요약 가능), CC0 라 요약 뒤에도 보관하는지
         boolean hasAbstractText,
-        boolean isAbstractRetained
+        boolean isAbstractRetained,
+        // 초록이 없어도 출처에서 다시 받아 요약할 수 있는지 (#221)
+        boolean canRefetchAbstract
 ) {
 
-    public static AdminPaperDetail of(Paper paper, String topicName) {
+    public static AdminPaperDetail of(Paper paper, String topicName, boolean canRefetchAbstract) {
         return new AdminPaperDetail(paper.getId(), paper.getTitle(), paper.getTranslatedTitle(), paper.getAuthorNames(),
                 paper.getAuthorCount(), paper.getVenueName(), paper.getSource().getCode(), paper.getSource().getDisplayName(),
                 paper.getDoi(), paper.getPublishedAt(), paper.isPublishedAtEstimated(), paper.getCollectedAt(),
@@ -49,7 +51,7 @@ public record AdminPaperDetail(
                 paper.getContentLicenseUrl(), paper.getSummaryStatus(), paper.getSummaryAttemptCount(),
                 paper.getSummaryFailureReason(), paper.findSummary().orElse(null), paper.getSummarizedAt(),
                 paper.getTitleClassifiedAt(), paper.getTopicCode(), topicName, paper.isTopicSetByAdmin(),
-                paper.getHiddenAt(), paper.hasAbstractText(), paper.isAbstractRetained());
+                paper.getHiddenAt(), paper.hasAbstractText(), paper.isAbstractRetained(), canRefetchAbstract);
     }
 
     public String displayTitle() {
@@ -62,6 +64,11 @@ public record AdminPaperDetail(
 
     public String summaryStatusLabel() {
         return AdminPaperLabels.ofSummaryStatus(summaryStatus);
+    }
+
+    /** 다시 요약 버튼을 보일지: 초록이 남아 있거나 출처에서 다시 받을 수 있음 */
+    public boolean canRequestResummary() {
+        return hasAbstractText || canRefetchAbstract;
     }
 
     public String summaryStatusTone() {

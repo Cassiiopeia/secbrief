@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
+import kr.suhsaechan.secbrief.advisory.summary.SummaryInputHash;
 import kr.suhsaechan.secbrief.common.entity.BaseEntity;
 import kr.suhsaechan.secbrief.common.text.TextTruncation;
 import lombok.AccessLevel;
@@ -101,6 +102,9 @@ public class Paper extends BaseEntity {
     @Column(length = 64)
     private String abstractHash;
 
+    // 초록 다시 받기 마지막 시도 시각 (#221, 못 찾은 논문을 매번 다시 부르지 않게)
+    private Instant abstractFetchAttemptedAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private PaperSummaryStatus summaryStatus;
@@ -154,11 +158,7 @@ public class Paper extends BaseEntity {
      * @return 바뀐 것이 있는지 (수집 기록의 합친 수)
      */
     public boolean mergeFrom(PaperDraft draft) {
-        boolean isChanged = false;
-        if (summaryStatus == PaperSummaryStatus.NO_ABSTRACT && abstractText == null && draft.hasAbstract()) {
-            fillAbstract(draft);
-            isChanged = true;
-        }
+        boolean isChanged = fillMissingAbstract(draft);
         boolean isPublishedVersionOfThis = !draft.isPreprint() && !draft.landingUrl().equals(landingUrl);
         if (publishedVersionUrl == null && isPublishedVersionOfThis) {
             this.publishedVersionUrl = draft.landingUrl();
@@ -170,6 +170,38 @@ public class Paper extends BaseEntity {
             isChanged = true;
         }
         return isChanged;
+    }
+
+    /**
+     * 초록 없음 행에 받은 초록 채우기 > 요약 대기 (다른 출처 병합, 같은 출처 다시 수집 공통, #221)
+     * @return 채웠는지
+     */
+    public boolean fillMissingAbstract(PaperDraft draft) {
+        if (summaryStatus != PaperSummaryStatus.NO_ABSTRACT || abstractText != null || !draft.hasAbstract()) {
+            return false;
+        }
+        fillAbstract(draft);
+        return true;
+    }
+
+    /**
+     * 초록 다시 받기 결과 (#221): 시도 시각 기록 > 받은 초록이 있고 비어 있던 행만 채움 (초록 없음이었으면 요약 대기)
+     * 요약이 끝난 행은 초록만 채우고 상태는 그대로 (관리자 다시 요약이 대기로 바꿈)
+     * @param usableAbstractText 정리 끝난 초록 (못 찾았으면 null)
+     * @return 채웠는지
+     */
+    public boolean fillFetchedAbstract(String usableAbstractText, Instant attemptedAt) {
+        this.abstractFetchAttemptedAt = attemptedAt;
+        if (usableAbstractText == null || abstractText != null) {
+            return false;
+        }
+        this.abstractText = usableAbstractText;
+        this.abstractHash = SummaryInputHash.of(usableAbstractText);
+        if (summaryStatus == PaperSummaryStatus.NO_ABSTRACT) {
+            this.summaryStatus = PaperSummaryStatus.PENDING;
+            this.summaryAttemptCount = 0;
+        }
+        return true;
     }
 
     /** 요약 성공: 한국어 제목·요약·분야(관리자가 정한 분야는 유지) > 완료, 보관하지 않는 초록은 지움 */
