@@ -52,6 +52,20 @@ public final class CrossrefWorksParser {
         return new CrossrefWorksPage(papers, items.size());
     }
 
+    /** DOI 1건 응답(message 가 work 1건) > 초록 평문 (없으면 null, #221) */
+    public static String parseWorkAbstractText(byte[] responseBody) {
+        JsonNode root;
+        try {
+            root = OBJECT_MAPPER.readTree(responseBody);
+        } catch (IOException exception) {
+            throw new CustomException(ErrorCode.FEED_PARSE_ERROR, exception);
+        }
+        if (root == null || !root.path("message").isObject()) {
+            throw new CustomException(ErrorCode.FEED_PARSE_ERROR, "crossref work message is missing");
+        }
+        return toAbstractText(root.path("message").path("abstract").asText(null));
+    }
+
     /** 학회 검색어 > 거름 낱말 (글자 아닌 것으로 나눔, 3자 미만 버림, 소문자) */
     public static List<String> toRequiredVenueWords(String containerTitleQuery) {
         if (containerTitleQuery == null) {

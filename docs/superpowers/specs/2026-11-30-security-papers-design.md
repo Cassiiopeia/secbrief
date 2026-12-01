@@ -1,6 +1,6 @@
 # 보안 신규 논문 모음: 초록 AI 요약, 연구 트렌드, 공식 출판처 이동 (#193)
 
-상태: 결정 반영·서버 구현 (2026-11-30), 초록 사용 범위 재결정 반영 (2026-12-01, 8장 1). 앱은 5장 API 계약으로 만든다
+상태: 결정 반영·서버 구현 (2026-11-30), 초록 사용 범위 재결정 반영 (2026-12-01, 8장 1), 4대 학회·KCI 초록 요약 반영 (2026-12-01, #221, 8장 5). 앱은 5장 API 계약으로 만든다
 
 ## 목표
 - 국내·해외 보안 신규 논문을 모아 **초록만 AI로 한국어 요약**한다.
@@ -10,7 +10,7 @@
 ## 서비스 원칙 적용
 | 원칙 | 논문 기능에서 |
 |---|---|
-| 공개 자료만 | 공개 출처만 수집. 초록 요약은 이용 조건이 확인된 출처만(arXiv·ePrint CC0, Crossref 건별 CC 라이선스), 약관 확인 전 출처는 제목·링크만(8장 1). Semantic Scholar·DBpia·ScienceON 은 제외 |
+| 공개 자료만 | 공개 출처만 수집. 초록 요약은 이용 조건이 확인된 출처만(arXiv·ePrint CC0, Crossref 학술지 건별 CC 라이선스, 4대 학회·KCI 는 사용자가 확인, 8장 1·5). Semantic Scholar·DBpia·ScienceON 은 제외 |
 | 본문 옮겨 싣지 않기 | 초록 원문을 앱·API에 싣지 않음. AI가 직접 쓴 한국어 요약 + 제목·저자·학회·날짜만 |
 | 출처 링크 | 모든 논문에 공식 출판처 링크(arXiv 초록 페이지, ePrint 페이지, DOI) 필수. 링크 없는 항목은 저장 안 함 |
 | 원문 값만 | 요약에 수치(성능·정확도·버전)를 넣을 때 초록에 있는 값만. 없으면 쓰지 않음 |
@@ -38,7 +38,7 @@
 
 확인 못 함 = 문서를 찾지 못했거나 상업 앱 표시 허용 여부가 문서에 없음. 추정으로 허용 처리하지 않는다.
 
-1.1 표의 판정은 조사 당시 기록이다. 수집 범위는 8장 결정(1)을 따른다.
+1.1 표의 판정은 조사 당시 기록이다. 수집 범위는 8장 결정(1)·(5)를 따른다. 4대 학회 초록 확보 방법은 1.3 에 따로 적는다.
 
 ### 1.2 수집하는 출처 (결정 반영)
 
@@ -47,11 +47,11 @@
 | `ARXIV_CS_CR` | arXiv cs.CR | `ARXIV_RSS` | `https://rss.arxiv.org/rss/cs.CR` (new·cross 만, replace 제외, ETag) | 6시간 | `SUMMARIZE` 요약 | 보관 (CC0) |
 | `IACR_EPRINT` | IACR ePrint | `IACR_OAI` | `https://eprint.iacr.org/oai` (`ListRecords from=since-1일`, resumptionToken 10쪽) | 하루 | `SUMMARIZE` 요약 | 보관 (CC0) |
 | `CROSSREF_SECURITY_JOURNALS` | 보안 학술지 (Crossref) | `CROSSREF_API` | ISSN 4개 (TIFS, TDSC, ACM TOPS, Computers & Security) | 하루 | `CC_LICENSE_ONLY` 건별 CC0·CC BY·CC BY-SA 초록만 (NC·ND 제외) | 요약 뒤 지움 |
-| `ACM_CCS` | ACM CCS (Crossref) | `CROSSREF_API` | `query.container-title=ACM SIGSAC ... Communications Security` + 낱말 전부 맞는 학회명만 | 하루 | `TITLE_LINK_ONLY` 제목·링크만 | - |
-| `USENIX_SECURITY` | USENIX Security | `USENIX_SESSIONS` | `.../usenixsecurity{yy}/technical-sessions` (올해·내년, 404 연도는 건너뜀) | 하루 | `TITLE_LINK_ONLY` 제목·링크만 | - |
-| `IEEE_SP` | IEEE S&P | `IEEE_SP_ACCEPTED` | `https://sp{yyyy}.ieee-security.org/accepted-papers.html` | 하루 | `TITLE_LINK_ONLY` 제목·링크만 | - |
-| `NDSS` | NDSS | `NDSS_ACCEPTED` | `.../ndss{yyyy}/accepted-papers/` (제목·링크만이면 논문 페이지를 열지 않음. 요약으로 바꾸면 새 논문 페이지만 한 번에 40건, 1초 간격) | 하루 | `TITLE_LINK_ONLY` 제목·링크만 | - |
-| `KCI_PAPERS` | KCI 국내 학술지 | `KCI_API` | 공공데이터포털 `openApiM310List` (학술지 ID별, 마지막 쪽부터 3쪽) | 하루 | `TITLE_LINK_ONLY` 메타데이터·링크만 | - |
+| `ACM_CCS` | ACM CCS (Crossref) | `CROSSREF_API` | `query.container-title=ACM SIGSAC ... Communications Security` + 낱말 전부 맞는 학회명만 | 하루 | `SUMMARIZE` 요약 (V0.18.7, #221) | 요약 뒤 지움 |
+| `USENIX_SECURITY` | USENIX Security | `USENIX_SESSIONS` | `.../usenixsecurity{yy}/technical-sessions` (올해·내년, 404 연도는 건너뜀) | 하루 | `SUMMARIZE` 요약 (V0.18.7, #221) | 요약 뒤 지움 |
+| `IEEE_SP` | IEEE S&P | `IEEE_SP_ACCEPTED` | `https://sp{yyyy}.ieee-security.org/accepted-papers.html` | 하루 | `SUMMARIZE` 요약 (V0.18.7, #221) | 요약 뒤 지움 |
+| `NDSS` | NDSS | `NDSS_ACCEPTED` | `.../ndss{yyyy}/accepted-papers/` (제목·링크만이면 논문 페이지를 열지 않음. 요약이면 새 논문 페이지만 한 번에 40건, 1초 간격) | 하루 | `SUMMARIZE` 요약 (V0.18.7, #221) | 요약 뒤 지움 |
+| `KCI_PAPERS` | KCI 국내 학술지 | `KCI_API` | 공공데이터포털 `openApiM310List` (학술지 ID별, 마지막 쪽부터 3쪽) | 하루 | `SUMMARIZE` 응답 초록 요약 (V0.18.7, #221, 키 생기면) | 요약 뒤 지움 |
 
 - `CC_LICENSE_ONLY` 건별 라이선스 판정 (#217, 허용 목록 방식, `PaperAbstractUse` 한 곳):
 
@@ -67,10 +67,26 @@
   주소 뒤 버전·국가·`legalcode`(`/by/4.0/`, `/by/3.0/us/`, `/by/4.0/legalcode`)는 그대로 인정한다. 2026-12-01 운영 Crossref 195건 중 by-nc 1건·by-nc-nd 1건이 있었고, 둘 다 초록이 없어 요약된 적은 없다.
 - 초록 사용 범위는 출처 행 값(`source.paper_abstract_use`)이 단일 원본이다. 수집 서비스가 저장 전에 범위 밖 초록을 버린다(저장·해시·요약 입력 모두 안 함). 약관을 확인하면 관리자 논문 화면 출처 탭에서 바꾸고 다음 수집부터 적용한다. 값이 없는 논문 출처는 제목·링크만으로 본다.
 - 제목·링크만 출처도 AI 제목 분류(한국어 제목·분야)는 한다. 입력은 원문 제목뿐이다.
-- ACM DL(403)은 Crossref 로 대신한다. IEEE S&P 는 Crossref 에 없어 accepted-papers 페이지의 제목·저자만 받고, 출판처 링크는 그 페이지다.
+- ACM DL(403)은 Crossref 로 대신한다. IEEE S&P 는 Crossref 에 없어 accepted-papers 페이지의 제목·저자만 받고, 출판처 링크는 그 페이지다. 두 학회의 초록은 1.3 방법으로 따로 받는다.
 - KCI 는 관리자 설정 `KCI_API_KEY`(비밀값, 마스터 키로 암호화)와 `KCI_JOURNAL_IDS`(학술지 ID, 쉼표)가 둘 다 있어야 수집한다. 없으면 수집 기록 없이 건너뛰고 관리자 논문 화면 출처 탭에 "KCI 키가 필요해요"를 보인다. 응답 필드 배치는 공공데이터포털 명세로 만들었고 실제 키로는 확인 전이다.
 - 학회 페이지 주소의 `{yyyy}`·`{yy}` 는 수집기가 서울 기준 올해·내년으로 바꾼다 (해마다 마이그레이션 불필요).
 - 1년에 한두 번 몰아서 올라오는 출처(ACM_CCS, USENIX_SECURITY, IEEE_SP, NDSS, KCI_PAPERS)는 이상 감지(#167)의 멈춤·폭증을 시드로 끈다 (`health_check_rule`, 출처 상태 화면에서 다시 켬). 수집 실패·형식 변경 감시는 모든 논문 출처에 그대로 걸린다.
+
+### 1.3 4대 학회·KCI 초록 확보 (#221, 2026-12-01 curl·로컬 실측)
+
+| 출처 | 초록을 얻는 곳 | 언제 | 실측 (운영 논문 표본) |
+|---|---|---|---|
+| USENIX Security | 발표 일정 페이지 한 장의 `.field-name-field-paper-description-long` (발표 페이지 Abstract 와 같은 글) | 매일 수집. 이미 저장한 발표는 같은 출처 다시 수집에서 초록 없음 행만 채움 | 381건 중 380건 |
+| NDSS | 논문 페이지(`ndss-paper/...`) `.paper-data` 의 저자 문단 다음 문단 | 새 논문은 수집 때(40건, 1초 간격), 저장된 논문은 초록 다시 받기 | 5건 중 5건 |
+| IEEE S&P | arXiv API 제목 구 검색(5건) > 제목 정규화 키(`PaperTitleKey`)가 완전히 같은 논문의 초록만. 비슷한 제목·추측 매칭 없음 | 초록 다시 받기 | 50건 중 14건 (28%), 나머지는 arXiv 검색 결과 0건 |
+| ACM CCS | Crossref `works/{doi}` 의 `abstract` > 없으면 IEEE S&P 와 같은 arXiv 제목 완전 일치. `dl.acm.org` 는 403 이라 받지 않음 | 초록 다시 받기 | 2026 회차 Crossref 초록 19건 중 0건, arXiv 일치 20건 중 8건 (40%) |
+| KCI | 공공데이터포털 응답의 초록 (한글 > 영문) | 수집 때 | 키 없음, 확인 전 |
+
+- 초록 다시 받기 (`PaperAbstractBackfillService`, 10분 틱): 켜진 출처 중 초록 사용이 `SUMMARIZE` 이고 받기 구현(`PaperAbstractFetcher`: NDSS·IEEE S&P·Crossref)이 있는 출처의 초록 없음 논문만. Crossref 학술지(`CC_LICENSE_ONLY`)는 다시 받지 않는다 (#217 판정 유지).
+- 처리량: 한 틱 10건, 하루 300건, 논문 사이 2초, arXiv 는 3.1초 간격 (API 조건 3초에 1회), Crossref 는 수집과 같은 2초 간격을 공유. 요약 대기가 30건 이상이면 쉰다 (보관하지 않는 초록을 요약 전까지 오래 들고 있지 않게). 값은 `secbrief.paper.abstract-backfill-*`.
+- 못 찾은 논문은 시도 시각(`paper.abstract_fetch_attempted_at`)을 남기고 30일 뒤에 다시 본다 (arXiv 에 늦게 올라오는 논문). 요청 실패도 시도로 남기고, 연속 3건 실패면 그 틱을 멈춘다.
+- 받은 초록은 수집한 초록과 같은 규칙: 80자 미만은 없음으로 보고, 채우면 요약 대기, 요약이 끝나면 지우고 해시만 남긴다 (`is_abstract_retained` false). arXiv 에서 찾은 초록이어도 논문의 출판처 링크·라이선스 값은 학회 것을 그대로 둔다.
+- 관리자 다시 요약: 초록이 남아 있지 않아도 다시 받을 수 있는 출처면 그 자리에서 다시 받아 요약 대기에 넣는다 (못 찾으면 `PAPER_ABSTRACT_NOT_AVAILABLE`).
 
 ## 2. 데이터 모델 (V0.18.5)
 
@@ -92,6 +108,7 @@
 | `review_kind` 행 `PAPER_SUMMARY` | 공통 검토 큐 종류 (#168) | 요약 3회 실패 · 초록에 없는 수치 |
 
 - `summary_status`: `PENDING` 대기, `DONE` 완료, `FAILED` 3회 실패(제목·링크만 공개 + 검토 큐), `NO_ABSTRACT` 초록 없음(제목·링크만, 제목 분류로 한국어 제목·분야만 채움).
+- `abstract_fetch_attempted_at` (V0.18.7, #221): 초록 다시 받기 마지막 시도 시각. 못 찾은 논문은 30일 뒤에 다시 본다.
 - 초록 보관 (8장 4): `is_abstract_retained` 가 true 인 출처(arXiv·ePrint, 메타데이터 CC0)만 요약 뒤에도 보관한다. 그 밖은 요약 대기 동안만 요약 입력으로 들고 있다가 요약이 끝나거나 검토에서 "제목·링크만"·"숨기기"로 닫으면 지우고 `abstract_hash` 만 남긴다 (기사 `source_text` 와 같은 방식). 초록은 어느 API 응답에도, 관리자 화면에도 싣지 않는다.
 
 ## 3. 처리 흐름
@@ -111,7 +128,7 @@
 - 처리량은 관리자 설정 `PAPER_SUMMARY_BATCH_SIZE`(10), `PAPER_SUMMARY_DAILY_LIMIT`(하루 200 호출)이다. 틱 주기는 `secbrief.paper.*`(application.yml), 끄기는 `secbrief.paper.enabled=false`.
 
 ## 4. 관리자 화면 (`/admin/papers`, 사이드바 "수집" 묶음에 1줄)
-1. **논문·요약 검토**: 상태·출처·분야·숨김 조건 목록, 다시 요약(초록이 남아 있을 때만), 숨기기·다시 보이기, 분야 바꾸기, 공식 출판처 링크. 요약 실패는 공통 검토 큐 `/admin/reviews/PAPER_SUMMARY`(다시 요약 · 제목·링크만 공개 · 숨기기)
+1. **논문·요약 검토**: 상태·출처·분야·숨김 조건 목록, 다시 요약(초록이 남아 있거나 출처에서 다시 받을 수 있을 때, #221), 숨기기·다시 보이기, 분야 바꾸기, 공식 출판처 링크. 요약 실패는 공통 검토 큐 `/admin/reviews/PAPER_SUMMARY`(다시 요약 · 제목·링크만 공개 · 숨기기)
 2. **주간 트렌드**: 주 고르기, 분야별 건수·증감·대표 논문, 단락 고치기·게시·숨기기, 주 다시 만들기
 3. **연구 분야**: 추가·이름·AI 설명·순서·숨김 (`OTHER` 는 숨김 불가)
 4. **출처**: 논문 출처 8곳의 켜짐·주기·마지막 수집·논문 수·"키 필요" 배지·초록 사용 범위(바꾸기, 감사 기록 `PAPER_SOURCE_ABSTRACT_USE_CHANGE`). 켜기·주기는 기존 출처 화면 `/admin/sources?kind=PAPER`, KCI 키·학술지 ID·처리량은 `/admin/settings`
@@ -150,6 +167,7 @@
 
 ## 6. 비용 추정
 - 건수: arXiv 약 70 + ePrint 약 20 + 학술지·KCI 몇 건 = 하루 약 100건. 학회 회차가 열리는 날은 수백 건이 한꺼번에 들어오고, 하루 상한(200 호출)에 걸리면 다음 날로 넘어간다.
+- #221 전환 때 밀린 학회 논문: USENIX 약 380 + NDSS 약 265 + IEEE S&P 약 70 (28%) + ACM CCS 약 180 (40%) = 약 900건이 초록을 얻어 요약 대기로 들어온다. 하루 상한 200 호출 중 일상 수집분을 뺀 몫으로 처리하므로 며칠에 걸쳐 끝난다.
 - 토큰: 요약 1건 입력 약 900, 출력 약 350 > 하루 입력 약 9만, 출력 약 3.5만. 제목 분류는 20편에 1호출. 트렌드는 주 1회 분야 11개 x 입력 약 3,000.
 - 금액은 그때 관리자 AI 설정의 모델 단가로 계산하고 이 문서에서 추정하지 않는다. 외부 API(arXiv·ePrint·Crossref·KCI)는 무료.
 
@@ -164,4 +182,5 @@
 1. **출처 범위**: 전부 넣는다 (arXiv cs.CR, IACR ePrint, KCI, Crossref, 4대 학회 USENIX Security·IEEE S&P·ACM CCS·NDSS). **초록 요약 범위 (2026-12-01 재결정)**: arXiv·ePrint 는 초록 요약, Crossref 는 링크 보강 + 건별 CC0·CC BY·CC BY-SA 초록만, KCI 는 메타데이터만, 4대 학회는 약관 확인 전까지 제목·링크만 (1.2 표 `paper_abstract_use`). 원문 초록·PDF 재게시 금지, 공식 출판처 링크 필수. Semantic Scholar·DBpia·ScienceON 은 키·약관 문제로 제외. KCI 키는 관리자 설정(비밀값 암호화 저장), 없으면 건너뛰고 관리자 화면에 "키 필요". 학회는 공개 accepted-papers 페이지나 Crossref, ACM DL(403)은 Crossref 로.
 2. **앱 위치**: 별도 하단 탭. 앱 구현은 다음 단계(다른 작업), 이번에는 5장 API 계약을 확정한다.
 3. **알림**: 원하는 사용자에게만 묶음으로. 기존 알림 기기·방해 금지 시간·알림함·피드백 구조를 재사용해 논문 분야 구독 + 주기(주간 묶음). 기본 꺼짐. 주기는 `PaperDigestCadence` 값 1개를 더해 늘린다.
-4. **초록 보관**: CC0 출처(arXiv·ePrint)만 서버 내부에 재요약용으로 보관하고 API 로는 절대 내보내지 않는다. 나머지는 중복 확인용 해시만 남긴다 (요약 대기 동안만 요약 입력으로 들고 있음).
+4. **초록 보관**: CC0 출처(arXiv·ePrint)만 서버 내부에 재요약용으로 보관하고 API 로는 절대 내보내지 않는다. 나머지는 중복 확인용 해시만 남긴다 (요약 대기 동안만 요약 입력으로 들고 있음). 다시 요약이 필요하면 출처에서 다시 받는다 (#221).
+5. **4대 학회·KCI 초록 요약 (2026-12-01, #221)**: USENIX Security·IEEE S&P·ACM CCS·NDSS·KCI 도 초록을 AI 로 요약한다. 사용자가 저작권을 직접 확인했다. 1장 1.1 의 "확인 못 함" 판정과 8장 1 의 "제목·링크만" 을 이 결정이 대신한다. 초록은 요약 입력으로만 쓰고 요약 뒤 지우며 앱·API 에는 싣지 않는다. Crossref 학술지의 건별 CC 라이선스 판정(#217)은 그대로 둔다. 확보 방법은 1.3.

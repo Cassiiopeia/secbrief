@@ -1,6 +1,7 @@
 package kr.suhsaechan.secbrief.advisory.paper.collector;
 
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,6 +17,8 @@ final class CrossrefWorksUrl {
 
     // 한 쪽 항목 수 (Crossref 최대 1000, 학회 하나 하루치에 충분)
     static final int ROWS_PER_PAGE = 100;
+    // DOI 1건 조회 주소 앞부분
+    private static final String WORK_URL_PREFIX = "https://api.crossref.org/works/";
     private static final String FILTER_KEY = "filter";
     private static final String CONTAINER_TITLE_QUERY_KEY = "query.container-title";
     // 받을 열 (응답 크기 줄임)
@@ -50,6 +53,11 @@ final class CrossrefWorksUrl {
         parameters.add("select=" + SELECTED_FIELDS);
         parameters.add("offset=" + offset);
         return baseUrl + "?" + String.join("&", parameters);
+    }
+
+    /** DOI 1건 주소 (DOI 의 / 는 경로 구분 그대로, 나머지는 인코딩) */
+    static String toWorkUrl(String doi) {
+        return WORK_URL_PREFIX + URLEncoder.encode(doi, StandardCharsets.UTF_8).replace("%2F", "/");
     }
 
     /** 출처 주소의 학회 이름 검색어 (디코딩, 없으면 null) */

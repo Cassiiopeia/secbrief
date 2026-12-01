@@ -60,15 +60,15 @@ class PaperSchemaTest extends PostgresContainerTestSupport {
         assertThat(paperSourceByCode.get("ACM_CCS").getFeedFormat()).isEqualTo(FeedFormat.CROSSREF_API);
         assertThat(paperSourceByCode.get("USENIX_SECURITY").getFeedUrl()).contains("{yy}");
         assertThat(paperSourceByCode.get("NDSS").getFeedUrl()).contains("{yyyy}");
-        // 초록: arXiv·ePrint 요약, Crossref 학술지 CC 라이선스만, 4대 학회·KCI 제목·링크만
+        // 초록: arXiv·ePrint·4대 학회·KCI 요약 (V0.18.7, #221), Crossref 학술지 CC 라이선스만
         Map<String, PaperAbstractUse> abstractUseByCode = paperSourceByCode.values().stream()
                 .collect(toMap(Source::getCode, Source::getPaperAbstractUse));
         assertThat(abstractUseByCode).containsOnly(
                 Map.entry("ARXIV_CS_CR", PaperAbstractUse.SUMMARIZE), Map.entry("IACR_EPRINT", PaperAbstractUse.SUMMARIZE),
                 Map.entry("CROSSREF_SECURITY_JOURNALS", PaperAbstractUse.CC_LICENSE_ONLY),
-                Map.entry("ACM_CCS", PaperAbstractUse.TITLE_LINK_ONLY), Map.entry("USENIX_SECURITY", PaperAbstractUse.TITLE_LINK_ONLY),
-                Map.entry("IEEE_SP", PaperAbstractUse.TITLE_LINK_ONLY), Map.entry("NDSS", PaperAbstractUse.TITLE_LINK_ONLY),
-                Map.entry("KCI_PAPERS", PaperAbstractUse.TITLE_LINK_ONLY));
+                Map.entry("ACM_CCS", PaperAbstractUse.SUMMARIZE), Map.entry("USENIX_SECURITY", PaperAbstractUse.SUMMARIZE),
+                Map.entry("IEEE_SP", PaperAbstractUse.SUMMARIZE), Map.entry("NDSS", PaperAbstractUse.SUMMARIZE),
+                Map.entry("KCI_PAPERS", PaperAbstractUse.SUMMARIZE));
         // 기사 출처는 값 없음
         assertThat(sourceRepository.findAll()).filteredOn(source -> !source.isPaperSource())
                 .allMatch(source -> source.getPaperAbstractUse() == null);

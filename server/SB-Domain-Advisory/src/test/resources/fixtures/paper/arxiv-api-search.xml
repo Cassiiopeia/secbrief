@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom">
+  <title>arXiv Query: invented</title>
+  <opensearch:totalResults>2</opensearch:totalResults>
+  <entry>
+    <id>http://arxiv.org/abs/2699.00001v1</id>
+    <title>Pretend Cache Leaks in Imaginary Processors: An Extended Version</title>
+    <summary>  A different invented abstract for a longer title that only looks similar.
+    It must never be used for the shorter conference title.
+    </summary>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2699.00002v2</id>
+    <title>Pretend Cache Leaks in
+  Imaginary Processors</title>
+    <summary>  We describe an invented side channel on a fictional processor.
+    The made-up attack leaks <i>toy</i> secrets in a pretend lab and the fictional fix closes it.
+    </summary>
+  </entry>
+</feed>

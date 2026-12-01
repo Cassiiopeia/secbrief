@@ -332,6 +332,16 @@ secbrief:
     summary-tick-milliseconds: 300000
     summary-initial-delay-milliseconds: 300000
     summary-tick-budget-seconds: 90
+    # 초록 없음 논문 초록 다시 받기 (#221): 틱 (10분), 기동 후 첫 틱 (9분), 한 틱 최대 건수, 하루 최대 건수,
+    # 요약 대기가 이만큼 쌓이면 쉼 (보관하지 않는 학회 초록을 오래 들고 있지 않게), 논문 사이 요청 간격 (2초)
+    abstract-backfill-tick-milliseconds: 600000
+    abstract-backfill-initial-delay-milliseconds: 540000
+    abstract-backfill-batch-size: 10
+    abstract-backfill-daily-limit: 300
+    abstract-backfill-pending-ceiling: 30
+    abstract-backfill-request-interval-milliseconds: 2000
+    # arXiv API 요청 시작 사이 최소 간격 (3.1초): API 이용 조건 3초에 1회 (#221)
+    arxiv-api-request-interval-milliseconds: 3100
     # 지난주 트렌드가 없으면 만드는 틱 (1시간), 기동 후 첫 틱 (15분)
     trend-tick-milliseconds: 3600000
     trend-initial-delay-milliseconds: 900000

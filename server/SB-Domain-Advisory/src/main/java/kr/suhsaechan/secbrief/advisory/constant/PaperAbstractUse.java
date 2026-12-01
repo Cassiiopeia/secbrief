@@ -44,6 +44,11 @@ public enum PaperAbstractUse {
         return this != TITLE_LINK_ONLY;
     }
 
+    /** 저장된 논문의 초록을 출처에서 다시 받아도 되는지 (출처 전체가 요약 허용일 때만, 건별 라이선스 출처는 수집 때 판정으로 끝, #221) */
+    public boolean canRefetchAbstract() {
+        return this == SUMMARIZE;
+    }
+
     // 허용 목록에 든 CC 주소인지 (by-nc·by-nd·by-nc-sa·by-nc-nd 와 그 밖의 주소는 false)
     private static boolean isSummarizableCreativeCommonsLicense(String contentLicenseUrl) {
         return contentLicenseUrl != null
