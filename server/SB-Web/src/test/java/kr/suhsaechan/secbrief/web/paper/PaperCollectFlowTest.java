@@ -129,13 +129,16 @@ class PaperCollectFlowTest extends PostgresContainerTestSupport {
         Source journalSource = sourceRepository.findByCode("CROSSREF_SECURITY_JOURNALS").orElseThrow();
         given(crossrefCollector.collect(any())).willReturn(PaperCollectOutcome.ofPapers(List.of(
                 journalPaper("10.9999/open.1", "https://creativecommons.org/licenses/by/4.0/"),
-                journalPaper("10.9999/closed.1", "https://example.org/publisher-license"))));
+                journalPaper("10.9999/closed.1", "https://example.org/publisher-license"),
+                // 비영리·변경 금지 CC 는 초록 버림 (#217)
+                journalPaper("10.9999/noncommercial.1", "http://creativecommons.org/licenses/by-nc/4.0/"),
+                journalPaper("10.9999/noderivatives.1", "http://creativecommons.org/licenses/by-nc-nd/4.0/"))));
 
         paperCollectService.collectSource(journalSource);
 
         List<String> doisWithAbstract = jdbcTemplate.queryForList(
                 "select doi from paper where abstract_text is not null", String.class);
-        assertThat(paperRepository.count()).isEqualTo(2);
+        assertThat(paperRepository.count()).isEqualTo(4);
         assertThat(doisWithAbstract).containsExactly("10.9999/open.1");
     }
 
