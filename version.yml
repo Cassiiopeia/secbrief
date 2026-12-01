@@ -83,7 +83,7 @@ metadata:
         capture: "issue-end"
         claude_md: "CLAUDE.md"
         team_brain: { mcp_name: "gbrain-secbrief", mcp_url: "https://ai.suhsaechan.kr/team/secbrief/mcp", contact: "Cassiiopeia", write: "direct" }
-        repo_notes: false
+        repo_notes: true
         schema: 2
         capture_events: ["report", "issue-done", "deploy"]
         capture_runner: "agent"
