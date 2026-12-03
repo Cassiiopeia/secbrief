@@ -38,3 +38,15 @@ test('출시 빌드는 우리 광고 단위 (비어 있으면 광고 없음), �
 test('출시용 광고 단위에 테스트 단위를 넣지 않는다', () => {
   expect(Object.values(FEED_NATIVE_AD_UNIT_IDS).some((adUnitId) => adUnitId.startsWith('ca-app-pub-3940256099942544/'))).toBe(false);
 });
+
+test('app.json 광고 앱 ID 는 Google 샘플이 아니라 우리 게시자, 광고 단위와 같은 게시자', () => {
+  const appConfig = require('../../app.json') as { expo: { plugins: unknown[] } };
+  const adPlugin = appConfig.expo.plugins.find(
+    (plugin): plugin is [string, { androidAppId: string; iosAppId: string }] =>
+      Array.isArray(plugin) && plugin[0] === 'react-native-google-mobile-ads',
+  );
+  const appIds = [adPlugin?.[1].androidAppId, adPlugin?.[1].iosAppId];
+  const publisherIds = appIds.map((appId) => appId?.split('~')[0]);
+  expect(publisherIds.every((publisherId) => publisherId !== 'ca-app-pub-3940256099942544')).toBe(true);
+  expect(Object.values(FEED_NATIVE_AD_UNIT_IDS).every((adUnitId) => publisherIds.includes(adUnitId.split('/')[0]))).toBe(true);
+});

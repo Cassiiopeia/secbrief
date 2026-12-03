@@ -38,9 +38,9 @@ BUSINESS_REGISTRATION_NUMBER = "331-37-01670"
 MAIL_ORDER_REGISTRATION_NUMBER = "제2026-서울강남-06142호"
 BUSINESS_CONTACT_EMAIL = "chan4760@naver.com"
 
-# AdMob 앱 인증용 app-ads.txt 내용: 빈 값이면 파일을 만들지 않음 (AdMob 게시자 ID 확정 후 한 줄 넣기, #231)
+# AdMob 앱 인증용 app-ads.txt 내용: 빈 값이면 파일을 만들지 않음 (게시자 = chancamera123 AdMob, #231)
 # 형식: "google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0\n"
-APP_ADS_TEXT = ""
+APP_ADS_TEXT = "google.com, pub-2025665624324395, DIRECT, f08c47fec0942fa0\n"
 
 # 검색엔진 소유 확인 메타 값: 빈 값이면 태그를 넣지 않음 (파일 방식은 site-src/site_verification/ 에 두면 루트로 복사)
 GOOGLE_SITE_VERIFICATION = ""
