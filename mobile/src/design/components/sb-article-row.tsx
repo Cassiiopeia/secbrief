@@ -24,14 +24,12 @@ interface SbArticleRowProps {
   density: 'card' | 'compact';
   /** 크게 보이는 제목 (번역이 있으면 한국어 제목) */
   title: string;
-  /** 제목 아래 작은 줄 (한 줄 결론 또는 번역 항목의 원문 제목) */
+  /** 제목 아래 작은 줄 (AI 한 줄 요약 또는 번역 항목의 원문 제목) */
   secondaryLine?: SbArticleSecondaryLine;
   /** 제목 위 머리 줄: 상태 배지 0~1개 + 분류 · 출처 · 시간 (#137) */
   kicker: SbArticleKickerContent;
   /** 카드 맨 아래 작은 줄 (예: 관련 보도 N건, 없으면 줄 없음) */
   footnote?: string;
-  /** 번역 표시 읽기 도우미 문구 (있으면 머리 줄 끝에 번역 아이콘) */
-  translatedMarkLabel?: string;
   /** 왼쪽 CVSS 게이지 (점수가 있을 때) */
   cvss?: SbCvssGaugeValue;
   /** 오른쪽 썸네일 대표 이미지 주소 (없거나 못 불러오면 썸네일 없이 제목 전체) */
@@ -53,7 +51,7 @@ const PRODUCT_CHIP_BORDER_WIDTH = 1;
 
 /**
  * 소식 행 2종(중간 카드·조밀한 행): (CVSS 게이지) + 글 + (실제 이미지 썸네일), 문구는 화면이 넘김
- * 글 위계 (#137): 머리 줄(상태 배지 + 분류 · 출처 · 시간) > 제목 > (한 줄 결론) > (아래 작은 줄) > (제품 칩). 해시태그는 상세에서만
+ * 글 위계 (#137): 머리 줄(상태 배지 + 분류 · 출처 · 시간) > 제목 > (AI 한 줄 요약) > (아래 작은 줄) > (제품 칩). 해시태그는 상세에서만
  */
 export function SbArticleRow({
   density,
@@ -61,7 +59,6 @@ export function SbArticleRow({
   secondaryLine,
   kicker,
   footnote,
-  translatedMarkLabel,
   cvss,
   imageUrl,
   isRead = false,
@@ -82,7 +79,7 @@ export function SbArticleRow({
           <View style={styles.content}>
             {cvss !== undefined && <SbCvssGauge value={cvss} />}
             <View style={styles.text}>
-              <SbArticleKicker kicker={kicker} translatedMarkLabel={translatedMarkLabel} />
+              <SbArticleKicker kicker={kicker} />
               <View>
                 {hasUnreadDot && (
                   <View style={styles.unreadDot}>

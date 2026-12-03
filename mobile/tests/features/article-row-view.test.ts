@@ -15,11 +15,10 @@ test('KEV 등재 항목도 메타는 게시자 이름만 (등재는 악용 중 �
   expect(view.metaLabel).toBe('NVD · 2026.11.23 09:12 · 2시간 전');
   expect(view.badges.map((badge) => badge.label)).toContain('악용 중');
 });
-test('번역 항목은 한국어 제목 + 원문 제목 + 번역 아이콘 (배지·글자 표시 없음)', () => {
+test('번역 항목은 한국어 제목 + 원문 제목, AI 번역은 읽기 도우미 문구로만 (배지·아이콘 없음, #257)', () => {
   const view = toArticleRowView({ ...overseasNewsItem, title: 'Critical flaw in Next.js', translatedTitle: 'Next.js 심각 취약점' }, NOW);
   expect(view.title).toBe('Next.js 심각 취약점');
   expect(view.originalTitle).toBe('Critical flaw in Next.js');
-  expect(view.translatedMarkLabel).toBe('AI가 번역한 제목이에요');
   expect(view.badges.map((badge) => badge.label)).not.toContain('AI 번역');
   expect(view.accessibilityLabel).toContain('AI가 번역한 제목이에요');
 });
@@ -27,7 +26,7 @@ test('번역 없으면 원문 제목만', () => {
   const view = toArticleRowView({ ...overseasNewsItem, translatedTitle: undefined }, NOW);
   expect(view.title).toBe(overseasNewsItem.title);
   expect(view.originalTitle).toBeUndefined();
-  expect(view.translatedMarkLabel).toBeUndefined();
+  expect(view.accessibilityLabel).not.toContain('AI가 번역한 제목이에요');
 });
 test('행 메타에 게시자와 절대·상대 날짜', () => {
   expect(toArticleRowView(kisaItem, NOW).metaLabel).toBe('KISA 보호나라 · 2026.11.23 09:12 · 2시간 전');

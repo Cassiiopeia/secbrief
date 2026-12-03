@@ -489,3 +489,19 @@ describe('상세·알림 목록은 한 목록 한 모양 (#247)', () => {
     expect(violations).toEqual([]);
   });
 });
+
+// AI 표시 아이콘 2종: 번역(translate), 반짝(auto-awesome). 화면에는 말로만 (#257)
+const AI_MARK_ICON_PATTERN = /name=["'{]+(translate|auto-awesome)["'}]/;
+
+describe('AI 표시는 아이콘 없이 말로 (#257)', () => {
+  test('디자인 시스템·화면 어디에도 AI 표시 아이콘(translate, auto-awesome)을 쓰지 않는다', () => {
+    const violations = [...listSourceFiles('design'), ...listSourceFiles('features'), ...listSourceFiles('app')].filter((file) =>
+      AI_MARK_ICON_PATTERN.test(readSource(file)),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  test('구역 머리에 아이콘 자리가 없다 (AI 구역도 제목·설명 글로만)', () => {
+    expect(readSource(path.join('design', 'components', 'sb-section-header.tsx'))).not.toMatch(/leadingIconName/);
+  });
+});

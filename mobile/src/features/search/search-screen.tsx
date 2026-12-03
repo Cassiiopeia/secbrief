@@ -103,7 +103,7 @@ function TrendingKeywordSection() {
   }
   return (
     <SbEntrance order={0}>
-      <SbSectionHeader title="지금 많이 나오는 키워드" leadingIconName="auto-awesome" caption="최근 7일 소식 제목에서 AI 가 뽑았어요." />
+      <SbSectionHeader title="지금 많이 나오는 키워드" caption="최근 7일 소식 제목에서 AI 가 뽑았어요." />
       <View style={styles.keywords}>
         <SbHashtagChips
           hashtags={trendingHashtags}

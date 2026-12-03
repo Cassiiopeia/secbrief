@@ -18,7 +18,7 @@ export function ExploreKeywordSection() {
     const failure = toAppFailure(trendingKeywordsQuery.error);
     return (
       <View>
-        <SbSectionHeader title={SECTION_TITLE} leadingIconName="auto-awesome" />
+        <SbSectionHeader title={SECTION_TITLE} />
         <SbInlineErrorState message={failure.userMessage} errorCode={failure.errorCode} onRetry={() => trendingKeywordsQuery.refetch()} />
       </View>
     );
@@ -27,7 +27,7 @@ export function ExploreKeywordSection() {
   if (keywordRankViews.length === 0) return null;
   return (
     <View>
-      <SbSectionHeader title={SECTION_TITLE} leadingIconName="auto-awesome" caption="최근 7일 소식 제목에서 AI 가 뽑은 키워드예요." />
+      <SbSectionHeader title={SECTION_TITLE} caption="최근 7일 소식 제목에서 AI 가 뽑은 키워드예요." />
       {keywordRankViews.map((keywordRankView, keywordIndex) => (
         <SbEntrance key={keywordRankView.keyword} order={keywordIndex}>
           <SbRatioRow

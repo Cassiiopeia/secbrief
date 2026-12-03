@@ -1,7 +1,7 @@
 import type { PaperDetail } from '@/data/models/paper';
 import type { SbFact } from '@/design';
 
-import { AI_TRANSLATED_TITLE_ACCESSIBILITY_LABEL } from '../articles/article-labels';
+import { toOriginalTitleAccessibilityLabel } from '../articles/article-labels';
 import { type PaperTopicNameByCode, toPaperDateLabel, toPaperTopicName, toPaperVenueName } from './paper-card-view';
 
 // 주 버튼 (공식 출판처: 유료 결제·구독 페이지일 수 있음)
@@ -26,7 +26,8 @@ export interface PaperDetailView {
   title: string;
   /** 번역 제목일 때 원문 제목 */
   originalTitle?: string;
-  translatedMarkLabel?: string;
+  /** 원문 제목 줄 읽기 도우미 문구 (번역 제목일 때만) */
+  originalTitleAccessibilityLabel?: string;
   topicName?: string;
   /** 저자 (예: 김민수, 이서연, 박지훈 외 2명) */
   authorLabel?: string;
@@ -46,7 +47,7 @@ export function toPaperDetailView(detail: PaperDetail, topicNameByCode: PaperTop
   return {
     title: detail.translatedTitle ?? detail.title,
     originalTitle: isTranslated ? detail.title : undefined,
-    translatedMarkLabel: isTranslated ? AI_TRANSLATED_TITLE_ACCESSIBILITY_LABEL : undefined,
+    originalTitleAccessibilityLabel: isTranslated ? toOriginalTitleAccessibilityLabel(detail.title) : undefined,
     topicName: toPaperTopicName(detail, topicNameByCode),
     authorLabel: detail.authorNames,
     venueDateLabel: `${toPaperVenueName(detail)} · ${toPaperDateLabel(detail)}`,
