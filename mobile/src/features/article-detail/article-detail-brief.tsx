@@ -14,7 +14,6 @@ import {
 } from '@/design';
 
 import { ArticleFeedItem } from '../articles/article-feed-item';
-import { toArticleFeedPresentation } from '../articles/article-feed-layout';
 import { openOriginalArticle } from '../articles/open-original-article';
 import type { ArticleRowView } from '../articles/article-row-view';
 import { toBrowseHref } from '../browse/browse-target';
@@ -146,27 +145,16 @@ function SummaryCards({ detail }: { detail: ArticleDetailView }) {
   );
 }
 
-/** 함께 보면 좋은 소식: 중간 카드·조밀한 행 (큰 카드는 쓰지 않음: 본문 아래에서는 가볍게) */
+/** 함께 보면 좋은 소식: 모두 조밀한 행 (같은 사건 보도와 같은 모양, 중요도는 머리 줄 상태 배지로만, #247) */
 function RelatedArticleSection({ relatedArticles }: { relatedArticles: ArticleRowView[] }) {
-  const now = new Date();
   return (
     <View>
       <SbSectionHeader title="함께 보면 좋은 소식" />
-      {relatedArticles.map((relatedArticle) => (
-        <ArticleFeedItem
-          key={relatedArticle.id}
-          rowView={relatedArticle}
-          presentation={toArticleFeedPresentation(
-            {
-              importance: relatedArticle.importance === 'routine' ? 'routine' : 'notable',
-              publishedAt: relatedArticle.publishedAt,
-              listPurpose: 'feed',
-              isLead: false,
-            },
-            now,
-          )}
-        />
-      ))}
+      <View role="list">
+        {relatedArticles.map((relatedArticle) => (
+          <ArticleFeedItem key={relatedArticle.id} rowView={relatedArticle} presentation="compact" />
+        ))}
+      </View>
     </View>
   );
 }

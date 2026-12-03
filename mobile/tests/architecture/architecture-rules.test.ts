@@ -477,3 +477,15 @@ describe('찾지 못함은 오류 화면과 다르다 (#139)', () => {
     expect(violations).toEqual([]);
   });
 });
+
+// 소식마다 모양을 고르는 피드 목록 (그 밖의 목록은 한 목록 한 모양, #247)
+const FEED_PRESENTATION_CHOOSER_FILES = ['features/articles/article-feed-layout.ts', 'features/articles/article-infinite-list.tsx'];
+
+describe('상세·알림 목록은 한 목록 한 모양 (#247)', () => {
+  test('피드 목록 밖에서는 소식마다 모양을 고르지 않는다 (toArticleFeedPresentation 사용 금지)', () => {
+    const violations = listSourceFiles('features')
+      .filter((file) => !FEED_PRESENTATION_CHOOSER_FILES.includes(file))
+      .filter((file) => /toArticleFeedPresentation\(/.test(readSource(file)));
+    expect(violations).toEqual([]);
+  });
+});
