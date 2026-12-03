@@ -10,7 +10,8 @@ import kr.suhsaechan.secbrief.advisory.refetch.SourceTextRefetchTarget;
 import kr.suhsaechan.secbrief.advisory.refetch.SourceTextRefetcher;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.application.admin.briefing.quality.AdminBriefingQualityService;
-import kr.suhsaechan.secbrief.application.ai.AiDailyBudgetGuard;
+import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryUsageBoard;
+import kr.suhsaechan.secbrief.application.ai.AiBudgetGuard;
 import kr.suhsaechan.secbrief.application.summary.ArticleSummaryResultRecorder;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
 import kr.suhsaechan.secbrief.common.config.SystemConfigService;
@@ -40,7 +41,8 @@ public class AdminBriefingService {
     private final SourceTextRefetcher sourceTextRefetcher;
     private final ArticleSummaryResultRecorder articleSummaryResultRecorder;
     private final SystemConfigService systemConfigService;
-    private final AiDailyBudgetGuard aiDailyBudgetGuard;
+    private final AiBudgetGuard aiBudgetGuard;
+    private final ArticleSummaryUsageBoard articleSummaryUsageBoard;
     private final AdminBriefingQualityService adminBriefingQualityService;
     private final Clock clock;
     // 운영 설정 summary-refetch.* (화면에는 보여 주기만)
@@ -52,7 +54,8 @@ public class AdminBriefingService {
     public AdminBriefingService(AdminBriefingQueryRepository adminBriefingQueryRepository,
                                 ArticleRepository articleRepository, SourceTextRefetcher sourceTextRefetcher,
                                 ArticleSummaryResultRecorder articleSummaryResultRecorder,
-                                SystemConfigService systemConfigService, AiDailyBudgetGuard aiDailyBudgetGuard,
+                                SystemConfigService systemConfigService, AiBudgetGuard aiBudgetGuard,
+                                ArticleSummaryUsageBoard articleSummaryUsageBoard,
                                 AdminBriefingQualityService adminBriefingQualityService, Clock clock,
                                 @Value("${secbrief.summary-refetch.enabled}") boolean isRefetchJobEnabled,
                                 @Value("${secbrief.summary-refetch.batch-size}") int refetchBatchSize,
@@ -63,7 +66,8 @@ public class AdminBriefingService {
         this.sourceTextRefetcher = sourceTextRefetcher;
         this.articleSummaryResultRecorder = articleSummaryResultRecorder;
         this.systemConfigService = systemConfigService;
-        this.aiDailyBudgetGuard = aiDailyBudgetGuard;
+        this.aiBudgetGuard = aiBudgetGuard;
+        this.articleSummaryUsageBoard = articleSummaryUsageBoard;
         this.adminBriefingQualityService = adminBriefingQualityService;
         this.clock = clock;
         this.isRefetchJobEnabled = isRefetchJobEnabled;
@@ -148,10 +152,12 @@ public class AdminBriefingService {
                 article.getCveId());
     }
 
+    // 이번 달 예산 상태·오늘 요약 사용량(마지막 틱 기준)도 함께 (#252)
     private AdminSummarySettings loadSettings() {
         return new AdminSummarySettings(systemConfigService.getInt(ConfigKey.SUMMARY_BATCH_SIZE),
-                systemConfigService.getInt(ConfigKey.SUMMARY_DAILY_LIMIT), aiDailyBudgetGuard.isBudgetExhausted(),
+                systemConfigService.getInt(ConfigKey.SUMMARY_DAILY_LIMIT), aiBudgetGuard.isBudgetExhausted(),
                 isRefetchJobEnabled, refetchBatchSize, refetchDailyArticleLimit,
-                Duration.ofMillis(refetchTickMilliseconds).toMinutes());
+                Duration.ofMillis(refetchTickMilliseconds).toMinutes(),
+                articleSummaryUsageBoard.currentDailyUsage(), aiBudgetGuard.findMonthlyBudgetStatus());
     }
 }

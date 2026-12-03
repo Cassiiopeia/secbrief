@@ -168,6 +168,13 @@ test('기사 상세: 요약 대기는 서버가 true 를 줄 때만 (이전 서�
   expect(toArticleDetail({ article: sampleArticleResponse, isSummaryPending: null }).isSummaryPending).toBe(false);
   expect(toArticleDetail({ article: sampleArticleResponse }).isSummaryPending).toBe(false);
 });
+test('기사 상세: 요약 대기 사유는 아는 값만 받음 (이전 서버·모르는 값은 없음, #252)', () => {
+  expect(toArticleDetail({ article: sampleArticleResponse, isSummaryPending: true, summaryPendingReason: 'DAILY_LIMIT' }).summaryPendingReason).toBe('DAILY_LIMIT');
+  expect(toArticleDetail({ article: sampleArticleResponse, isSummaryPending: true, summaryPendingReason: 'AI_BUDGET' }).summaryPendingReason).toBe('AI_BUDGET');
+  expect(toArticleDetail({ article: sampleArticleResponse, isSummaryPending: true, summaryPendingReason: 'SOMETHING_NEW' }).summaryPendingReason).toBeUndefined();
+  expect(toArticleDetail({ article: sampleArticleResponse, isSummaryPending: true, summaryPendingReason: null }).summaryPendingReason).toBeUndefined();
+  expect(toArticleDetail({ article: sampleArticleResponse, isSummaryPending: true }).summaryPendingReason).toBeUndefined();
+});
 
 test('공백만 있는 글은 없는 값으로 보고 앞뒤 빈칸은 정리 (회사·출처·번역 제목·이미지 경로, #85)', () => {
   const briefingItem = toBriefingItem({ ...sampleArticleResponse, subjectName: '  ', sourceCode: ' NVD ', translatedTitle: ' ', imagePath: '\t' });

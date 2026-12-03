@@ -41,6 +41,8 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
   고칠 때는 [docs/summary-harness](../docs/summary-harness/README.md) 의 평가 순서로 이전 판과 비교한다. 요약 1건의 제공자 호출은 시도마다 최대 2회다.
   이전 구조 열(`summary`, `summary_key_points`, `summary_action_guide`)은 브리핑에서 옮긴 값을 함께 저장한다 (`ArticleBrief.toLegacySummary` 한 곳, 이전 앱 빌드용).
   상세 응답 `isSummaryPending` 은 `summary_status = PENDING` 일 때만 true 다 (입력 없음·실패·완료는 false, 앱은 true 일 때만 "준비 중" 카드, #87).
+  대기 기사는 `summaryPendingReason` 으로 쉬는 사유를 함께 준다: 오늘 요약 호출 상한(또는 긴급 소식 몫만 남음) `DAILY_LIMIT`, AI 예산(하루·이번 달) 소진 `AI_BUDGET`, 곧 요약하면 null (마지막 요약 틱 기준, `ArticleSummaryUsageBoard`, #252).
+  요약 대기열은 긴급·KEV·CVSS 9.0 이상·HEADLINE > NOTABLE > 나머지, 같은 순위 안 최신순이다. 하루 호출 상한 중 `SUMMARY_HIGH_PRIORITY_RESERVE_PERCENT`(기본 20%)는 첫 순위 기사 몫으로 남긴다.
 - 제목 번역은 한글로만 쓴다 (`ArticleTitleAnalysisPrompt` 지시). 원문에 없는 한자가 섞이면(`ArticleTitleAnalysisPolicy.findHanjaNotInOriginal`) 그 건만 묶어 고쳐 쓰기를 1번 부르고(`TranslatedTitleRepairPrompt`, 호출 기록 `TITLE_TRANSLATION_REPAIR`), 그래도 남으면 번역을 버려 원문 제목으로 보인다 (#87).
 - 취약점 기록 제목(NVD `CVE-…: 설명`, GHSA `패키지: 결함`)은 번역하지 않고 제품 + 결함 종류만 45자 안팎으로 쓴다. CVE 번호(배지·확인된 정보에 있음)·경로·함수명은 빼고 버전은 원문에 있을 때만 (`ArticleTitleAnalysisPrompt.VULNERABILITY_RECORD_TITLE_RULES`, 고쳐 쓰기 지시도 같은 원본, #123). 이미 저장된 제목은 다시 쓰지 않는다.
 
@@ -79,7 +81,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | AI (OpenAI) | `ai.openai.base-url`(기본 `https://api.openai.com`, 환경변수 없음). 키·모델은 관리자 화면에서만 넣음 (설정 저장소 `OPENAI_API_KEYS`, `OPENAI_MODEL`) | 없음 | 켜진 키가 없으면 이 제공자를 건너뜀 (다음 순위 제공자로) |
 | AI (Google Gemini) | `ai.google.base-url`(기본 `https://generativelanguage.googleapis.com`, 환경변수 없음). 키·모델은 관리자 화면에서만 넣음 (설정 저장소 `GOOGLE_API_KEYS`, `GOOGLE_MODEL`) | 없음 | 켜진 키가 없으면 이 제공자를 건너뜀 (다음 순위 제공자로) |
 | AI (Ollama) | `ai.ollama.base-url`, `ai.ollama.model`, `ai.ollama.api-key`(선택) | `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_API_KEY` | AI 처리 건너뜀 |
-| 기사 요약 (앱 안 상세) | `summary.enabled`, `summary.daily-limit`(기본 300) + `ai.*` 제공자·모델 재사용 | `SUMMARY_ENABLED`, `SUMMARY_DAILY_LIMIT` | 켜짐 (AI 제공자 미설정이면 요약 건너뜀, 상세는 제목·사실 값·원문 링크로 열림) |
+| 기사 요약 (앱 안 상세) | `summary.enabled`, `summary.daily-limit`(기본 1000, 고쳐 쓰기 포함 호출 수) + `ai.*` 제공자·모델 재사용 | `SUMMARY_ENABLED`, `SUMMARY_DAILY_LIMIT` | 켜짐 (AI 제공자 미설정이면 요약 건너뜀, 상세는 제목·사실 값·원문 링크로 열림) |
 | 긴급 알림 | `push.enabled`, `push.expo.access-token`(선택), `push.expo.experience-id`(선택), `push.expo.base-url`(기본 `https://exp.host`, 환경변수 없음) | `PUSH_ENABLED`, `EXPO_ACCESS_TOKEN`, `EXPO_EXPERIENCE_ID` | 켜짐 (등록 기기가 없으면 보내지 않음) |
 | 기사 이미지 처리 | `image.enabled` | `IMAGE_ENABLED` | 켜짐 (`false` 면 내려받기·저장 안 함, 저장소 미설정이면 건너뜀) |
 | 기사 이미지 저장소 (MinIO) | `image-storage.endpoint`, `image-storage.access-key`, `image-storage.secret-key`, `image-storage.bucket`(기본 `secbrief`) | `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET` | 이미지 처리 건너뜀 (앱은 기본 그림 표시) |
@@ -262,8 +264,10 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `OPENAI_MODEL`, `GOOGLE_MODEL` | 없음 (Anthropic 모델은 `ai.model` 로 고정이라 설정 저장소에 없음) | `gpt-6-luna`, `gemini-3.5-flash-lite` |
 | `OPENAI_REASONING_EFFORT` (`none`·`minimal`·`low`·`medium`·`high`), `GOOGLE_THINKING_LEVEL` (`minimal`·`low`·`medium`·`high`) | 없음 | `none`, `minimal` (모델마다 받는 값이 다름: 모델을 바꾼 뒤 400 이면 `low`) |
 | `AI_TITLE_BATCH_SIZE`, `AI_REQUEST_BATCH_SIZE` | `ai.batch-size`, `ai.request-batch-size` | 20, 10 |
-| `SUMMARY_BATCH_SIZE`, `SUMMARY_DAILY_LIMIT` | `summary.batch-size`, `summary.daily-limit` | 10, 300 |
+| `SUMMARY_BATCH_SIZE`, `SUMMARY_DAILY_LIMIT` | `summary.batch-size`, `summary.daily-limit` | 10, 1000 |
+| `SUMMARY_HIGH_PRIORITY_RESERVE_PERCENT` | 없음 | 20 (하루 상한 중 긴급·KEV·CVSS 9.0 이상·HEADLINE 몫, #252) |
 | `AI_DAILY_BUDGET_USD` | 없음 | -1 (예산 확인 끔) |
+| `AI_MONTHLY_BUDGET_USD` | 없음 | 50 (이번 달 AI 호출 전체 추정 비용 상한, 닿으면 다음 달까지 AI 처리 쉼, #252) |
 | `PRICE_ANTHROPIC_INPUT_PER_1M`, `PRICE_ANTHROPIC_OUTPUT_PER_1M` | 없음 | 0.10, 0.50 |
 | `PRICE_OPENAI_INPUT_PER_1M`, `PRICE_OPENAI_OUTPUT_PER_1M` | 없음 | 0.10, 0.50 (기본 모델 `gpt-6-luna` 요금, 모델을 바꾸면 같이 바꿈) |
 | `PRICE_GOOGLE_INPUT_PER_1M`, `PRICE_GOOGLE_OUTPUT_PER_1M` | 없음 | 0.30, 2.50 (기본 모델 `gemini-3.5-flash-lite` 요금, 생각 토큰도 출력 단가) |

@@ -15,7 +15,7 @@ import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryAttempt;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryHarness;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryRequest;
 import kr.suhsaechan.secbrief.advisory.summary.SummaryWritingKind;
-import kr.suhsaechan.secbrief.application.ai.AiDailyBudgetGuard;
+import kr.suhsaechan.secbrief.application.ai.AiBudgetGuard;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Limit;
@@ -36,7 +36,7 @@ public class SourceTextRefetchSummaryService {
     private final SourceTextRefetcher sourceTextRefetcher;
     private final ArticleSummarizer articleSummarizer;
     private final ArticleSummaryResultRecorder articleSummaryResultRecorder;
-    private final AiDailyBudgetGuard aiDailyBudgetGuard;
+    private final AiBudgetGuard aiBudgetGuard;
     private final Clock clock;
     private final int batchSize;
     private final int dailyArticleLimit;
@@ -50,14 +50,14 @@ public class SourceTextRefetchSummaryService {
     public SourceTextRefetchSummaryService(ArticleRepository articleRepository, SourceTextRefetcher sourceTextRefetcher,
                                            ArticleSummarizer articleSummarizer,
                                            ArticleSummaryResultRecorder articleSummaryResultRecorder,
-                                           AiDailyBudgetGuard aiDailyBudgetGuard, Clock clock,
+                                           AiBudgetGuard aiBudgetGuard, Clock clock,
                                            @Value("${secbrief.summary-refetch.batch-size}") int batchSize,
                                            @Value("${secbrief.summary-refetch.daily-article-limit}") int dailyArticleLimit) {
         this.articleRepository = articleRepository;
         this.sourceTextRefetcher = sourceTextRefetcher;
         this.articleSummarizer = articleSummarizer;
         this.articleSummaryResultRecorder = articleSummaryResultRecorder;
-        this.aiDailyBudgetGuard = aiDailyBudgetGuard;
+        this.aiBudgetGuard = aiBudgetGuard;
         this.clock = clock;
         this.batchSize = batchSize;
         this.dailyArticleLimit = dailyArticleLimit;
@@ -67,7 +67,7 @@ public class SourceTextRefetchSummaryService {
      * 한 틱: 건너뛸 조건 확인 > 대상 읽기 (없으면 회차 끝) > 건별 처리 (제공자 호출 실패면 그 건부터 다음 틱에)
      */
     public SourceTextRefetchSummaryResult processTick() {
-        if (!articleSummarizer.isAvailable() || aiDailyBudgetGuard.isBudgetExhausted()) {
+        if (!articleSummarizer.isAvailable() || aiBudgetGuard.isBudgetExhausted()) {
             return SourceTextRefetchSummaryResult.SKIPPED;
         }
         LocalDate today = LocalDate.ofInstant(clock.instant(), SeoulCalendar.SEOUL);

@@ -46,9 +46,14 @@ public enum ConfigKey {
     SUMMARY_BATCH_SIZE(ConfigGroup.AI_PROCESSING, "요약 한 틱 건수",
             "요약 틱 한 번에 요약할 소식 수예요 (호출 한 번에 1건).",
             ConfigValueRule.integerBetween(1, 100), "10", "secbrief.summary.batch-size", false),
-    SUMMARY_DAILY_LIMIT(ConfigGroup.AI_PROCESSING, "요약 하루 상한",
-            "하루(서울 날짜)에 요약할 수 있는 최대 건수예요. 넘으면 남은 소식은 다음 날 요약해요.",
-            ConfigValueRule.integerBetween(0, 100000), "300", "secbrief.summary.daily-limit", false),
+    // 고쳐 쓰기 호출도 셈 (평소 하루 약 330건 x 1.3회, #252: 300 이면 새벽에 닿아 긴급 기사까지 다음 날로 밀림)
+    SUMMARY_DAILY_LIMIT(ConfigGroup.AI_PROCESSING, "요약 하루 호출 상한",
+            "하루(서울 날짜)에 요약에 쓰는 AI 호출의 최대 수예요. 검증에 걸려 고쳐 쓴 호출도 세요. 넘으면 남은 소식은 다음 날 요약해요.",
+            ConfigValueRule.integerBetween(0, 100000), "1000", "secbrief.summary.daily-limit", false),
+    // 먼저 할 기사: 긴급·KEV·CVSS 9.0 이상·HEADLINE (Article.isHighPriorityForSummary)
+    SUMMARY_HIGH_PRIORITY_RESERVE_PERCENT(ConfigGroup.AI_PROCESSING, "긴급 소식 몫 (%)",
+            "하루 호출 상한 중 이 비율은 긴급·KEV·CVSS 9.0 이상·헤드라인 소식 몫으로 남겨 둬요. 다른 소식은 나머지까지만 요약해요.",
+            ConfigValueRule.integerBetween(0, 90), "20", null, false),
     // 원문 설명이 바뀐 기사의 브리핑 다시 쓰기 (#153): 요약 하루 상한 안에서 새 기사 요약이 먼저
     SUMMARY_REFRESH_DAILY_LIMIT(ConfigGroup.AI_PROCESSING, "원문 변경 다시 요약 하루 상한",
             "원문 설명이 바뀐 소식의 브리핑을 하루(서울 날짜)에 다시 쓰는 최대 건수예요. 0 이면 다시 쓰지 않아요.",
@@ -62,6 +67,10 @@ public enum ConfigKey {
     AI_DAILY_BUDGET_USD(ConfigGroup.AI_COST, "하루 AI 예산 (USD)",
             "오늘(서울 날짜) 추정 비용이 이 값에 닿으면 AI 처리를 쉬어요. -1 이면 예산을 확인하지 않아요.",
             ConfigValueRule.decimalBetween("-1", "100000"), "-1", null, false),
+    // 기사·논문 요약, 제목 분석 등 AI 호출 전체의 이번 달(서울 날짜) 추정 비용 상한 (#252), -1: 확인 끔
+    AI_MONTHLY_BUDGET_USD(ConfigGroup.AI_COST, "이번 달 AI 예산 (USD)",
+            "이번 달(서울 날짜) 추정 비용이 이 값에 닿으면 AI 처리를 모두 쉬어요. 다음 달 1일에 다시 시작해요. -1 이면 예산을 확인하지 않아요.",
+            ConfigValueRule.decimalBetween("-1", "100000"), "50", null, false),
     PRICE_ANTHROPIC_INPUT_PER_1M(ConfigGroup.AI_COST, "Anthropic 입력 단가 (USD / 100만 토큰)",
             "호출 기록의 추정 비용을 계산할 때 써요.",
             ConfigValueRule.decimalBetween("0", "1000"), "0.10", null, false),

@@ -22,10 +22,15 @@ import kr.suhsaechan.secbrief.advisory.policy.RelatedArticlePolicy;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.advisory.summary.AffectedTarget;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
+import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryDailyUsage;
+import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryUsageBoard;
+import kr.suhsaechan.secbrief.advisory.summary.SummaryPendingReason;
+import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
 import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
 import kr.suhsaechan.secbrief.advisory.service.ArticleDetailQueryService;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.web.support.PostgresContainerTestSupport;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +56,8 @@ class ArticleDetailQueryServiceTest extends PostgresContainerTestSupport {
     private SourceRepository sourceRepository;
     @Autowired
     private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private ArticleSummaryUsageBoard articleSummaryUsageBoard;
 
     private Source source;
     // 조회 기간 판정이 실제 시계 기준이라 지금 시각에서 출발
@@ -133,6 +140,28 @@ class ArticleDetailQueryServiceTest extends PostgresContainerTestSupport {
         assertThat(articleDetailQueryService.findArticleDetail(pendingId).isSummaryPending()).isTrue();
         assertThat(articleDetailQueryService.findArticleDetail(noneId).isSummaryPending()).isFalse();
         assertThat(articleDetailQueryService.findArticleDetail(failedId).isSummaryPending()).isFalse();
+    }
+
+    @Test
+    void tellsWhyPendingSummaryWaitsWhileRoutineArticlesAreHeld() {
+        // 평소 기사 몫을 다 쓴 오늘 (#252): 평소 기사는 DAILY_LIMIT, 긴급 기사는 계속 요약하므로 사유 없음, 끝난 기사는 null
+        articleSummaryUsageBoard.publish(new ArticleSummaryDailyUsage(SeoulCalendar.toSeoulDate(now), 800, 1000, 200,
+                now, null, false));
+        Long routineId = saveArticle("Routine pending article", now, SOURCE_TEXT);
+        Long urgentId = saveArticle("Urgent pending article", now, SOURCE_TEXT);
+        jdbcTemplate.update("update article set is_urgent = true where id = ?", urgentId);
+        Long noneId = saveArticle("Article without source text", now, null);
+
+        assertThat(articleDetailQueryService.findArticleDetail(routineId).summaryPendingReason())
+                .isEqualTo(SummaryPendingReason.DAILY_LIMIT);
+        assertThat(articleDetailQueryService.findArticleDetail(urgentId).summaryPendingReason()).isNull();
+        assertThat(articleDetailQueryService.findArticleDetail(noneId).summaryPendingReason()).isNull();
+    }
+
+    // 게시판은 컨텍스트 공유 빈이라 다른 시험에 남기지 않음
+    @AfterEach
+    void clearSummaryUsage() {
+        articleSummaryUsageBoard.publish(ArticleSummaryDailyUsage.notStarted());
     }
 
     @Test
