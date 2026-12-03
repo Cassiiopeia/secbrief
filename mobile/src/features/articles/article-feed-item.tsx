@@ -25,7 +25,7 @@ interface ArticleFeedItemProps {
 
 /**
  * 소식 한 건 표현 (모든 목록·레일 공통): 표현 크기에 맞는 디자인 컴포넌트 고르기, 누르면 앱 안 상세. 그림 없으면 큰 카드만 주제 커버(#125)
- * 위계 (#137): 머리 줄(상태 배지 1개 + 분류 · 출처 · 시간) > 제목 > 한 줄 결론 > (제품 칩). 해시태그는 상세에서만
+ * 위계 (#137): 머리 줄(상태 배지 1개 + 분류 · 출처 · 시간) > 제목 > AI 한 줄 요약 > (제품 칩). 해시태그는 상세에서만
  */
 export function ArticleFeedItem({
   rowView,
@@ -62,7 +62,6 @@ export function ArticleFeedItem({
         secondaryLine={rowView.secondaryLine}
         kicker={rowView.kicker}
         footnote={rowView.footnoteLabel}
-        translatedMarkLabel={rowView.translatedMarkLabel}
         imageUrl={rowView.imageUrl}
         topicCover={rowView.topicCover}
         cvss={rowView.cvss}
@@ -79,7 +78,6 @@ export function ArticleFeedItem({
       secondaryLine={rowView.secondaryLine}
       kicker={rowView.kicker}
       footnote={rowView.footnoteLabel}
-      translatedMarkLabel={rowView.translatedMarkLabel}
       cvss={rowView.cvss}
       imageUrl={rowView.imageUrl}
       isRead={isRead}

@@ -110,9 +110,9 @@ function SettingsAppInfoSection() {
       <AdPrivacyOptionsRow />
       <CollectSourceSummaryRow />
       <SbListRow
-        title="해외 소식 제목은 AI 가 번역해요"
+        title="해외 소식 제목은 AI가 번역해요"
         detail="원문 제목을 함께 보여 드려요. 정확한 내용은 원문에서 확인해 주세요."
-        accessibilityLabel="해외 소식 제목은 AI 가 번역해요. 원문 제목을 함께 보여 드려요."
+        accessibilityLabel="해외 소식 제목은 AI가 번역해요. 원문 제목을 함께 보여 드려요. 정확한 내용은 원문에서 확인해 주세요."
       />
     </>
   );

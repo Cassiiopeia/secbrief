@@ -160,7 +160,7 @@ describe('기사 상세', () => {
     const view = toArticleDetailView(detail, NOW);
     expect(view.summary).toBe('요약 문장이에요.');
     expect(view.keyPoints).toEqual(['핵심 하나', '핵심 둘']);
-    expect(view.aiNoticeLabel).toBe('AI 가 요약했어요');
+    expect(view.aiSourceNote).toBe('AI가 원문을 읽고 정리했어요. 정확한 내용은 원문에서 확인해 주세요.');
     expect(view.facts).toEqual([{ label: '영향 버전', value: '원문에 없음' }]);
     expect(view.relatedArticles.map((article) => article.id)).toEqual([kisaItem.id]);
     expect(view.isSummaryMissing).toBe(false);
@@ -178,7 +178,7 @@ describe('기사 상세', () => {
   test('요약이 없으면 요약 없음 안내, AI 표시 없음', () => {
     const view = toArticleDetailView({ ...detail, summary: undefined, keyPoints: [], isAiSummarized: false }, NOW);
     expect(view.isSummaryMissing).toBe(true);
-    expect(view.aiNoticeLabel).toBeUndefined();
+    expect(view.aiSourceNote).toBeUndefined();
   });
   test('원문 보기 버튼에는 게시자 이름', () => {
     const { article } = toArticleDetailView(detail, NOW);

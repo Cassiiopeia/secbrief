@@ -8,7 +8,7 @@ import { toTopicBrowseKey } from '../browse/browse-target';
 import { isBrowsableTopic } from '../catalog/topic-catalog';
 import { type ResponseGuideSectionView, toResponseGuideSectionViews } from '../response-guide/response-guide-view';
 import { toStoryArticleRowViews } from '../story/story-article-view';
-import { AI_SUMMARY_NOTICE_LABEL, type ArticleBriefingView, toArticleBriefingView } from './article-briefing-view';
+import { AI_SOURCE_CHECK_NOTE, type ArticleBriefingView, toArticleBriefingView } from './article-briefing-view';
 import { BRIEF_REFRESH_NOTICE, WITHDRAWN_NOTICE, toEpssFact, toSourceChangeFacts } from './article-source-change-view';
 
 /** 요약 대기 안내: 문구 + 카드 안 원문 보기 버튼 여부 */
@@ -41,8 +41,8 @@ export interface ArticleDetailView {
   summary?: string;
   keyPoints: string[];
   actionGuide?: string;
-  /** 요약·핵심·대응 카드 제목 옆 작은 표시 (AI 가 쓴 경우만) */
-  aiNoticeLabel?: string;
+  /** 요약·핵심·대응 카드 아래 AI 안내 한 줄 (AI 가 쓴 경우만, #257) */
+  aiSourceNote?: string;
   /** 요약도 핵심도 없음 (입력 없음·대기·실패 공통) */
   isSummaryMissing: boolean;
   /** 요약이 없고 서버가 대기 중이라고 함: 요약 카드 자리에 준비 중 안내 (입력 없음·실패는 카드 숨김) */
@@ -86,7 +86,7 @@ export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDe
     summary: detail.summary,
     keyPoints,
     actionGuide: detail.actionGuide,
-    aiNoticeLabel: detail.isAiSummarized ? AI_SUMMARY_NOTICE_LABEL : undefined,
+    aiSourceNote: detail.isAiSummarized ? AI_SOURCE_CHECK_NOTE : undefined,
     isSummaryMissing,
     isSummaryPending,
     summaryPendingNotice: isSummaryPending ? toSummaryPendingNotice(detail.summaryPendingReason) : undefined,

@@ -8,7 +8,7 @@ import {
   SbEntrance,
   SbFilledButton,
   SbKindIconTile,
-  SbNoticeMark,
+  SbSourceCheckNote,
   SbNumberedList,
   SbSectionHeader,
   SbText,
@@ -16,7 +16,7 @@ import {
   useSbTheme,
 } from '@/design';
 
-import { AI_SUMMARY_NOTICE_LABEL, BRIEFING_SECTION_TITLES } from '../article-detail/article-briefing-view';
+import { AI_SOURCE_CHECK_NOTE, BRIEFING_SECTION_TITLES } from '../article-detail/article-briefing-view';
 import { ArticleFeedItem } from '../articles/article-feed-item';
 import { useArticleOpener } from '../articles/use-article-opener';
 import { ResponseGuideRow } from '../response-guide/response-guide-row';
@@ -117,9 +117,9 @@ function AlertArticleEntry({ entry }: { entry: AlertArticleEntryView }) {
                     {BRIEFING_SECTION_TITLES.actions}
                   </SbText>
                 </View>
-                <SbNoticeMark label={AI_SUMMARY_NOTICE_LABEL} color={colors.tertiaryLabel} />
               </View>
               <SbNumberedList items={entry.actions} />
+              <SbSourceCheckNote message={AI_SOURCE_CHECK_NOTE} />
             </View>
           )}
           {entry.leadOfficialRow !== undefined && (

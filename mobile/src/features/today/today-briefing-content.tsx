@@ -107,7 +107,7 @@ function TodayUrgentSection({ urgent }: { urgent: TodayUrgentView }) {
           capsLabel={urgent.capsLabel}
           title={urgent.title}
           footerLabel={urgent.footerLabel}
-          translatedMarkLabel={urgent.translatedMarkLabel}
+          translatedTitleAccessibilityLabel={urgent.translatedTitleAccessibilityLabel}
           coverImageUrl={urgent.coverImageUrl}
           topicCover={urgent.topicCover}
           onPress={() => openArticle(urgent.article)}
@@ -176,7 +176,7 @@ function TodayStreamSection({ streamItems }: { streamItems: TodayStreamItemView[
               <SbStreamRailItem
                 timeLabel={item.timeLabel}
                 title={item.title}
-                translatedMarkLabel={item.translatedMarkLabel}
+                translatedTitleAccessibilityLabel={item.translatedTitleAccessibilityLabel}
                 thumbnailImageUrl={item.thumbnailImageUrl}
                 isLatest={itemIndex === 0}
                 isRead={readArticleIds.has(item.id)}

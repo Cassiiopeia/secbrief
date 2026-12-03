@@ -15,7 +15,7 @@ import {
   toMetaLabel,
   toOneLineAccessibilityLabel,
   toTopicLabel,
-  toTranslatedMarkLabel,
+  toTranslatedTitleAccessibilityLabel,
 } from './article-labels';
 
 export * from './article-badges';
@@ -27,7 +27,7 @@ export interface ArticleRowView {
   title: string;
   /** 번역 항목의 원문 제목 (상세 머리) */
   originalTitle?: string;
-  /** 목록 카드·행의 제목 아래 작은 줄: 한 줄 결론, 없으면 번역 항목의 원문 제목, 둘 다 없으면 없음 */
+  /** 목록 카드·행의 제목 아래 작은 줄: AI 한 줄 요약, 없으면 번역 항목의 원문 제목, 둘 다 없으면 없음 */
   secondaryLine?: SbArticleSecondaryLine;
   /** 게시자 · 절대 날짜 · 상대 표기 (읽기 도우미용 전체 표기) */
   metaLabel: string;
@@ -37,8 +37,6 @@ export interface ArticleRowView {
   kicker: SbArticleKickerContent;
   /** 카드 맨 아래 작은 줄 (#163: 목록은 "관련 보도 N건", 같은 사건 구역은 "대표 보도", 없으면 줄 없음) */
   footnoteLabel?: string;
-  /** 번역 항목의 번역 아이콘 읽기 도우미 문구 (번역 아니면 없음: 아이콘 없음) */
-  translatedMarkLabel?: string;
   /** 배지 전체 (상세 머리, 목록은 머리 줄 상태 배지 1개만) */
   badges: SbBadgeContent[];
   /** 한 줄 행 앞 굵은 이름 (패키지 > 카탈로그 제품 > 제목 속 이름) */
@@ -86,7 +84,6 @@ export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: T
       label: toKickerLabel(toArticleCategoryLabel(item, catalogIndex), toCompactMetaLabel(item, now)),
     },
     footnoteLabel: relatedCoverageLabel,
-    translatedMarkLabel: toTranslatedMarkLabel(item),
     badges: toArticleBadges(item, now),
     leadingName: item.packageName ?? (catalogIndex?.findTag('PRODUCT', item.productCode)?.shortName ?? item.subjectName),
     oneLineTrailingLabel: [
@@ -105,7 +102,7 @@ export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: T
     publishedAt: item.publishedAt,
     accessibilityLabel: [
       toDisplayTitle(item),
-      toTranslatedMarkLabel(item),
+      toTranslatedTitleAccessibilityLabel(item),
       toOneLineAccessibilityLabel(item),
       metaLabel,
       relatedCoverageLabel,
@@ -120,7 +117,7 @@ export function toArticleRowView(item: BriefingItem, now: Date, catalogIndex?: T
   };
 }
 
-/** 제목 아래 줄 고르기: 한 줄 결론(AI) 우선 > 번역 항목의 원문 제목 > 없음 */
+/** 제목 아래 줄 고르기: AI 한 줄 요약 우선 > 번역 항목의 원문 제목 > 없음 */
 export function toArticleSecondaryLine(oneLine: string | undefined, originalTitle: string | undefined): SbArticleSecondaryLine | undefined {
   if (oneLine !== undefined) return { text: oneLine, tone: 'summary' };
   if (originalTitle !== undefined) return { text: originalTitle, tone: 'reference' };

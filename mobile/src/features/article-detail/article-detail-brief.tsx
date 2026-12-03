@@ -10,6 +10,7 @@ import {
   SbInlineNotice,
   SbNumberedList,
   SbSectionHeader,
+  SbSourceCheckNote,
   sbSpacing,
 } from '@/design';
 
@@ -21,6 +22,7 @@ import { goHome } from '../navigation/go-back-or-home';
 import { ResponseGuideSections } from '../response-guide/response-guide-sections';
 import { StoryArticleSection } from '../story/story-article-section';
 import { ArticleBriefingCard } from './article-briefing-card';
+import { ORIGINAL_ARTICLE_LINK_LABEL } from './article-briefing-view';
 import type { ArticleDetailView, MoreArticlesLink } from './article-detail-view';
 import { SOURCE_CHANGE_CARD_TITLE } from './article-source-change-view';
 
@@ -56,7 +58,7 @@ export function ArticleDetailBrief({
         <SummaryCards detail={detail} />
       ) : (
         <SbEntrance order={SUMMARY_ORDER}>
-          <ArticleBriefingCard briefing={briefing} />
+          <ArticleBriefingCard briefing={briefing} onOpenOriginal={() => void openOriginalArticle(detail.article.originalUrl)} />
         </SbEntrance>
       )}
       {detail.facts.length > 0 && (
@@ -96,8 +98,8 @@ export function ArticleDetailBrief({
 }
 
 /**
- * 이전 방식 AI 카드 3개 (브리핑이 없는 기사): 요약 > 핵심 > 이렇게 대응해요
- * 요약·핵심이 모두 없으면 요약 카드 없음 (대기 중이면 준비 중 안내), 대응은 원문에 있을 때만. AI 가 쓴 카드에는 AI 표시
+ * 이전 방식 AI 카드 3개 (브리핑이 없는 기사): 요약 > 핵심 > 이렇게 대응해요 > AI 안내 한 줄 + 원문 보기 (#257)
+ * 요약·핵심이 모두 없으면 요약 카드 없음 (대기 중이면 준비 중 안내), 대응은 원문에 있을 때만. AI 가 쓴 경우만 맨 아래 AI 안내
  */
 function SummaryCards({ detail }: { detail: ArticleDetailView }) {
   return (
@@ -122,24 +124,32 @@ function SummaryCards({ detail }: { detail: ArticleDetailView }) {
       )}
       {!detail.isSummaryMissing && (
         <SbEntrance order={SUMMARY_ORDER}>
-          <SbBriefCard title="요약" iconName="subject" noticeLabel={detail.aiNoticeLabel}>
+          <SbBriefCard title="요약" iconName="subject">
             <SbBriefParagraph text={detail.summary ?? KEY_POINTS_ONLY_TEXT} />
           </SbBriefCard>
         </SbEntrance>
       )}
       {detail.keyPoints.length > 0 && (
         <SbEntrance order={KEY_POINT_ORDER}>
-          <SbBriefCard title="핵심" iconName="format-list-numbered" noticeLabel={detail.aiNoticeLabel}>
+          <SbBriefCard title="핵심" iconName="format-list-numbered">
             <SbNumberedList items={detail.keyPoints} />
           </SbBriefCard>
         </SbEntrance>
       )}
       {detail.actionGuide !== undefined && (
         <SbEntrance order={ACTION_GUIDE_ORDER}>
-          <SbBriefCard title="이렇게 대응해요" iconName="verified-user" tone="emphasis" noticeLabel={detail.aiNoticeLabel}>
+          <SbBriefCard title="이렇게 대응해요" iconName="verified-user" tone="emphasis">
             <SbBriefParagraph text={detail.actionGuide} />
           </SbBriefCard>
         </SbEntrance>
+      )}
+      {detail.aiSourceNote !== undefined && !detail.isSummaryMissing && (
+        <View style={styles.sourceCheckNote}>
+          <SbSourceCheckNote
+            message={detail.aiSourceNote}
+            action={{ label: ORIGINAL_ARTICLE_LINK_LABEL, onPress: () => void openOriginalArticle(detail.article.originalUrl) }}
+          />
+        </View>
       )}
     </View>
   );
@@ -175,6 +185,8 @@ function MoreArticlesButton({ moreArticlesLink }: { moreArticlesLink: MoreArticl
 }
 
 const styles = StyleSheet.create({
+  // 카드 3개 아래 안내 줄 (카드와 같은 좌우 여백)
+  sourceCheckNote: { paddingHorizontal: sbSpacing.tileHorizontal, paddingBottom: sbSpacing.tileGap },
   moreArticles: { paddingHorizontal: sbSpacing.tileHorizontal, paddingTop: sbSpacing.small },
   pendingOriginalButton: { paddingTop: sbSpacing.compact },
 });

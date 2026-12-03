@@ -62,7 +62,7 @@ export function toResponseGuideRowView(item: ResponseGuideItem, now: Date): Resp
   const factLine = toFactLine(item);
   const dateLabel = toCompactDateLabel(item.article.publishedAt, now);
   const badges: SbBadgeContent[] = item.article.isKev ? [{ label: EXPLOITED_BADGE_LABEL, tone: 'exploited' }] : [];
-  const oneLineLabel = item.article.oneLine === undefined ? undefined : `AI 한 줄 결론, ${item.article.oneLine}`;
+  const oneLineLabel = item.article.oneLine === undefined ? undefined : `AI 요약, ${item.article.oneLine}`;
   return {
     key: `guide-item-${item.article.id}`,
     articleRowView,
