@@ -9,7 +9,7 @@ import kr.suhsaechan.secbrief.application.admin.sourcechange.AdminSourceChangeSe
 import kr.suhsaechan.secbrief.application.admin.usage.AdminUsageCountRow;
 import kr.suhsaechan.secbrief.application.admin.usage.AdminUsageCountService;
 import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageGroup;
-import kr.suhsaechan.secbrief.application.ai.AiDailyBudgetGuard;
+import kr.suhsaechan.secbrief.application.ai.AiBudgetGuard;
 import kr.suhsaechan.secbrief.application.feedback.admin.AdminFeedbackService;
 import kr.suhsaechan.secbrief.common.review.query.ReviewQueueOverview;
 import kr.suhsaechan.secbrief.common.review.query.ReviewQueueQueryService;
@@ -27,7 +27,7 @@ public class AdminOperationSignalService {
     private static final List<ApiUsageGroup> PUSH_FAILURE_GROUPS =
             List.of(ApiUsageGroup.PUSH_FAILED, ApiUsageGroup.PUSH_RECEIPT_FAILED);
 
-    private final AiDailyBudgetGuard aiDailyBudgetGuard;
+    private final AiBudgetGuard aiBudgetGuard;
     private final AdminAlertLevelService adminAlertLevelService;
     private final AdminUsageCountService adminUsageCountService;
     private final AdminFeedbackService adminFeedbackService;
@@ -38,7 +38,7 @@ public class AdminOperationSignalService {
     public AdminOperationSignals loadSignals() {
         AdminAlertLevelOverview alertLevelOverview = adminAlertLevelService.loadOverview();
         ReviewQueueOverview reviewQueueOverview = reviewQueueQueryService.loadOverview();
-        return new AdminOperationSignals(aiDailyBudgetGuard.isBudgetExhausted(),
+        return new AdminOperationSignals(aiBudgetGuard.isBudgetExhausted(),
                 alertLevelOverview.indicatorRows().stream().filter(AdminIndicatorStatusRow::isFailing)
                         .map(AdminIndicatorStatusRow::code).toList(),
                 alertLevelOverview.isLatestLevelUnparsed(),

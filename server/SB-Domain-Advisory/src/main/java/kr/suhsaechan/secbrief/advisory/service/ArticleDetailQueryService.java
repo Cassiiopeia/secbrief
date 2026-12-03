@@ -7,8 +7,11 @@ import kr.suhsaechan.secbrief.advisory.change.ArticleChangeRepository;
 import kr.suhsaechan.secbrief.advisory.dto.ArticleDetailResponse;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.policy.RelatedArticlePolicy;
+import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.advisory.story.ArticleStoryQueryService;
+import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryUsageBoard;
+import kr.suhsaechan.secbrief.advisory.summary.SummaryPendingReason;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 기사 상세(브리프): 기사 1건 > 관련 기사 ID(순위 조회 1회) > 관련 기사 묶음 조회 > 대응 모아보기 > 원문 변경 최근 10건 > 같은 사건 보도(#163) > 응답
+ * 기사 상세(브리프): 기사 1건 > 관련 기사 ID(순위 조회 1회) > 관련 기사 묶음 조회 > 대응 모아보기 > 원문 변경 최근 10건 > 같은 사건 보도(#163)
+ * > 요약 대기 사유(#252, 마지막 요약 틱 기준) > 응답
  * 없는 id 는 RESOURCE_NOT_FOUND, 요약 상태와 무관하게 열림 (요약이 없으면 제목·사실 값·원문 링크)
  */
 @Service
@@ -32,6 +36,7 @@ public class ArticleDetailQueryService {
     private final ResponseGuideQueryService responseGuideQueryService;
     private final ArticleChangeRepository articleChangeRepository;
     private final ArticleStoryQueryService articleStoryQueryService;
+    private final ArticleSummaryUsageBoard articleSummaryUsageBoard;
     private final Clock clock;
 
     public ArticleDetailResponse findArticleDetail(Long articleId) {
@@ -41,7 +46,17 @@ public class ArticleDetailQueryService {
                 findRelatedArticles(article), responseGuideQueryService.findResponseGuideSections(article),
                 articleChangeRepository.findByArticleIdAndIsBackfillFalseOrderByDetectedAtDescIdAsc(
                         article.getId(), Limit.of(MAXIMUM_SHOWN_CHANGE_COUNT)),
-                articleStoryQueryService.findStoryArticles(articleId));
+                articleStoryQueryService.findStoryArticles(articleId), findSummaryPendingReason(article));
+    }
+
+    // 대기 기사만 사유를 셈 (오늘 요약 상한·AI 예산, 먼저 할 기사는 남겨 둔 몫으로 계속 요약)
+    private SummaryPendingReason findSummaryPendingReason(Article article) {
+        if (!article.getSummaryState().isPending()) {
+            return null;
+        }
+        return articleSummaryUsageBoard.currentDailyUsage()
+                .findPendingReason(article.isHighPriorityForSummary(), SeoulCalendar.toSeoulDate(clock.instant()))
+                .orElse(null);
     }
 
     // 관련 순위대로 ID 를 받은 뒤 한 번에 읽고, 받은 ID 순서로 다시 정렬 (IN 조회는 순서를 지키지 않음)

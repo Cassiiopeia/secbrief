@@ -76,6 +76,23 @@ describe('상세 표시 내용 (브리핑 / 이전 방식 / 준비 중)', () => 
     expect(toArticleDetailView({ ...baseDetail, isSummaryPending: true, summary: '이전 요약', isAiSummarized: true }, NOW).isSummaryPending).toBe(false);
     expect(toArticleDetailView({ ...baseDetail, isSummaryPending: true, brief: fullBrief }, NOW).isSummaryPending).toBe(false);
   });
+  test('쉬는 사유가 있으면 끝없는 준비 중 대신 나중에 요약한다고 알리고 원문 보기를 권함 (#252)', () => {
+    const waitingView = toArticleDetailView({ ...baseDetail, isSummaryPending: true }, NOW);
+    expect(waitingView.summaryPendingNotice).toEqual({ text: 'AI 요약을 준비하고 있어요. 잠시 뒤에 다시 열어 주세요.', isOriginalLinkSuggested: false });
+
+    const dailyLimitView = toArticleDetailView({ ...baseDetail, isSummaryPending: true, summaryPendingReason: 'DAILY_LIMIT' }, NOW);
+    expect(dailyLimitView.summaryPendingNotice).toEqual({
+      text: '오늘 AI 요약이 많아 이 소식은 내일 요약해요. 지금은 원문에서 내용을 확인해 주세요.',
+      isOriginalLinkSuggested: true,
+    });
+    const budgetView = toArticleDetailView({ ...baseDetail, isSummaryPending: true, summaryPendingReason: 'AI_BUDGET' }, NOW);
+    expect(budgetView.summaryPendingNotice).toEqual({
+      text: 'AI 요약을 잠시 쉬고 있어요. 다시 시작하면 이 소식도 요약해요. 지금은 원문에서 내용을 확인해 주세요.',
+      isOriginalLinkSuggested: true,
+    });
+    // 대기가 아니면 안내 없음
+    expect(toArticleDetailView({ ...baseDetail, summaryPendingReason: 'DAILY_LIMIT' }, NOW).summaryPendingNotice).toBeUndefined();
+  });
 });
 
 describe('확인된 정보 줄 (#139)', () => {

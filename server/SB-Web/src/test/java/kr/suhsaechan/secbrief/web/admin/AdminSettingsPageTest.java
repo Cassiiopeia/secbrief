@@ -209,10 +209,10 @@ class AdminSettingsPageTest extends PostgresContainerTestSupport {
                 .andExpect(redirectedUrl(SETTINGS_PATH))
                 .andExpect(flash().attribute("flashMessage", containsString("기본값으로 돌렸어요")));
 
-        assertThat(systemConfigService.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).isEqualTo(300);
+        assertThat(systemConfigService.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).isEqualTo(1000);
         AdminAuditLog auditLog = findAuditLogs().get(0);
         assertThat(auditLog.getAction()).isEqualTo(AdminAuditAction.CONFIG_RESET);
-        assertThat(auditLog.getDetail()).isEqualTo("120 -> 300");
+        assertThat(auditLog.getDetail()).isEqualTo("120 -> 1000");
         // 이미 기본값이면 안내만
         postAsAdmin(post(SETTINGS_PATH + "/SUMMARY_DAILY_LIMIT/reset"))
                 .andExpect(flash().attribute("flashMessage", containsString("이미 기본값이에요")));

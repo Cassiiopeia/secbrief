@@ -30,6 +30,7 @@ import kr.suhsaechan.secbrief.advisory.support.LegacySummaryFixtures;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.web.support.WebSecurityTestConfig;
+import kr.suhsaechan.secbrief.advisory.summary.SummaryPendingReason;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -188,9 +189,23 @@ class ArticleDetailControllerTest {
                 // 요약 입력이 있는 새 기사 = 대기
                 .andExpect(jsonPath("$.data.isSummaryPending").value(true))
                 .andExpect(jsonPath("$.data.summaryPending").doesNotExist())
+                .andExpect(jsonPath("$.data.summaryPendingReason").value(nullValue()))
                 .andExpect(jsonPath("$.data.facts", hasSize(0)))
                 .andExpect(jsonPath("$.data.relatedItems", hasSize(0)))
                 .andExpect(jsonPath("$.data.responseGuideSections", hasSize(0)));
+    }
+
+    @Test
+    void returnsPendingReasonAsEnumName() throws Exception {
+        // 오늘 요약 상한으로 쉬는 대기 기사 (#252): 앱이 "나중에 요약해요" 안내를 고름
+        given(articleDetailQueryService.findArticleDetail(4L))
+                .willReturn(ArticleDetailResponse.of(createArticle(4L, "Held article", List.of()), null, List.of(),
+                        List.of(), List.of(), List.of(), SummaryPendingReason.DAILY_LIMIT));
+
+        mockMvc.perform(get("/api/v1/articles/4"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.isSummaryPending").value(true))
+                .andExpect(jsonPath("$.data.summaryPendingReason").value("DAILY_LIMIT"));
     }
 
     @Test
