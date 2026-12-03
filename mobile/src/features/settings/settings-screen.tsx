@@ -7,7 +7,7 @@ import { useTabMastheadActions } from '../notifications/use-tab-masthead-actions
 import { SettingsSections } from './settings-sections';
 import { useCollectSourceStatuses } from './use-collect-source-statuses';
 
-const MASTHEAD_TITLE_LINES = ['더보기'];
+const MASTHEAD_TITLE = '더보기';
 
 /** 더보기 탭: 머리 > 설정 내용(알림 > 문의 > 앱 정보). 당겨서 수집 출처 상태 새로고침 */
 export function SettingsScreen() {
@@ -21,7 +21,7 @@ export function SettingsScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={createSbRefreshControl({ colors, isRefreshing: isPullRefreshing, onRefresh: onPullRefresh })}>
-        <SbMasthead titleLines={MASTHEAD_TITLE_LINES} actions={mastheadActions} />
+        <SbMasthead title={MASTHEAD_TITLE} actions={mastheadActions} />
         <SettingsSections />
       </ScrollView>
     </SbScreen>

@@ -20,8 +20,8 @@ export const sbFontFamily = {
  * 줄높이 하한 = 글꼴 기본 줄높이 (SecBriefSans 1.194em, SecBriefMono 1.16em). 낮으면 iOS 는 위, Android 는 아래가 잘림 (#244, tests/design/sb-typography-line-height.test.ts)
  */
 export const sbTypography = {
-  /** 마스트헤드 (SEC / BRIEF): 34 / 800 / -0.05em. 시안의 촘촘한 줄 간격(0.9)은 SbMasthead 가 줄을 겹쳐 맞춤 */
-  masthead: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 34, lineHeight: 41, letterSpacing: -1.7 },
+  /** 화면 머리 한 줄 제목 (SECBRIEF, 소식): 26 / 800 / -0.05em (#244 시안 B) */
+  masthead: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 26, lineHeight: 32, letterSpacing: -1.3 },
   /** 경보단계 화면의 지금 단계 이름 (주의): 34 / 800 */
   levelValue: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 34, lineHeight: 41, letterSpacing: -1.2 },
   /** 긴급 타일 제목: 23 / 800 / -0.035em */
