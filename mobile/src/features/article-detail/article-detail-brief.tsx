@@ -14,6 +14,7 @@ import {
 } from '@/design';
 
 import { ArticleFeedItem } from '../articles/article-feed-item';
+import { openOriginalArticle } from '../articles/open-original-article';
 import type { ArticleRowView } from '../articles/article-row-view';
 import { toBrowseHref } from '../browse/browse-target';
 import { goHome } from '../navigation/go-back-or-home';
@@ -31,8 +32,6 @@ const ACTION_GUIDE_ORDER = 2;
 const SUMMARY_CARD_COUNT = 3;
 // 요약 없이 핵심만 있을 때 요약 카드에 쓰는 글 (요약·핵심 모두 없으면 요약 카드를 숨기고 확인된 정보·원문 보기로, #96)
 const KEY_POINTS_ONLY_TEXT = '아래 핵심을 확인해 주세요.';
-// 서버가 요약 대기 중이라고 할 때만 (#87)
-const SUMMARY_PENDING_TEXT = 'AI 요약을 준비하고 있어요. 잠시 뒤에 다시 열어 주세요.';
 
 /**
  * 기사 상세의 브리프 구역 (조회가 끝난 뒤): 철회 안내 > 다시 쓰는 중 안내 > AI 브리핑 카드 > 확인된 정보 > 원문 변경 (#153) > 같은 사건 보도(#163) > 대응 모아보기
@@ -103,10 +102,21 @@ export function ArticleDetailBrief({
 function SummaryCards({ detail }: { detail: ArticleDetailView }) {
   return (
     <View>
-      {detail.isSummaryPending && (
+      {detail.summaryPendingNotice !== undefined && (
         <SbEntrance order={SUMMARY_ORDER}>
           <SbBriefCard title="요약" iconName="subject">
-            <SbBriefParagraph text={SUMMARY_PENDING_TEXT} />
+            <SbBriefParagraph text={detail.summaryPendingNotice.text} />
+            {/* 나중에 요약하는 기사 (#252): 아래 고정 줄까지 내려가지 않고 카드 안에서 바로 원문으로 */}
+            {detail.summaryPendingNotice.isOriginalLinkSuggested && (
+              <View style={styles.pendingOriginalButton}>
+                <SbFilledButton
+                  label="원문 보기"
+                  trailingIconName="open-in-new"
+                  tone="quiet"
+                  onPress={() => void openOriginalArticle(detail.article.originalUrl)}
+                />
+              </View>
+            )}
           </SbBriefCard>
         </SbEntrance>
       )}
@@ -166,4 +176,5 @@ function MoreArticlesButton({ moreArticlesLink }: { moreArticlesLink: MoreArticl
 
 const styles = StyleSheet.create({
   moreArticles: { paddingHorizontal: sbSpacing.tileHorizontal, paddingTop: sbSpacing.small },
+  pendingOriginalButton: { paddingTop: sbSpacing.compact },
 });

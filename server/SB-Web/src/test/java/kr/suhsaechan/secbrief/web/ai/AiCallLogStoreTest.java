@@ -13,7 +13,7 @@ import kr.suhsaechan.secbrief.advisory.ai.calllog.AiCallSummary;
 import kr.suhsaechan.secbrief.advisory.ai.calllog.AiCallType;
 import kr.suhsaechan.secbrief.advisory.ai.calllog.AiFailureKind;
 import kr.suhsaechan.secbrief.advisory.ai.calllog.AiTokenUsage;
-import kr.suhsaechan.secbrief.application.ai.AiDailyBudgetGuard;
+import kr.suhsaechan.secbrief.application.ai.AiBudgetGuard;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
 import kr.suhsaechan.secbrief.common.config.SystemConfigCache;
 import kr.suhsaechan.secbrief.common.config.SystemConfigService;
@@ -49,7 +49,7 @@ class AiCallLogStoreTest extends PostgresContainerTestSupport {
     @Autowired
     private AiCallLogQueryService aiCallLogQueryService;
     @Autowired
-    private AiDailyBudgetGuard aiDailyBudgetGuard;
+    private AiBudgetGuard aiBudgetGuard;
     @Autowired
     private SystemConfigService systemConfigService;
     @Autowired
@@ -164,11 +164,11 @@ class AiCallLogStoreTest extends PostgresContainerTestSupport {
         aiCallLogService.recordSuccess(TITLE_ATTEMPT, new AiTokenUsage(12_000, 3_000));
 
         // 기본값 -1: 확인하지 않음
-        assertThat(aiDailyBudgetGuard.isBudgetExhausted()).isFalse();
+        assertThat(aiBudgetGuard.isBudgetExhausted()).isFalse();
         systemConfigService.update(ConfigKey.AI_DAILY_BUDGET_USD, "0.01", ACTOR, null);
-        assertThat(aiDailyBudgetGuard.isBudgetExhausted()).isFalse();
+        assertThat(aiBudgetGuard.isBudgetExhausted()).isFalse();
         // 오늘 추정 비용 0.0027 이 상한 0.0027 에 닿음
         systemConfigService.update(ConfigKey.AI_DAILY_BUDGET_USD, "0.0027", ACTOR, null);
-        assertThat(aiDailyBudgetGuard.isBudgetExhausted()).isTrue();
+        assertThat(aiBudgetGuard.isBudgetExhausted()).isTrue();
     }
 }

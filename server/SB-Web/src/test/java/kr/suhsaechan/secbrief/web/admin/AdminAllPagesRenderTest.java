@@ -1,5 +1,8 @@
 package kr.suhsaechan.secbrief.web.admin;
 
+import java.time.LocalDate;
+import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryDailyUsage;
+import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryUsageBoard;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -67,6 +70,8 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     private ArticleRepository articleRepository;
     @Autowired
     private SourceRepository sourceRepository;
+    @Autowired
+    private ArticleSummaryUsageBoard articleSummaryUsageBoard;
 
     private Map<String, Object> originalFailingSourceState;
 
@@ -94,6 +99,22 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
         jdbcTemplate.update("delete from source_change_check");
         jdbcTemplate.update("delete from paper_trend_week where week_start_date = cast(? as date)", RENDER_TREND_WEEK);
         jdbcTemplate.update("delete from paper where external_id = ?", RENDER_PAPER_EXTERNAL_ID);
+    }
+
+    @Test
+    void briefingPageShowsTodaySummaryCallsAndThisMonthAiCost() throws Exception {
+        // 하루 상한에 닿은 오늘 (#252): 시각(서울 HH:mm)·호출 수·이번 달 비용 카드
+        Instant reachedAt = Instant.parse("2026-12-02T20:05:00Z");
+        articleSummaryUsageBoard.publish(new ArticleSummaryDailyUsage(LocalDate.of(2026, 12, 3), 1000, 1000, 200,
+                reachedAt.minusSeconds(3600), reachedAt, false));
+        try {
+            getAsAdmin("/admin/briefings").andExpect(status().isOk())
+                    .andExpect(content().string(containsString("05:05에 요약 하루 호출 상한")))
+                    .andExpect(content().string(containsString("오늘 요약 호출")))
+                    .andExpect(content().string(containsString("이번 달 AI 비용")));
+        } finally {
+            articleSummaryUsageBoard.publish(ArticleSummaryDailyUsage.notStarted());
+        }
     }
 
     @Test

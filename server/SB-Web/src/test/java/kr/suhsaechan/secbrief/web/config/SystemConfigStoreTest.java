@@ -50,11 +50,11 @@ class SystemConfigStoreTest extends PostgresContainerTestSupport {
 
     @Test
     void readsDeployPropertyOrCodeDefaultWhenNothingIsStored() {
-        // application.yml 값 (batch-size 20, daily-limit 300) 과 ConfigKey 기본값
+        // application.yml 값 (batch-size 20, daily-limit 1000) 과 ConfigKey 기본값
         assertThat(systemConfigService.getInt(ConfigKey.AI_TITLE_BATCH_SIZE)).isEqualTo(20);
         assertThat(systemConfigService.getInt(ConfigKey.AI_REQUEST_BATCH_SIZE)).isEqualTo(10);
         assertThat(systemConfigService.getInt(ConfigKey.SUMMARY_BATCH_SIZE)).isEqualTo(10);
-        assertThat(systemConfigService.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).isEqualTo(300);
+        assertThat(systemConfigService.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).isEqualTo(1000);
         assertThat(systemConfigService.getString(ConfigKey.AI_PROVIDER_PRIORITY)).isEqualTo("anthropic");
         assertThat(systemConfigService.getDecimal(ConfigKey.AI_DAILY_BUDGET_USD)).isEqualByComparingTo("-1");
         assertThat(systemConfigService.getBoolean(ConfigKey.URGENT_ALERT_ENABLED)).isTrue();

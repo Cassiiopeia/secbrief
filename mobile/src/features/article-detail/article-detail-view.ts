@@ -1,5 +1,5 @@
 import { toSharedArticleUrl } from '@/core/config/share-link-config';
-import type { ArticleDetail } from '@/data/models/article-detail';
+import type { ArticleDetail, SummaryPendingReason } from '@/data/models/article-detail';
 import type { BriefingTopic } from '@/data/models/briefing-item';
 import type { SbFact } from '@/design';
 
@@ -10,6 +10,19 @@ import { type ResponseGuideSectionView, toResponseGuideSectionViews } from '../r
 import { toStoryArticleRowViews } from '../story/story-article-view';
 import { AI_SUMMARY_NOTICE_LABEL, type ArticleBriefingView, toArticleBriefingView } from './article-briefing-view';
 import { BRIEF_REFRESH_NOTICE, WITHDRAWN_NOTICE, toEpssFact, toSourceChangeFacts } from './article-source-change-view';
+
+/** 요약 대기 안내: 문구 + 카드 안 원문 보기 버튼 여부 */
+export interface SummaryPendingNotice {
+  text: string;
+  isOriginalLinkSuggested: boolean;
+}
+
+// 대기 안내 문구: 곧 요약 (#87) / 쉬는 사유별 (#252, 끝없는 "준비 중" 대신 언제 요약하는지)
+const SUMMARY_PENDING_TEXT = 'AI 요약을 준비하고 있어요. 잠시 뒤에 다시 열어 주세요.';
+const SUMMARY_PENDING_TEXT_BY_REASON: Record<SummaryPendingReason, string> = {
+  DAILY_LIMIT: '오늘 AI 요약이 많아 이 소식은 내일 요약해요. 지금은 원문에서 내용을 확인해 주세요.',
+  AI_BUDGET: 'AI 요약을 잠시 쉬고 있어요. 다시 시작하면 이 소식도 요약해요. 지금은 원문에서 내용을 확인해 주세요.',
+};
 
 /** 함께 볼 소식이 없을 때 대신 보여 주는 이동: 버튼 문구 + 모아 보기 묶음 키 (없으면 홈) */
 export interface MoreArticlesLink {
@@ -34,6 +47,8 @@ export interface ArticleDetailView {
   isSummaryMissing: boolean;
   /** 요약이 없고 서버가 대기 중이라고 함: 요약 카드 자리에 준비 중 안내 (입력 없음·실패는 카드 숨김) */
   isSummaryPending: boolean;
+  /** 대기 안내 (대기일 때만): 쉬는 사유가 있으면 나중에 요약한다는 안내 + 원문 보기 권함 (#252) */
+  summaryPendingNotice?: SummaryPendingNotice;
   /** 서버가 준 값 그대로 (앱에서 만들거나 고치지 않음). 머리 CVSS 게이지와 같은 값 줄은 뺌, EPSS 가 있으면 끝에 한 줄 */
   facts: SbFact[];
   /** 원문 변경 줄 (#153, 최근순, 없으면 빈 배열) */
@@ -59,6 +74,7 @@ export interface ArticleDetailView {
 export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDetailView {
   const keyPoints = detail.keyPoints.map((keyPoint) => keyPoint.trim()).filter((keyPoint) => keyPoint !== '');
   const isSummaryMissing = detail.summary === undefined && keyPoints.length === 0;
+  const isSummaryPending = isSummaryMissing && detail.brief === undefined && detail.isSummaryPending;
   const responseGuideSections = toResponseGuideSectionViews(detail.responseGuideSections, now);
   const relatedArticles =
     responseGuideSections.length > 0
@@ -72,7 +88,8 @@ export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDe
     actionGuide: detail.actionGuide,
     aiNoticeLabel: detail.isAiSummarized ? AI_SUMMARY_NOTICE_LABEL : undefined,
     isSummaryMissing,
-    isSummaryPending: isSummaryMissing && detail.brief === undefined && detail.isSummaryPending,
+    isSummaryPending,
+    summaryPendingNotice: isSummaryPending ? toSummaryPendingNotice(detail.summaryPendingReason) : undefined,
     facts: [
       ...toShownFacts(detail.facts, detail.article.cvssScore !== undefined),
       ...(detail.epss === undefined ? [] : [toEpssFact(detail.epss)]),
@@ -86,6 +103,12 @@ export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDe
       responseGuideSections.length === 0 && relatedArticles.length === 0 ? toMoreArticlesLink(detail.article.topic) : undefined,
     storyArticles: toStoryArticleRowViews(detail.storyArticles, detail.article.id, now),
   };
+}
+
+/** 대기 사유 > 안내 (사유 없음: 곧 요약하니 다시 열기, 사유 있음: 나중에 요약하니 원문 보기) */
+function toSummaryPendingNotice(summaryPendingReason: SummaryPendingReason | undefined): SummaryPendingNotice {
+  if (summaryPendingReason === undefined) return { text: SUMMARY_PENDING_TEXT, isOriginalLinkSuggested: false };
+  return { text: SUMMARY_PENDING_TEXT_BY_REASON[summaryPendingReason], isOriginalLinkSuggested: true };
 }
 
 /** 주제 > 다른 소식 이동: 모아 볼 수 있는 주제면 그 주제 모아 보기, 일반이면 홈 */

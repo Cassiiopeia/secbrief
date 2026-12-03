@@ -156,6 +156,24 @@ class ArticleSummaryResultRecorderTest extends PostgresContainerTestSupport {
                 .containsExactly(headlineId, notableId);
     }
 
+    @Test
+    void queuesUrgentKevAndCriticalScoreRoutineArticlesBeforeNotable() {
+        // 중요도는 ROUTINE 이어도 긴급·KEV·CVSS 9.0 이상이면 먼저 (#252: CVSS 9.8 기사가 ROUTINE 뒤로 밀림)
+        Long notableId = saveArticle("notable", SOURCE_TEXT, NOW);
+        Long criticalScoreId = saveArticle("critical-score", SOURCE_TEXT, NOW.minusSeconds(3600));
+        Long kevId = saveArticle("kev", SOURCE_TEXT, NOW.minusSeconds(7200));
+        Long urgentId = saveArticle("urgent", SOURCE_TEXT, NOW.minusSeconds(10800));
+        Long highScoreId = saveArticle("high-score", SOURCE_TEXT, NOW.minusSeconds(1800));
+        jdbcTemplate.update("update article set importance = 'NOTABLE' where id = ?", notableId);
+        jdbcTemplate.update("update article set cvss_score = 9.0 where id = ?", criticalScoreId);
+        jdbcTemplate.update("update article set is_kev = true where id = ?", kevId);
+        jdbcTemplate.update("update article set is_urgent = true where id = ?", urgentId);
+        jdbcTemplate.update("update article set cvss_score = 8.9 where id = ?", highScoreId);
+
+        assertThat(articleRepository.findSummaryTargets(Limit.of(10))).extracting(Article::getId)
+                .containsExactly(criticalScoreId, kevId, urgentId, notableId, highScoreId);
+    }
+
     private Long saveArticle(String slug, String sourceText, Instant publishedAt) {
         ArticleDraft draft = new ArticleDraft(ArticleKind.NEWS, ArticleRegion.OVERSEAS, "Example VPN flaw exploited",
                 "https://thehackernews.com/2026/11/" + slug + ".html", "The Hacker News", publishedAt, false,

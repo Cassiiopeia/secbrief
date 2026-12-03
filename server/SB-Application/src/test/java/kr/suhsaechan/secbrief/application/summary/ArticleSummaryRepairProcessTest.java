@@ -30,7 +30,8 @@ import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryPolicy;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryRequest;
 import kr.suhsaechan.secbrief.advisory.summary.SummaryProblem;
 import kr.suhsaechan.secbrief.advisory.summary.SummaryWritingKind;
-import kr.suhsaechan.secbrief.application.ai.AiDailyBudgetGuard;
+import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryUsageBoard;
+import kr.suhsaechan.secbrief.application.ai.AiBudgetGuard;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
 import kr.suhsaechan.secbrief.common.config.SystemConfigService;
 import org.junit.jupiter.api.Test;
@@ -140,7 +141,8 @@ class ArticleSummaryRepairProcessTest {
         when(systemConfigService.getInt(ConfigKey.SUMMARY_BATCH_SIZE)).thenReturn(BATCH_SIZE);
         when(systemConfigService.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).thenReturn(dailyLimit);
         return new ArticleSummaryProcessService(fakeSummarizer, articleRepository, recorder,
-                Clock.fixed(NOW, ZoneOffset.UTC), systemConfigService, mock(AiDailyBudgetGuard.class), TICK_BUDGET_SECONDS);
+                Clock.fixed(NOW, ZoneOffset.UTC), systemConfigService, mock(AiBudgetGuard.class),
+                new ArticleSummaryUsageBoard(), TICK_BUDGET_SECONDS);
     }
 
     private void givenPendingArticles(Article... articles) {
