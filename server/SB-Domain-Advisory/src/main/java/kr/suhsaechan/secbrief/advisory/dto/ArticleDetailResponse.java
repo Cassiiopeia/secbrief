@@ -5,6 +5,7 @@ import java.util.List;
 import kr.suhsaechan.secbrief.advisory.change.ArticleChange;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.ArticleSummaryState;
+import kr.suhsaechan.secbrief.advisory.summary.SummaryPendingReason;
 
 /**
  * 기사 상세(브리프) 응답: 기사 + AI 브리핑 + 이전 구조(요약·핵심 정리·대응 안내) + 원문에 있는 사실 값 + 관련 기사
@@ -26,6 +27,8 @@ public record ArticleDetailResponse(
         @JsonProperty("isAiSummarized") boolean isAiSummarized,
         // 요약 대기만 true (입력 없음·실패·완료는 false, #87). 이전 앱 빌드는 모르는 값이라 무시
         @JsonProperty("isSummaryPending") boolean isSummaryPending,
+        // 대기 중 쉬는 사유 (#252): DAILY_LIMIT(오늘 요약 상한), AI_BUDGET(AI 예산 소진), 곧 요약하거나 대기가 아니면 null
+        SummaryPendingReason summaryPendingReason,
         List<SourceFactResponse> facts,
         List<ArticleResponse> relatedItems,
         // 공식 대응 > 확인된 정보 > 관련 기사 (찾은 것이 없으면 빈 목록)
@@ -52,10 +55,20 @@ public record ArticleDetailResponse(
         return of(article, null, relatedArticles, responseGuideSections, changes, List.of());
     }
 
+    /** 대기 사유 없이 (이전 호출부·테스트용) */
     public static ArticleDetailResponse of(Article article, ArticleStorySummaryResponse storySummary,
                                            List<Article> relatedArticles,
                                            List<ResponseGuideSectionResponse> responseGuideSections,
                                            List<ArticleChange> changes, List<StoryArticleResponse> storyArticles) {
+        return of(article, storySummary, relatedArticles, responseGuideSections, changes, storyArticles, null);
+    }
+
+    /** summaryPendingReason: 대기 기사의 쉬는 사유 (대기가 아니면 넘겨도 null 로 냄) */
+    public static ArticleDetailResponse of(Article article, ArticleStorySummaryResponse storySummary,
+                                           List<Article> relatedArticles,
+                                           List<ResponseGuideSectionResponse> responseGuideSections,
+                                           List<ArticleChange> changes, List<StoryArticleResponse> storyArticles,
+                                           SummaryPendingReason summaryPendingReason) {
         ArticleSummaryState summaryState = article.getSummaryState();
         boolean isAiSummarized = summaryState.isSummarized();
         return new ArticleDetailResponse(
@@ -66,6 +79,7 @@ public record ArticleDetailResponse(
                 isAiSummarized ? summaryState.getActionGuide() : null,
                 isAiSummarized,
                 summaryState.isPending(),
+                summaryState.isPending() ? summaryPendingReason : null,
                 article.getSourceFacts().stream().map(SourceFactResponse::from).toList(),
                 relatedArticles.stream().map(ArticleResponse::from).toList(),
                 responseGuideSections,

@@ -9,7 +9,7 @@ import { useTabMastheadActions } from '../notifications/use-tab-masthead-actions
 import { useKisaAlertLevel } from './use-kisa-alert-level';
 import { useTodayBriefing } from './use-today-briefing';
 
-const MASTHEAD_TITLE_LINES = ['SEC', 'BRIEF'];
+const MASTHEAD_TITLE = 'SECBRIEF';
 
 /** 오늘 탭: 경보단계 띠 > 주요 소식 > 긴급 > 숫자 > 주제 바로가기 > 최신 스트림. 당겨서 새로고침 */
 export function TodayScreen() {
@@ -35,7 +35,7 @@ export function TodayScreen() {
       const failure = toAppFailure(briefingQuery.error);
       return (
         <>
-          <SbMasthead titleLines={MASTHEAD_TITLE_LINES} actions={mastheadActions} />
+          <SbMasthead title={MASTHEAD_TITLE} actions={mastheadActions} />
           <SbErrorState
             message={failure.userMessage}
             errorCode={failure.errorCode}
@@ -48,7 +48,7 @@ export function TodayScreen() {
     if (briefingQuery.isPending || alertLevelQuery.isPending) {
       return (
         <>
-          <SbMasthead titleLines={MASTHEAD_TITLE_LINES} actions={mastheadActions} />
+          <SbMasthead title={MASTHEAD_TITLE} actions={mastheadActions} />
           <SbLoadingSkeleton />
         </>
       );
@@ -57,7 +57,7 @@ export function TodayScreen() {
       return (
         <>
           <SbMasthead
-            titleLines={MASTHEAD_TITLE_LINES}
+            title={MASTHEAD_TITLE}
             trailingLines={briefingQuery.data.mastheadTrailingLines}
             actions={mastheadActions}
           />
@@ -67,7 +67,7 @@ export function TodayScreen() {
     }
     return (
       <TodayBriefingContent
-        mastheadTitleLines={MASTHEAD_TITLE_LINES}
+        mastheadTitle={MASTHEAD_TITLE}
         state={briefingQuery.data}
         alertLevel={alertLevelQuery.data ?? undefined}
       />

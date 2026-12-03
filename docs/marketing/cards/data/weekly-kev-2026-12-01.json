@@ -1,0 +1,45 @@
+{
+  "cards": [
+    {
+      "id": "weekly-kev-2026-12-01",
+      "layout": "list",
+      "theme": "light",
+      "width": 1080,
+      "height": 1350,
+      "background": "square-light.png",
+      "textWidthPercent": 86,
+      "eyebrow": "이번 주 악용 중인 취약점 11.24~12.01",
+      "headline": "CISA KEV에\n12건이 새로 올라왔어요",
+      "headlineSize": 68,
+      "rows": [
+        {
+          "code": "CVE-2026-61500",
+          "title": "Rejetto HFS 약한 난수 생성기 취약점",
+          "line": "Rejetto HTTP File Server에서 인증 없이 관리자 세션을 위조해 코드를 실행할 수 있어요."
+        },
+        {
+          "code": "CVE-2026-125160",
+          "title": "TYPO3 CMS 정보 노출 취약점",
+          "line": "TYPO3 CMS에서 인증 없이 업로드 저장 경로를 알아낼 수 있어요."
+        },
+        {
+          "code": "CVE-2026-129243",
+          "title": "OSGeo GeoServer의 잘못된 권한 부여 취약점",
+          "line": "GeoServer에서 인증 없이 원격 공격자가 보호된 작업을 실행할 수 있어요."
+        },
+        {
+          "code": "CVE-2026-120705",
+          "title": "OSGeo GeoServer의 XML 인젝션 취약점",
+          "line": "OSGeo GeoServer에서 인증 없이 로컬 텍스트 파일을 읽거나 외부 URL을 가져올 수 있어요."
+        },
+        {
+          "code": "CVE-2026-133311",
+          "title": "Mitel MiCollab 약한 인증 취약점",
+          "line": "Mitel MiCollab에 인증이 약한 취약점이 있어요."
+        }
+      ],
+      "more": "외 7건은 앱에서 볼 수 있어요",
+      "footer": "출처 CISA KEV · 원문 링크는 앱에"
+    }
+  ]
+}

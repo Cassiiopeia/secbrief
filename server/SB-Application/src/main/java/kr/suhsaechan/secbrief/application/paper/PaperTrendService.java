@@ -20,7 +20,7 @@ import kr.suhsaechan.secbrief.advisory.paper.summary.PaperTrendInput;
 import kr.suhsaechan.secbrief.advisory.paper.summary.PaperTrendInput.PaperTrendPaper;
 import kr.suhsaechan.secbrief.advisory.paper.summary.PaperTrendWriter;
 import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
-import kr.suhsaechan.secbrief.application.ai.AiDailyBudgetGuard;
+import kr.suhsaechan.secbrief.application.ai.AiBudgetGuard;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
@@ -44,19 +44,19 @@ public class PaperTrendService {
     private final PaperTrendWeekRepository paperTrendWeekRepository;
     private final PaperTopicQueryService paperTopicQueryService;
     private final PaperTrendWriter paperTrendWriter;
-    private final AiDailyBudgetGuard aiDailyBudgetGuard;
+    private final AiBudgetGuard aiBudgetGuard;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
 
     public PaperTrendService(PaperRepository paperRepository, PaperTrendWeekRepository paperTrendWeekRepository,
                              PaperTopicQueryService paperTopicQueryService, PaperTrendWriter paperTrendWriter,
-                             AiDailyBudgetGuard aiDailyBudgetGuard, PlatformTransactionManager transactionManager,
+                             AiBudgetGuard aiBudgetGuard, PlatformTransactionManager transactionManager,
                              Clock clock) {
         this.paperRepository = paperRepository;
         this.paperTrendWeekRepository = paperTrendWeekRepository;
         this.paperTopicQueryService = paperTopicQueryService;
         this.paperTrendWriter = paperTrendWriter;
-        this.aiDailyBudgetGuard = aiDailyBudgetGuard;
+        this.aiBudgetGuard = aiBudgetGuard;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.clock = clock;
     }
@@ -85,7 +85,7 @@ public class PaperTrendService {
                 transactionTemplate.execute(status -> saveCounts(weekStartDate, topics, isDraftRewriteAllowed));
         int writtenCount = 0;
         if (trendWeekIdsToWrite == null || trendWeekIdsToWrite.isEmpty() || !paperTrendWriter.isAvailable()
-                || aiDailyBudgetGuard.isBudgetExhausted()) {
+                || aiBudgetGuard.isBudgetExhausted()) {
             return writtenCount;
         }
         Map<String, String> topicNameByCode = topics.stream()

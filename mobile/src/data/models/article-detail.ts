@@ -27,6 +27,10 @@ export interface ArticleBrief {
   actions: string[];
 }
 
+/** 요약 대기 사유 (#252): 오늘 요약 상한(DAILY_LIMIT), AI 예산 소진(AI_BUDGET) */
+export const SUMMARY_PENDING_REASONS = ['DAILY_LIMIT', 'AI_BUDGET'] as const;
+export type SummaryPendingReason = (typeof SUMMARY_PENDING_REASONS)[number];
+
 /** 기사 상세 (앱 안 브리프): 기사 + AI 브리핑(없으면 이전 방식 요약) + 원문에서 확인된 값 + 함께 볼 소식 + 대응 모아보기 */
 export interface ArticleDetail {
   article: BriefingItem;
@@ -41,6 +45,8 @@ export interface ArticleDetail {
   isAiSummarized: boolean;
   /** AI 요약을 기다리는 중 (서버 isSummaryPending, 이 값을 주지 않는 이전 서버는 false: 요약 카드를 숨김) */
   isSummaryPending: boolean;
+  /** 요약 대기 중 쉬는 사유 (#252, 곧 요약하거나 이전 서버면 없음) */
+  summaryPendingReason?: SummaryPendingReason;
   facts: ArticleFact[];
   relatedItems: BriefingItem[];
   /** 같은 취약점을 다룬 공개 자료 (구역 순서대로, 없으면 빈 배열: 그때는 함께 볼 소식을 보여 줌) */

@@ -209,7 +209,7 @@ secbrief:
     # 한 틱이 새 건을 시작할 수 있는 시간 (초): 넘으면 남은 건은 다음 틱에 (수집·알림 틱이 밀리지 않게)
     tick-budget-seconds: 90
     # 하루(서울 날짜) 요약 호출 상한: 대기열이 몰려도 AI 비용이 하루 상한을 넘지 않게 (남은 건은 다음 날, 중요도 높은 순)
-    daily-limit: ${SUMMARY_DAILY_LIMIT:300}
+    daily-limit: ${SUMMARY_DAILY_LIMIT:1000}
     # 요약 틱 (3분)
     tick-milliseconds: 180000
     # 기동 후 첫 틱까지 대기 (210초: 첫 수집·제목 분석 이후)

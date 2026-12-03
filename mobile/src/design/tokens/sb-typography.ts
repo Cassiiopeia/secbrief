@@ -17,16 +17,17 @@ export const sbFontFamily = {
 /**
  * 글자 토큰 (E 스트림 테마). 색은 넣지 않고 쓰는 곳에서 SbColors 로 입힌다
  * 자간은 시안의 em 값 x 글자 크기, 줄높이는 시안 배수 x 글자 크기 (단위: 논리 픽셀)
+ * 줄높이 하한 = 글꼴 기본 줄높이 (SecBriefSans 1.194em, SecBriefMono 1.16em). 낮으면 iOS 는 위, Android 는 아래가 잘림 (#244, tests/design/sb-typography-line-height.test.ts)
  */
 export const sbTypography = {
-  /** 마스트헤드 (SEC / BRIEF): 34 / 800 / -0.05em / 줄높이 0.9 */
-  masthead: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 34, lineHeight: 31, letterSpacing: -1.7 },
-  /** 경보단계 화면의 지금 단계 이름 (주의): 34 / 800, 받침이 잘리지 않게 줄높이 40 */
-  levelValue: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 34, lineHeight: 40, letterSpacing: -1.2 },
+  /** 화면 머리 한 줄 제목 (SECBRIEF, 소식): 26 / 800 / -0.05em (#244 시안 B) */
+  masthead: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 26, lineHeight: 32, letterSpacing: -1.3 },
+  /** 경보단계 화면의 지금 단계 이름 (주의): 34 / 800 */
+  levelValue: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 34, lineHeight: 41, letterSpacing: -1.2 },
   /** 긴급 타일 제목: 23 / 800 / -0.035em */
   tileTitle: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 23, lineHeight: 28, letterSpacing: -0.8 },
-  /** 통계 타일의 큰 값 (랜섬웨어, 12일): 26 / 800 / -0.04em. 한글 받침이 잘리지 않게 줄높이 30 */
-  statValue: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 26, lineHeight: 30, letterSpacing: -1.04 },
+  /** 통계 타일의 큰 값 (랜섬웨어, 12일): 26 / 800 / -0.04em */
+  statValue: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 26, lineHeight: 32, letterSpacing: -1.04 },
   /** 스트림 항목 제목: 16 / 700 / -0.025em */
   streamTitle: { fontFamily: sbFontFamily.sansBold, fontSize: 16, lineHeight: 21, letterSpacing: -0.4 },
   /** 빈 상태·오류 화면 제목 */
