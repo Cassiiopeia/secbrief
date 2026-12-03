@@ -19,7 +19,7 @@
 
 | 자리 | 형식 | 규칙 |
 |---|---|---|
-| 소식 탭 목록 | 네이티브 광고 (글만: "광고" 배지 + 광고주 > 제목 2줄 > 설명 1줄 > 행동 버튼) | 앞 6건 뒤 첫 광고, 그 뒤 15건마다, 목록 하나에 최대 3개 |
+| 소식 탭 목록 | 네이티브 광고 (앱 아이콘 + "광고" 배지·광고주 > 제목 2줄 > 설명 1줄 > 행동 버튼, 대표 이미지 없음) | 앞 6건 뒤 첫 광고, 그 뒤 15건마다, 목록 하나에 최대 3개 |
 | 홈, 취약점, 탐색, 논문, 검색, 더보기 | 없음 | 1차 범위 밖 (소유자 질문 4) |
 | 기사·논문·알림 상세 | **없음** | 읽는 화면 위쪽·본문 사이 금지 |
 | 앱 시작·화면 전환 | **없음** | 전면(interstitial)·앱 오프닝 광고 쓰지 않음 |
@@ -145,5 +145,6 @@ flowchart TD
 - app-ads.txt 크롤링: AdMob 은 스토어의 개발자 웹사이트 도메인 루트를 본다. 지금 App Store 판매자 URL 은 `https://cassiiopeia.github.io/secbrief/` > `cassiiopeia.github.io/app-ads.txt` (이미 같은 줄 있음). `secbrief.suhsaechan.kr/app-ads.txt` 도 게시해 두어 스토어 웹사이트를 소개 사이트로 바꿔도 그대로 맞음. 크롤러는 광고 요청이 생긴 뒤 돌고, 도메인 변경 반영은 최대 7일.
 - app-ads.txt: 개발자 웹사이트 `secbrief.suhsaechan.kr` 루트에 `site-src/site_content.py` `APP_ADS_TEXT` 로 게시. iOS 앱 추가 직후 인증은 "세부정보 불일치"로 실패 > 게시 뒤 AdMob "업데이트 확인" 다시 누름.
 - 앱 ID 는 `mobile/app.json`, 광고 단위는 `core/config/ad-config.ts` 한 곳. 테스트가 샘플 게시자 ID·테스트 단위가 출시 경로에 들어가는 것을 막는다.
-- 주의: 지금 광고 칸은 글 자산만 그린다(MediaView 없음). 광고 단위는 이미지 미디어를 받도록 되어 있어, 이미지 광고의 대표 이미지를 반드시 보여야 하는지 출시 전 AdMob 네이티브 정책 문서로 다시 확인 (필요하면 작은 MediaView 추가 또는 광고 단위 재생성).
+- **네이티브 정책 확인 (2026-12-03)**: 대표 이미지·영상은 필수 아님 — "A main video or image asset is not required." (https://support.google.com/admob/answer/6329638). 필수 표시 = 광고 표시(최소 15px)·제목·행동 버튼, **아이콘은 "Required if provided"**. iOS 는 대표 이미지를 보이려면 GADMediaView 필수 (https://developers.google.com/admob/ios/native/advanced), MediaView 최소 120x120. 광고 단위 미디어 유형은 이미지 / 동영상뿐이고 "미디어 없음" 선택지는 없음 (https://support.google.com/admob/answer/7187428). AdChoices 는 SDK 가 지정한 모서리에 얹음.
+  - 결정: 대표 이미지는 그리지 않음 (정책상 허용, 120 이상 이미지는 조밀한 목록 결을 깸). 광고 단위는 이미지만 유지 (텍스트 전용 형식이 없음). 빠져 있던 **아이콘 자산을 추가** (`SbAdIcon` 40, 알림 종류 타일과 같은 크기·모서리), 오른쪽 위 AdChoices 자리 24 비움.
 - 지급·세금: 이번 등록에서 요구 화면 없음 (기존 계정).
