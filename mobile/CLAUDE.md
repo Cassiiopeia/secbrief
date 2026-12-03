@@ -66,7 +66,7 @@ mobile/
 - 논문 (#193): API 는 `data/sources/paper-source.ts` 한 곳, 분야 이름은 서버 `GET /api/v1/papers/topics` 만 쓴다 (앱에 분야 목록·이름을 두지 않음). 새 논문 묶음 알림 설정은 기기(`secbrief.paperDigest`)와 `PUT /api/v1/push-devices/paper-digest` 에 저장하고, 문구·켜기 규칙은 `features/papers/paper-digest-view-state.ts` 한 곳 (빈 분야 목록 = 모든 분야, 기본 꺼짐).
 - 시각 선택기는 디자인 시스템 `SbTimePickerRow` 한 곳: iOS 행 안 SwiftUI 선택기(`@expo/ui/swift-ui` `DatePicker`, 읽기 도우미 문구를 선택기에 붙임, #119), Android 시각 창(`@expo/ui/community/datetime-picker`), 웹은 글자만.
 
-- 광고 (#231, `docs/superpowers/specs/2026-12-01-admob-design.md`): 소식 탭 목록에만 네이티브 광고(앞 6건 뒤 첫 광고, 15건 간격, 최대 3개, `features/ads/feed-ad-slots.ts`). 기사 상세·전면·앱 시작 광고 없음. 시작 순서는 서버 스위치(`GET /api/v1/ads/config`, 관리자 `AD_ENABLED`, 기본 꺼짐) > UMP 동의 > iOS ATT > SDK 시작 (`AdLaunchEffect`). 광고 SDK import 는 `features/ads/ad-sdk.ts`·`feed-native-ad.tsx` 두 곳만, 둘 다 `.web` 대체 파일이 있음. 광고 단위 ID 는 `core/config/ad-config.ts`(개발 = Google 테스트 단위), 앱 ID 는 app.json 플러그인 (지금은 Google 샘플, 출시 전 교체).
+- 광고 (#231, `docs/superpowers/specs/2026-12-01-admob-design.md`): 소식 탭 목록에만 네이티브 광고(앱 아이콘 `SbAdIcon` + 글, 대표 이미지 없음: 정책상 필수 아님. 앞 6건 뒤 첫 광고, 15건 간격, 최대 3개, `features/ads/feed-ad-slots.ts`). 기사 상세·전면·앱 시작 광고 없음. 시작 순서는 서버 스위치(`GET /api/v1/ads/config`, 관리자 `AD_ENABLED`, 기본 꺼짐) > UMP 동의 > iOS ATT > SDK 시작 (`AdLaunchEffect`). 광고 SDK import 는 `features/ads/ad-sdk.ts`·`feed-native-ad.tsx` 두 곳만, 둘 다 `.web` 대체 파일이 있음. 광고 단위 ID 는 `core/config/ad-config.ts`(개발 = Google 테스트 단위), 앱 ID 는 app.json 플러그인 (지금은 Google 샘플, 출시 전 교체).
 
 의존 방향: `core ← data ← features · design ← app`. 계층 밖은 `@/계층/...` 로만 import 한다.
 

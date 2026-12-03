@@ -3,6 +3,7 @@
  */
 import { FEED_NATIVE_AD_UNIT_IDS, TEST_NATIVE_AD_UNIT_IDS, toFeedNativeAdUnitId } from '@/core/config/ad-config';
 import { FEED_AD_MAXIMUM_COUNT, toFeedCellsWithAds } from '@/features/ads/feed-ad-slots';
+import { toFeedNativeAdView } from '@/features/ads/feed-native-ad-view';
 
 const toItems = (count: number) => Array.from({ length: count }, (_, itemIndex) => `article-${itemIndex}`);
 const toAdPositions = (count: number) =>
@@ -49,4 +50,15 @@ test('app.json 광고 앱 ID 는 Google 샘플이 아니라 우리 게시자, �
   const publisherIds = appIds.map((appId) => appId?.split('~')[0]);
   expect(publisherIds.every((publisherId) => publisherId !== 'ca-app-pub-3940256099942544')).toBe(true);
   expect(Object.values(FEED_NATIVE_AD_UNIT_IDS).every((adUnitId) => publisherIds.includes(adUnitId.split('/')[0]))).toBe(true);
+});
+
+describe('네이티브 광고 칸 표시 내용 (정책 6329638: 아이콘은 있으면 필수, 대표 이미지는 필수 아님)', () => {
+  const assets = { headline: '보안 점검 도구', body: '무료로 시작해요', callToAction: '설치', advertiser: 'ACME', icon: { url: 'https://example.com/icon.png' } };
+  test('아이콘이 있으면 그림', () => {
+    expect(toFeedNativeAdView(assets).iconUrl).toBe('https://example.com/icon.png');
+  });
+  test('아이콘·광고주·설명이 없거나 비면 그 줄을 그리지 않음', () => {
+    const view = toFeedNativeAdView({ ...assets, icon: null, advertiser: null, body: '  ' });
+    expect(view).toEqual({ headline: '보안 점검 도구', iconUrl: undefined, advertiser: undefined, body: undefined, callToAction: '설치' });
+  });
 });
