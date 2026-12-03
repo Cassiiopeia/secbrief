@@ -10,7 +10,7 @@ import { useTabMastheadActions } from '../notifications/use-tab-masthead-actions
 import { type NewsCategory, type NewsRouteParams, type NewsTopicFilter, toNewsFeedQuery, toNewsRouteParams, toNewsSelection } from './news-feed-filter';
 import { NewsFilterBar } from './news-filter-bar';
 
-const MASTHEAD_TITLE_LINES = ['소식'];
+const MASTHEAD_TITLE = '소식';
 /**
  * 소식 탭: 머리 > 거르기 막대 한 줄(주제 시트 | 카테고리, #138) > 맨 위 대표 기사(큰 카드) + 중요도별 카드·행 무한 목록. 기본은 AI 가 고른 주요만
  * 고른 칩은 경로 파라미터에 둠 (홈의 전체 보기가 카테고리를 정해서 열 수 있게)
@@ -42,7 +42,7 @@ export function NewsScreen() {
         skeletonVariant="articleRows"
         listHeader={
           <View>
-            <SbMasthead titleLines={MASTHEAD_TITLE_LINES} actions={mastheadActions} />
+            <SbMasthead title={MASTHEAD_TITLE} actions={mastheadActions} />
             <NewsFilterBar selection={selection} onCategorySelected={onCategorySelected} onTopicSelected={onTopicSelected} />
             {isShowingAllInstead && <SbInlineNotice message="AI 가 고른 주요 소식이 아직 없어서 전체 소식을 보여 드려요." />}
           </View>
