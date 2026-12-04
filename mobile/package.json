@@ -64,6 +64,7 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "globalSetup": "<rootDir>/tests/support/fixed-time-zone-global-setup.ts",
     "testMatch": [
       "<rootDir>/tests/**/*.test.ts"
     ],
