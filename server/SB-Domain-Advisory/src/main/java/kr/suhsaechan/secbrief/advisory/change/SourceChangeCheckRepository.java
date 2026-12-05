@@ -14,6 +14,9 @@ public interface SourceChangeCheckRepository extends JpaRepository<SourceChangeC
     Optional<SourceChangeCheck> findTopByCheckKindInAndStatusOrderByWindowEndDesc(List<SourceChangeCheckKind> checkKinds,
                                                                                    CollectStatus status);
 
+    // 이어 읽을 위치가 남은 마지막 기록 (실패·중단한 실행)
+    Optional<SourceChangeCheck> findTopByCheckKindAndResumeWindowStartIsNotNullOrderByIdDesc(SourceChangeCheckKind checkKind);
+
     Optional<SourceChangeCheck> findTopByCheckKindInOrderByStartedAtDesc(List<SourceChangeCheckKind> checkKinds);
 
     List<SourceChangeCheck> findAllByOrderByStartedAtDesc(Limit limit);

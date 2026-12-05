@@ -1,6 +1,9 @@
 package kr.suhsaechan.secbrief.advisory.collector;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -13,6 +16,7 @@ import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.hc.core5.util.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +31,7 @@ import org.springframework.web.client.RestClientException;
  * 출처 호출 공통: GET > 응답 본문 바이트 (인코딩 해석은 파서가 함), 조건부 GET > 변경 없음 또는 본문 + 새 검증값
  * 2xx 가 아니거나 연결 실패면 EXTERNAL_API_ERROR, 주소가 여러 개면 연결 실패 시 다음 주소로 (IPv4 먼저: secbrief.feed-http.prefer-ipv4)
  */
+@Slf4j
 @Component
 public class FeedHttpClient {
 
@@ -41,6 +46,11 @@ public class FeedHttpClient {
     // 2xx 가 아닌 응답의 실패 상세 앞머리 (뒤에 응답 코드 3자리: 수집 기록 http_status 로 읽음, #167)
     private static final String STATUS_DETAIL_PREFIX = "status=";
     private static final Pattern STATUS_DETAIL_PATTERN = Pattern.compile(STATUS_DETAIL_PREFIX + "(\\d{3})");
+
+    // 거절 응답 로그에 남기는 본문 앞부분·헤더 값 길이 (바이트·글자)
+    private static final int LOGGED_TEXT_LENGTH = 200;
+    // NVD 가 거절 이유를 담는 응답 헤더
+    private static final String REASON_HEADER_NAME = "message";
 
     private final RestClient restClient;
 
@@ -111,8 +121,12 @@ public class FeedHttpClient {
                             return FeedFetchResult.notModified(
                                     responseValidators.hasAnyValidator() ? responseValidators : previousValidators);
                         }
-                        // 2xx 가 아니면 본문을 읽지 않고 상태 코드만 남김
+                        // 2xx 가 아니면 이유 헤더·본문 앞부분은 로그에만, 실패 상세는 상태 코드만
                         if (!response.getStatusCode().is2xxSuccessful()) {
+                            log.warn("[feed http] failed {} : host={}, message={}, body={}",
+                                    response.getStatusCode().value(), URI.create(url).getHost(),
+                                    toLogValue(response.getHeaders().getFirst(REASON_HEADER_NAME)),
+                                    toLogValue(readBodyHead(response.getBody())));
                             throw new CustomException(ErrorCode.EXTERNAL_API_ERROR,
                                     STATUS_DETAIL_PREFIX + response.getStatusCode().value());
                         }
@@ -137,6 +151,24 @@ public class FeedHttpClient {
         }
         Matcher matcher = STATUS_DETAIL_PATTERN.matcher(failureMessage);
         return matcher.find() ? Integer.valueOf(matcher.group(1)) : null;
+    }
+
+    // 본문 앞부분 (읽기 실패는 null)
+    private static String readBodyHead(InputStream body) {
+        try {
+            return new String(body.readNBytes(LOGGED_TEXT_LENGTH), StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            return null;
+        }
+    }
+
+    // 로그용 값 정리 (제어문자·비ASCII > ?, 200자 제한, 없으면 -)
+    static String toLogValue(String externalText) {
+        if (externalText == null || externalText.isBlank()) {
+            return "-";
+        }
+        String sanitizedText = externalText.replaceAll("[^\\x20-\\x7E]", "?");
+        return sanitizedText.substring(0, Math.min(sanitizedText.length(), LOGGED_TEXT_LENGTH));
     }
 
     private static void setConditionalHeaders(HttpHeaders headers, FeedValidators previousValidators) {
