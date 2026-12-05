@@ -8,6 +8,7 @@ import { toSbArticleTitleMaximumLines } from './sb-article-image-layout';
 import { type SbArticleSecondaryLine, SbArticleSecondaryLineText } from './sb-article-secondary-line';
 import { SbArticleFootnote } from './sb-article-footnote';
 import { SbArticleKicker, type SbArticleKickerContent } from './sb-article-kicker';
+import { SbCardMetaAction } from './sb-card-meta-action';
 import { SbCvssGauge, type SbCvssGaugeValue } from './sb-cvss-gauge';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
@@ -41,8 +42,8 @@ interface SbArticleRowProps {
   hasUnreadDot?: boolean;
   /** 제품 칩 (카탈로그 제품일 때만, #128) */
   productChip?: SbArticleProductChip;
-  /** 행 오른쪽 따로 누르는 버튼 (예: 저장한 소식의 북마크 풀기, #127). 행 누름 영역 밖에 둠 */
-  trailingAction?: ReactNode;
+  /** 카드 머리 줄 오른쪽 끝 따로 누르는 버튼 (예: 저장, #240). card 만, 있으면 머리 줄이 카드 너비 전체 */
+  metaAction?: ReactNode;
   accessibilityLabel: string;
   onPress: () => void;
 }
@@ -67,7 +68,7 @@ export function SbArticleRow({
   isRead = false,
   hasUnreadDot = false,
   productChip,
-  trailingAction,
+  metaAction,
   accessibilityLabel,
   onPress,
 }: SbArticleRowProps) {
@@ -75,57 +76,59 @@ export function SbArticleRow({
   const styles = useSbStyles(createStyles);
   const isCard = density === 'card';
   const { shownImageUrl, onImageFailed } = useSbArticleImageState(imageUrl);
+  const hasMetaAction = isCard && metaAction !== undefined;
   // 제품 칩은 누름 영역 밖에 둠 (누를 수 있는 것 안에 또 누를 수 있는 것을 넣지 않음)
   return (
     <View style={isCard ? styles.cardWrap : styles.compactWrap}>
-      <View style={isCard ? styles.card : styles.compact}>
-        <View style={styles.pressRow}>
-        <View style={styles.pressArea}>
-        <SbPressable accessibilityLabel={accessibilityLabel} onPress={onPress} feedback="dim">
-          <View style={styles.content}>
-            {cvss !== undefined && <SbCvssGauge value={cvss} />}
-            <View style={styles.text}>
-              <SbArticleKicker kicker={kicker} />
-              <View>
-                {hasUnreadDot && (
-                  <View style={styles.unreadDot}>
-                    <SbUnreadDot isVisible={!isRead} />
+      <View>
+        <View style={isCard ? styles.card : styles.compact}>
+          <SbPressable accessibilityLabel={accessibilityLabel} onPress={onPress} feedback="dim">
+            <View style={styles.body}>
+              {hasMetaAction && <SbArticleKicker kicker={kicker} hasTrailingAction />}
+              <View style={styles.content}>
+                {cvss !== undefined && <SbCvssGauge value={cvss} />}
+                <View style={styles.text}>
+                  {!hasMetaAction && <SbArticleKicker kicker={kicker} />}
+                  <View>
+                    {hasUnreadDot && (
+                      <View style={styles.unreadDot}>
+                        <SbUnreadDot isVisible={!isRead} />
+                      </View>
+                    )}
+                    <SbText
+                      variant="streamTitle"
+                      color={toSbArticleTitleColor(colors, isRead)}
+                      numberOfLines={toSbArticleTitleMaximumLines(
+                        shownImageUrl !== undefined,
+                        isCard ? sbMaximumLines.cardTitle : sbMaximumLines.compactTitle,
+                      )}>
+                      {title}
+                    </SbText>
+                  </View>
+                  {secondaryLine !== undefined && <SbArticleSecondaryLineText secondaryLine={secondaryLine} />}
+                  {footnote !== undefined && <SbArticleFootnote text={footnote} />}
+                </View>
+                {shownImageUrl !== undefined && (
+                  <View style={[styles.thumbnail, !isCard && styles.compactThumbnail]}>
+                    <SbArticleImage imageUrl={shownImageUrl} onImageFailed={onImageFailed} />
                   </View>
                 )}
-                <SbText
-                  variant="streamTitle"
-                  color={toSbArticleTitleColor(colors, isRead)}
-                  numberOfLines={toSbArticleTitleMaximumLines(
-                    shownImageUrl !== undefined,
-                    isCard ? sbMaximumLines.cardTitle : sbMaximumLines.compactTitle,
-                  )}>
-                  {title}
-                </SbText>
               </View>
-              {secondaryLine !== undefined && <SbArticleSecondaryLineText secondaryLine={secondaryLine} />}
-              {footnote !== undefined && <SbArticleFootnote text={footnote} />}
             </View>
-            {shownImageUrl !== undefined && (
-              <View style={[styles.thumbnail, !isCard && styles.compactThumbnail]}>
-                <SbArticleImage imageUrl={shownImageUrl} onImageFailed={onImageFailed} />
-              </View>
-            )}
-          </View>
-        </SbPressable>
+          </SbPressable>
+          {productChip !== undefined && (
+            <View style={styles.productChipRow}>
+              <SbPressable accessibilityLabel={productChip.accessibilityLabel} onPress={productChip.onPress}>
+                <View style={styles.productChip}>
+                  <SbText variant="badgeLabel" color={colors.label} numberOfLines={sbMaximumLines.singleLine}>
+                    {`${productChip.label}${PRODUCT_CHIP_SUFFIX}`}
+                  </SbText>
+                </View>
+              </SbPressable>
+            </View>
+          )}
         </View>
-        {trailingAction}
-        </View>
-        {productChip !== undefined && (
-          <View style={styles.productChipRow}>
-            <SbPressable accessibilityLabel={productChip.accessibilityLabel} onPress={productChip.onPress}>
-              <View style={styles.productChip}>
-                <SbText variant="badgeLabel" color={colors.label} numberOfLines={sbMaximumLines.singleLine}>
-                  {`${productChip.label}${PRODUCT_CHIP_SUFFIX}`}
-                </SbText>
-              </View>
-            </SbPressable>
-          </View>
-        )}
+        {hasMetaAction && <SbCardMetaAction placement="row">{metaAction}</SbCardMetaAction>}
       </View>
     </View>
   );
@@ -136,9 +139,8 @@ const createStyles = (colors: SbColors) =>
     cardWrap: { paddingHorizontal: sbSpacing.tileHorizontal, paddingBottom: sbSpacing.tileGap },
     compactWrap: { paddingHorizontal: sbSpacing.pageHorizontal },
     content: { flexDirection: 'row', alignItems: 'flex-start', gap: sbSpacing.compact },
-    // 행 누름 영역 + 오른쪽 따로 누르는 버튼 (버튼은 첫 줄 높이에 맞춤)
-    pressRow: { flexDirection: 'row', alignItems: 'flex-start' },
-    pressArea: { flex: 1 },
+    // 카드 너비 머리 줄 + 글 줄
+    body: { gap: sbSpacing.extraSmall },
     card: { gap: sbSpacing.compact, padding: sbSpacing.medium, borderRadius: sbRadius.tile, backgroundColor: colors.surface },
     // 구분선은 글 시작 위치에 맞춤 (화면 끝까지 긋지 않음)
     compact: {

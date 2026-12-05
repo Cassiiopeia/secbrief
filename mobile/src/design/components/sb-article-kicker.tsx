@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { useSbTheme } from '../theme/use-sb-theme';
-import { sbMaximumLines, sbSpacing } from '../tokens';
+import { sbMaximumLines, sbSize, sbSpacing } from '../tokens';
 import { SbBadge, type SbBadgeContent } from './sb-badge';
 import { SbText } from './sb-text';
 
@@ -15,16 +15,18 @@ export interface SbArticleKickerContent {
 
 interface SbArticleKickerProps {
   kicker: SbArticleKickerContent;
+  /** 줄 오른쪽 끝에 버튼이 겹쳐 놓이는지 (SbCardMetaAction) */
+  hasTrailingAction?: boolean;
 }
 
 /**
  * 소식 머리 줄 (카드·행·큰 카드 공통, 제목 위): (상태 배지) + 분류 · 출처 · 시간
  * 늘 한 줄: 긴 글은 줄이고 배지는 남김. AI 번역은 아이콘 대신 행 읽기 도우미 문구로 (#257)
  */
-export function SbArticleKicker({ kicker }: SbArticleKickerProps) {
+export function SbArticleKicker({ kicker, hasTrailingAction = false }: SbArticleKickerProps) {
   const { colors } = useSbTheme();
   return (
-    <View style={styles.line}>
+    <View style={[styles.line, hasTrailingAction && styles.lineWithAction]}>
       {kicker.statusBadge !== undefined && <SbBadge label={kicker.statusBadge.label} tone={kicker.statusBadge.tone} />}
       <View style={styles.label}>
         <SbText variant="kicker" color={colors.tertiaryLabel} numberOfLines={sbMaximumLines.singleLine}>
@@ -38,4 +40,5 @@ export function SbArticleKicker({ kicker }: SbArticleKickerProps) {
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.small },
   label: { flexShrink: 1 },
+  lineWithAction: { minHeight: sbSize.metaLine, paddingRight: sbSize.rowIcon + sbSpacing.small },
 });

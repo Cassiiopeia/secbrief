@@ -42,6 +42,8 @@ export function ArticleFeedItem({
   const catalogIndex = useTagCatalogIndex();
   const onPress = () => openArticle(rowView);
   const isCompact = presentation === 'compact';
+  // 저장은 목록 카드(큰 카드·중간 카드) 머리 줄 오른쪽 끝 (#240), 좋아요·관심은 상세에서
+  const saveButton = isAccountFeatureAvailable ? <ArticleSaveButton articleId={rowView.id} tone="quiet" /> : undefined;
   const productChip = hasProductChip ? toProductChip(rowView, catalogIndex) : undefined;
 
   if (presentation === 'oneLine') {
@@ -69,6 +71,7 @@ export function ArticleFeedItem({
         topicCover={rowView.topicCover}
         cvss={rowView.cvss}
         isRead={isRead}
+        metaAction={saveButton}
         accessibilityLabel={rowView.accessibilityLabel}
         onPress={onPress}
       />
@@ -86,8 +89,7 @@ export function ArticleFeedItem({
       isRead={isRead}
       hasUnreadDot={hasUnreadDot}
       productChip={productChip}
-      // 목록 카드만 저장 (#240), 좋아요·관심은 상세에서
-      trailingAction={!isCompact && isAccountFeatureAvailable ? <ArticleSaveButton articleId={rowView.id} tone="quiet" /> : undefined}
+      metaAction={isCompact ? undefined : saveButton}
       accessibilityLabel={rowView.accessibilityLabel}
       onPress={onPress}
     />
