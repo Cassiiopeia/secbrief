@@ -33,7 +33,10 @@ public final class QuietHoursDigestPolicy {
         int noticeCount = (int) heldPushes.stream()
                 .filter(heldPush -> heldPush.getNotificationKind() == NotificationKind.NOTICE)
                 .count();
-        return new PushMessage(pushToken, toDigestTitle(alertArticleCount, noticeCount), DIGEST_BODY,
+        String title = alertArticleCount == 0 && noticeCount == 0
+                ? "방해 금지 시간에 관심 사안 새 소식이 " + heldPushes.size() + "건 있었어요"
+                : toDigestTitle(alertArticleCount, noticeCount);
+        return new PushMessage(pushToken, title, DIGEST_BODY,
                 NotificationPushData.forQuietHoursDigest(alertArticleCount > 0), UrgentAlertPolicy.ANDROID_CHANNEL_ID);
     }
 

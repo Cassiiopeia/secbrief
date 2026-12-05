@@ -1,5 +1,13 @@
 package kr.suhsaechan.secbrief.web.controller;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import kr.suhsaechan.secbrief.application.reaction.LikedArticleListResponse;
+import kr.suhsaechan.secbrief.application.reaction.ArticleLikeService;
+import kr.suhsaechan.secbrief.application.account.FollowedStoryListResponse;
+import kr.suhsaechan.secbrief.application.account.FollowedStoryAlertResponse;
+import kr.suhsaechan.secbrief.application.account.FollowedStoryAlertRequest;
+import kr.suhsaechan.secbrief.application.account.FollowedArticleResponse;
+import kr.suhsaechan.secbrief.application.account.AccountFollowedArticleService;
 import jakarta.validation.Valid;
 import kr.suhsaechan.secbrief.application.account.AccountAlertSettingsService;
 import kr.suhsaechan.secbrief.application.account.AccountDeletionService;
@@ -34,7 +42,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 내 계정 API (인증 필수, #127): 상태, 저장한 소식, 읽은 소식, 관심 기술·받는 방식, 계정 삭제
+ * 내 계정 API (인증 필수, #127): 상태, 저장한 소식, 좋아요한 소식, 관심 사안(#240), 읽은 소식, 관심 기술·받는 방식, 계정 삭제
  * 계정이 없으면 ACCOUNT_NOT_FOUND (삭제만 계정이 없어도 204)
  */
 @RestController
@@ -48,6 +56,8 @@ public class MeController {
     private final AccountAlertSettingsService accountAlertSettingsService;
     private final AccountDeletionService accountDeletionService;
     private final AccountDeviceStateMergeService accountDeviceStateMergeService;
+    private final AccountFollowedArticleService accountFollowedArticleService;
+    private final ArticleLikeService articleLikeService;
 
     @GetMapping("/state")
     public ApiResponse<MeStateResponse> findState(@SignedInFirebaseUser SignedInUser signedInUser) {
@@ -76,6 +86,35 @@ public class MeController {
     @GetMapping("/saved-articles")
     public ApiResponse<SavedArticleCardListResponse> findSavedArticles(@SignedInFirebaseUser SignedInUser signedInUser) {
         return ApiResponse.of(accountSavedArticleService.findSavedArticles(signedInUser));
+    }
+
+    @GetMapping("/liked-articles")
+    public ApiResponse<LikedArticleListResponse> findLikedArticles(@SignedInFirebaseUser SignedInUser signedInUser,
+                                                                   @RequestParam(required = false) String cursor) {
+        return ApiResponse.of(articleLikeService.findLikedArticles(signedInUser, cursor));
+    }
+
+    @PutMapping("/followed-articles/{articleId:\\d+}")
+    public ApiResponse<FollowedArticleResponse> followArticle(@SignedInFirebaseUser SignedInUser signedInUser,
+                                                              @PathVariable long articleId) {
+        return ApiResponse.of(accountFollowedArticleService.follow(signedInUser, articleId));
+    }
+
+    @DeleteMapping("/followed-articles/{articleId:\\d+}")
+    public ApiResponse<FollowedArticleResponse> unfollowArticle(@SignedInFirebaseUser SignedInUser signedInUser,
+                                                                @PathVariable long articleId) {
+        return ApiResponse.of(accountFollowedArticleService.unfollow(signedInUser, articleId));
+    }
+
+    @GetMapping("/followed-stories")
+    public ApiResponse<FollowedStoryListResponse> findFollowedStories(@SignedInFirebaseUser SignedInUser signedInUser) {
+        return ApiResponse.of(accountFollowedArticleService.findFollowedStories(signedInUser));
+    }
+
+    @PutMapping("/followed-story-alert")
+    public ApiResponse<FollowedStoryAlertResponse> updateFollowedStoryAlert(
+            @SignedInFirebaseUser SignedInUser signedInUser, @Valid @RequestBody FollowedStoryAlertRequest request) {
+        return ApiResponse.of(accountFollowedArticleService.updateFollowedStoryAlert(signedInUser, request));
     }
 
     @PostMapping("/read-articles")

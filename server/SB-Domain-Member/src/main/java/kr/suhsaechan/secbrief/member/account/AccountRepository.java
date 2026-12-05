@@ -27,6 +27,10 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     @Query("delete from Account a where a.id in :accountIds and a.lastSeenAt < :lastSeenBefore")
     int deleteInactiveByIdIn(@Param("accountIds") Collection<Long> accountIds, @Param("lastSeenBefore") Instant lastSeenBefore);
 
+    // 계정별 상한 검사 직렬화: 트랜잭션이 끝날 때까지 계정 행 잠금 (계정을 참조하는 insert 는 막지 않음)
+    @Query(value = "select id from account where id = :accountId for no key update", nativeQuery = true)
+    Long lockById(@Param("accountId") long accountId);
+
     // 트랜잭션이 끝날 때까지 잡는 DB advisory lock > 잡았는지 (다른 서버가 잡고 있으면 false)
     @Query(value = "select pg_try_advisory_xact_lock(:lockKey)", nativeQuery = true)
     boolean tryAcquireTransactionLock(@Param("lockKey") long lockKey);

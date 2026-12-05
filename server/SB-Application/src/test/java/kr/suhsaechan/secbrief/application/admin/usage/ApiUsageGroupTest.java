@@ -55,10 +55,10 @@ class ApiUsageGroupTest {
                         ApiUsageGroup.PUSH_ACCEPTED);
     }
 
-    // 리텐션 이벤트 7개 · 계정 9개 (#127): 화면 요청 수에 섞이지 않음
+    // 리텐션 이벤트 10개 · 계정 9개 (#127): 화면 요청 수에 섞이지 않음
     @Test
     void retentionAndAccountGroupsAreSeparateKinds() {
-        assertThat(ApiUsageGroup.groupsOf(ApiUsageKind.RETENTION)).hasSize(7).contains(ApiUsageGroup.ARTICLE_SAVE,
+        assertThat(ApiUsageGroup.groupsOf(ApiUsageKind.RETENTION)).hasSize(10).contains(ApiUsageGroup.ARTICLE_SAVE,
                 ApiUsageGroup.REACTION_RATE_LIMITED);
         assertThat(ApiUsageGroup.groupsOf(ApiUsageKind.ACCOUNT)).hasSize(9).contains(ApiUsageGroup.ACCOUNT_SIGN_UP,
                 ApiUsageGroup.ACCOUNT_APPLE_REVOKE_FAILED, ApiUsageGroup.ACCOUNT_PROVIDER_CLEANUP_FAILED);

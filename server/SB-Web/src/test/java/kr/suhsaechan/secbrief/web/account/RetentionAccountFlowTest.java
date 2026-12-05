@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.web.account;
 
+import java.util.concurrent.Callable;
+import java.util.ArrayList;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -621,6 +623,106 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
     }
 
     @Test
+    void followsArticleAndCountsNewsOfSameCveOnce() throws Exception {
+        String uid = signInNewAccount();
+        ArticleTestWriter articleTestWriter = new ArticleTestWriter(articleRepository, sourceRepository);
+        Article followed = articleTestWriter.saveArticle(Instant.now(), ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
+        String followPath = "/api/v1/me/followed-articles/" + followed.getId();
+        mockMvc.perform(put(followPath)).andExpect(status().isUnauthorized());
+
+        JsonNode follow = readData(withToken(put(followPath), uid, "google.com"));
+        withToken(put(followPath), uid, "google.com").andExpect(jsonPath("$.data.isFollowing").value(true));
+        ContractShapes.assertSameShape(follow, readContract("me-followed-article.json"));
+        withToken(put("/api/v1/me/followed-articles/999999999"), uid, "google.com").andExpect(status().isNotFound());
+
+        // 같은 CVE 의 새 기사 1건 > 새 소식 1, 목록을 열면 0
+        Article later = articleTestWriter.saveArticle(Instant.now(), ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
+        jdbcTemplate.update("insert into article_cve (article_id, cve_id) values (?, 'CVE-2099-0001'), (?, 'CVE-2099-0001')",
+                followed.getId(), later.getId());
+        jdbcTemplate.update("update article set collected_at = now() + interval '1 minute' where id = ?", later.getId());
+        assertThat(readData(withToken(get("/api/v1/me/state"), uid, "google.com")).path("counts").path("followedWithNews").asInt())
+                .isEqualTo(1);
+        JsonNode stories = readData(withToken(get("/api/v1/me/followed-stories"), uid, "google.com"));
+        ContractShapes.assertSameShape(stories, readContract("me-followed-stories.json"));
+        assertThat(stories.path("items").get(0).path("articleCount").asInt()).isEqualTo(2);
+        assertThat(stories.path("items").get(0).path("newArticleCount").asInt()).isEqualTo(1);
+        jdbcTemplate.update("update article set collected_at = now() - interval '1 minute' where id = ?", later.getId());
+        withToken(get("/api/v1/me/followed-stories"), uid, "google.com")
+                .andExpect(jsonPath("$.data.items[0].newArticleCount").value(0));
+
+        // 상세 viewer: 로그아웃은 null
+        mockMvc.perform(get("/api/v1/articles/" + followed.getId())).andExpect(jsonPath("$.data.viewer").isEmpty());
+        withToken(get("/api/v1/articles/" + followed.getId()), uid, "google.com")
+                .andExpect(jsonPath("$.data.viewer.isFollowing").value(true))
+                .andExpect(jsonPath("$.data.viewer.isSaved").value(false));
+
+        withToken(putJsonRequest("/api/v1/me/followed-story-alert", "{\"isEnabled\":false}"), uid, "google.com")
+                .andExpect(jsonPath("$.data.isEnabled").value(false));
+        withToken(delete(followPath), uid, "google.com").andExpect(jsonPath("$.data.isFollowing").value(false));
+
+        // 틀리거나 만료된 토큰: 공개 상세는 열리고 viewer 만 없음
+        for (String authorization : List.of("Bearer nope", "Basic nope", "Bearer " + FirebaseTestTokens.createToken(uid, "google.com",
+                Instant.now().minus(2, ChronoUnit.DAYS)))) {
+            mockMvc.perform(get("/api/v1/articles/" + followed.getId()).header(HttpHeaders.AUTHORIZATION, authorization))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.viewer").isEmpty());
+        }
+
+        // 철회 기사는 따라갈 수 없음
+        Article withdrawn = articleTestWriter.saveArticle(Instant.now(), ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
+        jdbcTemplate.update("update article set withdrawn_at = now() where id = ?", withdrawn.getId());
+        withToken(put("/api/v1/me/followed-articles/" + withdrawn.getId()), uid, "google.com").andExpect(status().isNotFound());
+
+        // 100개 상한
+        long accountId = accountRepository.findByFirebaseUid(uid).orElseThrow().getId();
+        for (int index = 0; index < 99; index++) {
+            Article extra = articleTestWriter.saveArticle(Instant.now(), ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
+            jdbcTemplate.update("insert into account_followed_article (account_id, article_id, followed_at, last_checked_at) "
+                    + "values (?, ?, now(), now())", accountId, extra.getId());
+        }
+        // 남은 1자리에 동시에 8건 > 1건만 성공
+        List<Callable<Integer>> followRequests = new ArrayList<>();
+        for (int index = 0; index < 8; index++) {
+            Article extra = articleTestWriter.saveArticle(Instant.now(), ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
+            followRequests.add(() -> withToken(put("/api/v1/me/followed-articles/" + extra.getId()), uid, "google.com")
+                    .andReturn().getResponse().getStatus());
+        }
+        ExecutorService executor = Executors.newFixedThreadPool(followRequests.size());
+        try {
+            List<Integer> statusCodes = new ArrayList<>();
+            for (Future<Integer> statusCode : executor.invokeAll(followRequests)) {
+                statusCodes.add(statusCode.get(30, TimeUnit.SECONDS));
+            }
+            assertThat(statusCodes).containsOnlyOnce(200).filteredOn(statusCode -> statusCode == 409).hasSize(7);
+        } finally {
+            executor.shutdownNow();
+        }
+        withToken(put(followPath), uid, "google.com").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("FOLLOW_LIMIT_EXCEEDED"));
+    }
+
+    @Test
+    void pagesLikedArticlesNewestFirst() throws Exception {
+        String uid = signInNewAccount();
+        ArticleTestWriter articleTestWriter = new ArticleTestWriter(articleRepository, sourceRepository);
+        withToken(get("/api/v1/me/liked-articles"), uid, "google.com").andExpect(jsonPath("$.data.items").isEmpty());
+        long accountId = accountRepository.findByFirebaseUid(uid).orElseThrow().getId();
+        for (int index = 0; index < 21; index++) {
+            Article article = articleTestWriter.saveArticle(Instant.now(), ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
+            jdbcTemplate.update("insert into article_like (article_id, account_id, created_at) values (?, ?, now() - make_interval(secs => ?))",
+                    article.getId(), accountId, 100 - index);
+        }
+
+        JsonNode firstPage = readData(withToken(get("/api/v1/me/liked-articles"), uid, "google.com"));
+        ContractShapes.assertSameShape(firstPage, readContract("me-liked-articles.json"));
+        assertThat(firstPage.path("items").size()).isEqualTo(20);
+        JsonNode secondPage = readData(withToken(
+                get("/api/v1/me/liked-articles").param("cursor", firstPage.path("nextCursor").asText()), uid, "google.com"));
+        assertThat(secondPage.path("items").size()).isEqualTo(1);
+        assertThat(secondPage.path("nextCursor").isNull()).isTrue();
+        withToken(get("/api/v1/me/liked-articles").param("cursor", "bad"), uid, "google.com").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void linkedPushDeviceUsesAccountValuesAndSignOutCopiesThemBack() throws Exception {
         String uid = signInNewAccount();
         String pushToken = "ExponentPushToken[link-" + UUID.randomUUID() + "]";
@@ -814,6 +916,10 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
 
     private ResultActions putJson(String path, String body) throws Exception {
         return mockMvc.perform(put(path).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private static MockHttpServletRequestBuilder putJsonRequest(String path, String body) {
+        return put(path).contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
     private ResultActions getAsAdmin(String path) throws Exception {

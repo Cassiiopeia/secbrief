@@ -48,6 +48,9 @@ public enum ApiUsageGroup {
     SUBSCRIBE_PILL_SHOWN("알림 받기 알약 보임", ApiUsageKind.RETENTION),
     SUBSCRIBE_PILL_TAPPED("알림 받기 알약 누름", ApiUsageKind.RETENTION),
     LOGIN_PROMPT_SHOWN("로그인 안내 보임", ApiUsageKind.RETENTION),
+    LOGIN_PROMPT_SHOWN_FROM_SAVE("로그인 안내 보임 (저장)", ApiUsageKind.RETENTION),
+    LOGIN_PROMPT_SHOWN_FROM_LIKE("로그인 안내 보임 (좋아요)", ApiUsageKind.RETENTION),
+    LOGIN_PROMPT_SHOWN_FROM_FOLLOW("로그인 안내 보임 (관심 있어요)", ApiUsageKind.RETENTION),
     LOGIN_PROMPT_DISMISSED("로그인 안내 닫음", ApiUsageKind.RETENTION),
     REACTION_RATE_LIMITED("좋아요 속도 제한", ApiUsageKind.RETENTION),
     // 계정 (#127): 서버가 셈 (가입·로그인·삭제·인증 실패), Apple 토큰 철회 실패는 앱이 보냄

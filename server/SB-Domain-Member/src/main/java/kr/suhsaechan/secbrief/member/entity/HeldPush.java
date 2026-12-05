@@ -39,7 +39,7 @@ public class HeldPush {
     private Long notificationId;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 16)
+    @Column(nullable = false, length = 32)
     private NotificationKind notificationKind;
 
     @Column(nullable = false, length = 200)

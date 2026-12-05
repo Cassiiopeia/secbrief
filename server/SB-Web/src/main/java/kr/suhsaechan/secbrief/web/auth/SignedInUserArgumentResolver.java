@@ -40,6 +40,22 @@ public class SignedInUserArgumentResolver implements HandlerMethodArgumentResolv
             }
             return null;
         }
+        if (annotation != null && annotation.isInvalidTokenIgnored()) {
+            return findVerifiedUser(authorization);
+        }
+        return verify(authorization);
+    }
+
+    // 인증 실패 > null (비로그인 응답)
+    private SignedInUser findVerifiedUser(String authorization) {
+        try {
+            return verify(authorization);
+        } catch (CustomException exception) {
+            return null;
+        }
+    }
+
+    private SignedInUser verify(String authorization) {
         if (!authorization.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
             throw new CustomException(ErrorCode.AUTH_TOKEN_INVALID, "not bearer");
         }

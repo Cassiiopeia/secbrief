@@ -72,6 +72,10 @@ public class Account {
     @Column(nullable = false)
     private boolean isDeviceStateMergeAnswered;
 
+    // 관심 사안 후속 알림 (기본 켬)
+    @Column(nullable = false)
+    private boolean isFollowedStoryAlertEnabled = true;
+
     public static Account create(String firebaseUid, AccountProvider provider, Instant now) {
         Account account = new Account();
         account.firebaseUid = firebaseUid;
@@ -94,6 +98,10 @@ public class Account {
 
     public void markDeviceStateMergeAnswered() {
         this.isDeviceStateMergeAnswered = true;
+    }
+
+    public void updateFollowedStoryAlert(boolean isEnabled) {
+        this.isFollowedStoryAlertEnabled = isEnabled;
     }
 
     public void markDeletionNoticeShown(Instant now) {
