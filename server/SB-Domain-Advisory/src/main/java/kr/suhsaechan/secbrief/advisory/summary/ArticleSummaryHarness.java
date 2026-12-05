@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.advisory.summary;
 
+import java.util.ArrayList;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -26,13 +28,14 @@ public final class ArticleSummaryHarness {
         // 작성
         ArticleSummaryOutcome firstOutcome = summarizer.summarize(request);
         if (!firstOutcome.isSuccessful()) {
-            return new ArticleSummaryAttempt(null, firstOutcome.failureReason(), 1, null, null, false);
+            return new ArticleSummaryAttempt(null, firstOutcome.failureReason(), 1, null, null, false, List.of());
         }
         ArticleBrief firstDraft = firstOutcome.brief();
         ArticleSummaryValidation firstValidation =
                 ArticleSummaryPolicy.validate(request.title(), request.sourceText(), firstDraft);
         if (firstValidation.isClean() || remainingModelCallCount < MAXIMUM_MODEL_CALLS_PER_ATTEMPT) {
-            return toAttempt(firstValidation, firstValidation.rejectionReason(), 1, firstDraft, firstValidation, false);
+            return toAttempt(firstValidation, firstValidation.rejectionReason(), 1, firstDraft, firstValidation, false,
+                    toFirstRejectionLogLines(firstDraft, firstValidation));
         }
 
         // 고쳐 쓰기 (걸린 곳: 필수 필드 거부 또는 버린 선택 필드·목록 항목)
@@ -44,21 +47,32 @@ public final class ArticleSummaryHarness {
                 throw exception;
             }
             log.warn("[article summary] repair call failed, kept first draft : cause={}", exception.getClass().getSimpleName());
-            return toAttempt(firstValidation, null, 1, firstDraft, firstValidation, false);
+            return toAttempt(firstValidation, null, 1, firstDraft, firstValidation, false, List.of());
         }
         if (!repairOutcome.isSuccessful()) {
             return toAttempt(firstValidation,
                     firstValidation.rejectionReason() + REPAIR_FAILURE_SEPARATOR + repairOutcome.failureReason(),
-                    MAXIMUM_MODEL_CALLS_PER_ATTEMPT, firstDraft, firstValidation, false);
+                    MAXIMUM_MODEL_CALLS_PER_ATTEMPT, firstDraft, firstValidation, false,
+                    toFirstRejectionLogLines(firstDraft, firstValidation));
         }
         ArticleSummaryValidation repairValidation =
                 ArticleSummaryPolicy.validate(request.title(), request.sourceText(), repairOutcome.brief());
         if (isRepairBetter(firstValidation, repairValidation)) {
-            return toAttempt(repairValidation, null, MAXIMUM_MODEL_CALLS_PER_ATTEMPT, firstDraft, firstValidation, true);
+            return toAttempt(repairValidation, null, MAXIMUM_MODEL_CALLS_PER_ATTEMPT, firstDraft, firstValidation, true,
+                    List.of());
         }
+        // 거부 로그: 첫 초안 + 고쳐 쓴 초안 (통과한 쪽은 빈 목록)
+        List<String> rejectionLogLines = new ArrayList<>(toFirstRejectionLogLines(firstDraft, firstValidation));
+        rejectionLogLines.addAll(ArticleSummaryRejectionLogText.toRejectionLogLines(
+                ArticleSummaryRejectionLogText.REPAIR_STAGE, repairOutcome.brief(), repairValidation));
         return toAttempt(firstValidation,
                 firstValidation.rejectionReason() + REPAIR_FAILURE_SEPARATOR + repairValidation.rejectionReason(),
-                MAXIMUM_MODEL_CALLS_PER_ATTEMPT, firstDraft, firstValidation, false);
+                MAXIMUM_MODEL_CALLS_PER_ATTEMPT, firstDraft, firstValidation, false, rejectionLogLines);
+    }
+
+    private static List<String> toFirstRejectionLogLines(ArticleBrief firstDraft, ArticleSummaryValidation firstValidation) {
+        return ArticleSummaryRejectionLogText.toRejectionLogLines(
+                ArticleSummaryRejectionLogText.FIRST_STAGE, firstDraft, firstValidation);
     }
 
     // 고쳐 쓴 글을 쓰는 조건: 통과했고, 첫 초안이 거부였거나 걸린 곳이 늘지 않음 (통과한 첫 초안을 더 나쁜 글로 바꾸지 않음)
@@ -72,9 +86,11 @@ public final class ArticleSummaryHarness {
     // 고른 검증 결과 > 시도 결과 (통과면 실패 사유 없음)
     private static ArticleSummaryAttempt toAttempt(ArticleSummaryValidation chosenValidation, String failureReason,
                                                    int modelCallCount, ArticleBrief firstDraft,
-                                                   ArticleSummaryValidation firstValidation, boolean isRepairedBriefUsed) {
+                                                   ArticleSummaryValidation firstValidation, boolean isRepairedBriefUsed,
+                                                   List<String> rejectionLogLines) {
         return new ArticleSummaryAttempt(chosenValidation.acceptedBrief(),
                 chosenValidation.isAccepted() ? null : failureReason,
-                modelCallCount, firstDraft, firstValidation, isRepairedBriefUsed);
+                modelCallCount, firstDraft, firstValidation, isRepairedBriefUsed,
+                chosenValidation.isAccepted() ? List.of() : rejectionLogLines);
     }
 }

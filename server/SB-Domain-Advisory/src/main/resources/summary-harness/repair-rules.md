@@ -12,7 +12,9 @@ All rules above still apply to the new briefing.
 How to fix each problem:
 - "has number not in source": fragment lists digits that are not in the input. Remove each of them from every field.
   If you counted or calculated the number yourself, drop it ("여러", "수십"). If you changed the notation, copy the notation
-  of the input exactly. Never replace it with another number. In affected.detail, use null when the input gives no version.
+  of the input exactly. Never replace it with another number.
+  An amount converted into Korean units ("3억 7천만 달러" for "$370 million") goes back to the input notation ("$370 million").
+  In affected.detail, use null when the input gives no version.
 - "copies source text": fragment is a stretch that is identical to sourceText. Say that part in different words and a different order:
   start the sentence from another fact, change the verbs, split one long sentence into two. Do not just change the sentence ending.
 - "talks about the source text": fragment is a phrase that points at the input or the article itself. Remove it.
