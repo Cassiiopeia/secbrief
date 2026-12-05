@@ -134,7 +134,8 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
         // 한 판정의 감지는 한 통으로
         assertThat(SENT_MESSAGES).hasSize(1);
         assertThat(SENT_MESSAGES.get(0).title()).startsWith("운영 이상");
-        assertThat(SENT_MESSAGES.get(0).body()).contains("데일리시큐 · 출처 멈춤").contains("데일리시큐 · 수집 실패 반복");
+        // 출처 멈춤은 화면 표시만 (#293)
+        assertThat(SENT_MESSAGES.get(0).body()).contains("데일리시큐 · 수집 실패 반복").doesNotContain("출처 멈춤");
 
         // 쿨다운 안: 다시 보내지 않음
         NOW.set(START.plus(Duration.ofMinutes(10)));
@@ -159,7 +160,7 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
         healthCheckRunner.runChecks();
         assertThat(healthIncidentRepository.findById(failing.getId()).orElseThrow().isActive()).isTrue();
 
-        // 마지막 이상(10분) + 20분 > 회복, 회복 알림 1통 (2건 묶음)
+        // 마지막 이상(10분) + 20분 > 회복, 회복 알림 1통 (알렸던 수집 실패만)
         NOW.set(START.plus(Duration.ofMinutes(30)));
         healthCheckRunner.runChecks();
         assertThat(healthIncidentRepository.findById(stalled.getId()).orElseThrow().isActive()).isFalse();
@@ -168,7 +169,8 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
         assertThat(reviewItemRepository.findById(failing.getReviewItemId()).orElseThrow().getResolutionAction())
                 .isEqualTo("recover");
         assertThat(SENT_MESSAGES).hasSize(2);
-        assertThat(SENT_MESSAGES.get(1).title()).isEqualTo("운영 회복 2건");
+        assertThat(SENT_MESSAGES.get(1).title()).isEqualTo("운영 회복 1건");
+        assertThat(SENT_MESSAGES.get(1).body()).doesNotContain("출처 멈춤");
 
         // 이미 회복 알림을 보냄: 더 보내지 않음
         NOW.set(START.plus(Duration.ofMinutes(40)));
@@ -208,9 +210,8 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
         healthCheckRunner.runChecks();
         assertThat(reviewItemRepository.findById(failing.getReviewItemId()).orElseThrow().getStatus())
                 .isEqualTo(ReviewItemStatus.IGNORED);
-        // 무시한 대상은 쿨다운이 지나도 알리지 않음 (같이 감지된 멈춤만 다시 알림)
-        assertThat(SENT_MESSAGES).hasSize(2);
-        assertThat(SENT_MESSAGES.get(1).body()).doesNotContain("수집 실패 반복");
+        // 무시한 대상은 쿨다운이 지나도 알리지 않음 (같이 감지된 멈춤은 화면 표시만)
+        assertThat(SENT_MESSAGES).hasSize(1);
 
         // 무시 1일이 지났는데 아직 이상: 다음 판정의 근거로 다시 대기 > 알림
         NOW.set(START.plus(Duration.ofDays(1)).plus(Duration.ofMinutes(10)));
@@ -227,6 +228,7 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin/health").andExpect(status().isOk())
                 .andExpect(content().string(containsString("데일리시큐")))
                 .andExpect(content().string(containsString("18시간째")))
+                .andExpect(content().string(containsString("화면 표시만")))
                 .andExpect(content().string(containsString("이 브라우저로 받기")))
                 .andExpect(content().string(containsString("/admin/reviews/OPERATION_HEALTH")));
         // 확인·무시는 공통 검토 큐 화면

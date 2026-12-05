@@ -1,5 +1,6 @@
 package kr.suhsaechan.secbrief.web.config;
 
+import kr.suhsaechan.secbrief.web.errorwatch.ScheduledTaskErrorHandler;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.task.ThreadPoolTaskSchedulerBuilder;
 import org.springframework.context.annotation.Bean;
@@ -22,16 +23,25 @@ public class SchedulingConfig {
 
     /** 기본 실행기: 빈 이름 taskScheduler 를 @Scheduled 가 기본으로 씀 (직접 만들면 Boot 자동 구성이 빠지므로 같은 설정으로 만듦) */
     @Bean
-    public ThreadPoolTaskScheduler taskScheduler(ThreadPoolTaskSchedulerBuilder threadPoolTaskSchedulerBuilder) {
-        return threadPoolTaskSchedulerBuilder.build();
+    public ThreadPoolTaskScheduler taskScheduler(ThreadPoolTaskSchedulerBuilder threadPoolTaskSchedulerBuilder,
+            ScheduledTaskErrorHandler scheduledTaskErrorHandler) {
+        return withErrorHandler(threadPoolTaskSchedulerBuilder.build(), scheduledTaskErrorHandler);
     }
 
     /** 논문 실행기: 수집·요약·초록 다시 받기·트렌드·묶음 알림 틱이 서로도 덜 기다리게 풀 크기 설정 */
     @Bean(PAPER_TASK_SCHEDULER)
     public ThreadPoolTaskScheduler paperTaskScheduler(ThreadPoolTaskSchedulerBuilder threadPoolTaskSchedulerBuilder,
-            @Value("${secbrief.paper.scheduler-pool-size}") int paperSchedulerPoolSize) {
-        return threadPoolTaskSchedulerBuilder.poolSize(paperSchedulerPoolSize)
+            @Value("${secbrief.paper.scheduler-pool-size}") int paperSchedulerPoolSize,
+            ScheduledTaskErrorHandler scheduledTaskErrorHandler) {
+        return withErrorHandler(threadPoolTaskSchedulerBuilder.poolSize(paperSchedulerPoolSize)
                 .threadNamePrefix(PAPER_THREAD_NAME_PREFIX)
-                .build();
+                .build(), scheduledTaskErrorHandler);
+    }
+
+    // 주기 작업 실패를 한곳에서 기록 (#293)
+    private static ThreadPoolTaskScheduler withErrorHandler(ThreadPoolTaskScheduler scheduler,
+            ScheduledTaskErrorHandler scheduledTaskErrorHandler) {
+        scheduler.setErrorHandler(scheduledTaskErrorHandler);
+        return scheduler;
     }
 }

@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import kr.suhsaechan.secbrief.application.errorwatch.ServerErrorBucketRepository;
 import kr.suhsaechan.secbrief.application.errorwatch.ServerErrorFlushService;
 import kr.suhsaechan.secbrief.application.errorwatch.ServerErrorSummaryRow;
@@ -16,6 +17,7 @@ import kr.suhsaechan.secbrief.application.health.HealthCheckRules;
 import kr.suhsaechan.secbrief.application.health.HealthCheckTickCache;
 import kr.suhsaechan.secbrief.application.health.server.AiFailureSurgeMonitor;
 import kr.suhsaechan.secbrief.application.health.server.CollectAllFailingMonitor;
+import kr.suhsaechan.secbrief.application.health.server.ScheduledTaskFailureMonitor;
 import kr.suhsaechan.secbrief.application.health.server.ServerErrorSurgeMonitor;
 import kr.suhsaechan.secbrief.web.support.PostgresContainerTestSupport;
 import org.junit.jupiter.api.Test;
@@ -24,6 +26,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -45,6 +48,10 @@ class ServerErrorWatchTest extends PostgresContainerTestSupport {
     private AiFailureSurgeMonitor aiFailureSurgeMonitor;
     @Autowired
     private CollectAllFailingMonitor collectAllFailingMonitor;
+    @Autowired
+    private ScheduledTaskFailureMonitor scheduledTaskFailureMonitor;
+    @Autowired
+    private ThreadPoolTaskScheduler taskScheduler;
     @Autowired
     private JdbcTemplate jdbcTemplate;
     @Autowired
@@ -72,6 +79,23 @@ class ServerErrorWatchTest extends PostgresContainerTestSupport {
     void aiAndCollectMonitorsRunOnEmptyData() {
         assertThat(judge(aiFailureSurgeMonitor, "50").targetKey()).isEqualTo("AI_CALL");
         assertThat(judge(collectAllFailingMonitor, "0").targetKey()).isEqualTo("ALL_SOURCES");
+    }
+
+    @Test
+    void failedScheduledTaskIsCountedAndAlerted() throws Exception {
+        serverErrorFlushService.flush();
+        jdbcTemplate.update("delete from server_error_bucket");
+
+        // 실패 처리기가 예외를 받아 future 는 정상 종료
+        taskScheduler.schedule(() -> {
+            throw new IllegalStateException("secret-message");
+        }, Instant.now()).get(5, TimeUnit.SECONDS);
+        serverErrorFlushService.flush();
+
+        HealthCheckResult judgement = judge(scheduledTaskFailureMonitor, "1");
+        assertThat(judgement.isAbnormal()).isTrue();
+        assertThat(judgement.isOperatorAlertTarget()).isTrue();
+        assertThat(judgement.evidence()).contains("IllegalStateException").doesNotContain("secret");
     }
 
     private HealthCheckResult judge(kr.suhsaechan.secbrief.application.health.HealthMonitor monitor, String threshold) {

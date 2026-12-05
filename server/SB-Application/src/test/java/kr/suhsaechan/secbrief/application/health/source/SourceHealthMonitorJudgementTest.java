@@ -92,6 +92,7 @@ class SourceHealthMonitorJudgementTest {
         assertThat(judgement.isAbnormal()).isTrue();
         assertThat(judgement.severity()).isEqualTo(HealthSeverity.WARNING);
         assertThat(judgement.summary()).contains("3회 연속").contains("응답 403");
+        assertThat(judgement.isOperatorAlertTarget()).isTrue();
     }
 
     @Test
@@ -101,7 +102,24 @@ class SourceHealthMonitorJudgementTest {
         SourceHealthSnapshot snapshot = snapshot(SourceHealthFixtures.uniformBaseline(48), NOW,
                 List.of(success(10, 1, 1, 0), apiFailure(40, 503)), statistics);
 
-        assertThat(SourceCollectFailingMonitor.judgeFailures(snapshot, 3).isAbnormal()).isTrue();
+        HealthCheckResult judgement = SourceCollectFailingMonitor.judgeFailures(snapshot, 3);
+
+        // 드문드문 실패는 통계 판정이라 화면 표시만
+        assertThat(judgement.isAbnormal()).isTrue();
+        assertThat(judgement.isOperatorAlertTarget()).isFalse();
+    }
+
+    @Test
+    void consecutiveFormatErrorsCountAsCollectFailureAndAlert() {
+        SourceHealthSnapshot snapshot = snapshot(SourceHealthFixtures.uniformBaseline(48), NOW,
+                List.of(formatFailure(10), interrupted(20), apiFailure(40, 500), formatFailure(70), success(100, 1, 1, 0)),
+                QUIET_STATISTICS);
+
+        HealthCheckResult judgement = SourceCollectFailingMonitor.judgeFailures(snapshot, 3);
+
+        assertThat(judgement.isAbnormal()).isTrue();
+        assertThat(judgement.isOperatorAlertTarget()).isTrue();
+        assertThat(judgement.summary()).contains("3회 연속").contains("형식 읽기 실패");
     }
 
     // 형식 변경 의심

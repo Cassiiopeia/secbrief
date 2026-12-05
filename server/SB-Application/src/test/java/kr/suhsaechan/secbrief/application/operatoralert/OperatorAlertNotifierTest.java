@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.stream.IntStream;
+import kr.suhsaechan.secbrief.application.health.HealthMonitor;
 import kr.suhsaechan.secbrief.application.health.HealthMonitorRegistry;
 import kr.suhsaechan.secbrief.common.audit.AdminAuditService;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
@@ -81,6 +82,26 @@ class OperatorAlertNotifierTest {
         assertThat(message.title()).isEqualTo("운영 이상 7건");
         assertThat(message.body().split("\n")).hasSize(6);
         assertThat(message.body()).startsWith("[심각] 급한 출처").endsWith("외 2건");
+    }
+
+    @Test
+    void displayOnlyIncidentsAndMonitorsAreNeverSent() {
+        HealthMonitor displayOnlyMonitor = mock(HealthMonitor.class);
+        when(displayOnlyMonitor.monitorCode()).thenReturn("SOURCE_STALLED");
+        when(displayOnlyMonitor.isOperatorAlertTarget()).thenReturn(false);
+        notifier = new OperatorAlertNotifier(dispatchRecorder, List.of(channel),
+                new HealthMonitorRegistry(List.of(displayOnlyMonitor)), systemConfigService, mock(AdminAuditService.class),
+                Clock.fixed(NOW, ZoneOffset.UTC));
+        HealthIncident rateOnly = HealthIncident.open("SOURCE_COLLECT_FAILING", "B", "B", HealthSeverity.WARNING,
+                "드문드문 실패했어요.", "", NOW, null);
+        rateOnly.changeOperatorAlertTarget(false);
+        when(dispatchRecorder.findDueIncidents(NOW, Duration.ofMinutes(360)))
+                .thenReturn(List.of(incident("A", HealthSeverity.WARNING), rateOnly));
+        when(dispatchRecorder.findRecoveredIncidents()).thenReturn(List.of(incident("C", HealthSeverity.WARNING)));
+
+        notifier.notifyDueAlerts(NOW);
+
+        verify(channel, never()).deliver(any());
     }
 
     private static HealthIncident incident(String targetLabel, HealthSeverity severity) {

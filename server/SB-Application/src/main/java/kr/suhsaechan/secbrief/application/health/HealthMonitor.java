@@ -23,6 +23,11 @@ public interface HealthMonitor {
         return thresholdConfigKey() != null;
     }
 
+    /** 운영자 알림 대상인지: false 면 감지 기록·관리자 화면에만 남김 (예측·통계 판정, #293) */
+    default boolean isOperatorAlertTarget() {
+        return true;
+    }
+
     /** 지금 판정: 감시를 끈 대상은 결과에서 빼고, 기준값은 context.thresholdOf 로 읽음 */
     List<HealthCheckResult> check(HealthCheckContext context);
 

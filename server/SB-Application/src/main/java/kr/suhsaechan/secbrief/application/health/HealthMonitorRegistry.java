@@ -30,6 +30,11 @@ public class HealthMonitorRegistry {
         return find(monitorCode).map(monitor -> monitor.findTargetAdminPath(targetKey)).orElse(null);
     }
 
+    /** 운영자 알림 대상 감시인지 (모르는 code 는 대상) */
+    public boolean isOperatorAlertTarget(String monitorCode) {
+        return find(monitorCode).map(HealthMonitor::isOperatorAlertTarget).orElse(true);
+    }
+
     /** 화면 이름 (모르는 code 는 code 그대로: 다른 버전이 남긴 항목) */
     public String labelOf(String monitorCode) {
         return find(monitorCode).map(HealthMonitor::monitorLabel).orElse(monitorCode);

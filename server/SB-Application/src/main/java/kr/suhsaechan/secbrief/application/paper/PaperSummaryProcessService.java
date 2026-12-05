@@ -48,6 +48,8 @@ public class PaperSummaryProcessService {
     // 호출 수를 센 서울 날짜와 그 날의 호출 수 (서버를 다시 띄우면 0부터)
     private LocalDate countedDate;
     private int countedCallCount;
+    // 하루 호출 상한에 닿은 서울 날짜 (감시 스레드가 읽음, 없으면 null)
+    private volatile LocalDate dailyLimitReachedDate;
 
     public PaperSummaryProcessService(PaperSummarizer paperSummarizer, PaperRepository paperRepository,
                                       PaperTopicQueryService paperTopicQueryService,
@@ -72,6 +74,7 @@ public class PaperSummaryProcessService {
         }
         int dailyLimit = systemConfigService.getInt(ConfigKey.PAPER_SUMMARY_DAILY_LIMIT);
         int remainingDailyCallCount = toRemainingDailyCallCount(dailyLimit);
+        recordDailyLimitState(dailyLimit);
         if (remainingDailyCallCount <= 0) {
             log.debug("[paper summary] skipped : daily limit reached, limit={}", dailyLimit);
             return 0;
@@ -105,7 +108,18 @@ public class PaperSummaryProcessService {
         if (!isProviderFailed && dailyLimit - countedCallCount > 0 && clock.instant().isBefore(deadline)) {
             classifyTitles(topicChoices);
         }
+        recordDailyLimitState(dailyLimit);
         return doneCount;
+    }
+
+    /** 그 서울 날짜에 하루 호출 상한에 닿았는지 (감시용) */
+    public boolean isDailyLimitReached(LocalDate seoulDate) {
+        return seoulDate.equals(dailyLimitReachedDate);
+    }
+
+    // 상한 0(요약 끔)은 닿음으로 보지 않음
+    private void recordDailyLimitState(int dailyLimit) {
+        dailyLimitReachedDate = dailyLimit > 0 && countedCallCount >= dailyLimit ? countedDate : null;
     }
 
     // 제목 분류 1묶음 (호출 1번): 응답에 없던 논문도 분류 시각을 남김

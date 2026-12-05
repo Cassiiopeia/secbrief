@@ -6,7 +6,12 @@ import java.time.Instant;
 public record ServerErrorSummaryRow(ServerErrorKind kind, String origin, String summary, long errorCount,
                                     Instant lastSeenAt) {
 
-    public boolean isHttpResponse() {
-        return kind == ServerErrorKind.HTTP_5XX;
+    /** 화면의 종류 이름 */
+    public String kindLabel() {
+        return switch (kind) {
+            case ERROR_LOG -> "ERROR 로그";
+            case HTTP_5XX -> "5xx 응답";
+            case SCHEDULED_TASK -> "스케줄 작업 실패";
+        };
     }
 }

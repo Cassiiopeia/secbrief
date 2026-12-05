@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * 운영자 알림 보내기: 보낼 항목 모으기(새 감지·재알림·회복) > 한 시간 상한 확인 > 한 통으로 묶기 > 채널 전체 발송 > 기록
+ * 알림 대상: 실제 오류 판정만 (예측·통계 판정은 화면 표시만, #293), 회복은 이상 알림을 보낸 기록에만
  * 과다 알림 방지 3개: 같은 항목은 쿨다운마다 1번, 한 판정의 항목은 1통으로, 한 시간 상한 넘으면 다음 판정으로 미룸
  */
 @Slf4j
@@ -51,8 +52,15 @@ public class OperatorAlertNotifier {
             return;
         }
         Duration cooldown = Duration.ofMinutes(systemConfigService.getInt(ConfigKey.OPERATOR_ALERT_COOLDOWN_MINUTES));
-        List<HealthIncident> dueIncidents = new ArrayList<>(operatorAlertDispatchRecorder.findDueIncidents(now, cooldown));
-        List<HealthIncident> recoveredIncidents = operatorAlertDispatchRecorder.findRecoveredIncidents();
+        // 새 감지·재알림 (알림 대상만)
+        List<HealthIncident> dueIncidents = new ArrayList<>(operatorAlertDispatchRecorder.findDueIncidents(now, cooldown).stream()
+                .filter(incident -> incident.isOperatorAlertTarget()
+                        && healthMonitorRegistry.isOperatorAlertTarget(incident.getMonitorCode()))
+                .toList());
+        // 회복: 이상 알림을 보낸 기록 중 알림 대상 감시만
+        List<HealthIncident> recoveredIncidents = operatorAlertDispatchRecorder.findRecoveredIncidents().stream()
+                .filter(incident -> healthMonitorRegistry.isOperatorAlertTarget(incident.getMonitorCode()))
+                .toList();
         if (dueIncidents.isEmpty() && recoveredIncidents.isEmpty()) {
             return;
         }
