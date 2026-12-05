@@ -8,7 +8,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.time.Duration;
 import java.time.Instant;
 import kr.suhsaechan.secbrief.common.entity.BaseEntity;
 import kr.suhsaechan.secbrief.common.text.TextTruncation;
@@ -120,16 +119,12 @@ public class HealthIncident extends BaseEntity {
         this.notifiedCount++;
     }
 
+    /** 회복 알림 처리 끝 (보냈거나, 회복 알림이 없는 감시) */
     public void markRecoveryNotified(Instant notifiedAt) {
         this.recoveryNotifiedAt = notifiedAt;
     }
 
     public boolean isActive() {
         return resolvedAt == null;
-    }
-
-    /** 알림 쿨다운이 지났는지 (아직 안 보냄 포함), 운영자 처리 상태는 부르는 쪽이 검토 큐에서 봄 */
-    public boolean isNotificationCooldownOver(Instant now, Duration cooldown) {
-        return isActive() && (lastNotifiedAt == null || !now.isBefore(lastNotifiedAt.plus(cooldown)));
     }
 }

@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.application.health;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
 
@@ -26,6 +28,16 @@ public interface HealthMonitor {
     /** 운영자 알림 대상인지: false 면 감지 기록·관리자 화면에만 남김 (예측·통계 판정, #293) */
     default boolean isOperatorAlertTarget() {
         return true;
+    }
+
+    /** 회복 알림도 보내는지: 한 번 일어난 사건을 알리는 감시는 false (#296) */
+    default boolean isRecoveryAlertTarget() {
+        return true;
+    }
+
+    /** 직전 알림 때문에 아직 다시 알리지 않을 때인지 (기본: 재알림 간격 안) */
+    default boolean isRenotificationBlocked(Instant lastNotifiedAt, Instant now, Duration cooldown) {
+        return now.isBefore(lastNotifiedAt.plus(cooldown));
     }
 
     /** 지금 판정: 감시를 끈 대상은 결과에서 빼고, 기준값은 context.thresholdOf 로 읽음 */

@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.application.health.server;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -53,6 +55,13 @@ public class AiLimitReachedMonitor implements HealthMonitor {
     @Override
     public String findTargetAdminPath(String targetKey) {
         return "/admin/ai-calls";
+    }
+
+    // 알림은 하루(서울 날짜) 1번: 한도에 닿은 상태는 그날 끝까지 이어짐 (#296)
+    @Override
+    public boolean isRenotificationBlocked(Instant lastNotifiedAt, Instant now, Duration cooldown) {
+        return LocalDate.ofInstant(lastNotifiedAt, SeoulCalendar.SEOUL)
+                .equals(LocalDate.ofInstant(now, SeoulCalendar.SEOUL));
     }
 
     @Override

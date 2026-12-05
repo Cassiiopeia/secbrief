@@ -61,7 +61,7 @@ public class HealthIncidentLifecycle {
         abnormalResultByTarget.values().forEach(result -> {
             HealthIncident incident = activeIncidentByTarget.get(result.targetKey());
             if (incident == null) {
-                incident = openIncident(monitor.monitorCode(), result, now, notificationCooldown);
+                incident = openIncident(monitor, result, now, notificationCooldown);
             } else {
                 incident.refresh(result.targetLabel(), result.severity(), result.summary(), result.evidence(), now);
             }
@@ -74,7 +74,13 @@ public class HealthIncidentLifecycle {
         activeIncidentByTarget.values().stream()
                 .filter(incident -> !abnormalResultByTarget.containsKey(incident.getTargetKey()))
                 .filter(incident -> !now.isBefore(incident.getLastSeenAt().plus(RECOVERY_HOLD)))
-                .forEach(incident -> resolveIncident(incident, now));
+                .forEach(incident -> {
+                    resolveIncident(incident, now);
+                    // 회복 알림이 없는 감시 > 회복 알림 대기에서 제외
+                    if (!monitor.isRecoveryAlertTarget()) {
+                        incident.markRecoveryNotified(now);
+                    }
+                });
     }
 
     /** 검토 큐 대상 키: 감지 기록 1건 = 대상 1개 (회복 뒤 다시 생기면 새 대상, 120자 이내) */
@@ -84,11 +90,12 @@ public class HealthIncidentLifecycle {
                 ReviewItem.MAXIMUM_TARGET_KEY_LENGTH);
     }
 
-    private HealthIncident openIncident(String monitorCode, HealthCheckResult result, Instant now, Duration notificationCooldown) {
+    private HealthIncident openIncident(HealthMonitor monitor, HealthCheckResult result, Instant now, Duration notificationCooldown) {
+        String monitorCode = monitor.monitorCode();
         Instant inheritedLastNotifiedAt = healthIncidentRepository
                 .findTopByMonitorCodeAndTargetKeyAndResolvedAtIsNotNullOrderByResolvedAtDesc(monitorCode, result.targetKey())
                 .map(HealthIncident::getLastNotifiedAt)
-                .filter(lastNotifiedAt -> now.isBefore(lastNotifiedAt.plus(notificationCooldown)))
+                .filter(lastNotifiedAt -> monitor.isRenotificationBlocked(lastNotifiedAt, now, notificationCooldown))
                 .orElse(null);
         HealthIncident incident = healthIncidentRepository.saveAndFlush(HealthIncident.open(monitorCode, result.targetKey(),
                 result.targetLabel(), result.severity(), result.summary(), result.evidence(), now, inheritedLastNotifiedAt));
