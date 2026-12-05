@@ -17,7 +17,6 @@ export function TodayHeadlineSection({ headline }: { headline: TodayHeadlineView
     <View>
       <SbSectionHeader
         title={headline.title}
-        leadingIconName={headline.isAiPicked ? 'auto-awesome' : undefined}
         caption={headline.caption}
         action={{ label: '전체 보기', accessibilityLabel: '주요 소식 전체 보기', onPress: onSeeAllPressed }}
       />

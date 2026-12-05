@@ -17,6 +17,9 @@ import {
   useSbTheme,
 } from '@/design';
 
+import { useAdReadiness } from '../ads/ad-readiness-store';
+import { type FeedCell, toFeedCellsWithAds } from '../ads/feed-ad-slots';
+import { FeedNativeAd } from '../ads/feed-native-ad';
 import type { TagCatalogIndex } from '../catalog/tag-catalog-view';
 import { ArticleFeedItem } from './article-feed-item';
 import { type ArticleFeedPresentation, type ArticleListPurpose, toArticleFeedPresentation } from './article-feed-layout';
@@ -52,16 +55,21 @@ interface ArticleInfiniteListProps {
   hasUnreadDots?: boolean;
   /** 카탈로그 제품 칩 (누르면 제품 화면, #128) */
   hasProductChips?: boolean;
+  /** 소식 사이 네이티브 광고 자리 (#231, 광고 준비가 끝났을 때만 보임) */
+  hasFeedAds?: boolean;
 }
 
 // 다음 페이지를 불러오는 동안 목록 끝에 보이는 뼈대 행 수
 const NEXT_PAGE_SKELETON_ROW_COUNT = 2;
 
-/** 목록 한 칸: 소식 + 보일 모양 (모양이 재활용 칸 종류) */
+/** 소식 한 칸: 소식 + 보일 모양 (모양이 재활용 칸 종류) */
 interface ArticleListCell {
   rowView: ArticleRowView;
   presentation: ArticleFeedPresentation | 'oneLine';
 }
+
+// 광고 칸 재활용 종류
+const AD_CELL_TYPE = 'ad';
 
 /**
  * 소식 무한 목록: 머리 > 소식들 (피드는 중요도에 따라 큰 카드·중간 카드·조밀한 행, 찾는 목록은 조밀한 행. 끝에 닿으면 다음 페이지) > 상태(로딩·오류·빈 상태)
@@ -85,14 +93,16 @@ export function ArticleInfiniteList({
   listFooter,
   hasUnreadDots = false,
   hasProductChips = false,
+  hasFeedAds = false,
 }: ArticleInfiniteListProps) {
   const { colors } = useSbTheme();
+  const { canRequestAds } = useAdReadiness();
   const now = new Date();
   const allRowViews = (articlePagesQuery.data?.pages ?? [])
     .flatMap((page) => page.items)
     .map((item) => toArticleRowView(item, now, catalogIndex));
   const rowViews = maximumVisibleCount === undefined ? allRowViews : allRowViews.slice(0, maximumVisibleCount);
-  const cells: ArticleListCell[] = rowViews.map((rowView, rowIndex) => ({
+  const articleCells: ArticleListCell[] = rowViews.map((rowView, rowIndex) => ({
     rowView,
     presentation: isOneLineOnly
       ? 'oneLine'
@@ -101,6 +111,7 @@ export function ArticleInfiniteList({
           now,
         ),
   }));
+  const cells = toFeedCellsWithAds(articleCells, hasFeedAds && canRequestAds);
 
   const onEndReached = () => {
     // 이미 불러오는 중이거나 앞 N건만 보이는 동안은 다시 부르지 않음
@@ -112,21 +123,25 @@ export function ArticleInfiniteList({
   return (
     <SbVirtualList
       data={cells}
-      keyExtractor={(cell) => cell.rowView.id}
-      getItemType={(cell) => cell.presentation}
+      keyExtractor={toCellKey}
+      getItemType={(cell) => (cell.kind === 'ad' ? AD_CELL_TYPE : cell.item.presentation)}
       // 칸 밖 값이 바뀌면 보이는 칸을 다시 그림
       extraData={{ impliedKind, hasUnreadDots, hasProductChips }}
-      renderItem={({ item: cell, index: rowIndex }) => (
-        <SbListEntrance itemIndex={rowIndex}>
-          <ArticleFeedItem
-            rowView={cell.rowView}
-            presentation={cell.presentation}
-            impliedKind={impliedKind}
-            hasUnreadDot={hasUnreadDots}
-            hasProductChip={hasProductChips}
-          />
-        </SbListEntrance>
-      )}
+      renderItem={({ item: cell }) =>
+        cell.kind === 'ad' ? (
+          <FeedNativeAd />
+        ) : (
+          <SbListEntrance itemIndex={cell.itemIndex}>
+            <ArticleFeedItem
+              rowView={cell.item.rowView}
+              presentation={cell.item.presentation}
+              impliedKind={impliedKind}
+              hasUnreadDot={hasUnreadDots}
+              hasProductChip={hasProductChips}
+            />
+          </SbListEntrance>
+        )
+      }
       ListHeaderComponent={listHeader}
       ListEmptyComponent={renderListState()}
       ListFooterComponent={
@@ -162,6 +177,11 @@ export function ArticleInfiniteList({
       />
     );
   }
+}
+
+/** 칸 키: 소식은 id, 광고는 자리 번호 */
+function toCellKey(cell: FeedCell<ArticleListCell>): string {
+  return cell.kind === 'ad' ? `ad-${cell.adSlotIndex}` : cell.item.rowView.id;
 }
 
 const styles = StyleSheet.create({

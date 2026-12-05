@@ -1,5 +1,5 @@
 # ===================================================================
-# React Native(Expo) iOS TestFlight 배포: prebuild > pod install > archive > IPA > TestFlight 업로드
+# React Native(Expo) iOS TestFlight 배포: 시뮬레이터 실행 확인 > prebuild > pod install > archive > IPA > TestFlight 업로드
 # ===================================================================
 # deploy 브랜치에 푸시되면 실행. EAS 를 쓰지 않고 expo prebuild + xcodebuild + fastlane 으로 처리
 # projectops 의 PROJECT-FLUTTER-IOS-TESTFLIGHT.yaml 구조·비밀값 이름·서명 방식을 그대로 따르고 빌드 단계만 Expo 에 맞춤
@@ -166,11 +166,23 @@ jobs:
           retention-days: 1
 
   # ============================================
+  # 실행 확인: 같은 커밋의 시뮬레이터 Release 앱이 시작 후 살아 있어야 업로드 (#268)
+  # ============================================
+  ios-release-smoke:
+    name: 릴리스 실행 확인
+    needs: prepare-build
+    uses: ./.github/workflows/PROJECT-REACT-NATIVE-EXPO-IOS-RELEASE-SMOKE.yaml
+    with:
+      source_ref: ${{ needs.prepare-build.outputs.commit_sha }}
+    secrets:
+      GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+
+  # ============================================
   # iOS 빌드와 TestFlight 업로드 (번호 거부 시 archive 부터 다시 하므로 한 job 으로 묶음, Flutter #643 과 같음)
   # ============================================
   build-upload-ios:
     name: iOS 빌드와 TestFlight 업로드
-    needs: prepare-build
+    needs: [prepare-build, ios-release-smoke]
     runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 120
     steps:

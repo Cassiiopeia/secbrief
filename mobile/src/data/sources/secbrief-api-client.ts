@@ -136,7 +136,8 @@ async function performRecordedRequest<R>(
   const startedAt = Date.now();
   let status = 0;
   try {
-    const authorizedRequestInit = await withAuthorizationHeader(requestUrl, requestInit);
+    // 로그인 경로만 토큰을 기다림 (그 밖의 요청은 바로 보냄)
+    const authorizedRequestInit = isAuthenticatedPath(requestUrl) ? await withAuthorizationHeader(requestInit) : requestInit;
     const response = await sendRequest(requestUrl, withRequestIdHeader(authorizedRequestInit, requestId), timeoutMilliseconds);
     status = response.status;
     const parsedResponse = await toParsedResponse(response);
@@ -149,10 +150,13 @@ async function performRecordedRequest<R>(
   }
 }
 
-/** 로그인 경로면 토큰 헤더 (토큰이 없거나 꺼내기 실패면 그대로: 서버가 설치 id·401 로 판단) */
-async function withAuthorizationHeader(requestUrl: string, requestInit: RequestInit): Promise<RequestInit> {
+function isAuthenticatedPath(requestUrl: string): boolean {
   const path = toPathOnly(requestUrl);
-  if (!AUTHENTICATED_PATH_PATTERNS.some((pattern) => pattern.test(path))) return requestInit;
+  return AUTHENTICATED_PATH_PATTERNS.some((pattern) => pattern.test(path));
+}
+
+/** 토큰 헤더 (토큰이 없거나 꺼내기 실패면 그대로: 서버가 401 로 판단) */
+async function withAuthorizationHeader(requestInit: RequestInit): Promise<RequestInit> {
   const idToken = await authTokenProvider().catch(() => undefined);
   if (idToken === undefined) return requestInit;
   return { ...requestInit, headers: { ...(requestInit.headers as Record<string, string> | undefined), Authorization: `Bearer ${idToken}` } };

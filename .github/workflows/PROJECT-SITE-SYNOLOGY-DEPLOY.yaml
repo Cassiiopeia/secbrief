@@ -1,0 +1,68 @@
+# 소개 사이트(secbrief.suhsaechan.kr) 시놀로지 배포 + 주간 보안 브리핑 갱신 (#236)
+# 흐름: develop 받기 > (주간·요청 시) 앱 공개 API 로 데이터 갱신 > site/ 생성 > NAS 업로드 > 바뀐 데이터·결과를 develop 에 커밋
+# 배포 방식은 로컬과 같음: site-src/synology/deploy_synology.sh (접속 정보만 Secret 환경변수)
+name: PROJECT-SITE-SYNOLOGY-DEPLOY
+
+on:
+  # 매주 월요일 09:10 KST (일요일 24:10 UTC) — 지난 7일 브리핑
+  schedule:
+    - cron: "10 0 * * 1"
+  workflow_dispatch:
+    inputs:
+      refresh_data:
+        description: "앱 공개 API 에서 출처·카탈로그·이번 주 브리핑을 새로 받기"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: secbrief-site-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 글꼴 서브셋(fontTools·brotli), 공유 이미지(Pillow), 비밀번호 ssh(sshpass)
+      - name: 도구 설치
+        run: |
+          pip install fonttools brotli pillow
+          sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+
+      - name: 생성과 시놀로지 업로드
+        env:
+          NAS_HOST: ${{ secrets.SERVER_HOST }}
+          NAS_USER: ${{ secrets.SERVER_USER }}
+          SSHPASS: ${{ secrets.SERVER_PASSWORD }}
+          # NAS SSH 포트 (PROJECT-SPRING-SYNOLOGY-SECBRIEF-CICD 와 같은 값)
+          NAS_PORT: "2022"
+          REFRESH_DATA: ${{ github.event_name == 'schedule' || inputs.refresh_data }}
+        run: |
+          if [ "$REFRESH_DATA" = "true" ]; then
+            bash site-src/synology/deploy_synology.sh --refresh-data
+          else
+            bash site-src/synology/deploy_synology.sh
+          fi
+
+      # 브리핑 회차는 레포에 쌓여야 다음 생성에서도 남음 (rsync --delete 로 NAS 와 맞추기 때문)
+      - name: 바뀐 데이터와 생성 결과 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site-src/data site
+          if git diff --cached --quiet; then
+            echo "no site changes"
+            exit 0
+          fi
+          git commit -m "소개 사이트 주간 브리핑 갱신 : chore : 앱 공개 API 데이터로 브리핑·출처 목록 다시 생성 [skip ci]"
+          git push origin HEAD:develop

@@ -8,10 +8,19 @@
   <div th:replace="~{admin/fragments/admin-ui :: pageHeader('AI 브리핑',
        '기사 요약(브리핑)이 어디까지 됐는지 봐요. 실패한 기사는 미리보기에서 다시 요약을 걸 수 있어요.')}"></div>
 
-  <!--/* 오늘 예산을 다 써서 요약이 멈춤 */-->
+  <!--/* AI 예산(하루·이번 달)을 다 써서 요약이 멈춤 */-->
   <div role="alert" class="alert alert-warning alert-soft" th:if="${settings.isAiBudgetExhausted()}">
     <i data-lucide="circle-dollar-sign" class="size-5"></i>
-    <span>오늘 AI 예산을 다 써서 요약을 쉬고 있어요. 내일 0시(서울)에 다시 시작하거나 설정에서 예산을 늘려요.</span>
+    <span th:text="${settings.monthlyBudget.isExhausted()}
+          ? '이번 달 AI 예산을 다 써서 요약을 쉬고 있어요. 다음 달 1일(서울)에 다시 시작하거나 설정에서 예산을 늘려요.'
+          : '오늘 AI 예산을 다 써서 요약을 쉬고 있어요. 내일 0시(서울)에 다시 시작하거나 설정에서 예산을 늘려요.'">예산 안내</span>
+    <a class="btn btn-sm" th:href="@{/admin/settings}">설정 보기</a>
+  </div>
+
+  <!--/* 오늘 요약 호출 상한에 닿아 남은 기사가 내일로 밀림 (#252) */-->
+  <div role="alert" class="alert alert-warning alert-soft" th:if="${settings.dailyLimitReachedTimeLabel() != null}">
+    <i data-lucide="gauge" class="size-5"></i>
+    <span th:text="|${settings.dailyLimitReachedTimeLabel()}에 요약 하루 호출 상한(${settings.summaryDailyLimit}회)에 닿았어요. 남은 기사는 내일 0시(서울)에 요약하거나 설정에서 상한을 올려요.|">상한 안내</span>
     <a class="btn btn-sm" th:href="@{/admin/settings}">설정 보기</a>
   </div>
 
@@ -32,6 +41,25 @@
     <div th:replace="~{admin/fragments/admin-ui :: statCard('입력 없음',
          ${#numbers.formatInteger(statusCounts.noInputCount, 1, 'COMMA')} + '건',
          '요약할 글을 받지 못한 기사예요', 'file-question')}"></div>
+  </section>
+
+  <!--/* 오늘 요약 호출·이번 달 AI 비용 (#252): 호출 수는 마지막 요약 틱 기준, 서버를 다시 띄우면 0부터 */-->
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="요약 사용량과 AI 비용">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('오늘 요약 호출',
+         |${#numbers.formatInteger(settings.dailyUsage.usedCallCount, 1, 'COMMA')} / ${#numbers.formatInteger(settings.summaryDailyLimit, 1, 'COMMA')}회|,
+         ${settings.dailyLimitReachedTimeLabel() != null}
+           ? |${settings.dailyLimitReachedTimeLabel()}에 상한에 닿았어요. 고쳐 쓴 호출도 세요|
+           : (${settings.routineHoldStartedTimeLabel() != null}
+             ? |${settings.routineHoldStartedTimeLabel()}부터 긴급 소식 몫 ${settings.dailyUsage.highPriorityReserveCallCount}회만 쓰고 있어요|
+             : |긴급·KEV·CVSS 9.0 이상·헤드라인 몫 ${settings.dailyUsage.highPriorityReserveCallCount}회는 남겨 둬요. 고쳐 쓴 호출도 세요|),
+         'gauge')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('이번 달 AI 비용',
+         ${settings.monthlyBudget.usedCostUsd() == null} ? '-'
+           : '$' + ${#numbers.formatDecimal(settings.monthlyBudget.usedCostUsd(), 1, 'COMMA', 2, 'POINT')},
+         ${settings.monthlyBudget.isBudgetChecked()}
+           ? |예산 $${#numbers.formatDecimal(settings.monthlyBudget.budgetUsd(), 1, 'COMMA', 2, 'POINT')} 중 · 기사·논문 요약과 제목 분석 합계 추정 비용이에요|
+           : '이번 달 예산 확인이 꺼져 있어요 · 기사·논문 요약과 제목 분석 합계 추정 비용이에요',
+         'circle-dollar-sign')}"></div>
   </section>
 
   <section class="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-5" aria-label="품질과 설정">

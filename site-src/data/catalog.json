@@ -1,0 +1,461 @@
+{
+ "namesByKind": {
+  "FIELD": [
+   {
+    "code": "os",
+    "name": "운영체제·시스템 패키지"
+   },
+   {
+    "code": "web-app",
+    "name": "웹 애플리케이션·CMS"
+   },
+   {
+    "code": "web-server",
+    "name": "웹 서버·미들웨어"
+   },
+   {
+    "code": "network",
+    "name": "네트워크·보안 장비"
+   },
+   {
+    "code": "cloud",
+    "name": "가상화·클라우드·스토리지"
+   },
+   {
+    "code": "office",
+    "name": "업무용 소프트웨어"
+   },
+   {
+    "code": "browser",
+    "name": "브라우저"
+   },
+   {
+    "code": "dev-tool",
+    "name": "개발 도구·라이브러리"
+   },
+   {
+    "code": "it-ops",
+    "name": "IT 관리·모니터링"
+   },
+   {
+    "code": "ics-iot",
+    "name": "산업제어·IoT"
+   },
+   {
+    "code": "ai-tool",
+    "name": "AI·자동화 도구"
+   },
+   {
+    "code": "database",
+    "name": "데이터베이스"
+   },
+   {
+    "code": "other",
+    "name": "그 밖"
+   }
+  ],
+  "ECOSYSTEM": [
+   {
+    "code": "packagist",
+    "name": "Packagist (PHP)"
+   },
+   {
+    "code": "pypi",
+    "name": "PyPI"
+   },
+   {
+    "code": "go",
+    "name": "Go"
+   },
+   {
+    "code": "npm",
+    "name": "npm"
+   },
+   {
+    "code": "maven",
+    "name": "Maven (Java)"
+   },
+   {
+    "code": "nuget",
+    "name": "NuGet (.NET)"
+   },
+   {
+    "code": "rubygems",
+    "name": "RubyGems"
+   },
+   {
+    "code": "crates-io",
+    "name": "crates.io (Rust)"
+   },
+   {
+    "code": "other",
+    "name": "그 밖"
+   }
+  ],
+  "PRODUCT_GROUP": [
+   {
+    "code": "os-browser",
+    "name": "운영체제·브라우저"
+   },
+   {
+    "code": "office",
+    "name": "업무 소프트웨어"
+   },
+   {
+    "code": "server-network",
+    "name": "서버·네트워크 장비"
+   },
+   {
+    "code": "dev-ecosystem",
+    "name": "개발 생태계"
+   }
+  ],
+  "PRODUCT": [
+   {
+    "code": "docker",
+    "name": "Docker"
+   },
+   {
+    "code": "fortinet",
+    "name": "Fortinet"
+   },
+   {
+    "code": "microsoft-365",
+    "name": "Microsoft 365"
+   },
+   {
+    "code": "windows",
+    "name": "Windows"
+   },
+   {
+    "code": "hancom-office",
+    "name": "한컴오피스"
+   },
+   {
+    "code": "kubernetes",
+    "name": "Kubernetes"
+   },
+   {
+    "code": "macos",
+    "name": "macOS"
+   },
+   {
+    "code": "palo-alto",
+    "name": "Palo Alto"
+   },
+   {
+    "code": "adobe-acrobat",
+    "name": "Adobe Acrobat"
+   },
+   {
+    "code": "cisco",
+    "name": "Cisco"
+   },
+   {
+    "code": "ios",
+    "name": "iOS·iPadOS"
+   },
+   {
+    "code": "wordpress",
+    "name": "WordPress"
+   },
+   {
+    "code": "android",
+    "name": "Android"
+   },
+   {
+    "code": "ivanti",
+    "name": "Ivanti"
+   },
+   {
+    "code": "spring",
+    "name": "Spring"
+   },
+   {
+    "code": "zoom",
+    "name": "Zoom"
+   },
+   {
+    "code": "chrome",
+    "name": "Chrome"
+   },
+   {
+    "code": "citrix",
+    "name": "Citrix"
+   },
+   {
+    "code": "node-js",
+    "name": "Node.js"
+   },
+   {
+    "code": "slack",
+    "name": "Slack"
+   },
+   {
+    "code": "edge",
+    "name": "Edge"
+   },
+   {
+    "code": "vmware",
+    "name": "VMware"
+   },
+   {
+    "code": "apache-http-server",
+    "name": "Apache HTTP Server"
+   },
+   {
+    "code": "firefox",
+    "name": "Firefox"
+   },
+   {
+    "code": "tomcat",
+    "name": "Tomcat"
+   },
+   {
+    "code": "nginx",
+    "name": "Nginx"
+   },
+   {
+    "code": "oracle-weblogic",
+    "name": "Oracle WebLogic"
+   },
+   {
+    "code": "f5-big-ip",
+    "name": "F5 BIG-IP"
+   },
+   {
+    "code": "sonicwall",
+    "name": "SonicWall"
+   },
+   {
+    "code": "juniper",
+    "name": "Juniper"
+   },
+   {
+    "code": "safari",
+    "name": "Safari"
+   },
+   {
+    "code": "microsoft-exchange",
+    "name": "Microsoft Exchange"
+   },
+   {
+    "code": "sharepoint",
+    "name": "SharePoint"
+   },
+   {
+    "code": "atlassian",
+    "name": "Atlassian (Jira·Confluence)"
+   },
+   {
+    "code": "sap",
+    "name": "SAP"
+   },
+   {
+    "code": "oracle-ebs",
+    "name": "Oracle E-Business Suite"
+   },
+   {
+    "code": "moveit",
+    "name": "MOVEit"
+   },
+   {
+    "code": "log4j",
+    "name": "Log4j"
+   },
+   {
+    "code": "openssl",
+    "name": "OpenSSL"
+   },
+   {
+    "code": "openssh",
+    "name": "OpenSSH"
+   },
+   {
+    "code": "linux-kernel",
+    "name": "Linux 커널"
+   },
+   {
+    "code": "jenkins",
+    "name": "Jenkins"
+   },
+   {
+    "code": "gitlab",
+    "name": "GitLab"
+   },
+   {
+    "code": "git",
+    "name": "Git"
+   },
+   {
+    "code": "git-lfs",
+    "name": "Git LFS"
+   },
+   {
+    "code": "gradle",
+    "name": "Gradle"
+   },
+   {
+    "code": "next-js",
+    "name": "Next.js"
+   },
+   {
+    "code": "react",
+    "name": "React"
+   },
+   {
+    "code": "django",
+    "name": "Django"
+   },
+   {
+    "code": "jackson-databind",
+    "name": "jackson-databind"
+   },
+   {
+    "code": "lodash",
+    "name": "lodash"
+   },
+   {
+    "code": "axios",
+    "name": "axios"
+   },
+   {
+    "code": "express",
+    "name": "Express"
+   },
+   {
+    "code": "postgresql",
+    "name": "PostgreSQL"
+   },
+   {
+    "code": "mysql",
+    "name": "MySQL"
+   },
+   {
+    "code": "redis",
+    "name": "Redis"
+   },
+   {
+    "code": "mongodb",
+    "name": "MongoDB"
+   },
+   {
+    "code": "elasticsearch",
+    "name": "Elasticsearch"
+   },
+   {
+    "code": "containerd",
+    "name": "containerd"
+   },
+   {
+    "code": "veeam",
+    "name": "Veeam"
+   },
+   {
+    "code": "synology",
+    "name": "Synology"
+   },
+   {
+    "code": "qnap",
+    "name": "QNAP"
+   },
+   {
+    "code": "splunk",
+    "name": "Splunk"
+   },
+   {
+    "code": "solarwinds",
+    "name": "SolarWinds"
+   },
+   {
+    "code": "grafana",
+    "name": "Grafana"
+   },
+   {
+    "code": "teamcity",
+    "name": "JetBrains TeamCity"
+   },
+   {
+    "code": "php",
+    "name": "PHP"
+   },
+   {
+    "code": "python",
+    "name": "Python"
+   },
+   {
+    "code": "openjdk",
+    "name": "Java (OpenJDK)"
+   },
+   {
+    "code": "d-link",
+    "name": "D-Link"
+   },
+   {
+    "code": "tp-link",
+    "name": "TP-Link"
+   },
+   {
+    "code": "zyxel",
+    "name": "Zyxel"
+   },
+   {
+    "code": "ollama",
+    "name": "Ollama"
+   },
+   {
+    "code": "langchain",
+    "name": "LangChain"
+   },
+   {
+    "code": "n8n",
+    "name": "n8n"
+   }
+  ],
+  "TOPIC": [
+   {
+    "code": "VULNERABILITY",
+    "name": "취약점"
+   },
+   {
+    "code": "RANSOMWARE",
+    "name": "랜섬웨어"
+   },
+   {
+    "code": "PRIVACY",
+    "name": "개인정보"
+   },
+   {
+    "code": "REMOTE_ACCESS",
+    "name": "원격 접속"
+   },
+   {
+    "code": "DATABASE",
+    "name": "데이터베이스"
+   },
+   {
+    "code": "SUPPLY_CHAIN",
+    "name": "공급망"
+   },
+   {
+    "code": "POLICY",
+    "name": "정책·규제"
+   },
+   {
+    "code": "EVENT",
+    "name": "행사"
+   },
+   {
+    "code": "GENERAL",
+    "name": "일반"
+   }
+  ]
+ },
+ "countByKind": {
+  "FIELD": 13,
+  "ECOSYSTEM": 9,
+  "PRODUCT_GROUP": 4,
+  "PRODUCT": 75,
+  "TOPIC": 9
+ }
+}

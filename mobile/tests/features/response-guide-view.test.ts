@@ -70,7 +70,7 @@ describe('대응 모아보기 구역', () => {
     expect(officialRow).toMatchObject({ kickerLabel: 'KISA 보호나라 · 같은 제조사', factLine: undefined, badges: [], oneLine: undefined });
     expect(newsRow.kickerLabel).toBe('The Hacker News · 같은 제품');
     expect(newsRow.oneLine).toBe('공격이 시작됐어요.');
-    expect(newsRow.accessibilityLabel).toContain('AI 한 줄 결론, 공격이 시작됐어요.');
+    expect(newsRow.accessibilityLabel).toContain('AI 요약, 공격이 시작됐어요.');
   });
 });
 

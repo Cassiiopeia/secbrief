@@ -175,13 +175,18 @@ public final class ArticleSummaryPolicy {
             return Optional.of(new SummaryProblem(fieldName, REASON_EMPTY, null));
         }
         if (sentence.length() > maximumLength) {
-            return Optional.of(new SummaryProblem(fieldName, REASON_TOO_LONG, null));
+            return Optional.of(new SummaryProblem(fieldName, REASON_TOO_LONG, toLengthFragment(sentence, maximumLength)));
         }
         if (!HANGUL.matcher(sentence).find()) {
             return Optional.of(new SummaryProblem(fieldName, REASON_NO_KOREAN, null));
         }
         return findGroundingProblem(fieldName, input, sentence,
                 SourceGroundingPolicy.findUngroundedNumbers(input.titleAndSourceText(), sentence));
+    }
+
+    // 길이 초과 문장의 걸린 글 조각: 지금 길이와 상한 (예: "70 characters, maximum 60", 모델이 글자 수를 세지 못해 고친 글도 넘던 문제 #252)
+    private static String toLengthFragment(String sentence, int maximumLength) {
+        return sentence.length() + " characters, maximum " + maximumLength;
     }
 
     // 무슨 일의 첫 문장이 한 줄 결론과 거의 같은 글이면 걸림 (앱이 둘을 위아래로 이어 보여 줌, 걸린 글 조각: 그 첫 문장)

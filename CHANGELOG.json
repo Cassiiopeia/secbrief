@@ -1,15 +1,103 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-01T02:28:45Z",
-    "currentVersion": "0.14.5",
+    "lastUpdated": "2026-12-05T03:03:57Z",
+    "currentVersion": "0.17.0",
     "projectType": "spring",
     "projectTypes": [
       "spring",
       "react-native-expo"
     ],
-    "totalReleases": 25
+    "totalReleases": 28
   },
   "releases": [
+    {
+      "version": "0.17.0",
+      "project_type": "spring",
+      "project_types": [
+        "spring",
+        "react-native-expo"
+      ],
+      "date": "2026-12-05",
+      "pr_number": 275,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **버그 수정**\n  * Android 에서 앱을 열자마자 꺼지던 문제를 고쳤어요\n  * 요약에서 금액을 원문 표기 그대로 보여 줘요\n\n* **개선**\n  * 출시 전에 앱을 실제로 켜 보는 검사를 더했어요\n  * 서버 오류를 바로 알아채도록 감시를 더했어요\n  * 요약이 걸러진 이유를 기록해 원인을 찾기 쉽게 했어요",
+      "parsed_changes": {
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "Android 에서 앱을 열자마자 꺼지던 문제를 고쳤어요",
+            "요약에서 금액을 원문 표기 그대로 보여 줘요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "출시 전에 앱을 실제로 켜 보는 검사를 더했어요",
+            "서버 오류를 바로 알아채도록 감시를 더했어요",
+            "요약이 걸러진 이유를 기록해 원인을 찾기 쉽게 했어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
+    {
+      "version": "0.16.0",
+      "project_type": "spring",
+      "project_types": [
+        "spring",
+        "react-native-expo"
+      ],
+      "date": "2026-12-03",
+      "pr_number": 262,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 설정에 앱 정보(버전·빌드·약관)와 수집 출처 화면을 한곳에 모았어요\n  * 광고 표시를 준비했어요 (지금은 광고가 꺼져 있어요)\n\n* **버그 수정**\n  * 요약이 하루 한도에 막혀 밀리던 문제를 고쳤어요\n  * 긴급 기사를 먼저 요약해요\n  * 탭 위쪽 제목 글자가 잘려 보이던 문제를 고쳤어요\n  * 함께 보면 좋은 소식이 한 가지 모양으로 보여요\n\n* **개선**\n  * 탭 머리를 제목·날짜·검색이 한 줄에 보이게 정리했어요\n  * 목록의 AI 표시 아이콘을 없애고 상세 화면에서 자연스럽게 안내해요\n  * 요약 대기 중일 때 이유와 원문 보기를 함께 보여 줘요\n  * 월 AI 예산(50달러) 안에서 요약하도록 관리해요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "설정에 앱 정보(버전·빌드·약관)와 수집 출처 화면을 한곳에 모았어요",
+            "광고 표시를 준비했어요 (지금은 광고가 꺼져 있어요)"
+          ]
+        },
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "요약이 하루 한도에 막혀 밀리던 문제를 고쳤어요",
+            "긴급 기사를 먼저 요약해요",
+            "탭 위쪽 제목 글자가 잘려 보이던 문제를 고쳤어요",
+            "함께 보면 좋은 소식이 한 가지 모양으로 보여요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "탭 머리를 제목·날짜·검색이 한 줄에 보이게 정리했어요",
+            "목록의 AI 표시 아이콘을 없애고 상세 화면에서 자연스럽게 안내해요",
+            "요약 대기 중일 때 이유와 원문 보기를 함께 보여 줘요",
+            "월 AI 예산(50달러) 안에서 요약하도록 관리해요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
+    {
+      "version": "0.15.0",
+      "project_type": "spring",
+      "project_types": [
+        "spring",
+        "react-native-expo"
+      ],
+      "date": "2026-12-01",
+      "pr_number": 227,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **개선**\n  * 학회 논문 요약을 더 빨리 채워요",
+      "parsed_changes": {
+        "개선": {
+          "title": "개선",
+          "items": [
+            "학회 논문 요약을 더 빨리 채워요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.14.5",
       "project_type": "spring",

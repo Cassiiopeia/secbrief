@@ -14,7 +14,6 @@ export function PaperCardItem({ cardView, density = 'card' }: { cardView: PaperC
       secondaryLine={cardView.secondaryLine}
       kicker={cardView.kicker}
       footnote={cardView.footnote}
-      translatedMarkLabel={cardView.translatedMarkLabel}
       accessibilityLabel={cardView.accessibilityLabel}
       onPress={() => router.push(toPaperDetailRoute(cardView.id))}
     />

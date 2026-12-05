@@ -46,9 +46,14 @@ public enum ConfigKey {
     SUMMARY_BATCH_SIZE(ConfigGroup.AI_PROCESSING, "요약 한 틱 건수",
             "요약 틱 한 번에 요약할 소식 수예요 (호출 한 번에 1건).",
             ConfigValueRule.integerBetween(1, 100), "10", "secbrief.summary.batch-size", false),
-    SUMMARY_DAILY_LIMIT(ConfigGroup.AI_PROCESSING, "요약 하루 상한",
-            "하루(서울 날짜)에 요약할 수 있는 최대 건수예요. 넘으면 남은 소식은 다음 날 요약해요.",
-            ConfigValueRule.integerBetween(0, 100000), "300", "secbrief.summary.daily-limit", false),
+    // 고쳐 쓰기 호출도 셈 (평소 하루 약 330건 x 1.3회, #252: 300 이면 새벽에 닿아 긴급 기사까지 다음 날로 밀림)
+    SUMMARY_DAILY_LIMIT(ConfigGroup.AI_PROCESSING, "요약 하루 호출 상한",
+            "하루(서울 날짜)에 요약에 쓰는 AI 호출의 최대 수예요. 검증에 걸려 고쳐 쓴 호출도 세요. 넘으면 남은 소식은 다음 날 요약해요.",
+            ConfigValueRule.integerBetween(0, 100000), "1000", "secbrief.summary.daily-limit", false),
+    // 먼저 할 기사: 긴급·KEV·CVSS 9.0 이상·HEADLINE (Article.isHighPriorityForSummary)
+    SUMMARY_HIGH_PRIORITY_RESERVE_PERCENT(ConfigGroup.AI_PROCESSING, "긴급 소식 몫 (%)",
+            "하루 호출 상한 중 이 비율은 긴급·KEV·CVSS 9.0 이상·헤드라인 소식 몫으로 남겨 둬요. 다른 소식은 나머지까지만 요약해요.",
+            ConfigValueRule.integerBetween(0, 90), "20", null, false),
     // 원문 설명이 바뀐 기사의 브리핑 다시 쓰기 (#153): 요약 하루 상한 안에서 새 기사 요약이 먼저
     SUMMARY_REFRESH_DAILY_LIMIT(ConfigGroup.AI_PROCESSING, "원문 변경 다시 요약 하루 상한",
             "원문 설명이 바뀐 소식의 브리핑을 하루(서울 날짜)에 다시 쓰는 최대 건수예요. 0 이면 다시 쓰지 않아요.",
@@ -62,6 +67,10 @@ public enum ConfigKey {
     AI_DAILY_BUDGET_USD(ConfigGroup.AI_COST, "하루 AI 예산 (USD)",
             "오늘(서울 날짜) 추정 비용이 이 값에 닿으면 AI 처리를 쉬어요. -1 이면 예산을 확인하지 않아요.",
             ConfigValueRule.decimalBetween("-1", "100000"), "-1", null, false),
+    // 기사·논문 요약, 제목 분석 등 AI 호출 전체의 이번 달(서울 날짜) 추정 비용 상한 (#252), -1: 확인 끔
+    AI_MONTHLY_BUDGET_USD(ConfigGroup.AI_COST, "이번 달 AI 예산 (USD)",
+            "이번 달(서울 날짜) 추정 비용이 이 값에 닿으면 AI 처리를 모두 쉬어요. 다음 달 1일에 다시 시작해요. -1 이면 예산을 확인하지 않아요.",
+            ConfigValueRule.decimalBetween("-1", "100000"), "50", null, false),
     PRICE_ANTHROPIC_INPUT_PER_1M(ConfigGroup.AI_COST, "Anthropic 입력 단가 (USD / 100만 토큰)",
             "호출 기록의 추정 비용을 계산할 때 써요.",
             ConfigValueRule.decimalBetween("0", "1000"), "0.10", null, false),
@@ -111,6 +120,16 @@ public enum ConfigKey {
     HEALTH_SURGE_MINIMUM_COUNT(ConfigGroup.HEALTH, "새 글 폭증 최소 건수 (건)",
             "최근 6시간 새 글이 이보다 적으면 배수가 커도 폭증으로 보지 않아요.",
             ConfigValueRule.integerBetween(5, 10000), "30", null, false),
+    // 서버 오류 감시 (#267)
+    HEALTH_SERVER_ERROR_COUNT(ConfigGroup.HEALTH, "서버 ERROR 로그 기준 (건/60분)",
+            "최근 60분 ERROR 로그가 이 건수 이상이면 알려요.",
+            ConfigValueRule.integerBetween(1, 10000), "10", null, false),
+    HEALTH_SERVER_HTTP_FAILURE_COUNT(ConfigGroup.HEALTH, "5xx 응답 기준 (건/60분)",
+            "최근 60분 5xx 응답이 이 건수 이상이면 알려요.",
+            ConfigValueRule.integerBetween(1, 10000), "5", null, false),
+    HEALTH_AI_FAILURE_PERCENT(ConfigGroup.HEALTH, "AI 호출 실패율 기준 (%)",
+            "최근 6시간 AI 호출이 20건 이상이고 실패율이 이 값 이상이면 알려요.",
+            ConfigValueRule.integerBetween(1, 100), "50", null, false),
     OPERATOR_ALERT_ENABLED(ConfigGroup.HEALTH, "운영자 알림 보내기",
             "끄면 등록한 기기로 알림을 보내지 않아요. 관리자 화면 신호는 그대로 보여요.",
             ConfigValueRule.toggle(), "true", null, false),
@@ -153,6 +172,16 @@ public enum ConfigKey {
     PAPER_SUMMARY_DAILY_LIMIT(ConfigGroup.PAPER, "논문 요약 하루 상한",
             "하루(서울 날짜)에 논문 초록을 요약하는 AI 호출의 최대 수예요. 넘으면 남은 논문은 다음 날 요약해요. 0 이면 요약하지 않아요.",
             ConfigValueRule.integerBetween(0, 10000), "200", null, false),
+    // 초록 없음 논문 초록 다시 받기 (#221, #225): 요청 간격(논문 사이 2초, arXiv 3.1초)은 운영 설정에 고정, 한 틱 시간 상한도 운영 설정
+    PAPER_ABSTRACT_BACKFILL_BATCH_SIZE(ConfigGroup.PAPER, "초록 다시 받기 한 틱 건수",
+            "초록 다시 받기 틱 한 번에 초록을 찾아볼 최대 논문 수예요. 요청 간격 때문에 한 틱 시간 상한에 닿으면 남은 논문은 다음 틱에 받아요.",
+            ConfigValueRule.integerBetween(1, 500), "10", null, false),
+    PAPER_ABSTRACT_BACKFILL_DAILY_LIMIT(ConfigGroup.PAPER, "초록 다시 받기 하루 상한",
+            "하루(서울 날짜)에 초록을 찾아볼 최대 논문 수예요. 관리자가 직접 다시 받은 논문도 함께 세요. 0 이면 다시 받지 않아요.",
+            ConfigValueRule.integerBetween(0, 10000), "300", null, false),
+    PAPER_ABSTRACT_BACKFILL_PENDING_CEILING(ConfigGroup.PAPER, "초록 다시 받기를 쉬는 요약 대기 건수",
+            "요약 대기 논문이 이 수 이상이면 초록 다시 받기를 쉬어요. 받은 학회 초록은 요약한 뒤 지우므로, 요약이 따라오는 만큼만 받아요.",
+            ConfigValueRule.integerBetween(1, 10000), "30", null, false),
     // 공공데이터포털 KCI 논문정보서비스 인증키 (개발계정 하루 5,000건)
     KCI_API_KEY(ConfigGroup.PAPER, "KCI 논문정보 API 키",
             "공공데이터포털에서 받은 KCI 논문정보서비스 인증키예요. 없으면 KCI 출처는 수집하지 않고 논문 화면에 '키 필요'로 보여요.",
@@ -160,7 +189,12 @@ public enum ConfigKey {
     // KCI 학술지 ID (sereId, 쉼표 구분): KCI 기관정보 서비스의 기관학술지 조회로 확인
     KCI_JOURNAL_IDS(ConfigGroup.PAPER, "KCI 학술지 ID 목록",
             "수집할 국내 보안 학술지의 KCI 학술지 ID(sereId)를 쉼표로 적어 주세요. 비어 있으면 KCI 출처는 수집하지 않아요.",
-            ConfigValueRule.optionalText(500), "", null, false);
+            ConfigValueRule.optionalText(500), "", null, false),
+
+    // 앱 광고 원격 끄기 (#231): 앱은 GET /api/v1/ads/config 로 읽고, 꺼져 있으면 동의 창·광고 요청 모두 하지 않음
+    AD_ENABLED(ConfigGroup.APP_AD, "앱 광고 보이기",
+            "끄면 앱이 광고를 부르지 않고 동의 창도 띄우지 않아요. 앱은 다음 실행 때 바뀐 값을 읽어요.",
+            ConfigValueRule.toggle(), "false", null, false);
 
     private final ConfigGroup group;
     // 화면 표시 이름·설명 (해요체)

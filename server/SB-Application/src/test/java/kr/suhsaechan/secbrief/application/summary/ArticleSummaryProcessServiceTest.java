@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
@@ -28,10 +29,13 @@ import kr.suhsaechan.secbrief.advisory.policy.ArticleDraft;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.advisory.summary.AffectedTarget;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
+import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryDailyUsage;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryOutcome;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryRequest;
+import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryUsageBoard;
+import kr.suhsaechan.secbrief.advisory.summary.SummaryPendingReason;
 import kr.suhsaechan.secbrief.advisory.summary.SummaryWritingKind;
-import kr.suhsaechan.secbrief.application.ai.AiDailyBudgetGuard;
+import kr.suhsaechan.secbrief.application.ai.AiBudgetGuard;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
 import kr.suhsaechan.secbrief.common.config.SystemConfigService;
 import org.junit.jupiter.api.Test;
@@ -41,11 +45,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 /**
  * 요약 묶음 처리: 제공자 미설정이면 건너뜀, 한 호출에 1건, 건별 성공·실패 기록 (거부·검증 탈락 포함)
  * 고쳐 쓰기·글 종류·내용 없는 입력은 ArticleSummaryRepairProcessTest
- * 제공자 호출 실패는 기록 없이 틱을 멈춤, 하루 호출 상한·틱 시간 상한·하루 예산을 지킴, 건수 설정은 틱마다 설정 저장소에서 읽음
+ * 제공자 호출 실패는 기록 없이 틱을 멈춤, 하루 호출 상한·틱 시간 상한·AI 예산을 지킴, 건수 설정은 틱마다 설정 저장소에서 읽음
+ * 하루 상한 중 남겨 둔 몫은 먼저 할 기사만 쓰고, 오늘 사용량·대기 사유를 게시판에 알림 (#252)
  */
 class ArticleSummaryProcessServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-11-23T00:00:00Z");
+    // NOW 의 서울 날짜
+    private static final LocalDate TODAY = LocalDate.of(2026, 11, 23);
     private static final int BATCH_SIZE = 10;
     private static final long TICK_BUDGET_SECONDS = 90;
     private static final int DAILY_LIMIT = 300;
@@ -60,7 +67,8 @@ class ArticleSummaryProcessServiceTest {
     private final ArticleSummaryResultRecorder recorder = mock(ArticleSummaryResultRecorder.class);
     private final MutableClock clock = new MutableClock(NOW);
     private final SystemConfigService systemConfigService = mock(SystemConfigService.class);
-    private final AiDailyBudgetGuard aiDailyBudgetGuard = mock(AiDailyBudgetGuard.class);
+    private final AiBudgetGuard aiBudgetGuard = mock(AiBudgetGuard.class);
+    private final ArticleSummaryUsageBoard usageBoard = new ArticleSummaryUsageBoard();
     private final ArticleSummaryProcessService service = createService(DAILY_LIMIT);
 
     @Test
@@ -214,11 +222,70 @@ class ArticleSummaryProcessServiceTest {
 
     @Test
     void skipsWithoutReadingQueueWhenDailyBudgetIsExhausted() {
-        when(aiDailyBudgetGuard.isBudgetExhausted()).thenReturn(true);
+        when(aiBudgetGuard.isBudgetExhausted()).thenReturn(true);
 
         assertThat(service.processPendingSummaries()).isEqualTo(new SummaryProcessResult(0, 0, true));
         verifyNoInteractions(articleRepository);
         assertThat(fakeSummarizer.getReceivedRequests()).isEmpty();
+    }
+
+    @Test
+    void routineArticlesStopAtReserveWhileHighPriorityArticlesUseWholeLimit() {
+        // 하루 상한 5, 먼저 할 기사 몫 40% (2회): 평소 기사는 3회까지, 긴급 기사는 5회까지
+        ArticleSummaryProcessService limitedService = createService(5);
+        when(systemConfigService.getInt(ConfigKey.SUMMARY_HIGH_PRIORITY_RESERVE_PERCENT)).thenReturn(40);
+        fakeSummarizer.respondTo("Routine", ArticleSummaryOutcome.succeeded(BRIEF));
+        fakeSummarizer.respondTo("Urgent", ArticleSummaryOutcome.succeeded(BRIEF));
+        when(recorder.recordSuccess(anyLong(), any(), any())).thenReturn(true);
+        givenPendingArticles(createArticle(1L, "Routine"), createArticle(2L, "Routine"), createArticle(3L, "Routine"),
+                createArticle(4L, "Routine"));
+
+        limitedService.processPendingSummaries();
+        assertThat(fakeSummarizer.getReceivedRequests()).hasSize(3);
+        assertThat(usageBoard.currentDailyUsage().isRoutineHeld()).isTrue();
+        assertThat(usageBoard.currentDailyUsage().routineHoldStartedAt()).isEqualTo(NOW);
+        assertThat(usageBoard.currentDailyUsage().findPendingReason(false, TODAY)).contains(SummaryPendingReason.DAILY_LIMIT);
+        assertThat(usageBoard.currentDailyUsage().findPendingReason(true, TODAY)).isEmpty();
+
+        // 남겨 둔 몫: 긴급 기사(대기열 앞)는 요약, 뒤의 평소 기사는 그대로 대기
+        givenPendingArticles(createUrgentArticle(5L, "Urgent"), createUrgentArticle(6L, "Urgent"),
+                createArticle(7L, "Routine"));
+        limitedService.processPendingSummaries();
+
+        assertThat(fakeSummarizer.getReceivedRequests()).hasSize(5);
+        verify(recorder).recordSuccess(5L, SOURCE_TEXT, BRIEF);
+        verify(recorder).recordSuccess(6L, SOURCE_TEXT, BRIEF);
+        verify(recorder, never()).recordSuccess(eq(7L), any(), any());
+        assertThat(usageBoard.currentDailyUsage()).isEqualTo(
+                new ArticleSummaryDailyUsage(TODAY, 5, 5, 2, NOW, NOW, false));
+    }
+
+    @Test
+    void publishesBudgetPauseWhenAiBudgetIsExhausted() {
+        when(aiBudgetGuard.isBudgetExhausted()).thenReturn(true);
+
+        service.processPendingSummaries();
+
+        assertThat(usageBoard.currentDailyUsage().findPendingReason(true, TODAY)).contains(SummaryPendingReason.AI_BUDGET);
+    }
+
+    @Test
+    void clearsReachedTimeWhenLimitIsRaisedDuringTheDay() {
+        // 운영 중 상한을 올리면 다음 틱부터 다시 요약하고 대기 사유도 사라짐
+        ArticleSummaryProcessService limitedService = createService(1);
+        fakeSummarizer.respondTo("A", ArticleSummaryOutcome.succeeded(BRIEF));
+        when(recorder.recordSuccess(anyLong(), any(), any())).thenReturn(true);
+        givenPendingArticles(createArticle(1L, "A"));
+        limitedService.processPendingSummaries();
+        assertThat(usageBoard.currentDailyUsage().isDailyLimitReached()).isTrue();
+
+        when(systemConfigService.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).thenReturn(10);
+        givenPendingArticles(createArticle(2L, "A"));
+        limitedService.processPendingSummaries();
+
+        assertThat(fakeSummarizer.getReceivedRequests()).hasSize(2);
+        assertThat(usageBoard.currentDailyUsage().dailyLimitReachedAt()).isNull();
+        assertThat(usageBoard.currentDailyUsage().findPendingReason(false, TODAY)).isEmpty();
     }
 
     @Test
@@ -238,11 +305,18 @@ class ArticleSummaryProcessServiceTest {
         when(systemConfigService.getInt(ConfigKey.SUMMARY_BATCH_SIZE)).thenReturn(BATCH_SIZE);
         when(systemConfigService.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).thenReturn(dailyLimit);
         return new ArticleSummaryProcessService(fakeSummarizer, articleRepository, recorder, clock,
-                systemConfigService, aiDailyBudgetGuard, TICK_BUDGET_SECONDS);
+                systemConfigService, aiBudgetGuard, usageBoard, TICK_BUDGET_SECONDS);
     }
 
     private void givenPendingArticles(Article... articles) {
         when(articleRepository.findSummaryTargets(any())).thenReturn(List.of(articles));
+    }
+
+    // 긴급 기사 (먼저 할 기사)
+    private static Article createUrgentArticle(Long id, String title) {
+        Article article = createArticle(id, title);
+        ReflectionTestUtils.setField(article, "isUrgent", true);
+        return article;
     }
 
     private static Article createArticle(Long id, String title) {

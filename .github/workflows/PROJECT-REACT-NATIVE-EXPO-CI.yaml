@@ -1,14 +1,22 @@
 # ===================================================================
-# React Native(Expo) 앱 CI: 타입 검사 > 린트 > 규칙 테스트
+# React Native(Expo) 앱 CI: 타입 검사 > 린트 > 규칙 테스트 > 릴리스 빌드 실행 확인
 # ===================================================================
-# PR 과 main 푸시에서 mobile/ 이 바뀌었을 때만 실행. 비밀값 불필요
+# PR 과 develop 푸시에서 mobile/ 이 바뀌었을 때만 실행. 필수 비밀값 없음 (iOS 실행 확인은 Firebase 설정 비밀값이 있으면 사용)
+# 릴리스 실행 확인: 스토어와 같은 R8 설정으로 릴리스 APK 를 만들어 에뮬레이터에서 띄움 (#270)
+# iOS 는 시뮬레이터 Release 빌드를 띄움 (#268). develop 푸시에서는 생략 (PR 과 TestFlight 게이트에서 확인)
 # ===================================================================
 
 name: PROJECT-REACT-NATIVE-EXPO-CI
 
 on:
   pull_request:
-    paths: ["mobile/**", ".github/workflows/PROJECT-REACT-NATIVE-EXPO-CI.yaml"]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/PROJECT-REACT-NATIVE-EXPO-CI.yaml"
+      - ".github/workflows/PROJECT-REACT-NATIVE-EXPO-ANDROID-RELEASE-SMOKE.yaml"
+      - ".github/scripts/android_release_smoke_launch.sh"
+      - ".github/workflows/PROJECT-REACT-NATIVE-EXPO-IOS-RELEASE-SMOKE.yaml"
+      - ".github/scripts/ios_release_smoke_launch.sh"
   push:
     branches: ["develop"]
     paths: ["mobile/**"]
@@ -27,6 +35,7 @@ concurrency:
 env:
   APP_DIRECTORY: "mobile"   # Expo 앱 폴더 (레포 루트 기준)
   NODE_VERSION: ${{ vars.NODE_VERSION || '22' }}
+  JAVA_VERSION: ${{ vars.JAVA_VERSION || '17' }}
 
 jobs:
   verify:
@@ -58,3 +67,69 @@ jobs:
 
       - name: 규칙 테스트
         run: npx jest --ci
+
+  # 에뮬레이터(x86_64) 용 릴리스 APK: 스토어 빌드와 같은 prebuild·R8 설정, 서명만 템플릿 기본(디버그 키)
+  build-release-smoke-apk:
+    name: 릴리스 APK 빌드 (실행 확인용)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIRECTORY }}
+    steps:
+      - name: 레포 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Node 준비
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.APP_DIRECTORY }}/package-lock.json
+
+      - name: Java 준비
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Gradle 캐시
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 네이티브 Android 프로젝트 생성
+        run: npx expo prebuild --platform android --no-install
+
+      # 생성된 R8 규칙에 keep 규칙 원본이 들어갔는지 (expo-build-properties 연결 확인)
+      - name: R8 keep 규칙 반영 확인
+        run: grep -q -- "-keep class \* extends androidx.room.RoomDatabase { <init>(); }" android/app/proguard-rules.pro
+
+      - name: 릴리스 APK 빌드 (x86_64)
+        working-directory: ${{ env.APP_DIRECTORY }}/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+
+      - name: APK 올리기
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-release-smoke-apk
+          path: ${{ env.APP_DIRECTORY }}/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  release-smoke:
+    name: 릴리스 실행 확인
+    needs: build-release-smoke-apk
+    uses: ./.github/workflows/PROJECT-REACT-NATIVE-EXPO-ANDROID-RELEASE-SMOKE.yaml
+    with:
+      apk_artifact_name: ci-release-smoke-apk
+
+  ios-release-smoke:
+    name: iOS 릴리스 실행 확인
+    needs: verify
+    if: github.event_name != 'push'
+    uses: ./.github/workflows/PROJECT-REACT-NATIVE-EXPO-IOS-RELEASE-SMOKE.yaml
+    secrets:
+      GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}

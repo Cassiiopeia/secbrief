@@ -15,14 +15,12 @@ interface SbHeadlineCardProps {
   /** rail 가로 레일 안 카드(고정 너비), wide 화면 너비 카드(목록 대표 자리) */
   layout: 'rail' | 'wide';
   title: string;
-  /** 제목 아래 작은 줄 (한 줄 결론 또는 번역 항목의 원문 제목) */
+  /** 제목 아래 작은 줄 (AI 한 줄 요약 또는 번역 항목의 원문 제목) */
   secondaryLine?: SbArticleSecondaryLine;
   /** 제목 위 머리 줄: 상태 배지 0~1개 + 분류 · 출처 · 시간 (#137) */
   kicker: SbArticleKickerContent;
   /** 카드 맨 아래 작은 줄 (예: 관련 보도 N건, 없으면 줄 없음) */
   footnote?: string;
-  /** 번역 표시 읽기 도우미 문구 (있으면 머리 줄 끝에 번역 아이콘) */
-  translatedMarkLabel?: string;
   /** 위쪽 대표 이미지 주소 (없거나 못 불러오면 주제 커버) */
   imageUrl?: string;
   /** 이미지가 없을 때 그림 자리를 채울 주제 커버 (#125) */
@@ -36,7 +34,7 @@ interface SbHeadlineCardProps {
 }
 
 /**
- * 큰 소식 카드: (실제 이미지 또는 주제 커버) + CVSS 게이지 > 머리 줄 > 큰 제목 > (한 줄 결론 또는 원문 제목) > (아래 작은 줄)
+ * 큰 소식 카드: (실제 이미지 또는 주제 커버) + CVSS 게이지 > 머리 줄 > 큰 제목 > (AI 한 줄 요약 또는 원문 제목) > (아래 작은 줄)
  * 그림 자리는 늘 같은 높이 (레일에서 이미지 있는 카드와 높이가 맞음, #125). 글 높이는 내용만큼 (해시태그 없음, #137)
  */
 export function SbHeadlineCard({
@@ -45,7 +43,6 @@ export function SbHeadlineCard({
   secondaryLine,
   kicker,
   footnote,
-  translatedMarkLabel,
   imageUrl,
   topicCover,
   cvss,
@@ -68,7 +65,7 @@ export function SbHeadlineCard({
           )}
         </View>
         <View style={styles.body}>
-          <SbArticleKicker kicker={kicker} translatedMarkLabel={translatedMarkLabel} />
+          <SbArticleKicker kicker={kicker} />
           <SbText
             variant={isRail ? 'streamTitle' : 'headline'}
             color={toSbArticleTitleColor(colors, isRead)}

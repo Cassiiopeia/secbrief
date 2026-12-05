@@ -20,6 +20,9 @@ export const APP_ROUTES = {
   feedback: '/feedback',
   // 저장한 소식 (app/saved-articles.tsx, 탭 밖 스택, #127)
   savedArticles: '/saved-articles',
+  // 탭 밖 설정 (app/app-settings.tsx, 프로필 톱니에서 엶 #127) > 수집 출처 (app/collect-sources.tsx, #230)
+  appSettings: '/app-settings',
+  collectSources: '/collect-sources',
 } as const;
 
 // 탭 밖 상세 경로 (app/articles/[articleId], app/notifications/[notificationId], app/notices/[noticeId] 와 같아야 함)

@@ -20,3 +20,22 @@ export function toSourceStatusRowView(status: CollectSourceStatus, now: Date): S
   const failureSuffix = status.isLastCollectSucceeded ? '' : ' · 다음 주기에 다시 모아요';
   return { code: status.code, title: status.displayName, detail: `${prefix} · ${lastCollectedLabel}${failureSuffix}` };
 }
+
+/** 출처 요약 행 표시 내용 */
+export interface SourceStatusSummaryView {
+  detail: string;
+  /** 마지막 시도 실패 또는 아직 못 모은 출처가 있음 */
+  hasDelayedSource: boolean;
+}
+
+/** 지연 출처 판정: 마지막 시도 실패 또는 한 번도 못 모음 */
+export function isSourceDelayed(status: CollectSourceStatus): boolean {
+  return status.lastCollectedAt === undefined || !status.isLastCollectSucceeded;
+}
+
+/** 출처 상태 목록 > 요약 ("12곳 모두 정상" / "12곳 중 1곳 지연") */
+export function toSourceStatusSummaryView(statuses: CollectSourceStatus[]): SourceStatusSummaryView {
+  const delayedCount = statuses.filter(isSourceDelayed).length;
+  if (delayedCount === 0) return { detail: `${statuses.length}곳 모두 정상`, hasDelayedSource: false };
+  return { detail: `${statuses.length}곳 중 ${delayedCount}곳 지연`, hasDelayedSource: true };
+}

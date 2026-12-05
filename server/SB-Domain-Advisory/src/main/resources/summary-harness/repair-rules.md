@@ -12,13 +12,19 @@ All rules above still apply to the new briefing.
 How to fix each problem:
 - "has number not in source": fragment lists digits that are not in the input. Remove each of them from every field.
   If you counted or calculated the number yourself, drop it ("여러", "수십"). If you changed the notation, copy the notation
-  of the input exactly. Never replace it with another number. In affected.detail, use null when the input gives no version.
+  of the input exactly. Never replace it with another number.
+  An amount converted into Korean units ("3억 7천만 달러" for "$370 million") goes back to the input notation ("$370 million").
+  In affected.detail, use null when the input gives no version.
 - "copies source text": fragment is a stretch that is identical to sourceText. Say that part in different words and a different order:
   start the sentence from another fact, change the verbs, split one long sentence into two. Do not just change the sentence ending.
 - "talks about the source text": fragment is a phrase that points at the input or the article itself. Remove it.
   State the fact directly, or drop the sentence when it only says that something is not stated.
 - "is too long": cut the field or the list item to the length given in the output field rules. Keep the most important fact.
-  oneLine is one sentence of about 40 characters and never more than 60: keep the subject and the main point, move everything else to the other fields.
+  For oneLine, whatHappened and whyItMatters, fragment gives the current length and the maximum ("72 characters, maximum 60").
+  Cut at least the difference and aim well under the maximum. Every character counts, spaces included.
+  oneLine is one sentence. When it was too long, aim for 40 characters and do not pass 50 (60 is the hard limit):
+  keep the subject and the main point, move everything else to the other fields.
+  Drop version lists, dates and secondary product names from oneLine first.
   affected.detail is a short value, not a sentence.
 - "has no korean": write that field in Korean. Names and IDs stay as written.
 - "is empty": write that field from the input. oneLine and whatHappened are always required.

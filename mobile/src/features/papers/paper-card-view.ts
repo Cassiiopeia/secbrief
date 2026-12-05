@@ -23,7 +23,6 @@ export interface PaperCardView {
   kicker: SbArticleKickerContent;
   /** 저자 (없으면 줄 없음) */
   footnote?: string;
-  translatedMarkLabel?: string;
   accessibilityLabel: string;
 }
 
@@ -45,8 +44,7 @@ export function toPaperCardView(card: PaperCard, topicNameByCode: PaperTopicName
     secondaryLine,
     kicker: { label: kickerLabel },
     footnote: card.authorNames,
-    translatedMarkLabel: card.translatedTitle === undefined ? undefined : AI_TRANSLATED_TITLE_ACCESSIBILITY_LABEL,
-    accessibilityLabel: [title, secondaryLine?.text, kickerLabel, card.authorNames].filter((part) => part !== undefined).join(', '),
+    accessibilityLabel: [title, card.translatedTitle === undefined ? undefined : AI_TRANSLATED_TITLE_ACCESSIBILITY_LABEL, secondaryLine?.text, kickerLabel, card.authorNames].filter((part) => part !== undefined).join(', '),
   };
 }
 

@@ -8,6 +8,7 @@ import kr.suhsaechan.secbrief.advisory.paper.PaperTopic;
 import kr.suhsaechan.secbrief.advisory.paper.PaperTopicRepository;
 import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
 import kr.suhsaechan.secbrief.application.paper.PaperAbstractBackfillService;
+import kr.suhsaechan.secbrief.application.paper.PaperAbstractBackfillStatus;
 import kr.suhsaechan.secbrief.application.paper.PaperSummaryReviewTarget;
 import kr.suhsaechan.secbrief.common.audit.AdminAuditAction;
 import kr.suhsaechan.secbrief.common.audit.AdminAuditService;
@@ -45,6 +46,12 @@ public class AdminPaperService {
     public AdminPaperOverview loadOverview() {
         return adminPaperQueryRepository.loadOverview(SeoulCalendar.startOfToday(clock.instant()),
                 PaperSummaryReviewTarget.KIND_CODE);
+    }
+
+    /** 초록 다시 받기 상태 한 줄 (#225, 탭 공통): 틱과 같은 판정 */
+    @Transactional(readOnly = true)
+    public PaperAbstractBackfillStatus loadAbstractBackfillStatus() {
+        return paperAbstractBackfillService.loadStatus();
     }
 
     /** 조건 목록 1쪽 (쪽 번호는 1부터) */

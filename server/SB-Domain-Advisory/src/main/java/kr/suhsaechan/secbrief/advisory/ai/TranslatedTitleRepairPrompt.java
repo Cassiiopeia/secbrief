@@ -36,7 +36,7 @@ public final class TranslatedTitleRepairPrompt {
             - Keep version numbers, product names and company names exactly as written in the original.
               In news headlines, keep CVE IDs exactly as written too.
             - Do not add any number, count, version or detail that is not in the original title.
-            """ + ArticleTitleAnalysisPrompt.VULNERABILITY_RECORD_TITLE_RULES;
+            """ + ArticleTitleAnalysisPrompt.AMOUNT_NOTATION_RULE + ArticleTitleAnalysisPrompt.VULNERABILITY_RECORD_TITLE_RULES;
 
     // 거부 사유 문구 (원문에 없는 한자 목록을 뒤에 붙임)
     private static final String HANJA_PROBLEM_PREFIX = "contains Chinese characters not in the original title: ";

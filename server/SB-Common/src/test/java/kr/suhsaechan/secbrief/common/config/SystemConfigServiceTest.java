@@ -31,7 +31,7 @@ class SystemConfigServiceTest {
         assertThat(service.getInt(ConfigKey.AI_TITLE_BATCH_SIZE)).isEqualTo(20);
         assertThat(service.getInt(ConfigKey.AI_REQUEST_BATCH_SIZE)).isEqualTo(10);
         assertThat(service.getInt(ConfigKey.SUMMARY_BATCH_SIZE)).isEqualTo(10);
-        assertThat(service.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).isEqualTo(300);
+        assertThat(service.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).isEqualTo(1000);
         assertThat(service.getString(ConfigKey.AI_PROVIDER_PRIORITY)).isEqualTo("anthropic");
         assertThat(service.getDecimal(ConfigKey.AI_DAILY_BUDGET_USD)).isEqualByComparingTo("-1");
         assertThat(service.getDecimal(ConfigKey.PRICE_ANTHROPIC_INPUT_PER_1M)).isEqualByComparingTo("0.10");
@@ -62,7 +62,7 @@ class SystemConfigServiceTest {
         store.environment.setProperty("secbrief.summary.daily-limit", "many");
 
         assertThat(service.getInt(ConfigKey.AI_TITLE_BATCH_SIZE)).isEqualTo(20);
-        assertThat(service.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).isEqualTo(300);
+        assertThat(service.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).isEqualTo(1000);
     }
 
     @Test
@@ -149,7 +149,7 @@ class SystemConfigServiceTest {
 
     @Test
     void readsNewValueRightAfterUpdateWithoutWaitingForCacheExpiry() {
-        assertThat(service.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).isEqualTo(300);
+        assertThat(service.getInt(ConfigKey.SUMMARY_DAILY_LIMIT)).isEqualTo(1000);
 
         service.update(ConfigKey.SUMMARY_DAILY_LIMIT, "120", ACTOR, null);
 

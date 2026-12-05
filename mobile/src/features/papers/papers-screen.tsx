@@ -25,7 +25,7 @@ import { PaperTopicSubscribeLine } from './paper-topic-subscribe-line';
 import { PaperTrendSection } from './paper-trend-section';
 import { usePaperPages, usePaperTopics, usePaperTrend } from './use-paper-queries';
 
-const MASTHEAD_TITLE_LINES = ['논문'];
+const MASTHEAD_TITLE = '논문';
 // 분야 칩 "전체" 값 (서버 분야 code 는 영어 대문자라 겹치지 않음)
 const ALL_TOPICS_VALUE = 'all';
 // 다음 페이지를 불러오는 동안 목록 끝 뼈대 행 수
@@ -71,7 +71,7 @@ export function PapersScreen() {
         )}
         ListHeaderComponent={
           <View>
-            <SbMasthead titleLines={MASTHEAD_TITLE_LINES} actions={mastheadActions} />
+            <SbMasthead title={MASTHEAD_TITLE} actions={mastheadActions} />
             <PaperTrendSection paperTrendQuery={paperTrendQuery} />
             <SbSectionHeader title="최신 논문" caption="AI가 초록을 한국어로 요약해요" />
             {/* 분야를 못 받아도 전체 칩 하나로 목록은 보임 */}

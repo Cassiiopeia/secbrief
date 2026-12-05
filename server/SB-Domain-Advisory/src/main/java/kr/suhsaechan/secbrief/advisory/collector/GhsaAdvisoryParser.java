@@ -59,6 +59,15 @@ public final class GhsaAdvisoryParser {
         return articles;
     }
 
+    /** 권고 1건 응답(JSON 객체) > 요약 입력 (설명이 없거나 항목이 깨졌으면 빈 값, JSON 오류는 FEED_PARSE_ERROR) */
+    public static Optional<String> parseSourceText(InputStream advisoryStream) {
+        try {
+            return toCollectedArticle(OBJECT_MAPPER.readTree(advisoryStream)).map(CollectedArticle::sourceText);
+        } catch (IOException exception) {
+            throw new CustomException(ErrorCode.FEED_PARSE_ERROR, exception);
+        }
+    }
+
     private static JsonNode readAdvisories(InputStream responseStream) {
         JsonNode advisories;
         try {

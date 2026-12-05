@@ -16,12 +16,11 @@ import {
   SbScreen,
   SbScreenHeader,
   SbText,
-  SbTranslatedMark,
+  SbOriginalTitleLine,
   sbSpacing,
   useSbTheme,
 } from '@/design';
 
-import { AI_SUMMARY_NOTICE_LABEL } from '../article-detail/article-briefing-view';
 import { goBackOrHome } from '../navigation/go-back-or-home';
 import { NotFoundState } from '../navigation/not-found-state';
 import { toPaperTopicNameByCode } from './paper-card-view';
@@ -41,7 +40,7 @@ const SCREEN_TITLE = '논문';
 const BACK_ACCESSIBILITY_LABEL = '뒤로';
 
 /**
- * 논문 상세 (탭 밖, #193): 분야 배지 > 한국어 제목 > (번역 아이콘 + 원문 제목) > 저자 > 학회·날짜 · 출처 > 요약 칸(한 줄·핵심 / 대기 / 제목·링크만) > (출판본 보기)
+ * 논문 상세 (탭 밖, #193): 분야 배지 > 한국어 제목 > (원문 제목) > 저자 > 학회·날짜 · 출처 > 요약 칸(한 줄·핵심 / 대기 / 제목·링크만) > (출판본 보기)
  * 아래 고정 줄: 공식 출판처에서 보기 (외부 브라우저). 초록 원문·PDF 는 보여 주지 않음
  */
 export function PaperDetailScreen() {
@@ -98,7 +97,7 @@ export function PaperDetailScreen() {
   }
 }
 
-/** 상세 머리: 분야 배지 > 제목 > (번역 아이콘 + 원문 제목) > 저자 > 학회·날짜 > 출처 */
+/** 상세 머리: 분야 배지 > 제목 > (원문 제목) > 저자 > 학회·날짜 > 출처 */
 function PaperDetailHeading({ detailView }: { detailView: PaperDetailView }) {
   const { colors } = useSbTheme();
   return (
@@ -110,14 +109,7 @@ function PaperDetailHeading({ detailView }: { detailView: PaperDetailView }) {
         </SbText>
       </View>
       {detailView.originalTitle !== undefined && (
-        <View style={styles.originalTitle}>
-          {detailView.translatedMarkLabel !== undefined && <SbTranslatedMark accessibilityLabel={detailView.translatedMarkLabel} />}
-          <View style={styles.originalTitleText}>
-            <SbText variant="caption" color={colors.tertiaryLabel}>
-              {detailView.originalTitle}
-            </SbText>
-          </View>
-        </View>
+        <SbOriginalTitleLine originalTitle={detailView.originalTitle} accessibilityLabel={detailView.originalTitleAccessibilityLabel ?? detailView.originalTitle} />
       )}
       {detailView.authorLabel !== undefined && (
         <SbText variant="caption" color={colors.secondaryLabel}>
@@ -138,12 +130,12 @@ function PaperSummaryContent({ summarySection }: { summarySection: PaperSummaryS
   return (
     <View style={styles.summary}>
       {summarySection.oneLine !== undefined && (
-        <SbBriefCard title="한 줄 요약" iconName="subject" noticeLabel={AI_SUMMARY_NOTICE_LABEL}>
+        <SbBriefCard title="한 줄 요약" iconName="subject">
           <SbBriefParagraph text={summarySection.oneLine} />
         </SbBriefCard>
       )}
       {summarySection.keyPointFacts.length > 0 && (
-        <SbBriefCard title="핵심" iconName="format-list-numbered" noticeLabel={AI_SUMMARY_NOTICE_LABEL}>
+        <SbBriefCard title="핵심" iconName="format-list-numbered">
           <SbFactTable facts={summarySection.keyPointFacts} expandLabel="더 보기" collapseLabel="접기" />
         </SbBriefCard>
       )}
@@ -156,8 +148,5 @@ const styles = StyleSheet.create({
   // 오류·찾지 못함 안내가 남은 높이 가운데에 오도록
   content: { flexGrow: 1, paddingBottom: sbSpacing.large },
   heading: { gap: sbSpacing.small, paddingHorizontal: sbSpacing.pageHorizontal, paddingVertical: sbSpacing.medium },
-  // 번역 아이콘 + 원문 제목 (아이콘은 첫 줄 높이에 맞춤)
-  originalTitle: { flexDirection: 'row', alignItems: 'flex-start', gap: sbSpacing.extraSmall },
-  originalTitleText: { flex: 1 },
   summary: { gap: sbSpacing.tileGap },
 });

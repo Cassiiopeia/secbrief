@@ -1,0 +1,106 @@
+{
+  "_comment": "사용자별 페이지 5개 문구 원본 (경로 for/{slug}/). 앱이 실제로 모으는 출처 범위 안의 쓰임만 적음 (개인정보보호위원회 처분 같은 미수집 출처는 쓰지 않음)",
+  "index": {
+    "title": "시큐브리프(SecBrief)는 누구에게 맞나요 | 보안 실무자, 개인정보 담당자, 개발자, IT 운영자, 학생",
+    "description": "보안 실무자, 개인정보보호 담당자, 개발자, IT 운영자, 보안을 공부하는 학생까지. 시큐브리프(SecBrief)를 자리별로 어떻게 쓰는지 소개해요.",
+    "h1": "누구에게 맞나요",
+    "lead": "같은 보안 소식도 보는 자리마다 먼저 봐야 할 것이 달라요."
+  },
+  "pages": [
+    {
+      "slug": "security-practitioners",
+      "nav": "보안 실무자",
+      "cover": "vulnerability",
+      "card": "악용 중 취약점, 긴급 알림, 대응 자료 묶음으로 취약점 관리를 빠르게.",
+      "title": "보안 실무자를 위한 취약점 관리 앱 | KEV·긴급 CVE 알림 - 시큐브리프(SecBrief)",
+      "description": "보안관제·취약점 관리 담당자를 위한 시큐브리프(SecBrief): CISA KEV 악용 중 취약점, KISA 공지, NVD·GitHub 고위험 CVE를 한곳에서 보고, 같은 CVE의 대응 자료를 묶어 보고, 긴급 소식은 알림으로 받아요.",
+      "h1": "보안 실무자: 먼저 막을 취약점부터",
+      "lead": "아침마다 KISA, CISA, NVD, 제조사 공지를 돌아다니지 않아도 돼요. 악용 중인 것부터 보고, 대응 자료는 한 화면에서 찾아요.",
+      "shot": "exploited",
+      "shot_alt": "취약점 탭의 악용 중 필터: CISA KEV에 오른 취약점 목록",
+      "uses": [
+        {"title": "아침 점검", "body": "홈에서 사이버 위기 경보 단계와 긴급 소식을 보고, 취약점 탭 '악용 중'으로 새로 등재된 KEV를 확인해요."},
+        {"title": "영향 판단", "body": "CVSS 점수, 악용 가능성(EPSS), KEV 등재 여부를 보고 원문에서 영향 버전을 확인해요."},
+        {"title": "대응 자료 찾기", "body": "같은 CVE·제품의 KISA 공지, 제조사 권고, 관련 보도를 대응 모아보기에서 한 번에 열어요."},
+        {"title": "놓치지 않기", "body": "운영 중인 제품을 관심 기술로 고르면 그 소식이 알림으로 와요. 밤에는 방해 금지 시간으로 쉬어요."}
+      ],
+      "features": ["vulnerability-alerts", "interest-alerts"]
+    },
+    {
+      "slug": "privacy-officers",
+      "nav": "개인정보보호 담당자",
+      "cover": "privacy",
+      "card": "개인정보 유출·랜섬웨어·정책 소식을 주제별로 모아 봐요.",
+      "title": "개인정보보호 담당자를 위한 보안 뉴스 | 유출·랜섬웨어·정책 동향 - 시큐브리프(SecBrief)",
+      "description": "개인정보보호책임자(CPO)와 담당자를 위한 시큐브리프(SecBrief): 개인정보 유출, 랜섬웨어, 정책·규제 주제 소식과 KISA 보고서·가이드를 한국어 요약과 원문 링크로 모아 보고 주간 흐름을 확인해요.",
+      "h1": "개인정보보호 담당자: 유출과 규제 흐름을 한곳에서",
+      "lead": "개인정보 유출 사고, 랜섬웨어 피해, 정책·규제 소식을 주제별로 모아 보고, 이번 주 얼마나 늘었는지 흐름으로 봐요.",
+      "shot": "home",
+      "shot_alt": "홈 화면: AI가 고른 주요 소식과 주제별 카드",
+      "uses": [
+        {"title": "유출 소식 따라가기", "body": "'개인정보' 주제로 국내외 개인정보 유출 보도를 모아 보고, 한 줄 요약과 영향 대상을 먼저 읽어요."},
+        {"title": "랜섬웨어 피해 확인", "body": "'랜섬웨어' 주제로 같은 사건의 여러 보도를 한 묶음으로 보고 원문으로 사실을 확인해요."},
+        {"title": "정책·규제 흐름", "body": "'정책·규제' 주제와 KISA 보고서·가이드 소식을 보고, 주간 브리핑으로 이번 주 흐름을 정리해요."},
+        {"title": "보고 자료 근거", "body": "모든 소식에 게시자, 게시일, 원문 링크가 붙어 있어 내부 보고에 출처를 그대로 쓸 수 있어요."}
+      ],
+      "features": ["security-trends", "korean-briefing"]
+    },
+    {
+      "slug": "developers",
+      "nav": "개발자",
+      "cover": "supply-chain",
+      "card": "npm·PyPI·Maven 같은 생태계별 GitHub 보안 권고를 골라 받아요.",
+      "title": "개발자를 위한 오픈소스 취약점 알림 | GitHub 보안 권고 생태계별 - 시큐브리프(SecBrief)",
+      "description": "개발자를 위한 시큐브리프(SecBrief): npm, PyPI, Maven, Go, NuGet, RubyGems, crates.io, Packagist 생태계의 GitHub 보안 권고(GHSA)와 Node.js 보안 릴리스, Spring·React·Next.js 같은 주요 패키지 취약점을 골라 알림으로 받아요.",
+      "h1": "개발자: 쓰는 패키지의 취약점만 골라서",
+      "lead": "GitHub 보안 권고를 생태계별로 나눠 보고, 쓰는 언어와 프레임워크를 고르면 그 취약점만 알려 드려요.",
+      "shot": "interests",
+      "shot_alt": "관심 기술 고르기 화면의 개발 생태계: Docker, Kubernetes, WordPress, Spring",
+      "uses": [
+        {"title": "생태계별 보기", "body": "취약점 탭에서 오픈소스 주요 패키지를 생태계별(npm, PyPI, Maven, Go 등)로 나눠 봐요."},
+        {"title": "쓰는 것만 구독", "body": "Spring, React, Next.js, Django, Log4j, OpenSSL 같은 제품이나 생태계를 관심 기술로 고르면 그 권고만 알림으로 와요."},
+        {"title": "런타임 보안 릴리스", "body": "Node.js 보안 릴리스와 Ubuntu·Debian·Red Hat 보안 공지도 함께 봐요."},
+        {"title": "논문까지", "body": "소프트웨어 취약점, AI·LLM 보안 같은 분야의 새 논문 요약도 읽어요."}
+      ],
+      "features": ["interest-alerts", "vulnerability-alerts"]
+    },
+    {
+      "slug": "it-operators",
+      "nav": "IT 운영자",
+      "cover": "remote-access",
+      "card": "운영 중인 장비·서버 제품의 보안 공지를 놓치지 않아요.",
+      "title": "IT 운영자를 위한 보안 공지 알림 | 서버·네트워크 장비 취약점 - 시큐브리프(SecBrief)",
+      "description": "서버·네트워크·업무 시스템을 운영하는 IT 담당자를 위한 시큐브리프(SecBrief): Fortinet, Palo Alto, Cisco, Ivanti, VMware, Citrix 같은 장비와 Windows, Microsoft 365, 한컴오피스의 보안 공지와 Ubuntu·Debian·Red Hat 보안 권고를 골라 알림으로 받아요.",
+      "h1": "IT 운영자: 운영 중인 제품의 공지만 골라서",
+      "lead": "쓰는 장비와 소프트웨어를 고르면 그 보안 소식만 알려 드려요. 악용 중인 취약점은 고르지 않아도 알려 드려요.",
+      "shot": "notifications",
+      "shot_alt": "알림함: 긴급 보안 소식과 관심 기술 알림 목록",
+      "uses": [
+        {"title": "장비 공지", "body": "Fortinet, Palo Alto, Cisco, Ivanti, F5 BIG-IP, SonicWall 같은 장비를 고르면 해당 취약점이 알림으로 와요."},
+        {"title": "서버 패치", "body": "Ubuntu, Debian, Red Hat 보안 공지와 Linux 커널, OpenSSH, OpenSSL 소식을 봐요."},
+        {"title": "업무 소프트웨어", "body": "Windows, Microsoft 365, Exchange, 한컴오피스, Adobe Acrobat, Zoom 소식을 골라 받아요."},
+        {"title": "경보 단계", "body": "홈에서 KISA 사이버 위기 경보 단계를 바로 확인해요."}
+      ],
+      "features": ["interest-alerts", "vulnerability-alerts"]
+    },
+    {
+      "slug": "students",
+      "nav": "보안 공부하는 학생",
+      "cover": "general",
+      "card": "보안 트렌드와 논문 요약으로 지금 업계의 흐름을 따라가요.",
+      "title": "보안 공부하는 학생·입문자를 위한 앱 | 보안 트렌드·논문 요약 - 시큐브리프(SecBrief)",
+      "description": "정보보안을 공부하는 학생과 입문자를 위한 시큐브리프(SecBrief): 매일의 보안 뉴스를 한국어 한 줄 요약으로 읽고, 주제별 보안 트렌드와 arXiv·USENIX·NDSS·KCI 보안 논문 한국어 요약으로 흐름을 익혀요.",
+      "h1": "보안 공부하는 학생: 흐름을 한국어로 익혀요",
+      "lead": "영어 기사와 논문이 부담돼도 괜찮아요. 한국어 한 줄 요약과 요약으로 시작하고, 궁금하면 원문으로 깊게 들어가요.",
+      "shot": "papers",
+      "shot_alt": "논문 탭: 주간 연구 흐름과 최신 보안 논문",
+      "uses": [
+        {"title": "하루 10분 보안 뉴스", "body": "홈과 소식 탭에서 오늘 주요 소식을 한 줄 요약으로 읽어요. '왜 중요해요'가 개념을 잡아 줘요."},
+        {"title": "트렌드 읽기", "body": "주제별 이번 주 건수와 많이 나온 낱말로 지금 업계가 무엇에 몰려 있는지 봐요."},
+        {"title": "논문 맛보기", "body": "주간 연구 흐름과 한국어 요약으로 새 연구를 훑고, 관심 가는 논문은 출판처에서 읽어요."},
+        {"title": "CVE와 친해지기", "body": "취약점마다 CVSS, KEV 등재 여부, 영향 대상을 보며 취약점을 읽는 법을 익혀요."}
+      ],
+      "features": ["paper-summaries", "security-trends"]
+    }
+  ]
+}

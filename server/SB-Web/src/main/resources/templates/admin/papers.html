@@ -30,6 +30,18 @@
          'download')}"></div>
   </section>
 
+  <!--/* 초록 다시 받기 상태 한 줄 (#225): 받는 중 info, 쉬는 중(하루 상한·요약 대기) warning, 대상 없음 success, 꺼짐 기본 */-->
+  <div role="status" class="alert alert-soft text-sm" th:with="backfillState=${abstractBackfillStatus.state.name()}"
+       th:classappend="${backfillState == 'RUNNING'} ? 'alert-info' : (${backfillState == 'NO_TARGET'} ? 'alert-success'
+           : (${backfillState == 'DISABLED'} ? '' : 'alert-warning'))">
+    <i data-lucide="file-search" class="size-5 flex-none"></i>
+    <span class="min-w-0 flex-1">
+      <span class="font-semibold" th:text="|초록 다시 받기: ${abstractBackfillStatus.state.label}|">초록 다시 받기: 받는 중</span>
+      <span class="admin-number" th:text="|오늘 ${#numbers.formatInteger(abstractBackfillStatus.todayFetchCount, 1, 'COMMA')}/${#numbers.formatInteger(abstractBackfillStatus.dailyLimit, 1, 'COMMA')}건 · 요약 대기 ${#numbers.formatInteger(abstractBackfillStatus.pendingSummaryCount, 1, 'COMMA')}/${#numbers.formatInteger(abstractBackfillStatus.pendingCeiling, 1, 'COMMA')}건 · 남은 논문 ${#numbers.formatInteger(abstractBackfillStatus.remainingTargetCount, 1, 'COMMA')}건|">오늘 0/300건</span>
+    </span>
+    <a class="link link-primary flex-none" th:href="@{/admin/settings}">설정 바꾸기</a>
+  </div>
+
   <!--/* 탭 4개 */-->
   <div role="tablist" class="tabs tabs-box w-fit">
     <a role="tab" class="tab" th:href="@{/admin/papers(tab='papers')}"

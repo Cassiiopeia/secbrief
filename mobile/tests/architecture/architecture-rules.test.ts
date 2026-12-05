@@ -217,6 +217,22 @@ describe('기기 알림 연동은 한 곳', () => {
   });
 });
 
+describe('광고 SDK 는 한 곳 (#231)', () => {
+  test('react-native-google-mobile-ads·expo-tracking-transparency 는 features/ads 의 SDK 시작·네이티브 광고 칸에서만 import 한다', () => {
+    const adSdkPattern = /from '(react-native-google-mobile-ads|expo-tracking-transparency)'/;
+    expect(listSourceFiles('').filter((file) => adSdkPattern.test(readSource(file))).sort()).toEqual([
+      path.join('features', 'ads', 'ad-sdk.ts'),
+      path.join('features', 'ads', 'feed-native-ad.tsx'),
+    ]);
+  });
+
+  test('네이티브 전용 광고 파일마다 웹 대체 파일이 있다 (웹 묶음에 광고 SDK 가 들어가지 않게)', () => {
+    for (const fileName of ['ad-sdk.web.ts', 'feed-native-ad.web.tsx']) {
+      expect(fs.existsSync(path.join(SOURCE_ROOT, 'features', 'ads', fileName))).toBe(true);
+    }
+  });
+});
+
 describe('기기 저장소는 한 곳', () => {
   test('AsyncStorage 는 data/sources/device-json-storage.ts 에서만 import 한다 (키 목록 DEVICE_STORAGE_KEYS)', () => {
     expect(listSourceFiles('').filter((file) => /from '@react-native-async-storage\/async-storage'/.test(readSource(file)))).toEqual([
@@ -459,5 +475,33 @@ describe('찾지 못함은 오류 화면과 다르다 (#139)', () => {
       .filter((file) => file.endsWith('.tsx') && !NOT_FOUND_SCREEN_EXCEPTIONS.includes(file) && file !== path.join('features', 'navigation', 'not-found-state.tsx'))
       .filter((file) => /RESOURCE_NOT_FOUND_ERROR_CODE/.test(readSource(file)) && !/<NotFoundState /.test(readSource(file)));
     expect(violations).toEqual([]);
+  });
+});
+
+// 소식마다 모양을 고르는 피드 목록 (그 밖의 목록은 한 목록 한 모양, #247)
+const FEED_PRESENTATION_CHOOSER_FILES = ['features/articles/article-feed-layout.ts', 'features/articles/article-infinite-list.tsx'];
+
+describe('상세·알림 목록은 한 목록 한 모양 (#247)', () => {
+  test('피드 목록 밖에서는 소식마다 모양을 고르지 않는다 (toArticleFeedPresentation 사용 금지)', () => {
+    const violations = listSourceFiles('features')
+      .filter((file) => !FEED_PRESENTATION_CHOOSER_FILES.includes(file))
+      .filter((file) => /toArticleFeedPresentation\(/.test(readSource(file)));
+    expect(violations).toEqual([]);
+  });
+});
+
+// AI 표시 아이콘 2종: 번역(translate), 반짝(auto-awesome). 화면에는 말로만 (#257)
+const AI_MARK_ICON_PATTERN = /name=["'{]+(translate|auto-awesome)["'}]/;
+
+describe('AI 표시는 아이콘 없이 말로 (#257)', () => {
+  test('디자인 시스템·화면 어디에도 AI 표시 아이콘(translate, auto-awesome)을 쓰지 않는다', () => {
+    const violations = [...listSourceFiles('design'), ...listSourceFiles('features'), ...listSourceFiles('app')].filter((file) =>
+      AI_MARK_ICON_PATTERN.test(readSource(file)),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  test('구역 머리에 아이콘 자리가 없다 (AI 구역도 제목·설명 글로만)', () => {
+    expect(readSource(path.join('design', 'components', 'sb-section-header.tsx'))).not.toMatch(/leadingIconName/);
   });
 });

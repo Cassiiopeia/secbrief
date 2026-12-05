@@ -10,19 +10,16 @@ import { SbText } from './sb-text';
 interface SbBriefCardProps {
   title: string;
   iconName: SbIconName;
-  /** 제목 오른쪽 작은 표시 (예: AI 가 요약했어요) */
-  noticeLabel?: string;
   /** emphasis 는 눈에 띄어야 하는 카드 (대응 안내): 강조색 테두리 */
   tone?: 'plain' | 'emphasis';
   children: ReactNode;
 }
 
 const TITLE_ICON_SIZE = 18;
-const NOTICE_ICON_SIZE = 12;
 const EMPHASIS_BORDER_WIDTH = 2;
 
-/** 브리프 카드 (기사 상세의 요약·핵심·대응·확인된 정보 구역): 아이콘 + 제목 + (작은 AI 표시) > 내용 */
-export function SbBriefCard({ title, iconName, noticeLabel, tone = 'plain', children }: SbBriefCardProps) {
+/** 브리프 카드 (기사 상세의 요약·핵심·대응·확인된 정보 구역): 아이콘 + 제목 > 내용 */
+export function SbBriefCard({ title, iconName, tone = 'plain', children }: SbBriefCardProps) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   return (
@@ -35,22 +32,9 @@ export function SbBriefCard({ title, iconName, noticeLabel, tone = 'plain', chil
               {title}
             </SbText>
           </View>
-          {noticeLabel !== undefined && <SbNoticeMark label={noticeLabel} color={colors.tertiaryLabel} />}
         </View>
         {children}
       </View>
-    </View>
-  );
-}
-
-/** 작은 안내 표시 (반짝 아이콘 + 글): AI 가 쓴 구역에 붙임. 색은 놓이는 바탕에 맞춰 받음 */
-export function SbNoticeMark({ label, color }: { label: string; color: string }) {
-  return (
-    <View style={noticeStyles.notice}>
-      <MaterialIcons name="auto-awesome" size={NOTICE_ICON_SIZE} color={color} />
-      <SbText variant="caption" color={color}>
-        {label}
-      </SbText>
     </View>
   );
 }
@@ -74,6 +58,3 @@ const createStyles = (colors: SbColors) =>
     title: { flex: 1 },
   });
 
-const noticeStyles = StyleSheet.create({
-  notice: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.extraSmall },
-});
