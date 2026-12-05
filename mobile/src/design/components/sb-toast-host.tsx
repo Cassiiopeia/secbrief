@@ -9,12 +9,13 @@ import { useIsMotionReduced } from '../theme/use-is-motion-reduced';
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbMaximumLines, sbMotion, sbRadius, sbSize, sbSpacing } from '../tokens';
 import { playSbHaptic } from './sb-haptics';
+import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
 import { type SbToastMessage, dismissSbToast, readCurrentSbToast, subscribeSbToast } from './sb-toast-store';
 
 /**
  * 알림 막대 그리기 (루트 레이아웃에 하나): 화면 위쪽에서 스프링으로 내려와 잠시 뒤 올라가며 사라짐
- * 누름 없음 (뒤 화면 누름을 막지 않음). 띄울 때 성공 햅틱 + 읽기 도우미 안내. 동작 줄이기면 흐려짐만 없이 바로 나타남·사라짐
+ * 막대 밖 누름은 뒤 화면으로 (동작 버튼만 누름, #127). 띄울 때 성공 햅틱 + 읽기 도우미 안내. 동작 줄이기면 흐려짐만 없이 바로 나타남·사라짐
  */
 export function SbToastHost() {
   const { colors } = useSbTheme();
@@ -49,7 +50,9 @@ export function SbToastHost() {
     playSbHaptic('success');
     AccessibilityInfo.announceForAccessibility(toastMessage.message);
     visibility.set(isMotionReduced ? 1 : withSpring(1, sbMotion.toastSpring));
-    const hideTimer = setTimeout(() => dismissSbToast(toastMessage.sequence), sbMotion.toastVisibleMilliseconds);
+    // 동작 버튼이 있으면 누를 시간을 더 줌
+    const visibleMilliseconds = toastMessage.action === undefined ? sbMotion.toastVisibleMilliseconds : sbMotion.toastWithActionVisibleMilliseconds;
+    const hideTimer = setTimeout(() => dismissSbToast(toastMessage.sequence), visibleMilliseconds);
     return () => clearTimeout(hideTimer);
   }, [isMotionReduced, toastMessage, visibility]);
 
@@ -61,13 +64,32 @@ export function SbToastHost() {
   const topInsetStyle = { top: insets.top + sbSpacing.small };
 
   if (shownToastMessage === undefined) return null;
+  const { action } = shownToastMessage;
   return (
-    <View pointerEvents="none" style={[styles.layer, topInsetStyle]}>
-      <Animated.View style={[styles.toast, animatedStyle]}>
+    <View pointerEvents="box-none" style={[styles.layer, topInsetStyle]}>
+      <Animated.View pointerEvents={action === undefined ? 'none' : 'box-none'} style={[styles.toast, action !== undefined && styles.toastWithAction, animatedStyle]}>
         <MaterialIcons name="check-circle" size={sbSize.rowIcon} color={colors.toastIcon} />
-        <SbText variant="button" color={colors.background} numberOfLines={sbMaximumLines.singleLine}>
-          {shownToastMessage.message}
-        </SbText>
+        <View style={styles.message}>
+          <SbText variant="button" color={colors.background} numberOfLines={sbMaximumLines.singleLine}>
+            {shownToastMessage.message}
+          </SbText>
+        </View>
+        {action !== undefined && (
+          <SbPressable
+            accessibilityLabel={action.label}
+            accessibilityRole="button"
+            feedback="dim"
+            onPress={() => {
+              dismissSbToast(shownToastMessage.sequence);
+              action.onPress();
+            }}>
+            <View style={styles.action}>
+              <SbText variant="button" color={colors.background} isUnderlined>
+                {action.label}
+              </SbText>
+            </View>
+          </SbPressable>
+        )}
       </Animated.View>
     </View>
   );
@@ -86,4 +108,8 @@ const createStyles = (colors: SbColors) =>
       borderRadius: sbRadius.pill,
       backgroundColor: colors.label,
     },
+    // 동작 버튼이 있으면 화면 너비를 채워 글자와 버튼을 양끝에 (버튼 누름 상자 44 가 위아래 여백을 품음)
+    toastWithAction: { alignSelf: 'stretch', paddingVertical: 0, paddingRight: 0 },
+    message: { flexShrink: 1, flexGrow: 1 },
+    action: { justifyContent: 'center', paddingHorizontal: sbSpacing.medium },
   });

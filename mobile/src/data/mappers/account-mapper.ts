@@ -1,0 +1,90 @@
+/**
+ * 계정·저장 응답 매퍼 (#127 §6): 로그인 결과, 계정 상태, 공급자 목록, 저장한 소식 목록, 기사 묶음
+ * 서버 숫자 id > 앱 글자 id, 모양이 틀린 행은 버림 (화면은 남은 값으로 그림)
+ */
+import {
+  ACCOUNT_PROVIDERS,
+  type AccountProvider,
+  type AccountSignInResult,
+  type AccountState,
+  type AccountSyncedState,
+} from '../models/account';
+import { DEFAULT_ALERT_DIGEST_SETTINGS, EMPTY_ALERT_INTERESTS, toAlertDigestSettings, toAlertInterests } from '../models/alert-interest';
+import type { BriefingItem } from '../models/briefing-item';
+import type { SavedArticleEntry } from '../models/saved-article';
+import { isArticleApiResponse, toBriefingItem } from './api-response-mapper';
+import { isObject, toValidDate } from './unknown-value-guards';
+
+/** 저장한 소식 1건 + 카드 (GET /api/v1/me/saved-articles 의 행) */
+export interface SavedArticleWithItem {
+  savedAt: string;
+  item: BriefingItem;
+}
+
+/** 로그인 응답 > 결과 (계정·공급자 모양이 틀리면 응답을 읽지 못한 것으로 undefined) */
+export function toAccountSignInResult(response: unknown): AccountSignInResult | undefined {
+  if (!isObject(response) || !isObject(response.account)) return undefined;
+  const { id, provider, isNewAccount } = response.account;
+  const accountProvider = toAccountProvider(provider);
+  if (typeof id !== 'number' || accountProvider === undefined) return undefined;
+  return { accountId: String(id), provider: accountProvider, isNewAccount: isNewAccount === true, mergedState: toAccountSyncedState(response.mergedState) };
+}
+
+/** 계정 상태 응답 > 상태 (없는 칸은 빈 값, 삭제 예정일은 YYYY-MM-DD 일 때만) */
+export function toAccountState(response: unknown): AccountState {
+  const syncedState = toAccountSyncedState(response);
+  const deletionScheduledOn = isObject(response) && typeof response.deletionScheduledOn === 'string' ? response.deletionScheduledOn : undefined;
+  return { ...syncedState, deletionScheduledOn };
+}
+
+/** 공급자 목록 응답 > 아는 공급자만 (서버 순서 유지, 중복 제거) */
+export function toAccountProviders(response: unknown): AccountProvider[] {
+  if (!isObject(response) || !Array.isArray(response.providers)) return [];
+  const providers = response.providers.map(toAccountProvider).filter((provider): provider is AccountProvider => provider !== undefined);
+  return [...new Set(providers)];
+}
+
+/** 계정 저장 목록 응답 > 저장 시각 + 카드 (기사 모양이 아니거나 시각이 틀린 행은 버림) */
+export function toSavedArticlesWithItems(response: unknown): SavedArticleWithItem[] {
+  if (!isObject(response) || !Array.isArray(response.articles)) return [];
+  return response.articles.flatMap((row: unknown) => {
+    if (!isObject(row) || !isArticleApiResponse(row.article) || toValidDate(row.savedAt) === undefined) return [];
+    return [{ savedAt: row.savedAt as string, item: toBriefingItem(row.article) }];
+  });
+}
+
+/** 기사 묶음 응답 (GET /api/v1/articles/by-ids) > 카드 (요청 순서, 모양 틀린 행은 버림) */
+export function toArticlesByIds(response: unknown): BriefingItem[] {
+  if (!isObject(response) || !Array.isArray(response.articles)) return [];
+  return response.articles.filter(isArticleApiResponse).map(toBriefingItem);
+}
+
+/** 합친 기기 데이터 (로그인 응답 mergedState·계정 상태 공통) */
+function toAccountSyncedState(value: unknown): AccountSyncedState {
+  if (!isObject(value)) return { interests: EMPTY_ALERT_INTERESTS, digest: DEFAULT_ALERT_DIGEST_SETTINGS, savedArticles: [], readArticleIds: [] };
+  return {
+    interests: toAlertInterests(value.interests) ?? EMPTY_ALERT_INTERESTS,
+    digest: toAlertDigestSettings(value.digest) ?? DEFAULT_ALERT_DIGEST_SETTINGS,
+    savedArticles: toSavedArticleEntries(value.savedArticles),
+    readArticleIds: toArticleIds(value.readArticleIds),
+  };
+}
+
+/** 저장 행 > {글자 id, 저장 시각} (숫자 id·읽을 수 있는 시각만) */
+export function toSavedArticleEntries(value: unknown): SavedArticleEntry[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((row: unknown) => {
+    if (!isObject(row) || typeof row.articleId !== 'number' || toValidDate(row.savedAt) === undefined) return [];
+    return [{ articleId: String(row.articleId), savedAt: row.savedAt as string }];
+  });
+}
+
+/** 기사 id 목록 > 글자 id (숫자만) */
+function toArticleIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((articleId): articleId is number => typeof articleId === 'number').map(String);
+}
+
+function toAccountProvider(value: unknown): AccountProvider | undefined {
+  return ACCOUNT_PROVIDERS.find((provider) => provider === value);
+}

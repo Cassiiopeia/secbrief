@@ -89,3 +89,7 @@ export * from './components/sb-text-field';
 
 // 긴 목록 (#142): FlashList 재활용
 export * from './components/sb-virtual-list';
+
+// 리텐션·계정 (#127): 아이콘 + 숫자 버튼(좋아요), 로그인 버튼
+export * from './components/sb-count-icon-button';
+export * from './components/sb-sign-in-button';

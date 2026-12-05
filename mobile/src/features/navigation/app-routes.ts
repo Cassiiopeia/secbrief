@@ -18,6 +18,8 @@ export const APP_ROUTES = {
   interestTagSheet: '/interest-tag-sheet',
   // 의견 보내기·버그 제보 (app/feedback.tsx, 탭 밖 스택, #149)
   feedback: '/feedback',
+  // 저장한 소식 (app/saved-articles.tsx, 탭 밖 스택, #127)
+  savedArticles: '/saved-articles',
 } as const;
 
 // 탭 밖 상세 경로 (app/articles/[articleId], app/notifications/[notificationId], app/notices/[noticeId] 와 같아야 함)

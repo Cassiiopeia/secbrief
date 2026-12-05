@@ -10,6 +10,7 @@
     "ios": {
       "bundleIdentifier": "kr.suhsaechan.secbrief",
       "appleTeamId": "CUK22HY6YC",
+      "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -90,6 +91,18 @@
           "icon": "./assets/images/notification-icon.png",
           "color": "#5200FF",
           "defaultChannel": "urgent-alerts"
+        }
+      ],
+      "expo-apple-authentication",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          },
+          "android": {
+            "kotlinVersion": "2.3.21"
+          }
         }
       ]
     ],

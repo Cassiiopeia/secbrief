@@ -33,6 +33,8 @@ import { getDeviceTimeZone } from '@/data/sources/device-time-zone';
 import { savePushDevice, savePushDeviceInterest } from '@/data/sources/push-device-source';
 import { readStoredQuietHours, saveStoredQuietHours } from '@/data/sources/quiet-hours-storage';
 
+import { saveAccountAlertSettingsIfSignedIn } from '../account/account-interest-sync';
+
 /** 관심 기술·받는 방식 저장 결과: 서버까지 보냈는지 (알림을 못 쓰는 기기는 기기에만 저장) */
 export interface AlertInterestSaveResult {
   interests: AlertInterests;
@@ -67,10 +69,12 @@ export async function saveQuietHours(quietHours: QuietHours): Promise<QuietHours
 }
 
 /**
- * 관심 기술·받는 방식 저장 (#93): 기기 저장 먼저 (목록의 내 기술 칩은 알림과 상관없이 씀)
+ * 관심 기술·받는 방식 저장 (#93): (로그인 중이면 계정 > ) 기기 저장 (목록의 내 기술 칩은 알림과 상관없이 씀)
  * > 알림을 쓸 수 있는 기기면 권한 > 서버 PUT (고른 것이 있으면 권한을 요청), 쓸 수 없는 기기는 기기에만
  */
 export async function saveAlertInterestSettings(interests: AlertInterests, digest: AlertDigestSettings): Promise<AlertInterestSaveResult> {
+  // 로그인 중이면 계정 먼저 (#127, 기기 등록이 계정 값을 돌려주므로)
+  await saveAccountAlertSettingsIfSignedIn(interests, digest);
   await saveStoredAlertInterests(interests);
   await saveStoredAlertDigestSettings(digest);
   if (getPushUnavailableReason() !== undefined) return { interests, digest, isSentToServer: false };
@@ -98,6 +102,7 @@ export interface SingleAlertInterestSaveResult {
  */
 export async function saveSingleAlertInterest(tag: InterestTag, isSubscribed: boolean): Promise<SingleAlertInterestSaveResult> {
   const deviceInterests = toInterestsWithTag(await readStoredAlertInterests(), tag, isSubscribed);
+  await saveAccountAlertSettingsIfSignedIn(deviceInterests);
   if (getPushUnavailableReason() !== undefined) {
     await saveStoredAlertInterests(deviceInterests);
     return { interests: deviceInterests, outcome: 'deviceOnly' };

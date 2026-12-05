@@ -21,6 +21,17 @@ interface ApiErrorBody {
 
 // 오류 본문이 없는 HTTP 실패 코드 접두사 (예: HTTP_502)
 const HTTP_ERROR_CODE_PREFIX = 'HTTP_';
+// 로그인 토큰을 붙이는 경로 4종 (#127): 로그인·계정, 좋아요(있으면 계정으로), 기기 등록(있으면 계정 값으로)
+const AUTHENTICATED_PATH_PATTERNS = [/^\/api\/v1\/auth\//, /^\/api\/v1\/me(\/|$)/, /^\/api\/v1\/articles\/(\d+\/like|likes\/state)$/, /^\/api\/v1\/push-devices(\/|$)/];
+
+/** 로그인 토큰 꺼내기 (로그인 안 됨 > undefined). 계정 기능이 앱 시작 때 한 번 등록 */
+export type ApiAuthTokenProvider = () => Promise<string | undefined>;
+let authTokenProvider: ApiAuthTokenProvider = async () => undefined;
+
+/** 로그인 토큰 꺼내는 함수 등록 (Firebase SDK 는 이 파일이 모름: 계층·테스트 분리) */
+export function registerApiAuthTokenProvider(provider: ApiAuthTokenProvider): void {
+  authTokenProvider = provider;
+}
 
 /** 서버 조회 (GET): 주소 조립 > 공통 요청 */
 export async function fetchApiData<T>(path: string, queryParameters?: ApiQueryParameters): Promise<T> {
@@ -49,6 +60,25 @@ export async function postApiData<T>(path: string, requestBody: unknown): Promis
 export async function postApiWithoutBody(path: string): Promise<void> {
   return performRecordedRequest(toRequestUrl(path), { method: 'POST', headers: { Accept: 'application/json' } }, async (response) => {
     if (!response.ok) throw toServerFailure(response.status, await readJsonBody(response));
+  });
+}
+
+/** 응답 본문 없는 요청 (PUT·POST·DELETE, 204 등 2xx 면 성공, 본문은 있을 때만 JSON): 실패는 AppFailure */
+export async function sendApiRequestWithoutResponse(method: 'PUT' | 'POST' | 'DELETE', path: string, requestBody?: unknown): Promise<void> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (requestBody !== undefined) headers['Content-Type'] = 'application/json';
+  const requestInit: RequestInit = { method, headers, body: requestBody === undefined ? undefined : JSON.stringify(requestBody) };
+  return performRecordedRequest(toRequestUrl(path), requestInit, async (response) => {
+    if (!response.ok) throw toServerFailure(response.status, await readJsonBody(response));
+  });
+}
+
+/** 서버 삭제 (DELETE, 본문 선택) > 응답 {data} */
+export async function deleteApiData<T>(path: string, requestBody?: unknown): Promise<T> {
+  return requestApiData<T>(toRequestUrl(path), {
+    method: 'DELETE',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
   });
 }
 
@@ -106,7 +136,8 @@ async function performRecordedRequest<R>(
   const startedAt = Date.now();
   let status = 0;
   try {
-    const response = await sendRequest(requestUrl, withRequestIdHeader(requestInit, requestId), timeoutMilliseconds);
+    const authorizedRequestInit = await withAuthorizationHeader(requestUrl, requestInit);
+    const response = await sendRequest(requestUrl, withRequestIdHeader(authorizedRequestInit, requestId), timeoutMilliseconds);
     status = response.status;
     const parsedResponse = await toParsedResponse(response);
     recordApiCall({ requestUrl, method: requestInit.method ?? 'GET', status, durationMilliseconds: Date.now() - startedAt, requestId });
@@ -116,6 +147,21 @@ async function performRecordedRequest<R>(
     recordApiCall({ requestUrl, method: requestInit.method ?? 'GET', status, durationMilliseconds: Date.now() - startedAt, errorCode, requestId });
     throw error;
   }
+}
+
+/** 로그인 경로면 토큰 헤더 (토큰이 없거나 꺼내기 실패면 그대로: 서버가 설치 id·401 로 판단) */
+async function withAuthorizationHeader(requestUrl: string, requestInit: RequestInit): Promise<RequestInit> {
+  const path = toPathOnly(requestUrl);
+  if (!AUTHENTICATED_PATH_PATTERNS.some((pattern) => pattern.test(path))) return requestInit;
+  const idToken = await authTokenProvider().catch(() => undefined);
+  if (idToken === undefined) return requestInit;
+  return { ...requestInit, headers: { ...(requestInit.headers as Record<string, string> | undefined), Authorization: `Bearer ${idToken}` } };
+}
+
+// 절대 주소 > 경로 (쿼리 제외)
+function toPathOnly(requestUrl: string): string {
+  const withoutOrigin = requestUrl.replace(/^[a-z]+:\/\/[^/]+/i, '');
+  return withoutOrigin.split('?')[0];
 }
 
 function withRequestIdHeader(requestInit: RequestInit, requestId: string): RequestInit {

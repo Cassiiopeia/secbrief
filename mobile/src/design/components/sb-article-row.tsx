@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
@@ -42,6 +43,8 @@ interface SbArticleRowProps {
   hasUnreadDot?: boolean;
   /** 제품 칩 (카탈로그 제품일 때만, #128) */
   productChip?: SbArticleProductChip;
+  /** 행 오른쪽 따로 누르는 버튼 (예: 저장한 소식의 북마크 풀기, #127). 행 누름 영역 밖에 둠 */
+  trailingAction?: ReactNode;
   accessibilityLabel: string;
   onPress: () => void;
 }
@@ -67,6 +70,7 @@ export function SbArticleRow({
   isRead = false,
   hasUnreadDot = false,
   productChip,
+  trailingAction,
   accessibilityLabel,
   onPress,
 }: SbArticleRowProps) {
@@ -78,6 +82,8 @@ export function SbArticleRow({
   return (
     <View style={isCard ? styles.cardWrap : styles.compactWrap}>
       <View style={isCard ? styles.card : styles.compact}>
+        <View style={styles.pressRow}>
+        <View style={styles.pressArea}>
         <SbPressable accessibilityLabel={accessibilityLabel} onPress={onPress} feedback="dim">
           <View style={styles.content}>
             {cvss !== undefined && <SbCvssGauge value={cvss} />}
@@ -109,6 +115,9 @@ export function SbArticleRow({
             )}
           </View>
         </SbPressable>
+        </View>
+        {trailingAction}
+        </View>
         {productChip !== undefined && (
           <View style={styles.productChipRow}>
             <SbPressable accessibilityLabel={productChip.accessibilityLabel} onPress={productChip.onPress}>
@@ -130,6 +139,9 @@ const createStyles = (colors: SbColors) =>
     cardWrap: { paddingHorizontal: sbSpacing.tileHorizontal, paddingBottom: sbSpacing.tileGap },
     compactWrap: { paddingHorizontal: sbSpacing.pageHorizontal },
     content: { flexDirection: 'row', alignItems: 'flex-start', gap: sbSpacing.compact },
+    // 행 누름 영역 + 오른쪽 따로 누르는 버튼 (버튼은 첫 줄 높이에 맞춤)
+    pressRow: { flexDirection: 'row', alignItems: 'flex-start' },
+    pressArea: { flex: 1 },
     card: { gap: sbSpacing.compact, padding: sbSpacing.medium, borderRadius: sbRadius.tile, backgroundColor: colors.surface },
     // 구분선은 글 시작 위치에 맞춤 (화면 끝까지 긋지 않음)
     compact: {

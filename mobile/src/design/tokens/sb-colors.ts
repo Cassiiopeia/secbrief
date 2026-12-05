@@ -44,7 +44,18 @@ export interface SbColors {
   alertLevelYellow: string;
   alertLevelOrange: string;
   alertLevelRed: string;
+  /** 위험 동작 채움 버튼(계정 삭제하기) 위 글자, 바탕은 severityCritical (#127) */
+  onDestructive: string;
+  /** 로그인 버튼 (#127, 각 사 가이드): Apple 바탕·글자(라이트 검정, 다크 흰색), Google 바탕·테두리·글자 */
+  appleSignInBackground: string;
+  appleSignInLabel: string;
+  googleSignInBackground: string;
+  googleSignInBorder: string;
+  googleSignInLabel: string;
 }
+
+/** Google 로고 색 4개 (#127, Google 로그인 가이드: 테마와 상관없이 고정) */
+export const sbGoogleLogoColors = { blue: '#4285F4', green: '#34A853', yellow: '#FBBC05', red: '#EA4335' } as const;
 
 export const sbLightColors: SbColors = {
   background: '#F4F4F0',
@@ -75,6 +86,12 @@ export const sbLightColors: SbColors = {
   alertLevelYellow: '#B98900',
   alertLevelOrange: '#E0620B',
   alertLevelRed: '#D92D20',
+  onDestructive: '#FFFFFF',
+  appleSignInBackground: '#000000',
+  appleSignInLabel: '#FFFFFF',
+  googleSignInBackground: '#FFFFFF',
+  googleSignInBorder: '#747775',
+  googleSignInLabel: '#1F1F1F',
 };
 
 export const sbDarkColors: SbColors = {
@@ -106,6 +123,12 @@ export const sbDarkColors: SbColors = {
   alertLevelYellow: '#F2CF4A',
   alertLevelOrange: '#FFA24A',
   alertLevelRed: '#FF6B5E',
+  onDestructive: '#131313',
+  appleSignInBackground: '#FFFFFF',
+  appleSignInLabel: '#000000',
+  googleSignInBackground: '#131314',
+  googleSignInBorder: '#8E918F',
+  googleSignInLabel: '#E3E3E3',
 };
 
 /** 심각도 색조 4단계 (CVSS 구간) */

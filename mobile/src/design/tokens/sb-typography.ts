@@ -57,6 +57,8 @@ export const sbTypography = {
   capsLabel: { fontFamily: sbFontFamily.monoBold, fontSize: 10.5, lineHeight: 16, letterSpacing: 1.26 },
   /** 스트림 시간 라벨 (09:12 · KISA): 10.5 / 400 / 0.08em */
   timeLabel: { fontFamily: sbFontFamily.monoRegular, fontSize: 10.5, lineHeight: 16, letterSpacing: 0.84 },
+  /** 아이콘 옆 숫자 (상세 아래 줄 좋아요 수, #127): 13 / 700 고정폭 (숫자가 바뀌어도 자리가 흔들리지 않게) */
+  countLabel: { fontFamily: sbFontFamily.monoBold, fontSize: 13, lineHeight: 17 },
   /** 하단 탭 글자 (선택 시 굵은 쪽) */
   tabLabel: { fontFamily: sbFontFamily.sansMedium, fontSize: 10.5, lineHeight: 14 },
   tabLabelSelected: { fontFamily: sbFontFamily.sansBold, fontSize: 10.5, lineHeight: 14 },
@@ -70,7 +72,7 @@ export type SbTextVariant = keyof typeof sbTypography;
 export const sbMaximumFontScale = { text: 1.6, compact: 1.25 } as const;
 
 // 자리가 고정돼 크게 키우면 깨지는 글자 토큰
-const COMPACT_SCALE_VARIANTS: SbTextVariant[] = ['masthead', 'capsLabel', 'badgeLabel', 'timeLabel', 'tabLabel', 'tabLabelSelected', 'statValue', 'gaugeValue'];
+const COMPACT_SCALE_VARIANTS: SbTextVariant[] = ['masthead', 'capsLabel', 'badgeLabel', 'timeLabel', 'tabLabel', 'tabLabelSelected', 'statValue', 'gaugeValue', 'countLabel'];
 
 /** 글자 토큰 > 확대 한도 */
 export function toSbMaximumFontScale(variant: SbTextVariant): number {
