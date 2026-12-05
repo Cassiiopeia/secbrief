@@ -11,7 +11,6 @@ import { answerDeviceStateMerge, signInAccount, signOutAccount } from '@/data/so
 import { readStoredAlertDigestSettings, readStoredAlertInterests } from '@/data/sources/alert-interest-storage';
 import { signInWithProvider, signOutFirebase } from '@/data/sources/firebase-auth-client';
 import { readReadArticleIds } from '@/data/sources/read-article-storage';
-import { readStoredSavedArticles } from '@/data/sources/saved-article-storage';
 
 import { findPushTokenWithoutAsking, syncPushRegistrationOnLaunch } from '../notifications/push-registration-service';
 import { forgetCurrentPushUnlinkKey, queueCurrentPushUnlink, rememberPushUnlinkKey, sendPendingPushUnlinks } from '../notifications/push-unlink-service';
@@ -19,6 +18,7 @@ import { overwriteDeviceCopy } from './account-device-copy';
 import { toAppPlatform } from './app-platform';
 import { toDeviceStateMoveLines } from './device-state-move';
 import { closeDeviceStateMoveSheet, openDeviceStateMoveSheet, type DeviceStateMoveQuestion } from './device-state-move-store';
+import { SAVED_ARTICLE_ENTRIES_QUERY_KEY, SAVED_ARTICLE_ITEMS_QUERY_KEY } from '../saved-articles/saved-article-query-keys';
 import { rememberLastSignInProvider } from './use-sign-in-options';
 
 /** 로그인 결과: completed 끝남, awaitingDeviceStateAnswer 옮기기 시트를 띄움 */
@@ -94,6 +94,9 @@ export async function endSignedInDeviceState(queryClient: QueryClient): Promise<
   await signOutFirebase();
   await forgetCurrentPushUnlinkKey(); // (계정 삭제: 서버가 이미 연결을 풂)
   await saveIsDeviceStateDecisionPending(false);
+  // 이 계정의 저장 목록이 다음 로그인에 남지 않게
+  queryClient.removeQueries({ queryKey: SAVED_ARTICLE_ENTRIES_QUERY_KEY });
+  queryClient.removeQueries({ queryKey: SAVED_ARTICLE_ITEMS_QUERY_KEY });
   const backup = await readDeviceStateBackup();
   if (backup === undefined) return;
   await overwriteDeviceCopy(queryClient, backup);
@@ -130,13 +133,8 @@ async function finishSignIn(accountState: AccountSyncedState, queryClient: Query
   await rememberPushUnlinkKey(pushToken, linkResult?.unlinkKey);
 }
 
-/** 옮길 수 있는 기기 값 4개: 관심 기술, 받는 방식, 저장, 읽음 */
+/** 옮길 수 있는 기기 값: 관심 기술, 받는 방식, 읽음 (저장은 기기에 없음, #240) */
 async function readDeviceState(): Promise<AccountSyncedState> {
-  const [interests, digest, savedArticles, readArticleIds] = await Promise.all([
-    readStoredAlertInterests(),
-    readStoredAlertDigestSettings(),
-    readStoredSavedArticles(),
-    readReadArticleIds(),
-  ]);
-  return { interests, digest, savedArticles, readArticleIds };
+  const [interests, digest, readArticleIds] = await Promise.all([readStoredAlertInterests(), readStoredAlertDigestSettings(), readReadArticleIds()]);
+  return { interests, digest, savedArticles: [], readArticleIds };
 }

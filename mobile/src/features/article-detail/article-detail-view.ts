@@ -1,5 +1,5 @@
 import { toSharedArticleUrl } from '@/core/config/share-link-config';
-import type { ArticleDetail, SummaryPendingReason } from '@/data/models/article-detail';
+import type { ArticleDetail, ArticleViewer, SummaryPendingReason } from '@/data/models/article-detail';
 import type { BriefingTopic } from '@/data/models/briefing-item';
 import type { SbFact } from '@/design';
 
@@ -65,6 +65,12 @@ export interface ArticleDetailView {
   moreArticlesLink?: MoreArticlesLink;
   /** 같은 사건 보도 (#163, 대표 먼저, 묶음 없으면 빈 배열) */
   storyArticles: ArticleRowView[];
+  /** 좋아요 수 (0 이면 화면에서 숨김, 이전 서버면 없음) */
+  likeCount?: number;
+  /** 기사의 CVE (묶음이 없어도 사안으로 따라갈 수 있음) */
+  cveId?: string;
+  /** 로그인한 계정의 반응 상태 (로그아웃이면 없음) */
+  viewer?: ArticleViewer;
 }
 
 /**
@@ -102,6 +108,9 @@ export function toArticleDetailView(detail: ArticleDetail, now: Date): ArticleDe
     moreArticlesLink:
       responseGuideSections.length === 0 && relatedArticles.length === 0 ? toMoreArticlesLink(detail.article.topic) : undefined,
     storyArticles: toStoryArticleRowViews(detail.storyArticles, detail.article.id, now),
+    likeCount: detail.likeCount,
+    cveId: detail.article.cveId,
+    viewer: detail.viewer,
   };
 }
 

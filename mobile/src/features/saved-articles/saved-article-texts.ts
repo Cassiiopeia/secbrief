@@ -3,7 +3,6 @@ export const SAVED_ARTICLE_TEXTS = {
   screenTitle: '저장한 소식',
   backAccessibilityLabel: '뒤로',
   savedMessage: '저장했어요',
-  openSavedArticlesLabel: '저장한 소식 보기',
   unsavedMessage: '저장을 풀었어요',
   undoLabel: '되돌리기',
   limitReachedMessage: '저장은 300개까지 할 수 있어요. 오래된 소식을 풀어 주세요.',
