@@ -3,13 +3,15 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { toAppFailure } from '@/core/error/app-failure';
+import { readIsDeviceStateDecisionPending } from '@/data/sources/account-device-storage';
 import { fetchAccountState } from '@/data/sources/account-source';
-import { signOutFirebase } from '@/data/sources/firebase-auth-client';
 import { showSbToast } from '@/design';
 
 import { overwriteDeviceCopy } from './account-device-copy';
 import { readSignedInAccount, startAccountSession, useSignedInAccount } from './account-session';
+import { endSignedInDeviceState, isSignInFlowRunning, resumeSignIn } from './account-sign-in-service';
 import { ACCOUNT_TEXTS } from './account-texts';
+import { readOpenedDeviceStateMoveQuestion } from './device-state-move-store';
 
 // 서버 ErrorCode: 다른 기기에서 계정을 지움 (이 기기는 로그아웃 상태로 맞춤)
 const ACCOUNT_NOT_FOUND_ERROR_CODE = 'ACCOUNT_NOT_FOUND';
@@ -20,6 +22,7 @@ let isDeletionNoticeShown = false;
 /**
  * 계정 세션 시작 + 계정 상태 동기화 (루트 레이아웃에 1번, #127 M8)
  * 로그인 상태가 되면·앱이 앞으로 오면 GET /api/v1/me/state > 기기 사본 덮어쓰기. 실패는 조용히 넘김 (기기 사본으로 계속)
+ * 옮기기 답을 기다리는 중이면 덮지 않음 (로그인 흐름이 끊겼으면 이어서 다시 물음, #239)
  */
 export function AccountStateSyncEffect() {
   const queryClient = useQueryClient();
@@ -44,6 +47,10 @@ export function AccountStateSyncEffect() {
 async function syncAccountState(queryClient: QueryClient): Promise<void> {
   if (readSignedInAccount() === undefined) return;
   try {
+    if (await readIsDeviceStateDecisionPending()) {
+      if (!isSignInFlowRunning() && readOpenedDeviceStateMoveQuestion() === undefined) await resumeSignIn(queryClient);
+      return;
+    }
     const accountState = await fetchAccountState();
     await overwriteDeviceCopy(queryClient, accountState);
     if (accountState.deletionScheduledOn !== undefined && !isDeletionNoticeShown) {
@@ -51,6 +58,6 @@ async function syncAccountState(queryClient: QueryClient): Promise<void> {
       showSbToast(ACCOUNT_TEXTS.toDeletionScheduledMessage(accountState.deletionScheduledOn));
     }
   } catch (error) {
-    if (toAppFailure(error).errorCode === ACCOUNT_NOT_FOUND_ERROR_CODE) await signOutFirebase().catch(() => undefined);
+    if (toAppFailure(error).errorCode === ACCOUNT_NOT_FOUND_ERROR_CODE) await endSignedInDeviceState(queryClient).catch(() => undefined);
   }
 }

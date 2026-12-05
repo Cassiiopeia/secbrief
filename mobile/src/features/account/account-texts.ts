@@ -18,9 +18,23 @@ export const ACCOUNT_TEXTS = {
   // 로그인 시트
   signInSheetTitle: '로그인',
   signInSheetMessage: '저장한 소식과 관심 기술이 계정에 남아요',
-  promptSheetTitle: '저장한 소식을 계정에 남길까요?',
-  promptSheetMessage: '로그인하면 기기를 바꿔도 이어 봐요',
-  promptLaterLabel: '나중에 할게요',
+  saveGateSheetTitle: '로그인하고 저장해요',
+  likeGateSheetTitle: '로그인하고 좋아요를 남겨요',
+  followGateSheetTitle: '로그인하고 이 사안을 따라가요',
+  recentSignInBadgeLabel: '최근 로그인',
+  // 옮기기 시트 (§8)
+  firstMoveSheetTitle: '이 기기 설정을 계정에 옮길까요?',
+  mergeMoveSheetTitle: '계정 설정과 합칠까요?',
+  moveInterestsLineLabel: '관심 기술',
+  moveDigestLineLabel: '받는 방식·시각',
+  moveReadArticlesLineLabel: '최근 본 소식',
+  toMoveCountLabel: (count: number) => `${count}개`,
+  firstMoveConfirmLabel: '옮기기',
+  firstMoveDeclineLabel: '옮기지 않기',
+  mergeMoveConfirmLabel: '합치기',
+  mergeMoveDeclineLabel: '합치지 않기',
+  firstMoveDeclineNotice: '옮기지 않으면 로그아웃할 때 지금 설정으로 돌아와요',
+  mergeMoveDeclineNotice: '합치지 않으면 계정 설정을 써요',
   privacyPolicyLinkLabel: '개인정보처리방침',
   sheetDismissAccessibilityLabel: '닫기',
   // 결과 알림
@@ -41,14 +55,17 @@ export const ACCOUNT_TEXTS = {
   toDeletionScheduledMessage: (deletionScheduledOn: string) => `2년 동안 쓰지 않은 계정은 지워요. 정리 예정일은 ${deletionScheduledOn}이에요`,
 } as const;
 
+// 공급자 > 화면 이름
+const PROVIDER_NAMES: Record<AccountProvider, string> = { KAKAO: '카카오', APPLE: 'Apple', GOOGLE: 'Google' };
+
 /** 공급자 > 로그인 버튼 글자 */
 export function toSignInButtonLabel(provider: AccountProvider): string {
-  return provider === 'APPLE' ? 'Apple로 계속하기' : 'Google로 계속하기';
+  return `${PROVIDER_NAMES[provider]}로 계속하기`;
 }
 
 /** 공급자 > 계정 행 제목 */
 export function toSignedInRowTitle(provider: AccountProvider): string {
-  return provider === 'APPLE' ? 'Apple 계정으로 로그인했어요' : 'Google 계정으로 로그인했어요';
+  return `${PROVIDER_NAMES[provider]} 계정으로 로그인했어요`;
 }
 
 /** 실패 알림: 문구 + 에러 코드 (오류 화면 규칙과 같게 코드를 함께) */

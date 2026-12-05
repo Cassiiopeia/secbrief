@@ -38,8 +38,12 @@ export const DEVICE_STORAGE_KEYS = {
   lastAppOpenReportedOn: 'secbrief.lastAppOpenReportedOn',
   // 저장한 소식 (최신 저장이 앞, 최대 300, 로그인하면 계정 값의 사본, 예: [{"articleId":"12","savedAt":"2026-12-01T01:00:00.000Z"}])
   savedArticles: 'secbrief.savedArticles',
-  // 로그인 안내를 보였는지 (평생 1번, true 면 다시 안 보임)
-  loginPromptShown: 'secbrief.loginPromptShown',
+  // 마지막으로 로그인한 공급자 (로그아웃 뒤에도 남김, 계정 삭제 때 지움, 예: "KAKAO", #239)
+  lastSignInProvider: 'secbrief.lastSignInProvider',
+  // 기기 값 옮기기 답을 기다리는 중 (true 면 계정 값으로 기기를 덮어쓰지 않음, #239)
+  isDeviceStateDecisionPending: 'secbrief.isDeviceStateDecisionPending',
+  // 첫 로그인에서 옮기지 않은 기기 값 (로그아웃하면 되돌림, 예: {"interests":{…},"digest":{…},"savedArticles":[],"readArticleIds":["12"]}, #239)
+  deviceStateBackup: 'secbrief.deviceStateBackup',
 } as const;
 
 export type DeviceStorageKey = (typeof DEVICE_STORAGE_KEYS)[keyof typeof DEVICE_STORAGE_KEYS];

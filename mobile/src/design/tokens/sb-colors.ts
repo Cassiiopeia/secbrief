@@ -47,6 +47,10 @@ export interface SbColors {
   /** 위험 동작 채움 버튼(계정 삭제하기) 위 글자, 바탕은 severityCritical (#127) */
   onDestructive: string;
   /** 로그인 버튼 (#127, 각 사 가이드): Apple 바탕·글자(라이트 검정, 다크 흰색), Google 바탕·테두리·글자 */
+  /** 카카오 로그인 버튼 (#239, 카카오 가이드): 바탕·글자·말풍선 심볼, 라이트·다크 같음 */
+  brandKakaoBackground: string;
+  brandKakaoLabel: string;
+  brandKakaoSymbol: string;
   appleSignInBackground: string;
   appleSignInLabel: string;
   googleSignInBackground: string;
@@ -87,6 +91,9 @@ export const sbLightColors: SbColors = {
   alertLevelOrange: '#E0620B',
   alertLevelRed: '#D92D20',
   onDestructive: '#FFFFFF',
+  brandKakaoBackground: '#FEE500',
+  brandKakaoLabel: 'rgba(0, 0, 0, 0.85)',
+  brandKakaoSymbol: '#000000',
   appleSignInBackground: '#000000',
   appleSignInLabel: '#FFFFFF',
   googleSignInBackground: '#FFFFFF',
@@ -124,6 +131,9 @@ export const sbDarkColors: SbColors = {
   alertLevelOrange: '#FFA24A',
   alertLevelRed: '#FF6B5E',
   onDestructive: '#131313',
+  brandKakaoBackground: '#FEE500',
+  brandKakaoLabel: 'rgba(0, 0, 0, 0.85)',
+  brandKakaoSymbol: '#000000',
   appleSignInBackground: '#FFFFFF',
   appleSignInLabel: '#000000',
   googleSignInBackground: '#131314',

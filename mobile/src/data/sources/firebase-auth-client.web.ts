@@ -6,13 +6,13 @@ import { AUTH_SIGN_IN_FAILED_ERROR_CODE, AppFailure } from '@/core/error/app-fai
 
 import type { AccountProvider, SignedInAccount } from '../models/account';
 
-export interface ProviderSignInOutcome {
-  appleAuthorizationCode?: string;
-}
-
 const toUnsupportedFailure = () => new AppFailure(AUTH_SIGN_IN_FAILED_ERROR_CODE, '이 기기에서는 로그인할 수 없어요.');
 
 export function isAccountSignInSupported(): boolean {
+  return false;
+}
+
+export function isSignInProviderAvailable(_provider: AccountProvider): boolean {
   return false;
 }
 
@@ -25,11 +25,11 @@ export async function findIdToken(): Promise<string | undefined> {
   return undefined;
 }
 
-export async function signInWithProvider(_provider: AccountProvider): Promise<ProviderSignInOutcome> {
+export async function signInWithProvider(_provider: AccountProvider): Promise<void> {
   throw toUnsupportedFailure();
 }
 
-export async function reauthenticateWithProvider(_provider: AccountProvider): Promise<ProviderSignInOutcome> {
+export async function reauthenticateWithApple(): Promise<string | undefined> {
   throw toUnsupportedFailure();
 }
 
@@ -38,5 +38,3 @@ export async function revokeAppleToken(_authorizationCode: string): Promise<void
 }
 
 export async function signOutFirebase(): Promise<void> {}
-
-export async function deleteFirebaseUser(): Promise<void> {}

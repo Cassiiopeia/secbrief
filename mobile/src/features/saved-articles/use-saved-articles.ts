@@ -8,6 +8,7 @@ import { readStoredSavedArticles, saveStoredSavedArticles } from '@/data/sources
 import { playSbHaptic } from '@/design';
 
 import { useSignedInAccount } from '../account/account-session';
+import { runWhenSignedIn } from '../account/sign-in-gate';
 import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 import { SAVED_ARTICLE_ENTRIES_QUERY_KEY, SAVED_ARTICLE_ITEMS_QUERY_KEY } from './saved-article-query-keys';
 import { saveArticle, unsaveArticle } from './saved-article-service';
@@ -20,7 +21,7 @@ export function useSavedArticleEntries(): { savedArticles: SavedArticleEntry[]; 
   return { savedArticles: entriesQuery.data ?? NO_SAVED_ARTICLES, isLoaded: entriesQuery.isSuccess };
 }
 
-/** 저장 상태와 바꾸는 함수 (상세 북마크·저장한 소식 행 공통, 누를 때 가벼운 햅틱) */
+/** 저장 상태와 바꾸는 함수 (상세 북마크·저장한 소식 행 공통, 누를 때 가벼운 햅틱, 로그아웃이면 로그인 뒤 저장) */
 export function useArticleSaveToggle(articleId: string) {
   const queryClient = useQueryClient();
   const { savedArticles } = useSavedArticleEntries();
@@ -29,7 +30,8 @@ export function useArticleSaveToggle(articleId: string) {
     isSaved,
     toggleSave: () => {
       playSbHaptic('light');
-      void (isSaved ? unsaveArticle(queryClient, articleId) : saveArticle(queryClient, articleId));
+      if (isSaved) void unsaveArticle(queryClient, articleId);
+      else runWhenSignedIn({ kind: 'SAVE', articleId, run: () => saveArticle(queryClient, articleId) });
     },
   };
 }

@@ -1,4 +1,5 @@
 import type { AlertDigestSettings, AlertInterests } from '@/data/models/alert-interest';
+import { readIsDeviceStateDecisionPending } from '@/data/sources/account-device-storage';
 import { postAccountReadArticles, saveAccountDigest, saveAccountInterests } from '@/data/sources/account-source';
 
 import { readSignedInAccount } from './account-session';
@@ -11,7 +12,7 @@ const MAXIMUM_READ_ARTICLES_PER_REQUEST = 50;
  * 기기 등록(PUT /push-devices)보다 먼저: 서버가 기기 등록 때 계정 값을 돌려주므로 순서가 바뀌면 이전 값으로 덮임. 실패는 AppFailure
  */
 export async function saveAccountAlertSettingsIfSignedIn(interests: AlertInterests, digest?: AlertDigestSettings): Promise<void> {
-  if (readSignedInAccount() === undefined) return;
+  if (readSignedInAccount() === undefined || (await readIsDeviceStateDecisionPending())) return;
   await saveAccountInterests(interests);
   if (digest !== undefined) await saveAccountDigest(digest);
 }

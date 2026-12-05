@@ -8,6 +8,7 @@ import {
   type AccountSignInResult,
   type AccountState,
   type AccountSyncedState,
+  type SignInOptions,
 } from '../models/account';
 import { DEFAULT_ALERT_DIGEST_SETTINGS, EMPTY_ALERT_INTERESTS, toAlertDigestSettings, toAlertInterests } from '../models/alert-interest';
 import type { BriefingItem } from '../models/briefing-item';
@@ -24,10 +25,16 @@ export interface SavedArticleWithItem {
 /** 로그인 응답 > 결과 (계정·공급자 모양이 틀리면 응답을 읽지 못한 것으로 undefined) */
 export function toAccountSignInResult(response: unknown): AccountSignInResult | undefined {
   if (!isObject(response) || !isObject(response.account)) return undefined;
-  const { id, provider, isNewAccount } = response.account;
+  const { id, provider, isNewAccount, isDeviceStateMergeAnswered } = response.account;
   const accountProvider = toAccountProvider(provider);
   if (typeof id !== 'number' || accountProvider === undefined) return undefined;
-  return { accountId: String(id), provider: accountProvider, isNewAccount: isNewAccount === true, mergedState: toAccountSyncedState(response.mergedState) };
+  return {
+    accountId: String(id),
+    provider: accountProvider,
+    isNewAccount: isNewAccount === true,
+    isDeviceStateMergeAnswered: isDeviceStateMergeAnswered === true,
+    mergedState: toAccountSyncedState(response.mergedState),
+  };
 }
 
 /** 계정 상태 응답 > 상태 (없는 칸은 빈 값, 삭제 예정일은 YYYY-MM-DD 일 때만) */
@@ -37,11 +44,11 @@ export function toAccountState(response: unknown): AccountState {
   return { ...syncedState, deletionScheduledOn };
 }
 
-/** 공급자 목록 응답 > 아는 공급자만 (서버 순서 유지, 중복 제거) */
-export function toAccountProviders(response: unknown): AccountProvider[] {
-  if (!isObject(response) || !Array.isArray(response.providers)) return [];
+/** 로그인 선택지 응답 > 아는 공급자만(서버 순서 유지, 중복 제거) + 계정 기능 여부 (없으면 닫힘) */
+export function toSignInOptions(response: unknown): SignInOptions {
+  if (!isObject(response) || !Array.isArray(response.providers)) return { providers: [], isAccountFeatureEnabled: false };
   const providers = response.providers.map(toAccountProvider).filter((provider): provider is AccountProvider => provider !== undefined);
-  return [...new Set(providers)];
+  return { providers: [...new Set(providers)], isAccountFeatureEnabled: response.isAccountFeatureEnabled === true };
 }
 
 /** 계정 저장 목록 응답 > 저장 시각 + 카드 (기사 모양이 아니거나 시각이 틀린 행은 버림) */

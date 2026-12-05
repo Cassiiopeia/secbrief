@@ -1,17 +1,17 @@
 /**
- * 계정 삭제 순서 (#127 §5): 같은 공급자로 다시 로그인 > (iOS Apple) 토큰 철회 > 서버 삭제 > Firebase 사용자 삭제
- * 서버 데이터를 먼저 지움. 철회 실패는 삭제를 막지 않음 (ACCOUNT_APPLE_REVOKE_FAILED 로 셈)
- * Firebase 삭제만 실패하면 AUTH_PROVIDER_DELETE_FAILED: 다시 누르면 Firebase 삭제만 (서버 삭제는 계정이 없어도 204)
+ * 계정 삭제 순서 (#127 §5, #239 설계 §12): (iOS Apple) 다시 로그인 > 토큰 철회 > 서버 삭제 > 로그아웃 > 최근 로그인 지움
+ * Firebase 사용자 삭제·카카오 연결 끊기는 서버가 함. 철회 실패는 삭제를 막지 않음 (ACCOUNT_APPLE_REVOKE_FAILED 로 셈)
  */
-import { AUTH_PROVIDER_DELETE_FAILED_ERROR_CODE, AppFailure } from '@/core/error/app-failure';
 import type { AccountProvider, AppPlatform } from '@/data/models/account';
 
 /** 삭제에 쓰는 바깥 호출 (테스트에서 바꿔 끼움) */
 export interface AccountDeletionClients {
-  reauthenticateWithProvider: (provider: AccountProvider) => Promise<{ appleAuthorizationCode?: string }>;
+  reauthenticateWithApple: () => Promise<string | undefined>;
   revokeAppleToken: (authorizationCode: string) => Promise<void>;
   deleteServerAccount: () => Promise<void>;
-  deleteFirebaseUser: () => Promise<void>;
+  /** Firebase 로그아웃 + 보관한 기기 값 되돌리기 */
+  endSignedInDeviceState: () => Promise<void>;
+  forgetLastSignInProvider: () => Promise<void>;
   /** 철회 실패 1건 세기 (실패는 넘김) */
   reportAppleRevokeFailed: () => void;
 }
@@ -21,22 +21,16 @@ export interface AccountDeletionResult {
   isAppleDisconnectGuideNeeded: boolean;
 }
 
-/** 처음 삭제: 다시 로그인부터 (다시 로그인 취소·실패면 아무것도 지우지 않고 그 실패를 던짐) */
-export async function deleteAccountWithReauthentication(
+/** 계정 삭제 (다시 로그인 취소·서버 삭제 실패면 그 실패를 던짐, 서버 삭제 뒤의 기기 정리 실패는 넘김) */
+export async function deleteSignedInAccount(
   provider: AccountProvider,
   platform: AppPlatform,
   clients: AccountDeletionClients,
 ): Promise<AccountDeletionResult> {
-  const { appleAuthorizationCode } = await clients.reauthenticateWithProvider(provider);
-  if (provider === 'APPLE' && platform === 'IOS') await revokeAppleTokenOrReport(appleAuthorizationCode, clients);
+  if (provider === 'APPLE' && platform === 'IOS') await revokeAppleTokenOrReport(await clients.reauthenticateWithApple(), clients);
   await clients.deleteServerAccount();
-  await deleteFirebaseUserOrFail(clients);
-  return { isAppleDisconnectGuideNeeded: provider === 'APPLE' && platform !== 'IOS' };
-}
-
-/** 다시 시도: 서버는 이미 지웠으므로 Firebase 사용자 삭제만 */
-export async function retryFirebaseUserDeletion(provider: AccountProvider, platform: AppPlatform, clients: AccountDeletionClients): Promise<AccountDeletionResult> {
-  await deleteFirebaseUserOrFail(clients);
+  await clients.endSignedInDeviceState().catch(() => undefined);
+  await clients.forgetLastSignInProvider().catch(() => undefined);
   return { isAppleDisconnectGuideNeeded: provider === 'APPLE' && platform !== 'IOS' };
 }
 
@@ -46,13 +40,5 @@ async function revokeAppleTokenOrReport(authorizationCode: string | undefined, c
     await clients.revokeAppleToken(authorizationCode);
   } catch {
     clients.reportAppleRevokeFailed();
-  }
-}
-
-async function deleteFirebaseUserOrFail(clients: AccountDeletionClients): Promise<void> {
-  try {
-    await clients.deleteFirebaseUser();
-  } catch {
-    throw new AppFailure(AUTH_PROVIDER_DELETE_FAILED_ERROR_CODE, '계정 정리를 마치지 못했어요. 다시 시도해 주세요.');
   }
 }

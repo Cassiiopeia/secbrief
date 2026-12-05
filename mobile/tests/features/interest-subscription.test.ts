@@ -11,6 +11,7 @@ import * as pushDeviceSource from '@/data/sources/push-device-source';
 import { saveSingleAlertInterest } from '@/features/notifications/push-registration-service';
 import { toSubscriptionFailedMessage, toSubscriptionSavedMessage } from '@/features/interests/interest-subscription-texts';
 
+jest.mock('@/data/sources/account-device-storage', () => ({ readIsDeviceStateDecisionPending: jest.fn(async () => false) }));
 jest.mock('@/data/sources/alert-category-storage', () => ({ readEnabledAlertCategories: jest.fn(), saveEnabledAlertCategories: jest.fn() }));
 jest.mock('@/data/sources/device-notification-client', () => ({
   ensureUrgentAlertChannel: jest.fn(),

@@ -7,3 +7,10 @@
 
 # WorkManager 입력 병합기 생성자 (클래스 이름으로 newInstance, work-runtime 2.7.0 규칙에 생성자 없음)
 -keep class * extends androidx.work.InputMerger { <init>(); }
+
+# 카카오 SDK (#239, 카카오 Android 문서의 R8 규칙): 응답 모델 필드, Gson 어댑터, 선택 의존성 경고
+-keep class com.kakao.sdk.**.model.* { <fields>; }
+-keep class * extends com.google.gson.TypeAdapter
+-dontwarn org.bouncycastle.jsse.**
+-dontwarn org.conscrypt.*
+-dontwarn org.openjsse.**

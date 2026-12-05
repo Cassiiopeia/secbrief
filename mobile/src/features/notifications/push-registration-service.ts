@@ -1,3 +1,4 @@
+import { readIsDeviceStateDecisionPending } from '@/data/sources/account-device-storage';
 import {
   AppFailure,
   PUSH_PERMISSION_DENIED_ERROR_CODE,
@@ -128,10 +129,12 @@ export async function saveSingleAlertInterest(tag: InterestTag, isSubscribed: bo
 
 /**
  * 앱 시작 동기화: 기기에 켠 종류나 관심 기술이 있을 때만 토큰을 다시 받아 서버에 등록 (토큰 교체 대응)
+ * 로그인의 옮기기 답을 기다리는 중이면 건너뜀 (서버가 돌려주는 계정 값이 기기 값을 덮지 않게, #239)
  * OS 권한이 꺼졌으면 기기 값을 모두 끔으로 맞추고 서버 기기도 지움. 돌려주는 값은 동기화 뒤의 켠 종류
  */
 export async function syncPushRegistrationOnLaunch(): Promise<SwitchableAlertCategory[]> {
   const storedAlertCategories = await readEnabledAlertCategories();
+  if (await readIsDeviceStateDecisionPending()) return storedAlertCategories;
   const hasInterest = hasAnyAlertInterest(await readStoredAlertInterests());
   if ((storedAlertCategories.length === 0 && !hasInterest) || getPushUnavailableReason() !== undefined) return storedAlertCategories;
   if (!(await isPushPermissionGranted())) {

@@ -9,6 +9,8 @@
     "@react-native-firebase/app": "^27.2.0",
     "@react-native-firebase/auth": "^27.2.0",
     "@react-native-firebase/crashlytics": "^27.2.0",
+    "@react-native-kakao/core": "^3.2.0",
+    "@react-native-kakao/user": "^3.2.0",
     "@shopify/flash-list": "~2.3.2",
     "@tanstack/react-query": "^5.108.1",
     "expo": "~58.0.26",

@@ -12,15 +12,6 @@ export async function saveStoredSavedArticles(savedArticles: SavedArticleEntry[]
   await saveStoredJson(DEVICE_STORAGE_KEYS.savedArticles, savedArticles.slice(0, MAXIMUM_SAVED_ARTICLE_COUNT));
 }
 
-/** 로그인 안내를 보였는지 (평생 1번) */
-export async function readIsLoginPromptShown(): Promise<boolean> {
-  return readStoredJson(DEVICE_STORAGE_KEYS.loginPromptShown, (parsedValue) => parsedValue === true, false);
-}
-
-export async function saveLoginPromptShown(): Promise<void> {
-  await saveStoredJson(DEVICE_STORAGE_KEYS.loginPromptShown, true);
-}
-
 // 저장값은 글자 id 라 숫자 id 매퍼를 거치기 전 숫자로 바꿔 같은 검사를 씀
 function toStoredSavedArticles(parsedValue: unknown): SavedArticleEntry[] {
   if (!Array.isArray(parsedValue)) return [];

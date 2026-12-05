@@ -94,3 +94,15 @@ test('iOS 푸시 권한은 IOS_PUSH_APS_ENVIRONMENT 가 있을 때만 넣는다'
   const enabledOptions = findNotificationsPluginOptions(loadDynamicExpoConfig({ IOS_PUSH_APS_ENVIRONMENT: 'production' }).plugins);
   expect(enabledOptions).toMatchObject({ enableRemoteNotifications: true, mode: 'production' });
 });
+
+test('카카오 plugin 은 네이티브 앱 키가 있을 때만 넣고, Android 카카오 저장소는 늘 넣는다 (#239)', () => {
+  const findKakaoPlugin = (plugins: PluginEntry[]) => plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === '@react-native-kakao/core');
+  const withoutKey = loadDynamicExpoConfig({ EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY: undefined });
+  expect(findKakaoPlugin(withoutKey.plugins)).toBeUndefined();
+  expect(JSON.stringify(withoutKey.plugins)).toContain('https://devrepo.kakao.com/nexus/content/groups/public/');
+  const withKey = loadDynamicExpoConfig({ EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY: 'testnativeappkey' });
+  expect(findKakaoPlugin(withKey.plugins)).toEqual([
+    '@react-native-kakao/core',
+    { nativeAppKey: 'testnativeappkey', android: { authCodeHandlerActivity: true }, ios: { handleKakaoOpenUrl: true } },
+  ]);
+});

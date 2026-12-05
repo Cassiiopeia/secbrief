@@ -8,10 +8,12 @@ import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
 
 interface SbSignInButtonProps {
-  /** apple 검정(다크 흰색) 바탕, google 흰 바탕 테두리(다크 어두운 바탕) */
-  provider: 'apple' | 'google';
+  /** kakao 노란 바탕, apple 검정(다크 흰색) 바탕, google 흰 바탕 테두리(다크 어두운 바탕) */
+  provider: 'kakao' | 'apple' | 'google';
   /** 예: Apple로 계속하기 */
   label: string;
+  /** 오른쪽 위 말풍선 (예: 최근 로그인) */
+  badgeLabel?: string;
   onPress: () => void;
 }
 
@@ -19,21 +21,43 @@ const LOGO_SIZE = 18;
 const GOOGLE_BORDER_WIDTH = 1;
 // Google "G" 로고 원본 좌표계 (48x48, Google 로그인 가이드 자산)
 const GOOGLE_LOGO_VIEW_BOX = '0 0 48 48';
+const KAKAO_SYMBOL_VIEW_BOX = '0 0 18 18';
 
-/** 로그인 버튼 2종 (#127): 같은 높이·모서리, 로고 + 글자 가운데. 색은 각 사 가이드 (토큰 appleSignIn*·googleSignIn*) */
-export function SbSignInButton({ provider, label, onPress }: SbSignInButtonProps) {
+/** 로그인 버튼 3종 (#127·#239): 같은 높이·모서리, 로고 + 글자 가운데. 색은 각 사 가이드 (토큰 brandKakao*·appleSignIn*·googleSignIn*) */
+export function SbSignInButton({ provider, label, badgeLabel, onPress }: SbSignInButtonProps) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
-  const isApple = provider === 'apple';
+  const labelColors = { kakao: colors.brandKakaoLabel, apple: colors.appleSignInLabel, google: colors.googleSignInLabel };
   return (
-    <SbPressable accessibilityLabel={label} onPress={onPress}>
-      <View style={[styles.button, isApple ? styles.appleButton : styles.googleButton]}>
-        {isApple ? <MaterialCommunityIcons name="apple" size={LOGO_SIZE} color={colors.appleSignInLabel} /> : <GoogleLogo />}
-        <SbText variant="button" color={isApple ? colors.appleSignInLabel : colors.googleSignInLabel} numberOfLines={sbMaximumLines.singleLine}>
+    <SbPressable accessibilityLabel={badgeLabel === undefined ? label : `${label}, ${badgeLabel}`} onPress={onPress}>
+      <View style={[styles.button, styles[provider]]}>
+        {provider === 'kakao' && <KakaoSymbol color={colors.brandKakaoSymbol} />}
+        {provider === 'apple' && <MaterialCommunityIcons name="apple" size={LOGO_SIZE} color={colors.appleSignInLabel} />}
+        {provider === 'google' && <GoogleLogo />}
+        <SbText variant="button" color={labelColors[provider]} numberOfLines={sbMaximumLines.singleLine}>
           {label}
         </SbText>
       </View>
+      {badgeLabel !== undefined && (
+        <View style={styles.badge} pointerEvents="none">
+          <SbText variant="caption" color={colors.onAccent} numberOfLines={sbMaximumLines.singleLine}>
+            {badgeLabel}
+          </SbText>
+        </View>
+      )}
     </SbPressable>
+  );
+}
+
+/** 카카오 말풍선 심볼 (카카오 로그인 버튼 가이드 모양) */
+function KakaoSymbol({ color }: { color: string }) {
+  return (
+    <Svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox={KAKAO_SYMBOL_VIEW_BOX}>
+      <Path
+        fill={color}
+        d="M9 1.5C4.31 1.5.5 4.46.5 8.1c0 2.34 1.56 4.39 3.91 5.56l-.99 3.65c-.09.32.28.58.56.39l4.38-2.9c.21.02.43.02.64.02 4.69 0 8.5-2.96 8.5-6.72S13.69 1.5 9 1.5z"
+      />
+    </Svg>
   );
 }
 
@@ -72,6 +96,16 @@ const createStyles = (colors: SbColors) =>
       paddingHorizontal: sbSpacing.large,
       borderRadius: sbRadius.button,
     },
-    appleButton: { backgroundColor: colors.appleSignInBackground },
-    googleButton: { backgroundColor: colors.googleSignInBackground, borderWidth: GOOGLE_BORDER_WIDTH, borderColor: colors.googleSignInBorder },
+    // 버튼 위 모서리에 걸치는 말풍선
+    badge: {
+      position: 'absolute',
+      top: -sbSpacing.small,
+      right: sbSpacing.medium,
+      paddingHorizontal: sbSpacing.small,
+      borderRadius: sbRadius.button,
+      backgroundColor: colors.accent,
+    },
+    kakao: { backgroundColor: colors.brandKakaoBackground },
+    apple: { backgroundColor: colors.appleSignInBackground },
+    google: { backgroundColor: colors.googleSignInBackground, borderWidth: GOOGLE_BORDER_WIDTH, borderColor: colors.googleSignInBorder },
   });

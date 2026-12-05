@@ -1,8 +1,8 @@
 import type { AlertDigestSettings, AlertInterests } from './alert-interest';
 import type { SavedArticleEntry } from './saved-article';
 
-/** 로그인 공급자 2개 (서버 AccountProvider, 표시 순서는 서버 GET /api/v1/auth/providers) */
-export const ACCOUNT_PROVIDERS = ['APPLE', 'GOOGLE'] as const;
+/** 로그인 공급자 3개 (서버 AccountProvider, 표시 순서는 서버 GET /api/v1/auth/providers) */
+export const ACCOUNT_PROVIDERS = ['KAKAO', 'APPLE', 'GOOGLE'] as const;
 export type AccountProvider = (typeof ACCOUNT_PROVIDERS)[number];
 
 /** 앱 실행 플랫폼 (서버 platform 값) */
@@ -26,7 +26,15 @@ export interface AccountSignInResult {
   accountId: string;
   provider: AccountProvider;
   isNewAccount: boolean;
+  /** 이 계정에서 기기 값 옮기기를 한 번이라도 답했는지 (false 면 첫 계정) */
+  isDeviceStateMergeAnswered: boolean;
   mergedState: AccountSyncedState;
+}
+
+/** 로그인 선택지 (GET /api/v1/auth/providers): 보일 공급자(표시 순서) + 계정 기능을 열었는지 */
+export interface SignInOptions {
+  providers: AccountProvider[];
+  isAccountFeatureEnabled: boolean;
 }
 
 /** 지금 로그인한 Firebase 사용자 (이름·이메일은 쓰지 않음) */

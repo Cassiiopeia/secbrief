@@ -1,6 +1,6 @@
 /**
  * 저장·저장 풀기 (#127 §8): 기기 목록을 먼저 바꾸고(낙관적) > 로그인 중이면 계정에도 > 실패하면 되돌리고 알림
- * 성공하면 사용 이벤트 1건 + 알림 막대(저장한 소식 보기 / 되돌리기), 저장 5건째에 로그인 안내 (평생 1번)
+ * 성공하면 사용 이벤트 1건 + 알림 막대(저장한 소식 보기 / 되돌리기). 로그아웃 상태의 누름은 로그인 게이트가 먼저 받음 (#239)
  */
 import type { QueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -19,7 +19,6 @@ import { showSbToast } from '@/design';
 
 import { readSignedInAccount } from '../account/account-session';
 import { toFailureToastMessage } from '../account/account-texts';
-import { requestLoginPromptIfDue } from '../account/login-prompt-request';
 import { APP_ROUTES } from '../navigation/app-routes';
 import { SAVED_ARTICLE_ENTRIES_QUERY_KEY } from './saved-article-query-keys';
 import { SAVED_ARTICLE_TEXTS } from './saved-article-texts';
@@ -37,7 +36,6 @@ export async function saveArticle(queryClient: QueryClient, articleId: string, s
   if (!isApplied) return;
   sendUsageEvent('ARTICLE_SAVE');
   showSbToast(SAVED_ARTICLE_TEXTS.savedMessage, { label: SAVED_ARTICLE_TEXTS.openSavedArticlesLabel, onPress: () => router.push(APP_ROUTES.savedArticles) });
-  void requestLoginPromptIfDue({ kind: 'articleSaved', savedArticleCount: nextSavedArticles.length });
 }
 
 /** 저장 풀기 > 되돌리기 알림 (누르면 같은 저장 시각으로 다시 저장) */

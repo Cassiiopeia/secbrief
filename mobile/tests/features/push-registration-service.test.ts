@@ -18,6 +18,7 @@ import {
 } from '@/features/notifications/push-registration-service';
 
 // 네이티브 모듈(저장소, 알림)을 불러오지 않게 가짜를 직접 만듦
+jest.mock('@/data/sources/account-device-storage', () => ({ readIsDeviceStateDecisionPending: jest.fn(async () => false) }));
 jest.mock('@/data/sources/alert-category-storage', () => ({
   readEnabledAlertCategories: jest.fn(),
   saveEnabledAlertCategories: jest.fn(),

@@ -18,6 +18,10 @@ const ANDROID_KOTLIN_VERSION = '2.3.21';
 // Firebase 설정 파일이 있어야만 prebuild 가 되는 plugin 3개 (없으면 throw)
 const FIREBASE_PLUGIN_NAMES = ['@react-native-firebase/app', '@react-native-firebase/auth', '@react-native-firebase/crashlytics'];
 const GOOGLE_SIGN_IN_PLUGIN_NAME = 'react-native-nitro-google-signin';
+// 카카오 SDK: 네이티브 모듈은 항상 연결되므로 저장소는 늘 필요, URL 스킴 plugin 은 네이티브 앱 키가 있을 때만
+const KAKAO_PLUGIN_NAME = '@react-native-kakao/core';
+const KAKAO_NATIVE_APP_KEY_ENVIRONMENT_NAME = 'EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY';
+const KAKAO_ANDROID_MAVEN_REPOSITORY_URL = 'https://devrepo.kakao.com/nexus/content/groups/public/';
 // 공개 값: GoogleService-Info.plist 의 REVERSED_CLIENT_ID (plist 없는 로컬 빌드의 Google 로그인 URL 스킴)
 const GOOGLE_IOS_URL_SCHEME = 'com.googleusercontent.apps.105680224180-f48b01l7aamd1sciujkhen2oqtupns00';
 
@@ -35,22 +39,32 @@ module.exports = ({ config }) => {
       toBuildPropertiesPlugin(),
       ...firebasePlugins,
       toGoogleSignInPlugin(Boolean(iosGoogleServicesFilePath)),
+      ...toKakaoPlugins(process.env[KAKAO_NATIVE_APP_KEY_ENVIRONMENT_NAME]),
     ],
   };
 };
 
-/** 네이티브 빌드 속성 3개 > expo-build-properties 플러그인: Android 릴리스 keep 규칙(android/app/proguard-rules.pro 에 붙음)·Kotlin 버전, iOS framework 연결 방식 */
+/** 네이티브 빌드 속성 4개 > expo-build-properties 플러그인: Android 릴리스 keep 규칙(android/app/proguard-rules.pro 에 붙음)·Kotlin 버전·카카오 저장소, iOS framework 연결 방식 */
 function toBuildPropertiesPlugin() {
   const keepRules = fs.readFileSync(path.resolve(__dirname, ANDROID_RELEASE_KEEP_RULES_FILE_PATH), 'utf8');
   return [
     BUILD_PROPERTIES_PLUGIN_NAME,
-    { android: { extraProguardRules: keepRules, kotlinVersion: ANDROID_KOTLIN_VERSION }, ios: { useFrameworks: IOS_FRAMEWORK_LINKAGE } },
+    {
+      android: { extraProguardRules: keepRules, kotlinVersion: ANDROID_KOTLIN_VERSION, extraMavenRepos: [KAKAO_ANDROID_MAVEN_REPOSITORY_URL] },
+      ios: { useFrameworks: IOS_FRAMEWORK_LINKAGE },
+    },
   ];
 }
 
 /** Google 로그인 plugin: plist 가 없으면 공개 URL 스킴 옵션으로 (Android 웹 클라이언트 id 는 google-services.json 에서) */
 function toGoogleSignInPlugin(isIosFilePresent) {
   return isIosFilePresent ? GOOGLE_SIGN_IN_PLUGIN_NAME : [GOOGLE_SIGN_IN_PLUGIN_NAME, { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }];
+}
+
+/** 카카오 plugin: 네이티브 앱 키 > 로그인 복귀 URL 스킴(kakao{키}) + Android 인증 코드 Activity, iOS openURL 처리 */
+function toKakaoPlugins(nativeAppKey) {
+  if (!nativeAppKey) return [];
+  return [[KAKAO_PLUGIN_NAME, { nativeAppKey, android: { authCodeHandlerActivity: true }, ios: { handleKakaoOpenUrl: true } }]];
 }
 
 /** 파일이 있으면 그 경로, 없으면 null (환경 변수 경로 > 기본 경로) */
