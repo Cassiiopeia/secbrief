@@ -44,6 +44,8 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # 접속 주소: 내부 대역 프록시(DSM > Traefik)가 붙인 X-Forwarded-For 를 오른쪽부터 읽음 > 요청자가 앞에 넣은 값은 무시
+  forward-headers-strategy: native
   # 응답 gzip (#134): JSON·HTML·글만, 이미지(JPEG)는 이미 압축이라 제외. 앞단 DSM nginx·Traefik 은 압축하지 않음 (Content-Encoding 있는 응답은 그대로 전달)
   compression:
     enabled: true
@@ -51,6 +53,10 @@ server:
     # 이보다 작은 응답은 압축 이득보다 비용이 큼 (1KB)
     min-response-size: 1KB
   tomcat:
+    remoteip:
+      # 믿는 프록시: docker 대역(172.16/12, 운영 traefik-network 192.168.32.0/20)과 자기 자신만. 그 밖의 사설 LAN(10/8, 192.168/16)은 접속자로 봄
+      # (NAS 8079 에 LAN 에서 바로 붙어 X-Forwarded-For 를 꾸며도 그 LAN 주소로 셈. 배포 로그의 traefik-network 대역이 바뀌면 같이 바꿈)
+      internal-proxies: '127\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.(3[2-9]|4[0-7])\.\d{1,3}|0:0:0:0:0:0:0:1|::1'
     threads:
       # 요청 처리 스레드 최대 50 (기본 200: 운영 동시 요청이 적어 스레드 스택만 차지, #150)
       max: 50
@@ -310,11 +316,41 @@ secbrief:
     global-hourly-limit: 300
     # 사진 저장본 긴 변 최대 크기 (픽셀, 글자가 읽히는 크기)
     image-long-side-pixels: 1600
+  auth:
+    firebase:
+      # Firebase 프로젝트 ID (공개 값, #127): 토큰 aud·iss 기대값. Android FCM 과 같은 프로젝트 하나
+      project-id: secbrief-515308
+      # Firebase ID 토큰 공개키 (securetoken, JWK 형식)
+      jwk-set-uri: https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com
+      # 공개키 캐시 (60분, 모르는 kid 가 오면 그 전에 다시 받음)
+      jwk-cache-minutes: 60
+      # 서비스 계정 JSON (base64): 카카오 커스텀 토큰 발급·Firebase 사용자 삭제. 비밀값이라 운영 설정(application-prod.yml)에만
+      service-account-json: ""
+    kakao:
+      # 카카오 네이티브 앱 키 (ID 토큰 aud 기대값): 운영 설정에만, 비면 카카오 로그인을 숨김
+      native-app-key: ""
+      # 카카오 ID 토큰 공개키 (JWK 형식)
+      jwk-set-uri: https://kauth.kakao.com/.well-known/jwks.json
+      # 공개키 캐시 (60분)
+      jwk-cache-minutes: 60
+      # 카카오 어드민 키 (계정 삭제 때 연결 끊기): 운영 설정에만, 비면 실패 목록에 남음
+      admin-key: ""
+      # 카카오 연결 끊기 주소
+      unlink-uri: https://kapi.kakao.com/v1/user/unlink
+  account:
+    # 장기 미사용 계정 삭제 틱 켜기 (#127: 마지막 접속 2년 지난 계정)
+    cleanup-enabled: true
+    # 삭제 틱 (하루)
+    cleanup-tick-milliseconds: 86400000
+    # 기동 후 첫 틱까지 대기 (20분)
+    cleanup-initial-delay-milliseconds: 1200000
   health:
     # 이상 감지 틱 켜기 (출처 수집 이상 판정·운영자 알림, #167. 관리자 설정 HEALTH_CHECK_ENABLED 로도 쉼)
     enabled: true
     # 판정 틱 (10분): 회복 판정이 정상 20분 유지를 보므로 틱을 늘리면 회복도 늦어짐
     tick-milliseconds: 600000
+    # DB 연결 확인 틱 (1분, 연속 3회 실패면 관제소로 바로 알림 #293)
+    database-tick-milliseconds: 60000
     # 기동 후 첫 판정까지 대기 (5분: 기동 직후 수집이 한 바퀴 돌고 나서)
     initial-delay-milliseconds: 300000
   operator-alert:

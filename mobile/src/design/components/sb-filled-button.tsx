@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { type SbColors, sbMaximumLines, sbOpacity, sbRadius, sbSize, sbSpacing } from '../tokens';
 import type { SbIconName } from './sb-bottom-tab-bar';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
@@ -13,22 +13,28 @@ interface SbFilledButtonProps {
   trailingIconName?: SbIconName;
   /** 읽기 도우미 문구 (없으면 label) */
   accessibilityLabel?: string;
-  /** accent 주 버튼(민트 바탕), quiet 곁들이는 버튼(회색 바탕: 주 버튼과 겨루지 않게) */
-  tone?: 'accent' | 'quiet';
+  /** accent 주 버튼(민트 바탕), quiet 곁들이는 버튼(회색 바탕: 주 버튼과 겨루지 않게), destructive 지우는 동작(위험 색 바탕, #127) */
+  tone?: 'accent' | 'quiet' | 'destructive';
+  /** 아직 누를 수 없음 (흐리게, 누름 없음) */
+  isDisabled?: boolean;
   onPress: () => void;
 }
 
 const ICON_SIZE = 18;
 
-/** 채움 버튼 2종 (민트 바탕 주 버튼, 회색 바탕 곁들이는 버튼). 부모가 넓이를 주면 그만큼 채움 */
-export function SbFilledButton({ label, trailingIconName, accessibilityLabel, tone = 'accent', onPress }: SbFilledButtonProps) {
+/** 채움 버튼 3종 (민트 바탕 주 버튼, 회색 바탕 곁들이는 버튼, 위험 색 지우는 버튼). 부모가 넓이를 주면 그만큼 채움 */
+export function SbFilledButton({ label, trailingIconName, accessibilityLabel, tone = 'accent', isDisabled = false, onPress }: SbFilledButtonProps) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   const isQuiet = tone === 'quiet';
-  const foregroundColor = isQuiet ? colors.label : colors.onAccent;
+  const isDestructive = tone === 'destructive';
+  const foregroundColor = toForegroundColor(colors, tone);
   return (
-    <SbPressable accessibilityLabel={accessibilityLabel ?? label} onPress={onPress}>
-      <View style={[styles.button, isQuiet && styles.quietButton]}>
+    <SbPressable
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: isDisabled }}
+      onPress={isDisabled ? undefined : onPress}>
+      <View style={[styles.button, isQuiet && styles.quietButton, isDestructive && styles.destructiveButton, isDisabled && styles.disabledButton]}>
         <SbText variant="button" color={foregroundColor} numberOfLines={sbMaximumLines.singleLine}>
           {label}
         </SbText>
@@ -36,6 +42,12 @@ export function SbFilledButton({ label, trailingIconName, accessibilityLabel, to
       </View>
     </SbPressable>
   );
+}
+
+/** 버튼 종류 > 글자·아이콘 색 */
+function toForegroundColor(colors: SbColors, tone: SbFilledButtonProps['tone']): string {
+  if (tone === 'quiet') return colors.label;
+  return tone === 'destructive' ? colors.onDestructive : colors.onAccent;
 }
 
 const createStyles = (colors: SbColors) =>
@@ -52,4 +64,6 @@ const createStyles = (colors: SbColors) =>
       backgroundColor: colors.accent,
     },
     quietButton: { backgroundColor: colors.surfaceRaised },
+    destructiveButton: { backgroundColor: colors.severityCritical },
+    disabledButton: { opacity: sbOpacity.disabled },
   });

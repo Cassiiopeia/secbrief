@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
@@ -5,6 +6,7 @@ import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing, toSbArticle
 import { SbArticleCover } from './sb-article-image';
 import { SbArticleFootnote } from './sb-article-footnote';
 import { SbArticleKicker, type SbArticleKickerContent } from './sb-article-kicker';
+import { SbCardMetaAction } from './sb-card-meta-action';
 import { type SbArticleSecondaryLine, SbArticleSecondaryLineText } from './sb-article-secondary-line';
 import { SbCvssGauge, type SbCvssGaugeValue } from './sb-cvss-gauge';
 import { SbPressable } from './sb-pressable';
@@ -29,6 +31,8 @@ interface SbHeadlineCardProps {
   cvss?: SbCvssGaugeValue;
   /** 이미 읽은 소식 (제목을 흐리게) */
   isRead?: boolean;
+  /** 머리 줄 오른쪽 끝 따로 누르는 버튼 (예: 저장, #240) */
+  metaAction?: ReactNode;
   accessibilityLabel: string;
   onPress: () => void;
 }
@@ -47,6 +51,7 @@ export function SbHeadlineCard({
   topicCover,
   cvss,
   isRead = false,
+  metaAction,
   accessibilityLabel,
   onPress,
 }: SbHeadlineCardProps) {
@@ -65,7 +70,7 @@ export function SbHeadlineCard({
           )}
         </View>
         <View style={styles.body}>
-          <SbArticleKicker kicker={kicker} />
+          <SbArticleKicker kicker={kicker} hasTrailingAction={metaAction !== undefined} />
           <SbText
             variant={isRail ? 'streamTitle' : 'headline'}
             color={toSbArticleTitleColor(colors, isRead)}
@@ -76,6 +81,11 @@ export function SbHeadlineCard({
           {footnote !== undefined && <SbArticleFootnote text={footnote} />}
         </View>
       </SbPressable>
+      {metaAction !== undefined && (
+        <SbCardMetaAction placement={isRail ? 'railCover' : 'wideCover'}>
+          {metaAction}
+        </SbCardMetaAction>
+      )}
     </View>
   );
 }

@@ -10,8 +10,8 @@ import kr.suhsaechan.secbrief.operation.health.HealthSeverity;
 import org.springframework.stereotype.Component;
 
 /**
- * 수집 실패 반복 (SOURCE_COLLECT_FAILING): 형식 오류·배포 중단을 뺀 실패가 연속 N회 (2N 이상 심각)
- * 또는 24시간 시도 6회 이상에서 실패율 >= max(50%, 14일 기준 실패율 + 30%p) (드문드문 실패)
+ * 수집 실패 반복 (SOURCE_COLLECT_FAILING): 배포 중단을 뺀 실패(응답 오류·시간 초과·형식 읽기 실패)가 연속 N회 > 알림 (2N 이상 심각)
+ * 또는 24시간 시도 6회 이상에서 실패율 >= max(50%, 14일 기준 실패율 + 30%p) (드문드문 실패, 형식 오류 제외, 화면 표시만 #293)
  */
 @Component
 public class SourceCollectFailingMonitor extends SourceHealthMonitor {
@@ -66,7 +66,7 @@ public class SourceCollectFailingMonitor extends SourceHealthMonitor {
         boolean isFailureRateHigh = statistics.attemptCountLastDay() >= MINIMUM_ATTEMPT_COUNT_FOR_RATE
                 && statistics.failureRateLastDay() >= alarmFailureRate;
         if (isFailureRateHigh) {
-            return HealthCheckResult.abnormal(snapshot.sourceCode(), snapshot.displayName(), HealthSeverity.WARNING,
+            return HealthCheckResult.abnormalWithoutAlert(snapshot.sourceCode(), snapshot.displayName(), HealthSeverity.WARNING,
                     "24시간 동안 수집 " + statistics.attemptCountLastDay() + "회 중 " + statistics.failureCountLastDay()
                             + "회 실패했어요 (" + lastCause + ").", evidence);
         }
@@ -75,25 +75,32 @@ public class SourceCollectFailingMonitor extends SourceHealthMonitor {
                 evidence);
     }
 
-    // 최신부터 성공 전까지 센 실패 (배포 중단·형식 오류는 건너뜀)
+    // 최신부터 성공 전까지 센 실패 (배포 중단은 건너뜀)
     static int countConsecutiveFailures(List<SourceCollectRunSample> recentRuns) {
         int failureCount = 0;
         for (SourceCollectRunSample run : recentRuns) {
             if (run.isSuccess()) {
                 break;
             }
-            if (run.isCountedFailure()) {
+            if (!run.isInterrupted()) {
                 failureCount++;
             }
         }
         return failureCount;
     }
 
-    // 마지막 실패의 원인 글: 응답 코드가 있으면 "응답 403", 없으면 "연결 실패·시간 초과"
+    // 마지막 실패의 원인 글: 형식 오류 > "형식 읽기 실패", 응답 코드 > "응답 403", 그 외 "연결 실패·시간 초과"
     private static Optional<String> findLastFailureCause(List<SourceCollectRunSample> recentRuns) {
         return recentRuns.stream()
-                .filter(SourceCollectRunSample::isCountedFailure)
+                .filter(run -> !run.isSuccess() && !run.isInterrupted())
                 .findFirst()
-                .map(run -> run.httpStatus() != null ? "응답 " + run.httpStatus() : "연결 실패·시간 초과");
+                .map(SourceCollectFailingMonitor::toFailureCause);
+    }
+
+    private static String toFailureCause(SourceCollectRunSample run) {
+        if (run.isFormatError()) {
+            return "형식 읽기 실패";
+        }
+        return run.httpStatus() != null ? "응답 " + run.httpStatus() : "연결 실패·시간 초과";
     }
 }

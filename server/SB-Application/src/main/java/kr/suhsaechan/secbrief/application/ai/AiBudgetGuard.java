@@ -48,6 +48,20 @@ public class AiBudgetGuard {
         return new AiMonthlyBudgetStatus(monthCostUsd, monthlyBudgetUsd, isExhausted);
     }
 
+    /**
+     * 하루 예산에 닿았는지 (감시용, 로그 없음. 끔(-1)·집계 실패는 false)
+     */
+    public boolean isDailyBudgetReached() {
+        try {
+            BigDecimal dailyBudgetUsd = systemConfigService.getDecimal(ConfigKey.AI_DAILY_BUDGET_USD);
+            return dailyBudgetUsd.signum() >= 0
+                    && aiCallLogQueryService.summarizeToday().totalEstimatedCostUsd().compareTo(dailyBudgetUsd) >= 0;
+        } catch (RuntimeException exception) {
+            log.warn("[ai budget] check failed, passing : cause={}", exception.getClass().getSimpleName());
+            return false;
+        }
+    }
+
     // 예산 확인을 끈 달(-1)은 집계하지 않음
     private boolean isMonthlyBudgetExhausted() {
         if (systemConfigService.getDecimal(ConfigKey.AI_MONTHLY_BUDGET_USD).signum() < 0) {

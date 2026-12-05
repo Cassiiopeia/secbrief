@@ -79,7 +79,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     // 보관 기간 지난 긴급 알림 기록 정리 (묶인 기사·보류 푸시는 DB 가 함께 지움)
     @Modifying
-    @Query(nativeQuery = true, value = "delete from notification where kind in ('ALERT', 'DIGEST', 'PAPER_DIGEST') and created_at < :createdBefore")
+    @Query(nativeQuery = true, value = "delete from notification where kind in ('ALERT', 'DIGEST', 'PAPER_DIGEST', 'FOLLOWED_STORY_UPDATE') and created_at < :createdBefore")
     int deleteAlertsCreatedBefore(@Param("createdBefore") Instant createdBefore);
 
     // 기록별 받은 기기 수 더하기 (#148, 엔티티에 없는 열이라 한 줄 update)

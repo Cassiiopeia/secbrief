@@ -41,7 +41,28 @@ public enum ApiUsageGroup {
     PUSH_FAILED("푸시 발송 실패", ApiUsageKind.PUSH_DELIVERY),
     PUSH_DEVICE_UNREGISTERED("무효 기기 (지움)", ApiUsageKind.PUSH_DELIVERY),
     PUSH_HELD("방해 금지로 보류", ApiUsageKind.PUSH_DELIVERY),
-    PUSH_RECEIPT_FAILED("접수증 전달 실패", ApiUsageKind.PUSH_DELIVERY);
+    PUSH_RECEIPT_FAILED("접수증 전달 실패", ApiUsageKind.PUSH_DELIVERY),
+    // 리텐션 (#127): 앱이 보낸 사용 이벤트 (POST /api/v1/usage-events), 좋아요 속도 제한 거부
+    ARTICLE_SAVE("저장", ApiUsageKind.RETENTION),
+    ARTICLE_UNSAVE("저장 풀기", ApiUsageKind.RETENTION),
+    SUBSCRIBE_PILL_SHOWN("알림 받기 알약 보임", ApiUsageKind.RETENTION),
+    SUBSCRIBE_PILL_TAPPED("알림 받기 알약 누름", ApiUsageKind.RETENTION),
+    LOGIN_PROMPT_SHOWN("로그인 안내 보임", ApiUsageKind.RETENTION),
+    LOGIN_PROMPT_SHOWN_FROM_SAVE("로그인 안내 보임 (저장)", ApiUsageKind.RETENTION),
+    LOGIN_PROMPT_SHOWN_FROM_LIKE("로그인 안내 보임 (좋아요)", ApiUsageKind.RETENTION),
+    LOGIN_PROMPT_SHOWN_FROM_FOLLOW("로그인 안내 보임 (관심 있어요)", ApiUsageKind.RETENTION),
+    LOGIN_PROMPT_DISMISSED("로그인 안내 닫음", ApiUsageKind.RETENTION),
+    REACTION_RATE_LIMITED("좋아요 속도 제한", ApiUsageKind.RETENTION),
+    // 계정 (#127): 서버가 셈 (가입·로그인·삭제·인증 실패), Apple 토큰 철회 실패는 앱이 보냄
+    ACCOUNT_SIGN_UP("가입", ApiUsageKind.ACCOUNT),
+    ACCOUNT_SIGN_IN("로그인", ApiUsageKind.ACCOUNT),
+    ACCOUNT_DELETE("계정 삭제", ApiUsageKind.ACCOUNT),
+    ACCOUNT_AUTH_FAILED("인증 실패", ApiUsageKind.ACCOUNT),
+    ACCOUNT_APPLE_REVOKE_FAILED("Apple 연결 끊기 실패", ApiUsageKind.ACCOUNT),
+    ACCOUNT_KAKAO_TOKEN_ISSUED("카카오 토큰 발급", ApiUsageKind.ACCOUNT),
+    ACCOUNT_KAKAO_TOKEN_REJECTED("카카오 토큰 거부", ApiUsageKind.ACCOUNT),
+    ACCOUNT_PROVIDER_CLEANUP_FAILED("삭제 후처리 실패", ApiUsageKind.ACCOUNT),
+    PUSH_UNLINK_KEY_MISMATCH("기기 해제 키 불일치", ApiUsageKind.ACCOUNT);
 
     // 집계 대상 경로 앞부분 (그 밖의 경로는 세지 않음: 상태 확인 등)
     private static final String API_PATH_PREFIX = "/api/v1/";
@@ -49,6 +70,8 @@ public enum ApiUsageGroup {
     private static final String ARTICLE_SEGMENT = "articles";
     private static final String ARTICLE_SEARCH_SEGMENT = "search";
     private static final String ARTICLE_IMAGE_SEGMENT = "image";
+    // 저장한 소식 묶음 조회 (#127): 상세 화면 요청이 아니라 세지 않음
+    private static final String ARTICLE_BY_IDS_SEGMENT = "by-ids";
     // 알림 점 확인 (앱을 열 때마다 불림): 화면 요청이 아니라 세지 않음
     private static final String NOTIFICATION_LATEST_SEGMENT = "latest";
 
@@ -96,12 +119,15 @@ public enum ApiUsageGroup {
         };
     }
 
-    // articles > 목록, articles/search > 검색, articles/{번호} > 상세, articles/{번호}/image > 이미지
+    // articles > 목록, articles/search > 검색, articles/{번호} > 상세, articles/{번호}/image > 이미지 (by-ids·좋아요는 세지 않음)
     private static Optional<ApiUsageGroup> fromArticleSegments(String[] segments) {
         if (segments.length == 1) {
             return Optional.of(ARTICLE_LIST);
         }
         if (segments.length == 2) {
+            if (ARTICLE_BY_IDS_SEGMENT.equals(segments[1])) {
+                return Optional.empty();
+            }
             return Optional.of(ARTICLE_SEARCH_SEGMENT.equals(segments[1]) ? SEARCH : ARTICLE_DETAIL);
         }
         return segments.length == 3 && ARTICLE_IMAGE_SEGMENT.equals(segments[2])

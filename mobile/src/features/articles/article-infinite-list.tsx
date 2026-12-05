@@ -18,6 +18,7 @@ import {
 } from '@/design';
 
 import { useAdReadiness } from '../ads/ad-readiness-store';
+import { useAdSmokeAutoScroll } from '../ads/ad-smoke-auto-drive';
 import { type FeedCell, toFeedCellsWithAds } from '../ads/feed-ad-slots';
 import { FeedNativeAd } from '../ads/feed-native-ad';
 import type { TagCatalogIndex } from '../catalog/tag-catalog-view';
@@ -112,6 +113,7 @@ export function ArticleInfiniteList({
         ),
   }));
   const cells = toFeedCellsWithAds(articleCells, hasFeedAds && canRequestAds);
+  const listRef = useAdSmokeAutoScroll<FeedCell<ArticleListCell>>(cells.findIndex((cell) => cell.kind === 'ad'));
 
   const onEndReached = () => {
     // 이미 불러오는 중이거나 앞 N건만 보이는 동안은 다시 부르지 않음
@@ -122,6 +124,7 @@ export function ArticleInfiniteList({
 
   return (
     <SbVirtualList
+      ref={listRef}
       data={cells}
       keyExtractor={toCellKey}
       getItemType={(cell) => (cell.kind === 'ad' ? AD_CELL_TYPE : cell.item.presentation)}

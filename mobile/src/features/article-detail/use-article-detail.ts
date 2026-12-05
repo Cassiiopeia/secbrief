@@ -6,6 +6,7 @@ import { fetchArticleDetail } from '@/data/sources/article-detail-source';
 import type { ArticleRowView } from '../articles/article-row-view';
 import { toArticlePreviewQueryKey } from '../articles/use-article-opener';
 import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
+import { toArticleDetailQueryKey } from './article-detail-query-key';
 import { toArticleDetailView } from './article-detail-view';
 import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 
@@ -19,7 +20,7 @@ export function useArticleDetail(articleId: string) {
   useTagCatalogIndex();
   const previewArticle = queryClient.getQueryData<ArticleRowView>(toArticlePreviewQueryKey(articleId));
   const detailQuery = useQuery({
-    queryKey: ['articles', 'detail', articleId],
+    queryKey: toArticleDetailQueryKey(articleId),
     queryFn: () => fetchArticleDetail(articleId),
     select: (detail) => toArticleDetailView(detail, new Date()),
     staleTime: QUERY_STALE_MILLISECONDS.detail,

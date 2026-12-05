@@ -28,6 +28,8 @@ import {
 
 import { toOriginalTitleAccessibilityLabel } from '../articles/article-labels';
 import { type ArticleRowView, toBadgesWithoutImplied } from '../articles/article-row-view';
+import { useIsAccountFeatureAvailable } from '../account/use-sign-in-options';
+import { ArticleLikeButton, ArticleSaveButton } from '../article-reactions/article-reaction-buttons';
 import { copyOriginalArticleLink } from '../articles/copy-original-article-link';
 import { openOriginalArticle } from '../articles/open-original-article';
 import { useMarkArticleRead } from '../articles/use-read-articles';
@@ -37,6 +39,7 @@ import { ARTICLE_DETAIL_FOCUSES, type ArticleDetailFocus } from '../navigation/a
 import { goBackOrHome } from '../navigation/go-back-or-home';
 import { NotFoundState } from '../navigation/not-found-state';
 import { ArticleDetailBrief } from './article-detail-brief';
+import { ORIGINAL_ARTICLE_LINK_LABEL } from './article-briefing-view';
 import { toArticleShareContent, toOriginalButtonAccessibilityLabel, toOriginalButtonLabel } from './article-detail-view';
 import { useArticleDetail } from './use-article-detail';
 
@@ -56,6 +59,8 @@ export function ArticleDetailScreen() {
   const { scrollViewRef, onBriefLayout, onTargetLayout } = useFocusScroll(toArticleDetailFocus(focus));
   // 큰 글자면 원문 버튼 문구를 더 일찍 줄임 (#119)
   const originalButtonFontScale = useSbFontScale('button');
+  // 계정 기능이 열려 있으면 아래 줄은 원문 보기·좋아요·저장·공유, 원문 링크 복사는 머리의 출처 줄로 (#240)
+  const isAccountFeatureAvailable = useIsAccountFeatureAvailable();
 
   // 화면을 연 것으로 읽음 처리 (기기에만 저장)
   useEffect(() => {
@@ -66,14 +71,14 @@ export function ArticleDetailScreen() {
     <SbScreen>
       <SbScreenHeader title={article?.kindLabel} backAccessibilityLabel={BACK_ACCESSIBILITY_LABEL} onBackPress={goBackOrHome} />
       <ScrollView ref={scrollViewRef} contentContainerStyle={styles.content}>
-        {article !== undefined && <ArticleDetailHeading article={article} />}
+        {article !== undefined && <ArticleDetailHeading article={article} hasLinkCopyButton={isAccountFeatureAvailable} />}
         <View onLayout={onBriefLayout}>{renderBrief()}</View>
       </ScrollView>
       {article !== undefined && (
         <SbBottomActionBar
           primaryAction={
             <SbFilledButton
-              label={toOriginalButtonLabel(article, originalButtonFontScale)}
+              label={isAccountFeatureAvailable ? ORIGINAL_ARTICLE_LINK_LABEL : toOriginalButtonLabel(article, originalButtonFontScale)}
               accessibilityLabel={toOriginalButtonAccessibilityLabel(article)}
               trailingIconName="open-in-new"
               onPress={() => openOriginalArticle(article.originalUrl)}
@@ -81,11 +86,14 @@ export function ArticleDetailScreen() {
           }
           secondaryAction={
             <>
-              <SbIconButton
-                iconName="link"
-                accessibilityLabel="원문 링크 복사"
-                onPress={() => void copyOriginalArticleLink(article.originalUrl)}
-              />
+              {isAccountFeatureAvailable ? (
+                <>
+                  <ArticleLikeButton articleId={article.id} likeCount={detailQuery.data?.likeCount} viewer={detailQuery.data?.viewer} />
+                  <ArticleSaveButton articleId={article.id} />
+                </>
+              ) : (
+                <LinkCopyButton originalUrl={article.originalUrl} />
+              )}
               <SbIconButton
                 iconName="ios-share"
                 accessibilityLabel="공유하기"
@@ -147,7 +155,7 @@ function useFocusScroll(focus: ArticleDetailFocus | undefined) {
  * 상세 머리: (대표 이미지 + CVSS 게이지) > 배지(종류는 화면 제목에 있어 생략) > 제목 > (원문 제목) > 출처·게시일 > 해시태그
  * 이미지가 없거나 못 불러오면 그림 자리 없이 배지부터 (CVSS 게이지는 배지 위)
  */
-function ArticleDetailHeading({ article }: { article: ArticleRowView }) {
+function ArticleDetailHeading({ article, hasLinkCopyButton }: { article: ArticleRowView; hasLinkCopyButton: boolean }) {
   const { colors } = useSbTheme();
   const { shownImageUrl, onImageFailed } = useSbArticleImageState(article.imageUrl);
   return (
@@ -173,16 +181,28 @@ function ArticleDetailHeading({ article }: { article: ArticleRowView }) {
         {article.originalTitle !== undefined && (
           <SbOriginalTitleLine originalTitle={article.originalTitle} accessibilityLabel={toOriginalTitleAccessibilityLabel(article.originalTitle)} />
         )}
-        <SbText variant="timeLabel" color={colors.tertiaryLabel}>
-          {article.metaLabel}
-        </SbText>
+        <View style={styles.metaRow}>
+          <View style={styles.metaText}>
+            <SbText variant="timeLabel" color={colors.tertiaryLabel}>
+              {article.metaLabel}
+            </SbText>
+          </View>
+          {hasLinkCopyButton && <LinkCopyButton originalUrl={article.originalUrl} />}
+        </View>
         <SbHashtagChips hashtags={article.hashtags} toAccessibilityLabel={toHashtagAccessibilityLabel} onHashtagPress={openKeywordArticles} />
       </View>
     </View>
   );
 }
 
+function LinkCopyButton({ originalUrl }: { originalUrl: string }) {
+  return <SbIconButton iconName="link" accessibilityLabel="원문 링크 복사" onPress={() => void copyOriginalArticleLink(originalUrl)} />;
+}
+
 const styles = StyleSheet.create({
+  // 링크 복사 버튼(터치 영역 44)이 줄 간격을 벌리지 않게 위아래 상쇄
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.small },
+  metaText: { flex: 1 },
   // 오류 안내가 남은 높이 가운데에 오도록
   content: { flexGrow: 1, paddingBottom: sbSpacing.large },
   cover: {

@@ -92,6 +92,8 @@ export const sbMotion = {
   /** 알림 막대(저장 확인, 새로고침 결과): 위에서 내려오는 스프링, 보이는 시간, 사라지는 시간, 시작 위치 */
   toastSpring: sbSpring.gentle,
   toastVisibleMilliseconds: 2200,
+  // 동작 버튼(되돌리기 등)이 있는 막대는 누를 시간을 더 줌 (#127)
+  toastWithActionVisibleMilliseconds: 4000,
   toastHideMilliseconds: sbDuration.short,
   toastOffset: 28,
   /** 아래 시트 (#138 거르기): 올라오는 스프링(가림막도 함께 짙어짐), 내려가는 시간·곡선 (가림막 짙기는 색 토큰 scrim) */

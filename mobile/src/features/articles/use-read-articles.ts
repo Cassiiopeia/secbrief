@@ -3,11 +3,12 @@ import { useCallback } from 'react';
 
 import { readReadArticleIds, saveReadArticleIds } from '@/data/sources/read-article-storage';
 
+import { sendAccountReadArticlesIfSignedIn } from '../account/account-interest-sync';
 import { toReadArticleIdsWith, toReadArticleIdsWithAll } from './read-article-ids';
 import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 
 // React Query 캐시 키: 기기에 저장된 읽은 기사 ID
-const READ_ARTICLE_IDS_QUERY_KEY = ['read-article-ids'] as const;
+export const READ_ARTICLE_IDS_QUERY_KEY = ['read-article-ids'] as const;
 const NO_READ_ARTICLE_IDS: string[] = [];
 
 /** 읽은 기사 ID 묶음 (기기 저장값, 앱이 켜져 있는 동안 캐시). 목록에서 읽은 소식을 흐리게 보여 줄 때 씀 */
@@ -26,6 +27,7 @@ export function useMarkArticleRead(): (articleId: string) => void {
         .ensureQueryData({ queryKey: READ_ARTICLE_IDS_QUERY_KEY, queryFn: readReadArticleIds })
         .then((readArticleIds) => {
           if (readArticleIds[readArticleIds.length - 1] === articleId) return;
+          if (!readArticleIds.includes(articleId)) sendAccountReadArticlesIfSignedIn([articleId]);
           const nextReadArticleIds = toReadArticleIdsWith(readArticleIds, articleId);
           queryClient.setQueryData(READ_ARTICLE_IDS_QUERY_KEY, nextReadArticleIds);
           return saveReadArticleIds(nextReadArticleIds);
@@ -45,6 +47,7 @@ export function useMarkArticlesRead(): (articleIds: string[]) => void {
         .ensureQueryData({ queryKey: READ_ARTICLE_IDS_QUERY_KEY, queryFn: readReadArticleIds })
         .then((readArticleIds) => {
           const nextReadArticleIds = toReadArticleIdsWithAll(readArticleIds, articleIds);
+          sendAccountReadArticlesIfSignedIn(articleIds.filter((articleId) => !readArticleIds.includes(articleId)));
           queryClient.setQueryData(READ_ARTICLE_IDS_QUERY_KEY, nextReadArticleIds);
           return saveReadArticleIds(nextReadArticleIds);
         })

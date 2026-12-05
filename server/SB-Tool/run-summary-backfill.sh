@@ -28,7 +28,8 @@ PREFER_IPV4=${PREFER_IPV4:-true}
 # 대상 조건: 한 줄 결론이 없는 행. to_jsonb 로 읽어 브리핑 열이 아직 없는 DB(V0.8.0 이전)에서도 같은 SQL 이 동작 (그때는 모든 행)
 EXPORT_SQL="select row_to_json(t) from (
   select a.id, a.title, a.region, a.kind, a.topic, s.code as source_code, s.display_name as source_display_name,
-         s.feed_format, s.feed_url, a.original_url, a.cve_id, a.published_at, a.summary_status, a.source_text
+         s.feed_format, s.feed_url, a.original_url, a.cve_id, a.published_at, a.summary_status, a.source_text,
+         to_jsonb(a) ->> 'source_facts' as source_facts
     from article a join source s on s.id = a.source_id
    where to_jsonb(a) ->> 'summary_one_line' is null
    order by a.id) t;"

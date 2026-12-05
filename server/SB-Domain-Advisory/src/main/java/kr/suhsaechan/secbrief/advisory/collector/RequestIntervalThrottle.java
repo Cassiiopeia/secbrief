@@ -39,6 +39,13 @@ public class RequestIntervalThrottle {
         lastRequestedAt = now;
     }
 
+    /**
+     * 실패한 요청을 다시 보내기 전 추가 대기 (대기 중 인터럽트는 EXTERNAL_API_ERROR)
+     */
+    public void backOff(Duration delay) {
+        sleepFor(delay);
+    }
+
     private void sleepFor(Duration duration) {
         try {
             sleeper.sleep(duration);

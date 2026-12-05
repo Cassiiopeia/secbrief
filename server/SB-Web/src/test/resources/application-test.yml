@@ -55,3 +55,6 @@ secbrief:
   paper:
     # 논문 수집·요약·트렌드·묶음은 테스트가 서비스를 직접 부름 (실제 출처·AI 호출 방지)
     enabled: false
+  account:
+    # 장기 미사용 삭제는 테스트가 서비스를 직접 부름
+    cleanup-enabled: false

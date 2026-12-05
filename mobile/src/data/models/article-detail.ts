@@ -59,6 +59,17 @@ export interface ArticleDetail {
   epss?: ArticleEpss;
   /** 같은 사건 보도 (#163, 대표 먼저 > 최신순, 자기 자신 제외). 묶음 없음·이전 서버면 빈 배열 */
   storyArticles: StoryArticle[];
+  /** 좋아요 수 (#127, 0 이상). 이 필드가 생기기 전 서버면 없음 */
+  likeCount?: number;
+  /** 로그인한 계정의 반응 상태 (#240, 로그아웃·이전 서버면 없음) */
+  viewer?: ArticleViewer;
+}
+
+/** 기사를 보는 계정의 반응 상태 */
+export interface ArticleViewer {
+  isSaved: boolean;
+  isLiked: boolean;
+  isFollowing: boolean;
 }
 
 /** 같은 사건 보도 1건: 기사 + 묶음 대표인지 */

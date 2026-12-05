@@ -6,6 +6,7 @@
 #
 # 입력
 #   apk_artifact_name: 확인할 릴리스 APK 가 든 아티팩트 이름 (x86_64 네이티브 라이브러리 포함 필수)
+#   is_ad_smoke: 광고 경로 확인 (#231, 광고 확인 전용 빌드 APK 만): 소식 탭 > 광고 자리 스크롤 > 광고 그려짐 > 대기. 기본 false (업로드 게이트)
 # ===================================================================
 
 name: PROJECT-REACT-NATIVE-EXPO-ANDROID-RELEASE-SMOKE
@@ -17,6 +18,11 @@ on:
         description: "확인할 릴리스 APK 아티팩트 이름"
         required: true
         type: string
+      is_ad_smoke:
+        description: "광고 경로 확인 (광고 확인 전용 빌드)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -31,7 +37,7 @@ env:
 
 jobs:
   launch-release-apk:
-    name: 릴리스 APK 실행 확인
+    name: ${{ inputs.is_ad_smoke && '광고 경로 실행 확인' || '릴리스 APK 실행 확인' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -68,17 +74,20 @@ jobs:
         with:
           api-level: ${{ env.EMULATOR_API_LEVEL }}
           arch: x86_64
-          target: google_apis
+          # 광고 확인은 Play 스토어 이미지: 스토어 없는 이미지는 SDK 가 테스트 네이티브(앱 설치) 광고를 거부
+          target: ${{ inputs.is_ad_smoke && 'google_apis_playstore' || 'google_apis' }}
           force-avd-creation: false
+          # 광고 확인은 목록·광고 칸이 보이는 화면 크기로 (스크립트는 크기를 가정하지 않음)
+          profile: ${{ inputs.is_ad_smoke && 'pixel_2' || '' }}
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: bash .github/scripts/android_release_smoke_launch.sh "${{ steps.apk_path.outputs.path }}" "${{ env.ANDROID_PACKAGE_NAME }}" "${{ env.LAUNCH_WAIT_SECONDS }}" "$GITHUB_WORKSPACE/smoke-result"
+          script: bash .github/scripts/${{ inputs.is_ad_smoke && 'android_ad_smoke_launch.sh' || 'android_release_smoke_launch.sh' }} "${{ steps.apk_path.outputs.path }}" "${{ env.ANDROID_PACKAGE_NAME }}" "${{ env.LAUNCH_WAIT_SECONDS }}" "$GITHUB_WORKSPACE/smoke-result"
 
       - name: 실행 기록 올리기 (성공·실패 공통)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: release-smoke-result-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ inputs.is_ad_smoke && 'ad' || 'release' }}-smoke-result-${{ github.run_id }}-${{ github.run_attempt }}
           path: smoke-result
           if-no-files-found: ignore
           retention-days: 7

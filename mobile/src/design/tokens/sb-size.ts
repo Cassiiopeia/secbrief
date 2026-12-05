@@ -20,6 +20,16 @@ export const sbSize = {
   stateIllustration: 136,
   /** 행·입력창 안 아이콘 (돋보기, 지우기, 오른쪽 화살표) */
   rowIcon: 20,
+  /** 카드 머리 줄 높이 (오른쪽 끝 버튼이 있을 때, 상태 배지 높이) */
+  metaLine: 22,
+  /** 가운데 안내의 그림 판 한 변 / 안 아이콘 (#241 프로필 안내, 계정 삭제 결과) */
+  emblem: 96,
+  emblemIcon: 40,
+  /** 계정 머리의 공급자 로고 원 / 안 로고 (#241) */
+  providerAvatar: 64,
+  providerAvatarLogo: 28,
+  /** 확인 체크 칸 한 변 */
+  checkBox: 24,
   /** 안 본 글 점 (알림 종, 알림함 칸·줄), 한 줄 행 심각도 점 */
   unreadDot: 8,
   /** 오늘 새 소식 띠의 건수 타일 너비·최소 높이 (#93) */

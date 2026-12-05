@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import kr.suhsaechan.secbrief.application.health.HealthMonitorRegistry;
 import kr.suhsaechan.secbrief.common.review.ReviewItem;
 import kr.suhsaechan.secbrief.common.review.ReviewItemRepository;
 import kr.suhsaechan.secbrief.operation.alert.OperatorAlertDispatch;
@@ -20,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 운영자 알림 기록 트랜잭션 묶음: 보낼 기록 읽기(새 감지·재알림, 회복), 한 시간 보낸 수, 보낸 기록 + 감지 기록 알림 시각 반영
- * 보낼 기록 = 진행 중 + 검토 큐 대상이 대기(확인·무시 안 함) + 쿨다운 지남. 발송(외부 호출)은 트랜잭션 밖
+ * 보낼 기록 = 진행 중 + 검토 큐 대상이 대기(확인·무시 안 함) + 다시 알릴 때가 됨 (감시 항목별 규칙). 발송(외부 호출)은 트랜잭션 밖
  */
 @Component
 @RequiredArgsConstructor
@@ -28,6 +29,7 @@ public class OperatorAlertDispatchRecorder {
 
     private static final Duration HOURLY_LIMIT_WINDOW = Duration.ofHours(1);
 
+    private final HealthMonitorRegistry healthMonitorRegistry;
     private final HealthIncidentRepository healthIncidentRepository;
     private final ReviewItemRepository reviewItemRepository;
     private final OperatorAlertDispatchRepository operatorAlertDispatchRepository;
@@ -35,7 +37,8 @@ public class OperatorAlertDispatchRecorder {
     @Transactional(readOnly = true)
     public List<HealthIncident> findDueIncidents(Instant now, Duration cooldown) {
         List<HealthIncident> cooledIncidents = healthIncidentRepository.findByResolvedAtIsNullOrderByLastSeenAtDesc().stream()
-                .filter(incident -> incident.isNotificationCooldownOver(now, cooldown))
+                .filter(incident -> !healthMonitorRegistry.isRenotificationBlocked(incident.getMonitorCode(),
+                        incident.getLastNotifiedAt(), now, cooldown))
                 .toList();
         Set<Long> pendingReviewItemIds = reviewItemRepository.findAllById(cooledIncidents.stream()
                         .map(HealthIncident::getReviewItemId).filter(Objects::nonNull).toList()).stream()

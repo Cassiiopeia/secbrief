@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.web.sourcechange;
 
+import kr.suhsaechan.secbrief.advisory.constant.CollectStatus;
+import static org.mockito.ArgumentMatchers.endsWith;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -46,6 +48,7 @@ import kr.suhsaechan.secbrief.advisory.dto.TodayResponse;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
 import kr.suhsaechan.secbrief.application.sourcechange.EpssRefreshService;
 import kr.suhsaechan.secbrief.application.sourcechange.NvdChangeTrackService;
+import kr.suhsaechan.secbrief.application.sourcechange.NvdVersionRangeBackfillService;
 import kr.suhsaechan.secbrief.application.summary.ArticleSummaryProcessService;
 import kr.suhsaechan.secbrief.application.summary.ArticleSummaryResultRecorder;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
@@ -93,6 +96,8 @@ class SourceChangeTrackingFlowTest extends PostgresContainerTestSupport {
     @Autowired
     private EpssRefreshService epssRefreshService;
     @Autowired
+    private NvdVersionRangeBackfillService nvdVersionRangeBackfillService;
+    @Autowired
     private ArticleSaveService articleSaveService;
     @Autowired
     private ArticleRepository articleRepository;
@@ -129,6 +134,52 @@ class SourceChangeTrackingFlowTest extends PostgresContainerTestSupport {
         articleChangeRepository.deleteAll();
         articleRepository.deleteAll();
         nvdSource = sourceRepository.findByCode(SourceCode.NVD).orElseThrow();
+    }
+
+    @Test
+    void fillsAffectedVersionRangesOnceWithoutChangeHistory() {
+        Long articleId = saveSummarizedNvdArticle(DESCRIPTION, "9.3", "4.0");
+        when(feedHttpClient.fetch(startsWith(nvdSource.getFeedUrl()))).thenReturn(toNvdPage(
+                toNvdCve(TRACKED_CVE_ID, "2026-11-24T00:00:00.000", "2026-11-28T10:00:00.000", "Analyzed",
+                        "Visforms before 5.6.5 does not escape input placeholders.",
+                        "9.3", "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:N/A:L", "CRITICAL", "CWE-89")));
+
+        nvdVersionRangeBackfillService.backfillOnce();
+        nvdVersionRangeBackfillService.backfillOnce();
+
+        Article article = articleRepository.findById(articleId).orElseThrow();
+        assertThat(article.getSourceFacts()).extracting(fact -> fact.label() + "=" + fact.value())
+                .contains(SourceFactLabel.AFFECTED_VERSION_RANGE + "=< 5.6.5");
+        // 점수 등 다른 값과 변경 이력은 그대로, 두 번째 호출은 요청하지 않음
+        assertThat(article.getCvssScore()).isEqualByComparingTo("9.3");
+        assertThat(articleChangeRepository.findAll()).isEmpty();
+        assertThat(sourceChangeCheckRepository.findAll()).extracting(SourceChangeCheck::getCheckKind)
+                .containsExactly(SourceChangeCheckKind.NVD_VERSION_RANGE);
+        verify(feedHttpClient).fetch(startsWith(nvdSource.getFeedUrl()));
+    }
+
+    @Test
+    void resumesVersionRangeBackfillFromFailedPage() {
+        saveSummarizedNvdArticle(DESCRIPTION, "9.3", "4.0");
+        // 2건 중 1쪽은 성공, 2쪽은 계속 실패 > 다음 실행은 2쪽부터
+        byte[] firstPage = toNvdPageAt(0, 1, 2, toNvdCve(TRACKED_CVE_ID, "2026-11-24T00:00:00.000", "2026-11-28T10:00:00.000",
+                "Analyzed", "Visforms before 5.6.5 does not escape input placeholders.",
+                "9.3", "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:N/A:L", "CRITICAL", "CWE-89"));
+        when(feedHttpClient.fetch(startsWith(nvdSource.getFeedUrl()))).thenReturn(firstPage)
+                .thenThrow(new CustomException(ErrorCode.EXTERNAL_API_ERROR, "status=503"));
+        nvdVersionRangeBackfillService.backfillOnce();
+
+        reset(feedHttpClient);
+        when(feedHttpClient.fetch(startsWith(nvdSource.getFeedUrl()))).thenReturn(toNvdPageAt(1, 1, 2,
+                toNvdCve(LATE_CRITICAL_CVE_ID, "2026-11-26T00:00:00.000", "2026-11-28T11:00:00.000", "Analyzed",
+                        "Example Gateway allows remote code execution.",
+                        "9.8", "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "CRITICAL", "CWE-94")));
+        nvdVersionRangeBackfillService.backfillOnce();
+
+        verify(feedHttpClient).fetch(endsWith("&startIndex=1"));
+        verify(feedHttpClient).fetch(anyString());
+        assertThat(sourceChangeCheckRepository.findAll()).extracting(SourceChangeCheck::getStatus)
+                .containsExactlyInAnyOrder(CollectStatus.FAILED, CollectStatus.SUCCESS);
     }
 
     @Test
@@ -323,6 +374,12 @@ class SourceChangeTrackingFlowTest extends PostgresContainerTestSupport {
         transactionTemplate.executeWithoutResult(status ->
                 articleRepository.findById(articleId).orElseThrow().getSummaryState().applyBrief(BRIEF));
         return articleId;
+    }
+
+    private static byte[] toNvdPageAt(int startIndex, int resultsPerPage, int totalResults, String cveJson) {
+        return """
+                {"resultsPerPage":%d,"startIndex":%d,"totalResults":%d,"vulnerabilities":[%s]}"""
+                .formatted(resultsPerPage, startIndex, totalResults, cveJson).getBytes(UTF_8);
     }
 
     private static byte[] toNvdPage(String... cveJsons) {

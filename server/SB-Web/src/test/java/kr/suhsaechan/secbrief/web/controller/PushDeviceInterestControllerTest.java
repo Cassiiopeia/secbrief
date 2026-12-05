@@ -49,7 +49,7 @@ class PushDeviceInterestControllerTest {
 
     @Test
     void togglesInterestAndReturnsFullSavedSettings() throws Exception {
-        given(alertInterestToggleService.toggleInterest(any())).willReturn(new PushDeviceResponse(List.of(AlertCategory.KEV),
+        given(alertInterestToggleService.toggleInterest(any(), any())).willReturn(new PushDeviceResponse(List.of(AlertCategory.KEV),
                 QuietHoursResponse.from(QuietHours.disabledByDefault()),
                 new InterestsResponse(List.of("fortinet", "ivanti"), List.of("network"), List.of()),
                 new DigestSettingsResponse(AlertDeliveryMode.DIGEST, LocalTime.of(8, 0))));
@@ -66,14 +66,14 @@ class PushDeviceInterestControllerTest {
                 .andExpect(jsonPath("$.data.digest.deliveryMode").value("DIGEST"))
                 .andExpect(jsonPath("$.data.digest.digestTime").value("08:00"));
         ArgumentCaptor<InterestToggleRequest> request = ArgumentCaptor.forClass(InterestToggleRequest.class);
-        verify(alertInterestToggleService).toggleInterest(request.capture());
+        verify(alertInterestToggleService).toggleInterest(request.capture(), any());
         assertThat(request.getValue().kind()).isEqualTo(InterestKind.PRODUCT);
         assertThat(request.getValue().isSubscribed()).isTrue();
     }
 
     @Test
     void returnsUnregisteredShapeWhenTurnedOff() throws Exception {
-        given(alertInterestToggleService.toggleInterest(any())).willReturn(
+        given(alertInterestToggleService.toggleInterest(any(), any())).willReturn(
                 PushDeviceResponse.unregistered(QuietHours.disabledByDefault(), DigestSettingsResponse.defaultSettings()));
 
         putInterest("""
@@ -90,7 +90,7 @@ class PushDeviceInterestControllerTest {
                 {"pushToken":"not-a-token","platform":"IOS","kind":"PRODUCT","code":"fortinet","isSubscribed":true}""")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
-        verify(alertInterestToggleService, never()).toggleInterest(any());
+        verify(alertInterestToggleService, never()).toggleInterest(any(), any());
     }
 
     @Test
@@ -100,7 +100,7 @@ class PushDeviceInterestControllerTest {
                 {"pushToken":"ExponentPushToken[abc]","platform":"IOS","kind":"PRODUCT","code":"Forti Net","isSubscribed":true}""")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
-        verify(alertInterestToggleService, never()).toggleInterest(any());
+        verify(alertInterestToggleService, never()).toggleInterest(any(), any());
     }
 
     @Test
@@ -114,7 +114,7 @@ class PushDeviceInterestControllerTest {
                 {"pushToken":"ExponentPushToken[abc]","code":"fortinet","isSubscribed":true}""")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
-        verify(alertInterestToggleService, never()).toggleInterest(any());
+        verify(alertInterestToggleService, never()).toggleInterest(any(), any());
     }
 
     @Test
@@ -127,7 +127,7 @@ class PushDeviceInterestControllerTest {
 
     @Test
     void returnsNotFoundForCodeMissingFromCatalog() throws Exception {
-        given(alertInterestToggleService.toggleInterest(any())).willThrow(new CustomException(ErrorCode.INTEREST_TAG_NOT_FOUND));
+        given(alertInterestToggleService.toggleInterest(any(), any())).willThrow(new CustomException(ErrorCode.INTEREST_TAG_NOT_FOUND));
 
         putInterest("""
                 {"pushToken":"ExponentPushToken[abc]","platform":"IOS","kind":"PRODUCT","code":"removed-product","isSubscribed":true}""")

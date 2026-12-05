@@ -271,6 +271,18 @@ describe('조회 캐시·긴 목록은 공통 지점 한 곳 (#142)', () => {
     expect(violations).toEqual([]);
   });
 
+  test('@react-native-kakao/* 는 data/sources/kakao-sign-in-client.ts 에서만 import 한다 (#239)', () => {
+    expect(listSourceFiles('').filter((file) => /from '@react-native-kakao\//.test(readSource(file)))).toEqual([
+      path.join('data', 'sources', 'kakao-sign-in-client.ts'),
+    ]);
+  });
+
+  test('@react-native-firebase/auth 는 data/sources/firebase-auth-client.ts 에서만 import 한다', () => {
+    expect(listSourceFiles('').filter((file) => /from '@react-native-firebase\/auth'/.test(readSource(file)))).toEqual([
+      path.join('data', 'sources', 'firebase-auth-client.ts'),
+    ]);
+  });
+
   test('@shopify/flash-list 는 design/components/sb-virtual-list.tsx 에서만 import 한다', () => {
     expect(listSourceFiles('').filter((file) => /from '@shopify\/flash-list'/.test(readSource(file)))).toEqual([
       path.join('design', 'components', 'sb-virtual-list.tsx'),

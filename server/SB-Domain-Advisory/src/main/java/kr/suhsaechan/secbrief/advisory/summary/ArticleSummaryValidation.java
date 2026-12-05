@@ -24,6 +24,19 @@ public record ArticleSummaryValidation(ArticleBrief acceptedBrief, String reject
         return acceptedBrief != null;
     }
 
+    /** 거부 이유가 한 줄 결론 길이뿐인지 (필수 필드 중 한 줄 결론만, 길이 초과로 걸림) */
+    public boolean isRejectedOnlyByLongOneLine() {
+        if (isAccepted()) {
+            return false;
+        }
+        boolean isWhatHappenedRejected = problems.stream()
+                .anyMatch(problem -> ArticleSummaryPrompt.WHAT_HAPPENED_FIELD.equals(problem.fieldName()));
+        boolean isOneLineTooLong = problems.stream()
+                .anyMatch(problem -> ArticleSummaryPrompt.ONE_LINE_FIELD.equals(problem.fieldName())
+                        && ArticleSummaryPolicy.REASON_TOO_LONG.equals(problem.reason()));
+        return !isWhatHappenedRejected && isOneLineTooLong;
+    }
+
     /** 걸린 곳 없이 통과했는지 (고쳐 쓸 필요 없음) */
     public boolean isClean() {
         return isAccepted() && problems.isEmpty();

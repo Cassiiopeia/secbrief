@@ -87,7 +87,7 @@ public final class SummaryEvaluationReport {
             return ArticleSummaryValidation.rejected("unreadable response", List.of());
         }
         BackfillTarget target = targetById.get(evaluationRow.path("id").asLong());
-        return ArticleSummaryPolicy.validate(target.title(), target.sourceText(),
+        return ArticleSummaryPolicy.validate(target.title(), target.sourceText(), target.sourceFacts(),
                 ArticleSummaryPrompt.toOutcome(firstDraft.toString()).brief());
     }
 

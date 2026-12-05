@@ -86,7 +86,7 @@
   </section>
 
   <!--/* 숫자 카드: 누르면 자세한 화면으로 */-->
-  <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="오늘 숫자">
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="오늘 숫자">
     <a th:replace="~{admin/fragments/admin-ui :: linkedStatCard('오늘 수집',
          ${#numbers.formatInteger(summary.todayCollectedCount, 1, 'COMMA')} + '건',
          |이번 주 ${#numbers.formatInteger(summary.weekCollectedCount, 1, 'COMMA')}건 · 켜진 출처 ${sourceHealth.enabledSourceCount} / ${sourceHealth.totalSourceCount}곳|,
@@ -111,6 +111,14 @@
          ${#numbers.formatInteger(summary.pushDeviceCount, 1, 'COMMA')} + '대',
          |오늘 앱 요청 ${#numbers.formatInteger(summary.todayScreenRequestCount, 1, 'COMMA')}건 · 이미지 ${#numbers.formatInteger(summary.todayImageRequestCount, 1, 'COMMA')}건 · 공지 ${#numbers.formatInteger(summary.noticeCount, 1, 'COMMA')}개|,
          'smartphone', '/admin/notices', 'default')}"></a>
+    <a th:replace="~{admin/fragments/admin-ui :: linkedStatCard('어제 앱 연 기기',
+         ${#numbers.formatInteger(retentionSummary.yesterdayActiveDeviceCount, 1, 'COMMA')} + '대',
+         |지난주 코호트 D1 ${retentionSummary.lastWeekCohortDay1Percent == null ? '-' : retentionSummary.lastWeekCohortDay1Percent + '%'}|,
+         'repeat', '/admin/retention', 'default')}"></a>
+    <a th:replace="~{admin/fragments/admin-ui :: linkedStatCard('앱 계정',
+         ${#numbers.formatInteger(accountSummary.accountCount, 1, 'COMMA')} + '개',
+         |알림 연결 기기 ${#numbers.formatInteger(accountSummary.linkedPushDeviceCount, 1, 'COMMA')}대 · 30일 안 삭제 예정 ${accountSummary.deletionScheduledCount}개|,
+         'user-round', '/admin/accounts', 'default')}"></a>
   </section>
 
   <!--/* 추이 그래프 4종 */-->

@@ -16,12 +16,14 @@ interface SbListRowProps {
   /** 아이콘 앞 작은 글자 (예: 6개) */
   trailingLabel?: string;
   accessibilityLabel: string;
+  /** 지우는 동작 행 (예: 계정 삭제): 제목 위험 색 */
+  isDestructive?: boolean;
   /** 없으면 누름 반응 없음 (정보만 보여 주는 행) */
   onPress?: () => void;
 }
 
 /** 설정·목록 행: 제목 + (설명) + (오른쪽 아이콘) + 아래 구분선 */
-export function SbListRow({ title, detail, trailingIconName, trailingLabel, accessibilityLabel, onPress }: SbListRowProps) {
+export function SbListRow({ title, detail, trailingIconName, trailingLabel, isDestructive = false, accessibilityLabel, onPress }: SbListRowProps) {
   const { colors } = useSbTheme();
   const trailingIcon = (trailingIconName !== undefined || trailingLabel !== undefined) && (
     <View style={styles.trailing}>
@@ -34,11 +36,11 @@ export function SbListRow({ title, detail, trailingIconName, trailingLabel, acce
     </View>
   );
   if (onPress === undefined) {
-    return <SbRowFrame title={title} detail={detail} trailing={trailingIcon} accessibilityLabel={accessibilityLabel} />;
+    return <SbRowFrame title={title} detail={detail} isDestructive={isDestructive} trailing={trailingIcon} accessibilityLabel={accessibilityLabel} />;
   }
   return (
     <SbPressable accessibilityLabel={accessibilityLabel} onPress={onPress} feedback="dim">
-      <SbRowFrame title={title} detail={detail} trailing={trailingIcon} />
+      <SbRowFrame title={title} detail={detail} isDestructive={isDestructive} trailing={trailingIcon} />
     </SbPressable>
   );
 }

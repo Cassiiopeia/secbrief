@@ -76,7 +76,9 @@ public enum AdminAuditAction {
     PAPER_TREND_HIDE("논문 트렌드 숨기기", "PAPER_TREND"),
     PAPER_TOPIC_CREATE("연구 분야 추가", "PAPER_TOPIC"),
     PAPER_TOPIC_UPDATE("연구 분야 고치기", "PAPER_TOPIC"),
-    PAPER_SOURCE_ABSTRACT_USE_CHANGE("논문 출처 초록 범위 바꾸기", "SOURCE");
+    PAPER_SOURCE_ABSTRACT_USE_CHANGE("논문 출처 초록 범위 바꾸기", "SOURCE"),
+    // 앱 계정 (#127): 이메일 요청 삭제
+    ACCOUNT_DELETE("앱 계정 삭제", "ACCOUNT");
 
     private final String label;
     private final String targetType;

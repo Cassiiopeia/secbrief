@@ -11,9 +11,10 @@ interface SbPromptCardProps {
   title: string;
   message: string;
   primaryLabel: string;
-  dismissLabel: string;
+  /** 닫기 글자 버튼 (없으면 주 버튼만: 늘 두는 카드, 예: 더보기 로그인 카드 #127) */
+  dismissLabel?: string;
   onPrimaryPress: () => void;
-  onDismissPress: () => void;
+  onDismissPress?: () => void;
   /** card 제목·설명·버튼 상자(기본), banner 한 줄 띠: 설명 + 글자 버튼 + 닫기 아이콘 (목록 위 자리를 적게, #138) */
   layout?: 'card' | 'banner';
 }
@@ -40,11 +41,13 @@ export function SbPromptCard({ title, message, primaryLabel, dismissLabel, onPri
               </SbText>
             </View>
           </SbPressable>
+          {dismissLabel !== undefined && onDismissPress !== undefined && (
           <SbPressable accessibilityLabel={dismissLabel} onPress={onDismissPress} feedback="dim">
             <View style={styles.bannerClose}>
               <MaterialIcons name="close" size={BANNER_CLOSE_ICON_SIZE} color={colors.tertiaryLabel} />
             </View>
           </SbPressable>
+          )}
         </View>
       </View>
     );
@@ -64,13 +67,15 @@ export function SbPromptCard({ title, message, primaryLabel, dismissLabel, onPri
           <View style={styles.primary}>
             <SbFilledButton label={primaryLabel} onPress={onPrimaryPress} />
           </View>
-          <SbPressable accessibilityLabel={dismissLabel} accessibilityRole="button" onPress={onDismissPress} feedback="dim">
-            <View style={styles.dismiss}>
-              <SbText variant="button" color={colors.tertiaryLabel}>
-                {dismissLabel}
-              </SbText>
-            </View>
-          </SbPressable>
+          {dismissLabel !== undefined && onDismissPress !== undefined && (
+            <SbPressable accessibilityLabel={dismissLabel} accessibilityRole="button" onPress={onDismissPress} feedback="dim">
+              <View style={styles.dismiss}>
+                <SbText variant="button" color={colors.tertiaryLabel}>
+                  {dismissLabel}
+                </SbText>
+              </View>
+            </SbPressable>
+          )}
         </View>
       </View>
     </View>

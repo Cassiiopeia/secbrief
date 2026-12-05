@@ -22,6 +22,9 @@ public final class ArticleSummaryPrompt {
     public static final String KIND_FIELD = "kind";
     public static final String SOURCE_TEXT_FIELD = "sourceText";
 
+    // 영향 버전 사실 값이 있을 때만 붙는 값: 버전 숫자를 쓰지 말라는 표시 (값 자체는 보내지 않음)
+    public static final String VERSIONS_FROM_DATA_FIELD = "versionsFromData";
+
     // 출력 필드 5개 (이름·순서는 앱 응답 brief 와 같음)
     public static final String ONE_LINE_FIELD = "oneLine";
     public static final String WHAT_HAPPENED_FIELD = "whatHappened";
@@ -63,6 +66,36 @@ public final class ArticleSummaryPrompt {
      */
     public static String toRepairSystemInstruction(SummaryWritingKind writingKind) {
         return toSystemInstruction(writingKind) + GUIDE_SEPARATOR + SummaryHarnessGuide.repairRules();
+    }
+
+    /** 한 줄 결론 줄이기 지시문 */
+    public static String toShortenSystemInstruction() {
+        return SummaryHarnessGuide.shortenOneLineRules();
+    }
+
+    /** 한 줄 결론 줄이기 사용자 메시지: {title, oneLine} (초안도 외부 입력에서 나온 글이라 JSON 값으로만 넣음) */
+    public static String toShortenUserMessage(ArticleSummaryRequest request, ArticleBrief draft) {
+        Map<String, Object> shortenFields = new LinkedHashMap<>();
+        shortenFields.put(TITLE_FIELD, request.title());
+        shortenFields.put(ONE_LINE_FIELD, draft.oneLine());
+        return toJson(shortenFields);
+    }
+
+    /** 한 줄 결론 줄이기 출력 스키마: {oneLine} */
+    public static Map<String, Object> toShortenOutputJsonSchema() {
+        Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put(ONE_LINE_FIELD, STRING_SCHEMA);
+        return toObjectSchema(properties);
+    }
+
+    /** 줄이기 응답 JSON > 한 줄 결론만 바꾼 브리핑 (검증 전, 읽을 수 없으면 실패 결과) */
+    public static ArticleSummaryOutcome toShortenedOutcome(String responseJson, ArticleBrief draft) {
+        ArticleSummaryOutcome outcome = toOutcome(responseJson);
+        if (!outcome.isSuccessful()) {
+            return outcome;
+        }
+        return ArticleSummaryOutcome.succeeded(new ArticleBrief(outcome.brief().oneLine(), draft.whatHappened(),
+                draft.whyItMatters(), draft.affected(), draft.actions()));
     }
 
     /**
@@ -120,6 +153,9 @@ public final class ArticleSummaryPrompt {
         article.put(REGION_FIELD, request.region().name());
         article.put(KIND_FIELD, request.kind().name());
         article.put(SOURCE_TEXT_FIELD, request.sourceText());
+        if (VersionClaimPolicy.hasVersionFacts(request.sourceFacts())) {
+            article.put(VERSIONS_FROM_DATA_FIELD, true);
+        }
         return article;
     }
 

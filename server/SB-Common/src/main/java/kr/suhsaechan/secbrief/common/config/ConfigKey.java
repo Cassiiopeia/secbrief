@@ -109,7 +109,7 @@ public enum ConfigKey {
             "기준선이 아직 없거나 드문 출처도 이 시간 동안 새 글이 없으면 멈춤으로 봐요. 0 이면 이 기준을 쓰지 않아요.",
             ConfigValueRule.integerBetween(0, 8760), "720", null, false),
     HEALTH_FAILURE_CONSECUTIVE_COUNT(ConfigGroup.HEALTH, "수집 실패 연속 횟수 (회)",
-            "형식 오류·배포 중단을 뺀 수집 실패가 이만큼 이어지면 알려요.",
+            "배포 중단을 뺀 수집 실패(응답 오류·시간 초과·형식 읽기 실패)가 이만큼 이어지면 알려요.",
             ConfigValueRule.integerBetween(2, 100), "3", null, false),
     HEALTH_FORMAT_REJECT_PERCENT(ConfigGroup.HEALTH, "못 읽은 항목 비율 (%)",
             "최근 수집 3회에서 받은 항목 중 제목·링크·날짜를 못 읽은 비율이 이 값 이상이면 형식 변경으로 봐요.",
@@ -127,6 +127,9 @@ public enum ConfigKey {
     HEALTH_SERVER_HTTP_FAILURE_COUNT(ConfigGroup.HEALTH, "5xx 응답 기준 (건/60분)",
             "최근 60분 5xx 응답이 이 건수 이상이면 알려요.",
             ConfigValueRule.integerBetween(1, 10000), "5", null, false),
+    HEALTH_SCHEDULED_TASK_FAILURE_COUNT(ConfigGroup.HEALTH, "스케줄 작업 실패 기준 (건/60분)",
+            "최근 60분 주기 작업 실패가 이 건수 이상이면 알려요.",
+            ConfigValueRule.integerBetween(1, 10000), "1", null, false),
     HEALTH_AI_FAILURE_PERCENT(ConfigGroup.HEALTH, "AI 호출 실패율 기준 (%)",
             "최근 6시간 AI 호출이 20건 이상이고 실패율이 이 값 이상이면 알려요.",
             ConfigValueRule.integerBetween(1, 100), "50", null, false),
@@ -194,6 +197,24 @@ public enum ConfigKey {
     // 앱 광고 원격 끄기 (#231): 앱은 GET /api/v1/ads/config 로 읽고, 꺼져 있으면 동의 창·광고 요청 모두 하지 않음
     AD_ENABLED(ConfigGroup.APP_AD, "앱 광고 보이기",
             "끄면 앱이 광고를 부르지 않고 동의 창도 띄우지 않아요. 앱은 다음 실행 때 바뀐 값을 읽어요.",
+            ConfigValueRule.toggle(), "false", null, false),
+
+    // 로그인 (#127): 계정 기능 전체 스위치 (앱은 GET /api/v1/auth/providers 의 isAccountFeatureEnabled 로 읽음)
+    ACCOUNT_FEATURES_ENABLED(ConfigGroup.ACCOUNT, "계정 기능 보이기",
+            "켜면 앱이 저장·좋아요 버튼과 로그인 화면을 보여요. 방침·스토어 선언을 갱신하고 세 가지 로그인을 확인한 뒤에 켜 주세요.",
+            ConfigValueRule.toggle(), "false", null, false),
+    FOLLOWED_STORY_ALERT_ENABLED(ConfigGroup.ACCOUNT, "관심 사안 후속 알림 보내기",
+            "켜면 관심 있어요를 누른 사안에 새 소식이 들어올 때 알려요 (사안당 하루 1번). 계정 기능을 열고 지표를 확인한 뒤에 켜 주세요.",
+            ConfigValueRule.toggle(), "false", null, false),
+    INACTIVE_ACCOUNT_PUSH_ENABLED(ConfigGroup.ACCOUNT, "계정 정리 예정 알림 보내기",
+            "2년 동안 접속하지 않아 정리를 30일 앞둔 계정의 알림 기기에 1번 알려요. 개인정보처리방침에 안내한 알림이라 평소에는 켜 두세요.",
+            ConfigValueRule.toggle(), "true", null, false),
+    AUTH_KAKAO_ENABLED(ConfigGroup.ACCOUNT, "카카오 로그인 보이기",
+            "끄면 카카오 로그인만 숨겨요 (장애 때). 운영 설정에 카카오 키와 서비스 계정이 없으면 켜도 보이지 않아요.",
+            ConfigValueRule.toggle(), "true", null, false),
+    // 로그인 (#127): Android Apple 은 Firebase 웹 흐름 (Apple Services ID·키·Firebase Apple 설정이 끝난 뒤 켬)
+    AUTH_APPLE_ON_ANDROID_ENABLED(ConfigGroup.ACCOUNT, "Android 에서 Apple 로그인 보이기",
+            "켜면 Android 앱 로그인 시트에 Apple 버튼이 보여요. Apple Services ID·키를 Firebase 에 넣고 테스트 빌드에서 로그인을 확인한 뒤에 켜 주세요. iOS 는 늘 보여요.",
             ConfigValueRule.toggle(), "false", null, false);
 
     private final ConfigGroup group;

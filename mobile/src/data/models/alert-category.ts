@@ -36,6 +36,8 @@ export interface PushDeviceSettings {
   quietHours?: QuietHours;
   interests?: AlertInterests;
   digest?: AlertDigestSettings;
+  /** 로그인 상태 등록으로 계정에 이었을 때만 (#238) */
+  unlinkKey?: string;
 }
 
 /** 임의의 값 > 켜고 끄는 알림 종류 목록 (모르는 값·중복 제거, 표시 순서로 정렬) */

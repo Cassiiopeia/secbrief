@@ -9,8 +9,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import kr.suhsaechan.secbrief.common.crypto.RandomSecret;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
+import kr.suhsaechan.secbrief.member.account.Account;
+import kr.suhsaechan.secbrief.member.account.AccountRepository;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.dto.PushDeviceRegisterRequest;
 import kr.suhsaechan.secbrief.member.dto.DigestSettingsResponse;
@@ -41,10 +44,13 @@ public class PushDeviceService {
             .collect(Collectors.toCollection(() -> EnumSet.noneOf(AlertCategory.class)));
 
     private final PushDeviceRepository pushDeviceRepository;
+    private final AccountRepository accountRepository;
     private final TransactionTemplate transactionTemplate;
 
-    public PushDeviceService(PushDeviceRepository pushDeviceRepository, PlatformTransactionManager transactionManager) {
+    public PushDeviceService(PushDeviceRepository pushDeviceRepository, AccountRepository accountRepository,
+                             PlatformTransactionManager transactionManager) {
         this.pushDeviceRepository = pushDeviceRepository;
+        this.accountRepository = accountRepository;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -53,12 +59,22 @@ public class PushDeviceService {
      * 같은 토큰이 동시에 들어오면 유일 제약 위반 > 한 번 다시 (두 번째는 기존 행을 고침)
      */
     public PushDeviceResponse register(PushDeviceRegisterRequest request) {
+        return register(request, null);
+    }
+
+    /**
+     * 기기 등록 + 로그인한 기기면 계정 연결 (#127, signedInAccountId 없으면 연결 그대로)
+     * 계정이 연결된 기기는 요청의 관심 기술·받는 방식을 무시하고 계정 값을 돌려줌 (판정도 계정 값)
+     * 다른 계정에 연결된 기기를 로그인 상태로 등록하면 PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT (409)
+     * 계정에 연결된 기기를 로그인 토큰 없이 등록하면 아무것도 바꾸지 않음 (읽기 전용 응답)
+     */
+    public PushDeviceResponse register(PushDeviceRegisterRequest request, Long signedInAccountId) {
         Optional<QuietHours> requestedQuietHours = Optional.ofNullable(request.quietHours())
                 .map(PushDeviceService::toQuietHours);
         try {
-            return transactionTemplate.execute(status -> saveOrDelete(request, requestedQuietHours));
+            return transactionTemplate.execute(status -> saveOrDelete(request, requestedQuietHours, signedInAccountId));
         } catch (DataIntegrityViolationException exception) {
-            return transactionTemplate.execute(status -> saveOrDelete(request, requestedQuietHours));
+            return transactionTemplate.execute(status -> saveOrDelete(request, requestedQuietHours, signedInAccountId));
         }
     }
 
@@ -102,17 +118,35 @@ public class PushDeviceService {
 
     // requestedQuietHours 가 비면(이전 앱) 저장된 방해 금지 시간 유지
     // 선택 값이 비면(이전 앱) 저장값 유지, INTEREST 는 켜고 끄는 종류가 아니라 버림, 이전 앱의 세 종류 전부는 그 밖의 고위험만 끔
-    private PushDeviceResponse saveOrDelete(PushDeviceRegisterRequest request, Optional<QuietHours> requestedQuietHours) {
+    private PushDeviceResponse saveOrDelete(PushDeviceRegisterRequest request, Optional<QuietHours> requestedQuietHours,
+                                            Long signedInAccountId) {
         Set<AlertCategory> enabledAlertCategories = EnumSet.noneOf(AlertCategory.class);
         request.enabledAlertCategories().stream().filter(AlertCategory::isDeviceToggle).forEach(enabledAlertCategories::add);
         if (isOldAppDefaultCategoryRequest(request, enabledAlertCategories)) {
             // 이전 앱은 켤 때마다 이전 기본값(세 종류 전부)을 다시 보냄 > 그 밖의 고위험만 끔 (V0.9.1 과 같은 규칙, #124)
             enabledAlertCategories.remove(AlertCategory.CRITICAL_CVE);
         }
-        Optional<PushDevice> existingDevice = pushDeviceRepository.findByPushToken(request.pushToken());
-        AlertInterests alertInterests = request.interests() != null
-                ? request.interests().toAlertInterests()
-                : existingDevice.map(PushDevice::getAlertInterests).orElse(AlertInterests.none());
+        Optional<PushDevice> existingDevice = pushDeviceRepository.findForUpdateByPushToken(request.pushToken());
+        // 연결 기기 + 로그인 토큰 없음: 읽기만
+        if (existingDevice.filter(device -> device.isReadOnlyFor(signedInAccountId)).isPresent()) {
+            return toReadOnlyResponse(existingDevice.get());
+        }
+        // 로그인한 요청이 다른 계정에 연결된 기기를 가져가지 못하게 (계정 전환은 연결 해제 뒤 등록)
+        if (existingDevice.filter(device -> device.isLinkedToOtherThan(signedInAccountId)).isPresent()) {
+            throw new CustomException(ErrorCode.PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT);
+        }
+        Long linkedAccountId = signedInAccountId != null
+                ? signedInAccountId
+                : existingDevice.map(PushDevice::getAccountId).orElse(null);
+        Optional<Account> linkedAccount = linkedAccountId == null ? Optional.empty() : accountRepository.findById(linkedAccountId);
+        AlertInterests alertInterests;
+        if (linkedAccount.isPresent()) {
+            alertInterests = linkedAccount.get().getAlertInterests();
+        } else if (request.interests() != null) {
+            alertInterests = request.interests().toAlertInterests();
+        } else {
+            alertInterests = existingDevice.map(PushDevice::getAlertInterests).orElse(AlertInterests.none());
+        }
 
         // 논문 묶음을 켠 기기는 남김 (#193: 알림 설정 화면이 논문 구독을 모름)
         boolean hasPaperDigest = existingDevice.map(pushDevice -> pushDevice.getPaperDigestSettings().isEnabled()).orElse(false);
@@ -122,8 +156,8 @@ public class PushDeviceService {
             QuietHours keptQuietHours = requestedQuietHours
                     .or(() -> existingDevice.map(PushDevice::getQuietHours))
                     .orElseGet(QuietHours::disabledByDefault);
-            DigestSettingsResponse keptDigest = Optional.ofNullable(request.digest())
-                    .map(DigestSettingsResponse::from)
+            DigestSettingsResponse keptDigest = linkedAccount.map(PushDeviceService::toDigestResponse)
+                    .or(() -> Optional.ofNullable(request.digest()).map(DigestSettingsResponse::from))
                     .or(() -> existingDevice.map(DigestSettingsResponse::from))
                     .orElseGet(DigestSettingsResponse::defaultSettings);
             existingDevice.ifPresent(pushDeviceRepository::delete);
@@ -133,20 +167,43 @@ public class PushDeviceService {
         PushDevice pushDevice = existingDevice.orElseGet(
                 () -> PushDevice.create(request.pushToken(), request.platform(), enabledAlertCategories));
         pushDevice.updateAlertSettings(request.platform(), enabledAlertCategories);
-        pushDevice.updateInterests(alertInterests);
         requestedQuietHours.ifPresent(pushDevice::updateQuietHours);
-        if (request.digest() != null) {
-            pushDevice.updateDigestSettings(request.digest().deliveryMode(), request.digest().digestTime());
+        String issuedUnlinkKey = null;
+        if (linkedAccount.isPresent()) {
+            // 계정 값은 계정에만 둠 (기기 행 관심 기술·받는 방식은 로그아웃 때 계정 값으로 채움)
+            pushDevice.linkAccount(linkedAccount.get().getId());
+            // 로그인 상태의 등록에만 해제 키 새로 발급
+            if (signedInAccountId != null) {
+                issuedUnlinkKey = RandomSecret.generate();
+                pushDevice.replaceUnlinkKeyHash(RandomSecret.toSha256Hex(issuedUnlinkKey));
+            }
+        } else {
+            pushDevice.updateInterests(alertInterests);
+            if (request.digest() != null) {
+                pushDevice.updateDigestSettings(request.digest().deliveryMode(), request.digest().digestTime());
+            }
         }
         if (existingDevice.isEmpty()) {
             // 유일 제약 위반을 이 트랜잭션 안에서 드러내려고 바로 반영
             pushDeviceRepository.saveAndFlush(pushDevice);
         }
-        log.info("[push device] registered : platform={}, categories={}, interests={}, deliveryMode={}, quietHours={}",
-                request.platform(), enabledAlertCategories, alertInterests.size(), pushDevice.getAlertDeliveryMode(),
-                pushDevice.getQuietHours().isEnabled());
+        DigestSettingsResponse savedDigest = linkedAccount.map(PushDeviceService::toDigestResponse)
+                .orElseGet(() -> DigestSettingsResponse.from(pushDevice));
+        log.info("[push device] registered : platform={}, categories={}, interests={}, deliveryMode={}, quietHours={}, isAccountLinked={}",
+                request.platform(), enabledAlertCategories, alertInterests.size(), savedDigest.deliveryMode(),
+                pushDevice.getQuietHours().isEnabled(), linkedAccount.isPresent());
         return new PushDeviceResponse(List.copyOf(enabledAlertCategories),
-                QuietHoursResponse.from(pushDevice.getQuietHours()), InterestsResponse.from(alertInterests),
-                DigestSettingsResponse.from(pushDevice));
+                QuietHoursResponse.from(pushDevice.getQuietHours()), InterestsResponse.from(alertInterests), savedDigest,
+                issuedUnlinkKey);
+    }
+
+    static PushDeviceResponse toReadOnlyResponse(PushDevice pushDevice) {
+        log.info("[push device] write ignored : linked device without sign in, platform={}", pushDevice.getPlatform());
+        return PushDeviceResponse.readOnly(pushDevice.getEnabledAlertCategories().stream().sorted().toList(),
+                QuietHoursResponse.from(pushDevice.getQuietHours()));
+    }
+
+    private static DigestSettingsResponse toDigestResponse(Account account) {
+        return new DigestSettingsResponse(account.getAlertDeliveryMode(), account.getDigestTime());
     }
 }

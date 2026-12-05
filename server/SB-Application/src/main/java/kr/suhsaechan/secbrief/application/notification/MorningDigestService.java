@@ -8,12 +8,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalog;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalogProvider;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
+import kr.suhsaechan.secbrief.member.account.AccountAlertSettings;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.push.PushMessage;
@@ -41,6 +43,7 @@ public class MorningDigestService {
     private final PushSender pushSender;
     private final MorningDigestRecorder morningDigestRecorder;
     private final TagCatalogProvider tagCatalogProvider;
+    private final AccountAlertSettingsLookup accountAlertSettingsLookup;
     private final Clock clock;
 
     /**
@@ -58,8 +61,12 @@ public class MorningDigestService {
         if (articleIdsByDeviceId.isEmpty()) {
             return 0;
         }
-        List<PushDevice> dueDevices = pushDeviceRepository.findAllById(articleIdsByDeviceId.keySet()).stream()
-                .filter(pushDevice -> pushDevice.isDigestDueAt(now))
+        List<PushDevice> queuedDevices = pushDeviceRepository.findAllById(articleIdsByDeviceId.keySet());
+        // 계정이 연결된 기기는 계정 요약 시각 (#127)
+        Map<Long, AccountAlertSettings> accountSettingsByDeviceId = accountAlertSettingsLookup.findByDeviceId(queuedDevices);
+        List<PushDevice> dueDevices = queuedDevices.stream()
+                .filter(pushDevice -> pushDevice.isDigestDueAt(now, Optional.ofNullable(accountSettingsByDeviceId.get(pushDevice.getId()))
+                        .map(AccountAlertSettings::digestTime).orElse(pushDevice.getDigestTime())))
                 .toList();
         if (dueDevices.isEmpty()) {
             return 0;

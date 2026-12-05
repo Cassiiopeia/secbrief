@@ -44,7 +44,7 @@ public record AdminBriefingPreview(
                 translatedTitle == null || translatedTitle.equals(article.getTitle()) ? null : translatedTitle,
                 article.getSource().getDisplayName(), article.getOriginalUrl(), article.getPublishedAt(),
                 article.getCollectedAt(), AdminBriefingStatus.of(summaryState), summaryState.getAttemptCount(),
-                summaryState.getFailureReason(), hasBrief ? summaryState.getBrief() : null,
+                summaryState.getFailureReason(), hasBrief ? article.getDisplayBrief() : null,
                 hasBrief ? null : summaryState.getSummary(), hasBrief ? List.of() : summaryState.getKeyPoints(),
                 article.getSourceFacts(), article.canResummarize(), summaryState.isBriefHidden(), quality);
     }

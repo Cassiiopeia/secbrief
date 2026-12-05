@@ -11,7 +11,7 @@ import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 public final class NotificationPushData {
 
     public static final String NOTIFICATION_ID_KEY = "notificationId";
-    // ALERT, NOTICE, DIGEST(아침 요약), PAPER_DIGEST(논문 묶음, #193), QUIET_HOURS_DIGEST
+    // ALERT, NOTICE, DIGEST(아침 요약), PAPER_DIGEST(논문 묶음, #193), FOLLOWED_STORY_UPDATE(관심 사안 새 소식, #240), QUIET_HOURS_DIGEST
     public static final String NOTIFICATION_KIND_KEY = "notificationKind";
     public static final String ARTICLE_ID_KEY = "articleId";
     public static final String TARGET_TAB_KEY = "targetTab";
@@ -21,6 +21,8 @@ public final class NotificationPushData {
     public static final String TARGET_SCREEN_ALERT_LEVEL = "alertLevel";
     // 방해 금지 시간이 끝나고 보내는 모음 알림 (앱이 알림함을 엶)
     public static final String QUIET_HOURS_DIGEST_KIND = "QUIET_HOURS_DIGEST";
+    // 장기 미사용 계정 정리 예정 알림 (#299, 알림함 기록 없음: 앱은 프로필 탭을 엶, 모르는 이전 앱은 오늘 탭)
+    public static final String ACCOUNT_DELETION_NOTICE_KIND = "ACCOUNT_DELETION_NOTICE";
     // targetTab 값: 긴급 소식은 취약점 탭, 공지는 오늘 탭 (이전 앱은 vulnerability 가 아니면 오늘 탭을 엶)
     public static final String TARGET_TAB_VULNERABILITY = "vulnerability";
     public static final String TARGET_TAB_TODAY = "today";
@@ -64,12 +66,19 @@ public final class NotificationPushData {
                 TARGET_TAB_KEY, hasAlert ? TARGET_TAB_VULNERABILITY : TARGET_TAB_TODAY);
     }
 
+    /**
+     * 계정 정리 예정 알림 > data (알림함·기사 번호 없음)
+     */
+    public static Map<String, String> forAccountDeletionNotice() {
+        return Map.of(NOTIFICATION_KIND_KEY, ACCOUNT_DELETION_NOTICE_KIND, TARGET_TAB_KEY, TARGET_TAB_TODAY);
+    }
+
     // 공지는 오늘 탭, 논문 묶음은 논문 탭, 알림·아침 요약은 취약점 탭
     private static String toTargetTab(NotificationKind notificationKind) {
         return switch (notificationKind) {
             case NOTICE -> TARGET_TAB_TODAY;
             case PAPER_DIGEST -> TARGET_TAB_PAPERS;
-            case ALERT, DIGEST -> TARGET_TAB_VULNERABILITY;
+            case ALERT, DIGEST, FOLLOWED_STORY_UPDATE -> TARGET_TAB_VULNERABILITY;
         };
     }
 }

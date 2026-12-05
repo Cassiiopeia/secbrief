@@ -8,7 +8,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.time.Duration;
 import java.time.Instant;
 import kr.suhsaechan.secbrief.common.entity.BaseEntity;
 import kr.suhsaechan.secbrief.common.text.TextTruncation;
@@ -72,6 +71,10 @@ public class HealthIncident extends BaseEntity {
 
     private Instant recoveryNotifiedAt;
 
+    // 운영자 알림을 보낼 판정인지 (false: 관리자 화면 표시만, #293)
+    @Column(name = "is_operator_alert_target", nullable = false)
+    private boolean isOperatorAlertTarget = true;
+
     /**
      * 새 감지 (진행 중)
      * inheritedLastNotifiedAt: 쿨다운 안에 회복했다 다시 감지된 경우 이전 기록의 알림 시각 (깜빡임에 바로 다시 알리지 않게, 없으면 null)
@@ -101,6 +104,11 @@ public class HealthIncident extends BaseEntity {
         this.reviewItemId = reviewItemId;
     }
 
+    /** 지금 판정의 알림 대상 여부 반영 */
+    public void changeOperatorAlertTarget(boolean isOperatorAlertTarget) {
+        this.isOperatorAlertTarget = isOperatorAlertTarget;
+    }
+
     /** 회복 (정상이 이어짐) */
     public void resolve(Instant resolvedAt) {
         this.resolvedAt = resolvedAt;
@@ -111,16 +119,12 @@ public class HealthIncident extends BaseEntity {
         this.notifiedCount++;
     }
 
+    /** 회복 알림 처리 끝 (보냈거나, 회복 알림이 없는 감시) */
     public void markRecoveryNotified(Instant notifiedAt) {
         this.recoveryNotifiedAt = notifiedAt;
     }
 
     public boolean isActive() {
         return resolvedAt == null;
-    }
-
-    /** 알림 쿨다운이 지났는지 (아직 안 보냄 포함), 운영자 처리 상태는 부르는 쪽이 검토 큐에서 봄 */
-    public boolean isNotificationCooldownOver(Instant now, Duration cooldown) {
-        return isActive() && (lastNotifiedAt == null || !now.isBefore(lastNotifiedAt.plus(cooldown)));
     }
 }

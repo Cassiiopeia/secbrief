@@ -37,8 +37,12 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 클라이언트가 끊은 연결(Broken pipe, `ClientAbortException`, `AsyncRequestNotUsableException`)은 전역 예외 처리가 debug 한 줄만 남기고 응답을 쓰지 않는다 (판정은 Spring `DisconnectedClientHelper`, #58).
 - 기동할 때 이 서버보다 먼저 시작해 끝나지 않은 수집 기록은 `FAILED` + `COLLECT_INTERRUPTED` 로 표시한다 (`UnfinishedCollectRunCleaner`). 새 상태값을 만들지 않는 이유: 배포 전환·되돌리기 중 이전 서버가 읽지 못함. 관리자 출처 표의 최근 실패 사유는 "중단됨"으로 보인다 (#58).
 
-- 기사 요약은 브리핑 구조다 (한 줄 결론·무슨 일·왜 중요·영향 대상·대응, #67). 작성 규칙은 `SB-Domain-Advisory/src/main/resources/summary-harness/*.md` 가 단일 원본이다 (공통 규칙 + 글 종류별 안내 + 고쳐 쓰기).
-  고칠 때는 [docs/summary-harness](../docs/summary-harness/README.md) 의 평가 순서로 이전 판과 비교한다. 요약 1건의 제공자 호출은 시도마다 최대 2회다.
+- 기사 요약은 브리핑 구조다 (한 줄 결론·무슨 일·왜 중요·영향 대상·대응, #67). 작성 규칙은 `SB-Domain-Advisory/src/main/resources/summary-harness/*.md` 가 단일 원본이다 (공통 규칙 + 글 종류별 안내 + 고쳐 쓰기 + 한 줄 결론 줄이기).
+  고칠 때는 [docs/summary-harness](../docs/summary-harness/README.md) 의 평가 순서로 이전 판과 비교한다. 요약 1건의 제공자 호출은 시도마다 최대 3회다 (작성 > 고쳐 쓰기 > 거부 이유가 한 줄 결론 길이뿐이면 `shorten-one-line.md` 로 한 줄 결론만 줄이기, #274).
+  관리자 다시 요약의 원문 다시 받기에는 CISA KEV(카탈로그)·GitHub 권고(권고 1건 API)도 포함한다.
+  영향 대상의 버전 경계는 사실 값의 영향 버전과 대조한다 (`AffectedVersionRangePolicy` 한 곳: 상한 누락, 전체 버전 표현, 경계 낱말 뒤바뀜, 경계를 쓴 글에 사실 값의 상한 숫자나 "조치 버전 미만"이 없음(커밋 기반 버전·대상 패키지를 특정할 수 없는 글은 제외)).
+- 영향 버전 사실 값이 있으면 영향 대상 범위와 조치 버전 대응은 서버가 읽을 때 만든다(`FactVersionSentencePolicy`, `Article.getDisplayBrief()`). 새 요약은 어느 필드든 버전 숫자를 거부한다(`VersionClaimPolicy.hasVersionFacts`, 입력의 `versionsFromData`). 사실 값이 없으면 AI 조건은 버전 숫자가 원문에 글자 그대로 있을 때만 남고, 조건이 없으면 "버전은 원문에서 확인해 주세요". NVD 영향 버전 범위 사실 값은 CPE 우선, 없으면 설명의 정형 표현만(`NvdDescriptionVersionPolicy`: Oracle 지원 버전 나열, 제품 1개의 from 범위 목록, 조건 1개. 모호하면 뽑지 않음), 예전 기사는 `NvdVersionRangeBackfillService` 가 1회 채운다(페이지마다 위치를 `source_change_check` 에 남기고 실패·중단하면 그다음부터). NVD 기간 읽기는 페이지 실패 시 10·20·40초 뒤 3번 다시 요청한다 (#286).
+  어긋나면 고쳐 쓰기 1회, 그래도 어긋나면 조건을 사실 값 글로 대체한다. 이런 브리핑은 완료 상태여도 관리자 다시 요약이 된다 (#279).
   이전 구조 열(`summary`, `summary_key_points`, `summary_action_guide`)은 브리핑에서 옮긴 값을 함께 저장한다 (`ArticleBrief.toLegacySummary` 한 곳, 이전 앱 빌드용).
   상세 응답 `isSummaryPending` 은 `summary_status = PENDING` 일 때만 true 다 (입력 없음·실패·완료는 false, 앱은 true 일 때만 "준비 중" 카드, #87).
   대기 기사는 `summaryPendingReason` 으로 쉬는 사유를 함께 준다: 오늘 요약 호출 상한(또는 긴급 소식 몫만 남음) `DAILY_LIMIT`, AI 예산(하루·이번 달) 소진 `AI_BUDGET`, 곧 요약하면 null (마지막 요약 틱 기준, `ArticleSummaryUsageBoard`, #252).
@@ -117,7 +121,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `PUT /api/v1/push-devices` | 요청에 `quietHours {isEnabled, startTime "HH:mm", endTime, timeZone}` 선택 (없으면 저장값 유지), 응답에 `quietHours` 항상 (알림을 모두 꺼 기기를 지울 때도 `quietHours`·`digest` 는 요청 값 > 지운 행의 값 > 기본값, 관심 기술은 없음, #119) |
 
 - 긴급 알림 틱마다 알릴 기사 전체를 알림함 기록(`notification` kind ALERT + `notification_article`) 1건으로 남기고, 그 번호를 푸시 data 에 싣는다. 발송이 전부 실패하면 기록을 지우고 기사를 대기로 남긴다.
-- 푸시 data 키 원본은 `NotificationPushData` 다: `notificationId`, `notificationKind`(`ALERT`·`NOTICE`·`QUIET_HOURS_DIGEST`), `articleId`(기사 1건 알림만), `targetTab`(이전 앱용, 항상), `targetScreen`(KISA 경보단계 글 1건 알림만 `alertLevel`, 방해 금지 보류분은 보낼 때 다시 판정, #87). 앱 `toNotificationTargetRoute` 와 함께 바꾼다.
+- 푸시 data 키 원본은 `NotificationPushData` 다: `notificationId`, `notificationKind`(`ALERT`·`NOTICE`·`QUIET_HOURS_DIGEST`, 알림함 기록 없는 `ACCOUNT_DELETION_NOTICE` #299), `articleId`(기사 1건 알림만), `targetTab`(이전 앱용, 항상), `targetScreen`(KISA 경보단계 글 1건 알림만 `alertLevel`, 방해 금지 보류분은 보낼 때 다시 판정, #87). 앱 `toNotificationTargetRoute` 와 함께 바꾼다.
 - 방해 금지 시간은 기기 시간대 기준 `[시작, 끝)`, 끝이 이르면 자정을 넘긴다. 켰을 때 시작 == 끝은 `QUIET_HOURS_SAME_TIME`, 모르는 시간대는 `INVALID_TIME_ZONE`. 기존·새 기기 모두 기본 꺼짐.
 - 방해 금지 시간이면 그 기기가 받을 글을 `push_device_held_push` 에 보류하고 (KEV 도 예외 없음), 끝난 뒤 첫 알림 틱에 1건이면 그대로, 여러 건이면 모음 1건을 보낸다. 실패하면 보류분을 남긴다.
 - 공지사항은 관리자 화면(`/admin/notices`)에서 쓰고, 올릴 때 "푸시도 보내기"를 고르면 알림을 켠 기기 전체에 보낸다 (방해 금지면 보류). 고칠 때는 다시 보내지 않는다. 발송 기록 화면은 `/admin/alerts`.
@@ -252,6 +256,28 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `GET /api/v1/alert-level` | `{current{level, since, articleId, title, originalUrl}, changes[{articleId, fromLevel, toLevel, direction, publishedAt, title, originalUrl}], weeklyCounts{weekStart, exploitedVulnerabilityCount, urgentArticleCount, kisaNoticeCount}, internationalIndicators[{code, level, levelStep, levelCount, checkedAt, sourceUrl}], sourceUrl}` (level: `NORMAL`·`ATTENTION`·`CAUTION`·`ALERT`·`SEVERE`, direction: `RAISED`·`LOWERED`·`KEPT`, 변경 이력 최근 20건, 경보단계 글이 없으면 `current` null) |
 | `GET /api/v1/articles?isUrgent=true` | 긴급 소식만 (경보단계 화면의 이번 주 긴급 건수에서 들어옴) |
 
+## 로그인 · 계정 (#127 #238)
+
+설계: [docs/superpowers/specs/2026-12-01-login-and-personal-features-design.md](../docs/superpowers/specs/2026-12-01-login-and-personal-features-design.md)
+
+- 로그인은 Firebase ID 토큰 하나(`Authorization: Bearer`, `@SignedInFirebaseUser`)예요. 공급자는 Apple·Google·카카오 3개이고, 카카오는 `POST /api/v1/auth/kakao/nonce`(1회용 nonce, 10분) > 앱 카카오 로그인(`nonce`) > `POST /api/v1/auth/kakao/firebase-token {idToken, rawNonce}` 로 카카오 ID 토큰을 Firebase 커스텀 토큰(uid `kakao:<회원번호>`, claim `provider=KAKAO`)으로 바꿔요. 이름·이메일은 저장하지 않아요.
+- nonce 와 교환한 ID 토큰은 한 번만 써요(`kakao_sign_in_nonce`, `kakao_used_id_token`, SHA-256 만 저장). 카카오 로그인 API 는 접속 주소당 1분 20번(nonce·교환 합산), 좋아요는 계정당 1분 20번, 둘 다 서버 전체 600번이고 주소·계정 상한에 걸린 요청은 전체에 세지 않아요.
+- 접속 주소는 `server.forward-headers-strategy: native` 로 읽어요(DSM > Traefik, 믿는 프록시는 docker 대역(172.16/12, 운영 traefik-network 192.168.32.0/20)과 loopback 만: `server.tomcat.remoteip.internal-proxies`). 컨트롤러에서 `X-Forwarded-For` 를 직접 읽지 않아요.
+- 푸시 기기: 다른 계정에 연결된 기기는 로그인(`/auth/sign-in`)이 가져오지 않고, 로그인 상태의 기기 등록(`PUT /api/v1/push-devices`)은 409 `PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT` 예요. 연결이 풀린 뒤(로그아웃·계정 삭제·해제 키)에만 다른 계정에 이어져요. 계정에 연결할 때마다 해제 키(`unlinkKey`)를 새로 내주고 서버는 SHA-256 만 저장해요. 앱은 오프라인 로그아웃을 `POST /api/v1/push-devices/unlink {pushToken, unlinkKey}`(인증 없음, 주소당 1분 20번)로 마저 해요. 해제 응답은 틀린 키까지 늘 204(불일치는 로그·일별 집계). 계정에 연결된 기기에 로그인 토큰 없이 온 설정 요청(`PUT /push-devices`·`/interest`·`/paper-digest`)은 아무것도 바꾸지 않고, 다른 계정의 로그인 요청은 409예요. 설정·연결을 바꾸는 조회는 `findForUpdateByPushToken`(행 잠금)을 써요.
+- 장기 미사용(2년) 삭제는 500건씩 지우고 DB advisory lock 으로 서버 1대만 돌아요. 정리 30일 전 구간에 앱을 열면 계정이 유지되고 `GET /me/state` 가 `cancelledDeletionOn`(취소된 정리 예정일)을 1번 줘요.
+- 정리 예정 푸시(`AccountDeletionNoticePushService`, 알림 틱, #299)는 정리 30일 전 구간 계정의 연결 기기마다 1번이에요(`push_device.account_deletion_pushed_at` 이 계정 마지막 접속보다 이르면 다시 대상이라 따로 초기화하지 않아요). 방해 금지 시간·발송 실패는 다음 틱에 다시 보내고, 알림함 기록은 남기지 않아요. data 는 `notificationKind=ACCOUNT_DELETION_NOTICE` + `targetTab=today`, 설정 `INACTIVE_ACCOUNT_PUSH_ENABLED`(기본 켬).
+- 좋아요는 로그인 필수예요. 계정 기능 전체는 설정 `ACCOUNT_FEATURES_ENABLED`(기본 꺼짐), 카카오는 `AUTH_KAKAO_ENABLED` 로 앱에서 숨겨요.
+- 관심 있어요(`account_followed_article`, 계정당 100개, 넘으면 `FOLLOW_LIMIT_EXCEEDED`)는 누른 기사만 저장하고 사안은 조회 때 찾아요(같은 사건 묶음, 없으면 같은 CVE). 새 소식은 `last_checked_at` 뒤 사안에 들어온 기사 수이고 `GET /me/followed-stories` 가 열릴 때 비워요. 좋아요 목록은 `GET /me/liked-articles`(20건, `nextCursor`), 기사 상세는 유효한 토큰이면 `viewer`(저장·좋아요·관심)를 채우고, 틀리거나 만료된 토큰은 비로그인으로 열어요(`isInvalidTokenIgnored`, 공개 조회 전용).
+- 관심 사안 후속 알림(`FollowedStoryAlertService`, 알림 틱)은 설정 `FOLLOWED_STORY_ALERT_ENABLED`(기본 꺼짐)와 계정 값이 모두 켜져야 나가요. 사안당 하루(서울) 1번(`last_alerted_at`, 사안 기사가 겹치는 관심은 한 사안), 알림 틱은 서버 1대만 실행(`PushTickLock`), 계정마다 틱 1회에 사안 1개, 푸시 `notificationKind=FOLLOWED_STORY_UPDATE` + 가장 최근 `articleId`, 방해 금지 시간은 보류.
+- 운영 설정(`application-prod.yml`)에만 두는 값: `secbrief.auth.kakao.native-app-key`, `secbrief.auth.firebase.service-account-json`(base64), `secbrief.auth.kakao.admin-key`. 없으면 카카오 로그인이 보이지 않고 Firebase 사용자 삭제가 실패 목록에 남아요. 서버는 정상 기동해요.
+- 계정 삭제: DB 삭제 커밋 뒤 카카오 계정은 연결 끊기(`KakaoUnlinkClient`, `secbrief.auth.kakao.admin-key`, 이미 끊긴 회원은 성공), 모든 계정은 Firebase 사용자 삭제를 해요(작업마다 3번 시도). 실패는 `provider_cleanup_failure` 에 남고 `/admin/accounts` 에서 다시 시도해요.
+
+### 서비스 계정 키가 새면
+
+1. Google Cloud 콘솔 > 프로젝트 `secbrief-515308` > IAM > 서비스 계정 `secbrief-auth-server` > 키: 새 JSON 키를 만들어요.
+2. base64 로 바꿔 운영 설정을 백업한 뒤 `service-account-json` 을 갈아 끼우고, Secret `APPLICATION_PROD_YML` 과 NAS 설정을 함께 갱신해 서버를 다시 배포해요.
+3. 카카오 로그인과 계정 삭제가 되는지 확인한 뒤 옛 키를 콘솔에서 삭제해요. 값은 이슈·로그·커밋에 남기지 않아요.
+
 ## 설정 저장소 (관리자 화면에서 바꾸는 값)
 
 `ConfigKey`(SB-Common `common.config`)가 단일 원본이다. 읽는 순서는 **설정 저장소(`system_config`) > 운영 설정(`application*.yml`) > `ConfigKey` 기본값**이고, 바꾼 값은 30초 안에 반영된다.
@@ -313,4 +339,5 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 - 운영자 알림 채널은 2개예요: 관리자 웹 알림, 관제소 알림 허브(`ControlTowerOperatorAlertChannel` > 관제소가 디스코드로 전달, #267). 토큰은 운영 설정 `secbrief.operator-alert.control-tower.token` 에만 둬요.
 - 과다 알림 방지: 한 판정의 항목은 한 통으로 묶고, 같은 항목은 쿨다운(기본 360분)마다 1번, 한 시간 상한(기본 6통)을 넘으면 다음 판정으로 미룬다. 확인·무시한 대상(검토 큐 대기 아님)은 보내지 않는다. NVD 원문 변경 추적 실패(#153)도 감시 항목 `SOURCE_CHANGE_TRACKING_FAILING` 으로 같은 판정을 재사용한다.
 - 서버 오류 감시 4종(#267): `SERVER_ERROR_SURGE`(ERROR 로그), `SERVER_HTTP_5XX`, `AI_FAILURE_SURGE`, `COLLECT_ALL_FAILING`. ERROR 로그는 루트 appender(`ServerErrorLogAppender`), 5xx 는 `ServerErrorStatusFilter` 가 세고 `server_error_bucket` 에 10분 구간 건수만 14일 저장해요. 로그 인자 값·예외 문구는 저장하지 않으니 ERROR 로그 메시지 틀에 값을 이어 붙이지 않아요.
+- 오류 종류별 알림(#296): `SERVER_ERROR_OCCURRED` 는 ERROR 로그(예외 + 발생 위치)와 5xx(메서드·상태·경로 틀)를 종류마다 1건부터 알려요. 같은 종류는 재알림 간격에 1번이고 회복 알림은 없어요(`isRecoveryAlertTarget`). `AI_LIMIT_REACHED` 는 서울 날짜마다 1번이에요(`isRenotificationBlocked`).
 - 관리자: `/admin/health`(진행 중·최근 회복 기록·알림 기기·시험 알림), 확인·무시는 `/admin/reviews/OPERATION_HEALTH`(대시보드 "검토할 일"에 함께 셈), `/admin/sources/{code}/health`(14일 그래프·요일별 기준선·지금 판정·출처별 기준 조정), 출처 표 배지. 서비스 워커는 `/admin/js/operator-alert-worker.js`(범위 `/admin/`).

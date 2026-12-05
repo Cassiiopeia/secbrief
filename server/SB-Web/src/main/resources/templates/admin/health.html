@@ -55,7 +55,7 @@
           <tbody>
           <tr th:each="errorRow : ${overview.serverErrorRows}">
             <td class="admin-stack-primary font-mono text-xs break-all" th:text="${errorRow.origin}">로거</td>
-            <td class="whitespace-nowrap text-sm" data-label="종류" th:text="${errorRow.isHttpResponse()} ? '5xx 응답' : 'ERROR 로그'">종류</td>
+            <td class="whitespace-nowrap text-sm" data-label="종류" th:text="${errorRow.kindLabel()}">종류</td>
             <td class="max-w-md text-sm break-words" data-label="내용" th:text="${errorRow.summary}">내용</td>
             <td class="admin-number text-right" data-label="건수" th:text="${errorRow.errorCount}">0</td>
             <td class="admin-number whitespace-nowrap text-sm" data-label="마지막" th:text="${@adminDateTimeFormatter.format(errorRow.lastSeenAt)}">시각</td>
@@ -186,7 +186,7 @@
   <section class="card border border-base-300 bg-base-100">
     <div class="card-body p-0 py-4">
       <div class="px-4"><div th:replace="~{admin/fragments/admin-ui :: cardHeader('감시 항목',
-           '기본 기준은 설정에서 바꾸고, 출처마다 끄거나 기준을 바꾸려면 출처 관리의 「상태 보기」에서 해요.')}"></div></div>
+           '기본 기준은 설정에서 바꾸고, 출처마다 끄거나 기준을 바꾸려면 출처 관리의 「상태 보기」에서 해요. 「화면 표시만」은 알림을 보내지 않고, DB 연결 실패는 따로 1분마다 확인해 알려요.')}"></div></div>
       <div class="overflow-x-auto">
         <table class="table admin-stack-table">
           <thead>
@@ -197,6 +197,7 @@
             <td class="admin-stack-primary">
               <span class="font-medium" th:text="${monitorRow.monitorLabel}">출처 멈춤</span>
               <span class="font-mono text-xs text-base-content/50" th:text="${monitorRow.monitorCode}">CODE</span>
+              <span class="badge badge-ghost badge-sm" th:unless="${monitorRow.isOperatorAlertTarget}">화면 표시만</span>
             </td>
             <td data-label="기준" th:text="${monitorRow.thresholdLabel}">기준</td>
             <td class="admin-number text-right" data-label="기본값" th:text="${monitorRow.defaultThresholdText}">5</td>

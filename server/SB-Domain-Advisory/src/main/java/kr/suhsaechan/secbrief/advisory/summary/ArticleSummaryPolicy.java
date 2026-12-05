@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import kr.suhsaechan.secbrief.advisory.fact.SourceFact;
 import kr.suhsaechan.secbrief.advisory.policy.PoliteSentencePolicy;
 import kr.suhsaechan.secbrief.advisory.policy.SourceGroundingPolicy;
 import kr.suhsaechan.secbrief.advisory.policy.TextSimilarityPolicy;
@@ -12,9 +14,11 @@ import kr.suhsaechan.secbrief.advisory.policy.TextSimilarityPolicy;
 /**
  * AI 브리핑 검증 (순수 함수): 입력(제목 + 요약 입력)에 근거한 글만 받음, 필드마다 따로 확인
  * 필수 2개(무슨 일, 한 줄 결론)가 걸리면 그 건 거부, 선택 필드·목록 항목은 걸린 것만 버림 (영향 대상의 조건만 걸리면 조건만 버림)
- * 거르는 조건 12개: 빈 값, 길이 상한 초과, 한글 없음, 글 자체를 가리키는 말, 입력에 근거 없는 숫자 표기, 입력 문장 그대로 옮김,
+ * 영향 대상의 버전 경계는 사실 값과 대조, 어긋나면 조건을 사실 값 글로 대체하고 걸린 곳으로 남김 (고쳐 쓰기 1회)
+ * 영향 버전 사실 값이 있으면 어느 필드에도 버전 숫자를 받지 않음: 버전 문장은 FactVersionSentencePolicy 가 만듦, 없으면 원문 숫자 근거 확인만 (#286)
+ * 거르는 조건 14개: 빈 값, 길이 상한 초과, 한글 없음, 글 자체를 가리키는 말, 입력에 근거 없는 숫자 표기, 입력 문장 그대로 옮김,
  * 입력에 없는 대상 이름, 대상 자리에 식별자, 문장으로 쓴 조건, 해요체로 끝나지 않는 한 줄 결론·대응,
- * 한 줄 결론을 되풀이한 무슨 일, 무슨 일을 되풀이한 왜 중요
+ * 한 줄 결론을 되풀이한 무슨 일, 무슨 일을 되풀이한 왜 중요, 사실 값과 어긋난 버전 경계, 써서는 안 되는 버전 숫자
  */
 public final class ArticleSummaryPolicy {
 
@@ -43,7 +47,7 @@ public final class ArticleSummaryPolicy {
     public static final String AFFECTED_DETAIL_PROBLEM_FIELD =
             ArticleSummaryPrompt.AFFECTED_FIELD + "." + ArticleSummaryPrompt.AFFECTED_DETAIL_FIELD;
 
-    // 거부 사유 12개 (로그·고쳐 쓰기 요청 공통 문구: summary-harness/repair-rules.md 가 사유마다 고치는 법을 적음)
+    // 거부 사유 14개 (로그·고쳐 쓰기 요청 공통 문구: summary-harness/repair-rules.md 가 사유마다 고치는 법을 적음)
     public static final String REASON_EMPTY = "is empty";
     public static final String REASON_TOO_LONG = "is too long";
     public static final String REASON_NO_KOREAN = "has no korean";
@@ -56,6 +60,8 @@ public final class ArticleSummaryPolicy {
     public static final String REASON_NOT_POLITE_SENTENCE = "is not a 해요체 sentence";
     public static final String REASON_REPEATS_ONE_LINE = "repeats oneLine";
     public static final String REASON_REPEATS_WHAT_HAPPENED = "repeats whatHappened";
+    public static final String REASON_VERSION_BOUND_MISMATCH = "does not match the source version bounds";
+    public static final String REASON_HAS_VERSION = "has a version number";
 
     private static final Pattern HANGUL = Pattern.compile("[가-힣]");
     private static final Pattern WHITESPACE_RUN = Pattern.compile("[\\s\\u00A0]+");
@@ -77,7 +83,13 @@ public final class ArticleSummaryPolicy {
      * 빈 선택 필드·빈 목록은 걸린 곳으로 세지 않음 (입력에 근거가 없으면 비우는 것이 규칙)
      */
     public static ArticleSummaryValidation validate(String title, String sourceText, ArticleBrief brief) {
-        SourceInput input = new SourceInput(title, sourceText);
+        return validate(title, sourceText, List.of(), brief);
+    }
+
+    /** sourceFacts: 원문 데이터의 사실 값 (영향 대상의 버전 숫자 근거이자 버전 경계 대조 기준) */
+    public static ArticleSummaryValidation validate(String title, String sourceText, List<SourceFact> sourceFacts,
+                                                    ArticleBrief brief) {
+        SourceInput input = new SourceInput(title, sourceText, sourceFacts);
         List<SummaryProblem> problems = new ArrayList<>();
 
         // 필수 2개: 걸리면 그 건 거부
@@ -134,14 +146,29 @@ public final class ArticleSummaryPolicy {
                 continue;
             }
             String detail = toSingleLine(affectedTarget.detail());
-            Optional<SummaryProblem> detailProblem =
-                    detail.isEmpty() ? Optional.empty() : findDetailProblem(input, detail);
+            Optional<SummaryProblem> detailProblem = detail.isEmpty() ? Optional.empty()
+                    : findDetailVersionProblem(input, detail).or(() -> findDetailProblem(input, detail));
             detailProblem.ifPresent(problems::add);
+            String acceptedDetail = detail.isEmpty() || detailProblem.isPresent() ? null : detail;
+            AffectedTarget acceptedTarget = toBoundCheckedTarget(input, new AffectedTarget(target, acceptedDetail), problems);
             if (acceptedTargets.size() < MAXIMUM_AFFECTED_COUNT) {
-                acceptedTargets.add(new AffectedTarget(target, detail.isEmpty() || detailProblem.isPresent() ? null : detail));
+                acceptedTargets.add(acceptedTarget);
             }
         }
         return acceptedTargets;
+    }
+
+    // 버전 경계가 사실 값과 어긋남: 걸린 곳으로 남기고 조건을 사실 값 글로 대체 (고쳐 쓰기도 실패하면 이 글이 남음)
+    private static AffectedTarget toBoundCheckedTarget(SourceInput input, AffectedTarget affectedTarget,
+                                                       List<SummaryProblem> problems) {
+        Optional<String> mismatchFragment = AffectedVersionRangePolicy.findMismatchFragment(
+                affectedTarget.toLegacyKeyPoint(), input.sourceFacts());
+        if (mismatchFragment.isEmpty()) {
+            return affectedTarget;
+        }
+        problems.add(new SummaryProblem(AFFECTED_DETAIL_PROBLEM_FIELD, REASON_VERSION_BOUND_MISMATCH, mismatchFragment.get()));
+        return new AffectedTarget(affectedTarget.target(),
+                AffectedVersionRangePolicy.toRangeDetail(affectedTarget.target(), input.sourceFacts()));
     }
 
     private static boolean isAlreadyListed(List<AffectedTarget> acceptedTargets, String target) {
@@ -179,6 +206,9 @@ public final class ArticleSummaryPolicy {
         }
         if (!HANGUL.matcher(sentence).find()) {
             return Optional.of(new SummaryProblem(fieldName, REASON_NO_KOREAN, null));
+        }
+        if (input.hasVersionFacts() && VersionClaimPolicy.hasVersionNumber(sentence)) {
+            return Optional.of(new SummaryProblem(fieldName, REASON_HAS_VERSION, sentence));
         }
         return findGroundingProblem(fieldName, input, sentence,
                 SourceGroundingPolicy.findUngroundedNumbers(input.titleAndSourceText(), sentence));
@@ -232,6 +262,13 @@ public final class ArticleSummaryPolicy {
         return Optional.empty();
     }
 
+    // 영향 버전 사실 값이 있는데 조건이 버전을 말함: 버전 문장은 서버가 만듦
+    private static Optional<SummaryProblem> findDetailVersionProblem(SourceInput input, String detail) {
+        return input.hasVersionFacts() && VersionClaimPolicy.isVersionClaim(detail)
+                ? Optional.of(new SummaryProblem(AFFECTED_DETAIL_PROBLEM_FIELD, REASON_HAS_VERSION, detail))
+                : Optional.empty();
+    }
+
     // 버전 범위·조건이 걸린 곳: 짧은 값이어야 함, 한글이 없어도 됨 ("< 2.4.1"), 숫자는 옮긴 표기 없이 입력과 글자까지 같아야 함
     private static Optional<SummaryProblem> findDetailProblem(SourceInput input, String detail) {
         if (detail.length() > MAXIMUM_AFFECTED_DETAIL_LENGTH) {
@@ -241,7 +278,7 @@ public final class ArticleSummaryPolicy {
             return Optional.of(new SummaryProblem(AFFECTED_DETAIL_PROBLEM_FIELD, REASON_SENTENCE, detail));
         }
         return findGroundingProblem(AFFECTED_DETAIL_PROBLEM_FIELD, input, detail,
-                SourceGroundingPolicy.findNumbersNotInSource(input.titleAndSourceText(), detail))
+                SourceGroundingPolicy.findNumbersNotInSource(input.titleSourceAndFactText(), detail))
                 .map(problem -> withItemFragment(problem, detail));
     }
 
@@ -270,8 +307,16 @@ public final class ArticleSummaryPolicy {
         return text == null ? "" : WHITESPACE_RUN.matcher(text).replaceAll(" ").strip();
     }
 
-    /** 검증 근거 글: 숫자·대상 이름은 제목 + 요약 입력에서, 옮겨 싣기는 요약 입력에서만 확인 */
-    private record SourceInput(String title, String sourceText) {
+    /** 검증 근거 글: 숫자·대상 이름은 제목 + 요약 입력에서 (영향 대상의 조건 숫자는 사실 값도), 옮겨 싣기는 요약 입력에서만 확인 */
+    private record SourceInput(String title, String sourceText, List<SourceFact> sourceFacts) {
+
+        private boolean hasVersionFacts() {
+            return VersionClaimPolicy.hasVersionFacts(sourceFacts);
+        }
+
+        private String titleSourceAndFactText() {
+            return titleAndSourceText() + " " + sourceFacts.stream().map(SourceFact::value).collect(Collectors.joining(" "));
+        }
 
         private String titleAndSourceText() {
             return title + " " + sourceText;

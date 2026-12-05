@@ -15,10 +15,22 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6'
+    // 로그인 ID 토큰 서명 검증 (#127): Firebase·카카오 공개키(JWKS)
+    implementation 'org.springframework.security:spring-security-oauth2-jose'
+    // 카카오 커스텀 토큰 발급·Firebase 사용자 삭제 (서비스 계정, #238). Firestore·Storage 는 쓰지 않아 뺌
+    implementation('com.google.firebase:firebase-admin:9.9.0') {
+        exclude group: 'com.google.cloud', module: 'google-cloud-firestore'
+        exclude group: 'com.google.cloud', module: 'google-cloud-storage'
+    }
+    // FirebaseOptions 기본값이 쓰는 JSON 처리 (뺀 모듈을 거쳐 들어오던 것, google-http-client 와 같은 버전)
+    runtimeOnly 'com.google.http-client:google-http-client-jackson2:2.1.0'
 
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation testFixtures(project(':SB-Domain-Advisory'))
 }
+
+// 통합 테스트 JVM 힙: 캐시된 Spring 컨텍스트가 기본값 512MB 를 채워 OOM
+tasks.named('test') { maxHeapSize = '1g' }
 
 tasks.named('bootJar') {
     archiveFileName = 'app.jar'

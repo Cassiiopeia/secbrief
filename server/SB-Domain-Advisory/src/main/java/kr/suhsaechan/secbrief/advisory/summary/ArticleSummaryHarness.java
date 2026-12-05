@@ -6,15 +6,19 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * 요약 시도 1회 (운영 서버·로컬 적재 도구 공통): 작성 > 검증 > 걸린 곳이 있으면 고쳐 쓰기 1회 > 검증 > 더 나은 쪽
- * 제공자 호출은 시도마다 최대 2회, 기사마다 최대 6회 (시도 3회: ArticleSummaryState.MAXIMUM_ATTEMPT_COUNT)
+ * > 거부 이유가 한 줄 결론 길이뿐이면 한 줄 결론만 줄이기 1회 > 검증
+ * 제공자 호출은 시도마다 최대 3회, 기사마다 최대 9회 (시도 3회: ArticleSummaryState.MAXIMUM_ATTEMPT_COUNT)
  */
 @Slf4j
 public final class ArticleSummaryHarness {
 
-    // 시도 1회의 제공자 호출 상한: 작성 1 + 고쳐 쓰기 1
-    public static final int MAXIMUM_MODEL_CALLS_PER_ATTEMPT = 2;
+    // 시도 1회의 제공자 호출 상한: 작성 1 + 고쳐 쓰기 1 + 한 줄 결론 줄이기 1
+    public static final int MAXIMUM_MODEL_CALLS_PER_ATTEMPT = 3;
+    // 고쳐 쓰기까지 하려면 남아 있어야 하는 호출 수
+    private static final int MODEL_CALLS_WITH_REPAIR = 2;
 
     private static final String REPAIR_FAILURE_SEPARATOR = " > repair: ";
+    private static final String SHORTEN_FAILURE_SEPARATOR = " > shorten: ";
 
     private ArticleSummaryHarness() {
     }
@@ -32,8 +36,8 @@ public final class ArticleSummaryHarness {
         }
         ArticleBrief firstDraft = firstOutcome.brief();
         ArticleSummaryValidation firstValidation =
-                ArticleSummaryPolicy.validate(request.title(), request.sourceText(), firstDraft);
-        if (firstValidation.isClean() || remainingModelCallCount < MAXIMUM_MODEL_CALLS_PER_ATTEMPT) {
+                validate(request, firstDraft);
+        if (firstValidation.isClean() || remainingModelCallCount < MODEL_CALLS_WITH_REPAIR) {
             return toAttempt(firstValidation, firstValidation.rejectionReason(), 1, firstDraft, firstValidation, false,
                     toFirstRejectionLogLines(firstDraft, firstValidation));
         }
@@ -50,24 +54,74 @@ public final class ArticleSummaryHarness {
             return toAttempt(firstValidation, null, 1, firstDraft, firstValidation, false, List.of());
         }
         if (!repairOutcome.isSuccessful()) {
-            return toAttempt(firstValidation,
+            ArticleSummaryAttempt repairFailedAttempt = toAttempt(firstValidation,
                     firstValidation.rejectionReason() + REPAIR_FAILURE_SEPARATOR + repairOutcome.failureReason(),
-                    MAXIMUM_MODEL_CALLS_PER_ATTEMPT, firstDraft, firstValidation, false,
+                    MODEL_CALLS_WITH_REPAIR, firstDraft, firstValidation, false,
                     toFirstRejectionLogLines(firstDraft, firstValidation));
+            return shortenOneLineIfOnlyTooLong(summarizer, request, repairFailedAttempt, firstDraft, firstValidation,
+                    remainingModelCallCount);
         }
         ArticleSummaryValidation repairValidation =
-                ArticleSummaryPolicy.validate(request.title(), request.sourceText(), repairOutcome.brief());
+                validate(request, repairOutcome.brief());
         if (isRepairBetter(firstValidation, repairValidation)) {
-            return toAttempt(repairValidation, null, MAXIMUM_MODEL_CALLS_PER_ATTEMPT, firstDraft, firstValidation, true,
+            return toAttempt(repairValidation, null, MODEL_CALLS_WITH_REPAIR, firstDraft, firstValidation, true,
                     List.of());
         }
         // 거부 로그: 첫 초안 + 고쳐 쓴 초안 (통과한 쪽은 빈 목록)
         List<String> rejectionLogLines = new ArrayList<>(toFirstRejectionLogLines(firstDraft, firstValidation));
         rejectionLogLines.addAll(ArticleSummaryRejectionLogText.toRejectionLogLines(
                 ArticleSummaryRejectionLogText.REPAIR_STAGE, repairOutcome.brief(), repairValidation));
-        return toAttempt(firstValidation,
+        ArticleSummaryAttempt rejectedAttempt = toAttempt(firstValidation,
                 firstValidation.rejectionReason() + REPAIR_FAILURE_SEPARATOR + repairValidation.rejectionReason(),
-                MAXIMUM_MODEL_CALLS_PER_ATTEMPT, firstDraft, firstValidation, false, rejectionLogLines);
+                MODEL_CALLS_WITH_REPAIR, firstDraft, firstValidation, false, rejectionLogLines);
+        // 줄일 초안: 고쳐 쓴 글이 먼저, 아니면 첫 초안
+        boolean isRepairDraftShortenable = repairValidation.isRejectedOnlyByLongOneLine();
+        return shortenOneLineIfOnlyTooLong(summarizer, request, rejectedAttempt,
+                isRepairDraftShortenable ? repairOutcome.brief() : firstDraft,
+                isRepairDraftShortenable ? repairValidation : firstValidation, remainingModelCallCount);
+    }
+
+    private static ArticleSummaryValidation validate(ArticleSummaryRequest request, ArticleBrief brief) {
+        return ArticleSummaryPolicy.validate(request.title(), request.sourceText(), request.sourceFacts(), brief);
+    }
+
+    // 거부 시도 + 줄일 초안 > 한 줄 결론 길이만 걸렸고 호출이 남았으면 줄이기 > 통과하면 그 글, 아니면 거부 유지
+    // 첫 초안이 통과였던 시도(거부 아님)는 그대로, 줄이기 호출의 예외는 던짐 (제공자 장애: 다음 틱에 다시)
+    private static ArticleSummaryAttempt shortenOneLineIfOnlyTooLong(ArticleSummarizer summarizer,
+                                                                     ArticleSummaryRequest request,
+                                                                     ArticleSummaryAttempt rejectedAttempt,
+                                                                     ArticleBrief draft,
+                                                                     ArticleSummaryValidation draftValidation,
+                                                                     int remainingModelCallCount) {
+        if (rejectedAttempt.isAccepted() || !draftValidation.isRejectedOnlyByLongOneLine()
+                || remainingModelCallCount < MAXIMUM_MODEL_CALLS_PER_ATTEMPT) {
+            return rejectedAttempt;
+        }
+        ArticleSummaryOutcome shortenOutcome = summarizer.shortenOneLine(request, draft);
+        if (!shortenOutcome.isSuccessful()) {
+            return toRejectedShortenAttempt(rejectedAttempt, shortenOutcome.failureReason(), List.of());
+        }
+        ArticleSummaryValidation shortenValidation =
+                validate(request, shortenOutcome.brief());
+        if (!shortenValidation.isAccepted()) {
+            return toRejectedShortenAttempt(rejectedAttempt, shortenValidation.rejectionReason(),
+                    ArticleSummaryRejectionLogText.toRejectionLogLines(
+                            ArticleSummaryRejectionLogText.SHORTEN_STAGE, shortenOutcome.brief(), shortenValidation));
+        }
+        return new ArticleSummaryAttempt(shortenValidation.acceptedBrief(), null, MAXIMUM_MODEL_CALLS_PER_ATTEMPT,
+                rejectedAttempt.firstDraft(), rejectedAttempt.firstDraftValidation(), true, List.of());
+    }
+
+    // 줄이기도 실패: 사유·거부 로그를 이어 붙임
+    private static ArticleSummaryAttempt toRejectedShortenAttempt(ArticleSummaryAttempt rejectedAttempt,
+                                                                  String shortenFailureReason,
+                                                                  List<String> shortenRejectionLogLines) {
+        List<String> rejectionLogLines = new ArrayList<>(rejectedAttempt.rejectionLogLines());
+        rejectionLogLines.addAll(shortenRejectionLogLines);
+        return new ArticleSummaryAttempt(null,
+                rejectedAttempt.failureReason() + SHORTEN_FAILURE_SEPARATOR + shortenFailureReason,
+                MAXIMUM_MODEL_CALLS_PER_ATTEMPT, rejectedAttempt.firstDraft(), rejectedAttempt.firstDraftValidation(),
+                false, rejectionLogLines);
     }
 
     private static List<String> toFirstRejectionLogLines(ArticleBrief firstDraft, ArticleSummaryValidation firstValidation) {

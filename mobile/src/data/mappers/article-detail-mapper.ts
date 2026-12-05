@@ -1,6 +1,8 @@
-import { type ArticleDetail, type StoryArticle, SUMMARY_PENDING_REASONS, type SummaryPendingReason } from '../models/article-detail';
+import { isObject } from './unknown-value-guards';
+import { type ArticleDetail, type ArticleViewer, type StoryArticle, SUMMARY_PENDING_REASONS, type SummaryPendingReason } from '../models/article-detail';
 import { type ArticleApiResponse, isArticleApiResponse, toBriefingItem } from './api-response-mapper';
 import { type ArticleBriefApiResponse, toArticleBrief } from './article-brief-mapper';
+import { toArticleLikeCount } from './article-like-mapper';
 import { toArticleEpss, toArticleSourceChanges } from './article-source-change-mapper';
 import { toResponseGuideSections } from './response-guide-mapper';
 
@@ -28,6 +30,9 @@ export interface ArticleDetailApiResponse {
   epss?: unknown;
   /** 같은 사건 보도 (#163). 이 필드가 생기기 전 서버는 아예 안 줌 (모양은 여기서 확인) */
   storyArticles?: unknown;
+  /** 좋아요 수 (#127). 이 필드가 생기기 전 서버는 아예 안 줌 */
+  likeCount?: unknown;
+  viewer?: unknown;
 }
 
 /** 기사 상세 응답 > 상세 (요약이 아직 없으면 summary 없음·keyPoints 빈 배열, 없는 목록은 빈 배열, 브리핑·대응 모아보기는 읽을 수 있을 때만) */
@@ -49,12 +54,20 @@ export function toArticleDetail(response: ArticleDetailApiResponse): ArticleDeta
     isBriefRefreshPending: response.isBriefRefreshPending === true,
     epss: toArticleEpss(response.epss),
     storyArticles: toStoryArticles(response.storyArticles),
+    likeCount: toArticleLikeCount(response.likeCount),
+    viewer: toArticleViewer(response.viewer),
   };
 }
 
 // 요약 대기 사유: 아는 값만 (새 서버가 더한 모르는 값은 사유 없음으로 보고 기본 준비 중 안내)
 function toSummaryPendingReason(summaryPendingReason: string | null | undefined): SummaryPendingReason | undefined {
   return SUMMARY_PENDING_REASONS.find((reason) => reason === summaryPendingReason);
+}
+
+// 보는 계정 상태: 객체가 아니면 없음 (로그아웃), 모르는 값은 안 누른 것
+function toArticleViewer(viewer: unknown): ArticleViewer | undefined {
+  if (!isObject(viewer)) return undefined;
+  return { isSaved: viewer.isSaved === true, isLiked: viewer.isLiked === true, isFollowing: viewer.isFollowing === true };
 }
 
 // 같은 사건 보도: 배열이 아니거나 기사 모양이 아닌 행은 뺌

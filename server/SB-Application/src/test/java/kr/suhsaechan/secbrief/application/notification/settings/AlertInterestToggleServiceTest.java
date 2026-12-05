@@ -17,6 +17,7 @@ import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.InterestKind;
+import kr.suhsaechan.secbrief.application.account.SignedInAccountFinder;
 import kr.suhsaechan.secbrief.member.constant.PushPlatform;
 import kr.suhsaechan.secbrief.member.dto.DigestSettingsResponse;
 import kr.suhsaechan.secbrief.member.dto.InterestToggleRequest;
@@ -38,7 +39,7 @@ class AlertInterestToggleServiceTest {
     private final PushDeviceInterestToggleService pushDeviceInterestToggleService = mock(PushDeviceInterestToggleService.class);
     private final TagCatalogProvider tagCatalogProvider = mock(TagCatalogProvider.class);
     private final AlertInterestToggleService alertInterestToggleService =
-            new AlertInterestToggleService(pushDeviceInterestToggleService, tagCatalogProvider);
+            new AlertInterestToggleService(pushDeviceInterestToggleService, tagCatalogProvider, mock(SignedInAccountFinder.class));
 
     @BeforeEach
     void setUpCatalog() {
@@ -49,38 +50,38 @@ class AlertInterestToggleServiceTest {
 
     @Test
     void rejectsTurningOnCodeMissingFromCatalog() {
-        assertThatThrownBy(() -> alertInterestToggleService.toggleInterest(toggle(InterestKind.PRODUCT, "removed-product", true)))
+        assertThatThrownBy(() -> alertInterestToggleService.toggleInterest(toggle(InterestKind.PRODUCT, "removed-product", true), null))
                 .isInstanceOfSatisfying(CustomException.class,
                         exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INTEREST_TAG_NOT_FOUND));
-        verify(pushDeviceInterestToggleService, never()).toggleInterest(any());
+        verify(pushDeviceInterestToggleService, never()).toggleInterest(any(), any());
     }
 
     @Test
     void rejectsTurningOnCodeOfAnotherKind() {
         // network 는 FIELD 에만 있음
-        assertThatThrownBy(() -> alertInterestToggleService.toggleInterest(toggle(InterestKind.PRODUCT, "network", true)))
+        assertThatThrownBy(() -> alertInterestToggleService.toggleInterest(toggle(InterestKind.PRODUCT, "network", true), null))
                 .isInstanceOf(CustomException.class);
     }
 
     @Test
     void allowsTurningOffCodeMissingFromCatalog() {
-        given(pushDeviceInterestToggleService.toggleInterest(any())).willReturn(
+        given(pushDeviceInterestToggleService.toggleInterest(any(), any())).willReturn(
                 PushDeviceResponse.unregistered(QuietHours.disabledByDefault(), DigestSettingsResponse.defaultSettings()));
 
-        PushDeviceResponse response = alertInterestToggleService.toggleInterest(toggle(InterestKind.PRODUCT, "removed-product", false));
+        PushDeviceResponse response = alertInterestToggleService.toggleInterest(toggle(InterestKind.PRODUCT, "removed-product", false), null);
 
-        verify(pushDeviceInterestToggleService).toggleInterest(any());
+        verify(pushDeviceInterestToggleService).toggleInterest(any(), any());
         assertThat(response.interests().productCodes()).isEmpty();
     }
 
     @Test
     void returnsOnlyKnownCodesSorted() {
-        given(pushDeviceInterestToggleService.toggleInterest(any())).willReturn(new PushDeviceResponse(
+        given(pushDeviceInterestToggleService.toggleInterest(any(), any())).willReturn(new PushDeviceResponse(
                 List.of(AlertCategory.KEV), QuietHoursResponse.from(QuietHours.disabledByDefault()),
                 new InterestsResponse(List.of("fortinet", "removed-product"), List.of("network"), List.of("gone")),
                 DigestSettingsResponse.defaultSettings()));
 
-        PushDeviceResponse response = alertInterestToggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", true));
+        PushDeviceResponse response = alertInterestToggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", true), null);
 
         assertThat(response.enabledAlertCategories()).containsExactly(AlertCategory.KEV);
         assertThat(response.interests()).isEqualTo(new InterestsResponse(List.of("fortinet"), List.of("network"), List.of()));

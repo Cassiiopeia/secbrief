@@ -1,3 +1,4 @@
+import { readIsDeviceStateDecisionPending } from '@/data/sources/account-device-storage';
 import {
   AppFailure,
   PUSH_PERMISSION_DENIED_ERROR_CODE,
@@ -33,6 +34,9 @@ import { getDeviceTimeZone } from '@/data/sources/device-time-zone';
 import { savePushDevice, savePushDeviceInterest } from '@/data/sources/push-device-source';
 import { readStoredQuietHours, saveStoredQuietHours } from '@/data/sources/quiet-hours-storage';
 
+import { saveAccountAlertSettingsIfSignedIn } from '../account/account-interest-sync';
+import { rememberPushUnlinkKey, sendPendingPushUnlinks } from './push-unlink-service';
+
 /** 관심 기술·받는 방식 저장 결과: 서버까지 보냈는지 (알림을 못 쓰는 기기는 기기에만 저장) */
 export interface AlertInterestSaveResult {
   interests: AlertInterests;
@@ -67,10 +71,12 @@ export async function saveQuietHours(quietHours: QuietHours): Promise<QuietHours
 }
 
 /**
- * 관심 기술·받는 방식 저장 (#93): 기기 저장 먼저 (목록의 내 기술 칩은 알림과 상관없이 씀)
+ * 관심 기술·받는 방식 저장 (#93): (로그인 중이면 계정 > ) 기기 저장 (목록의 내 기술 칩은 알림과 상관없이 씀)
  * > 알림을 쓸 수 있는 기기면 권한 > 서버 PUT (고른 것이 있으면 권한을 요청), 쓸 수 없는 기기는 기기에만
  */
 export async function saveAlertInterestSettings(interests: AlertInterests, digest: AlertDigestSettings): Promise<AlertInterestSaveResult> {
+  // 로그인 중이면 계정 먼저 (#127, 기기 등록이 계정 값을 돌려주므로)
+  await saveAccountAlertSettingsIfSignedIn(interests, digest);
   await saveStoredAlertInterests(interests);
   await saveStoredAlertDigestSettings(digest);
   if (getPushUnavailableReason() !== undefined) return { interests, digest, isSentToServer: false };
@@ -98,6 +104,7 @@ export interface SingleAlertInterestSaveResult {
  */
 export async function saveSingleAlertInterest(tag: InterestTag, isSubscribed: boolean): Promise<SingleAlertInterestSaveResult> {
   const deviceInterests = toInterestsWithTag(await readStoredAlertInterests(), tag, isSubscribed);
+  await saveAccountAlertSettingsIfSignedIn(deviceInterests);
   if (getPushUnavailableReason() !== undefined) {
     await saveStoredAlertInterests(deviceInterests);
     return { interests: deviceInterests, outcome: 'deviceOnly' };
@@ -123,10 +130,13 @@ export async function saveSingleAlertInterest(tag: InterestTag, isSubscribed: bo
 
 /**
  * 앱 시작 동기화: 기기에 켠 종류나 관심 기술이 있을 때만 토큰을 다시 받아 서버에 등록 (토큰 교체 대응)
+ * 로그인의 옮기기 답을 기다리는 중이면 건너뜀 (서버가 돌려주는 계정 값이 기기 값을 덮지 않게, #239)
  * OS 권한이 꺼졌으면 기기 값을 모두 끔으로 맞추고 서버 기기도 지움. 돌려주는 값은 동기화 뒤의 켠 종류
  */
 export async function syncPushRegistrationOnLaunch(): Promise<SwitchableAlertCategory[]> {
+  await sendPendingPushUnlinks(); // (등록할 값이 없는 기기도 못 보낸 로그아웃 해제는 보냄)
   const storedAlertCategories = await readEnabledAlertCategories();
+  if (await readIsDeviceStateDecisionPending()) return storedAlertCategories;
   const hasInterest = hasAnyAlertInterest(await readStoredAlertInterests());
   if ((storedAlertCategories.length === 0 && !hasInterest) || getPushUnavailableReason() !== undefined) return storedAlertCategories;
   if (!(await isPushPermissionGranted())) {
@@ -166,6 +176,7 @@ async function registerPushDevice(
   enabledAlertCategories: SwitchableAlertCategory[],
   requestedQuietHours?: QuietHours,
 ): Promise<{ enabledAlertCategories: SwitchableAlertCategory[]; quietHours: QuietHours; interests: AlertInterests; digest: AlertDigestSettings }> {
+  await sendPendingPushUnlinks(); // (연결이 남은 기기는 로그아웃 상태의 등록이 반영되지 않음)
   const pushToken = await fetchExpoPushToken().catch(() => {
     throw new AppFailure(PUSH_TOKEN_ERROR_CODE, '알림을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.');
   });
@@ -173,6 +184,7 @@ async function registerPushDevice(
   const interests = await readStoredAlertInterests();
   const digest = await readStoredAlertDigestSettings();
   const savedSettings = await savePushDevice({ pushToken, platform: getPushPlatform(), enabledAlertCategories, quietHours, interests, digest });
+  await rememberPushUnlinkKey(pushToken, savedSettings.unlinkKey);
   const saved = {
     enabledAlertCategories: savedSettings.enabledAlertCategories,
     quietHours: savedSettings.quietHours ?? quietHours,
