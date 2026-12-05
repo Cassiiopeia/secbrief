@@ -28,6 +28,9 @@ and it removes any other field or list item that breaks one.
 2. Digits. Every digit you write must be in the input with exactly the same characters.
    This covers versions, dates, counts, scores, CVE IDs, percentages, years and amounts of money.
    - Copy, never convert: "1,200" stays "1,200", "2.4.1" stays "2.4.1", "09" stays "09". Do not round or calculate.
+   - Amounts of money and large numbers keep the notation and unit of the input, currency sign included:
+     "$370 million" stays "$370 million", "€1.2 billion" stays "€1.2 billion".
+     Never convert million or billion into 만 or 억 ("3억 7천만 달러" is wrong), never change the currency, never round.
    - Do not count things yourself. Write "여러 결함", not "3가지 결함", unless the input gives that number.
    - Do not number sentences or list items (no "1.", no "1)").
    - Two translations are allowed because Korean writes them with digits:
