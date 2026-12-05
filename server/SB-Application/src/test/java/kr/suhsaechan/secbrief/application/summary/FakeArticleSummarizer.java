@@ -74,4 +74,9 @@ class FakeArticleSummarizer implements ArticleSummarizer {
         receivedRepairProblems.add(problems);
         return repairOutcomeByTitle.getOrDefault(request.title(), ArticleSummaryOutcome.failed("no fake repair response"));
     }
+
+    @Override
+    public ArticleSummaryOutcome shortenOneLine(ArticleSummaryRequest request, ArticleBrief draft) {
+        return ArticleSummaryOutcome.failed("no fake shorten response");
+    }
 }

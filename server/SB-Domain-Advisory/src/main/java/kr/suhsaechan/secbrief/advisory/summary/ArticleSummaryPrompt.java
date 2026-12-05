@@ -65,6 +65,36 @@ public final class ArticleSummaryPrompt {
         return toSystemInstruction(writingKind) + GUIDE_SEPARATOR + SummaryHarnessGuide.repairRules();
     }
 
+    /** 한 줄 결론 줄이기 지시문 */
+    public static String toShortenSystemInstruction() {
+        return SummaryHarnessGuide.shortenOneLineRules();
+    }
+
+    /** 한 줄 결론 줄이기 사용자 메시지: {title, oneLine} (초안도 외부 입력에서 나온 글이라 JSON 값으로만 넣음) */
+    public static String toShortenUserMessage(ArticleSummaryRequest request, ArticleBrief draft) {
+        Map<String, Object> shortenFields = new LinkedHashMap<>();
+        shortenFields.put(TITLE_FIELD, request.title());
+        shortenFields.put(ONE_LINE_FIELD, draft.oneLine());
+        return toJson(shortenFields);
+    }
+
+    /** 한 줄 결론 줄이기 출력 스키마: {oneLine} */
+    public static Map<String, Object> toShortenOutputJsonSchema() {
+        Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put(ONE_LINE_FIELD, STRING_SCHEMA);
+        return toObjectSchema(properties);
+    }
+
+    /** 줄이기 응답 JSON > 한 줄 결론만 바꾼 브리핑 (검증 전, 읽을 수 없으면 실패 결과) */
+    public static ArticleSummaryOutcome toShortenedOutcome(String responseJson, ArticleBrief draft) {
+        ArticleSummaryOutcome outcome = toOutcome(responseJson);
+        if (!outcome.isSuccessful()) {
+            return outcome;
+        }
+        return ArticleSummaryOutcome.succeeded(new ArticleBrief(outcome.brief().oneLine(), draft.whatHappened(),
+                draft.whyItMatters(), draft.affected(), draft.actions()));
+    }
+
     /**
      * 사용자 메시지: {title, region, kind, sourceText} JSON 객체
      * 외부 입력을 JSON 문자열로 직렬화해 지시문과 섞이지 않게 함

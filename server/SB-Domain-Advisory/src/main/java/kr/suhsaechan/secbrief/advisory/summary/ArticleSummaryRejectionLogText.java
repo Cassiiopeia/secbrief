@@ -18,6 +18,7 @@ public final class ArticleSummaryRejectionLogText {
     // 초안 단계 이름: 첫 작성, 고쳐 쓰기
     public static final String FIRST_STAGE = "first";
     public static final String REPAIR_STAGE = "repair";
+    public static final String SHORTEN_STAGE = "shorten";
     // 초안 1개에서 남기는 걸린 곳 최대 개수 (필수 필드가 앞에 옴)
     public static final int MAXIMUM_LOGGED_PROBLEM_COUNT = 4;
     // 걸린 글 조각·낱말 1개 최대 길이 (옮겨 싣기 조각은 원문 구간이라 짧게 자름)

@@ -19,4 +19,7 @@ public interface ArticleSummarizer {
 
     /** 검증에 걸린 초안을 걸린 곳 목록과 함께 다시 쓰게 함 (제공자 호출 1회, 결과·예외 규칙은 summarize 와 같음) */
     ArticleSummaryOutcome repair(ArticleSummaryRequest request, ArticleBrief rejectedDraft, List<SummaryProblem> problems);
+
+    /** 길이만 넘은 초안의 한 줄 결론만 핵심 구로 줄임 > 나머지 필드는 초안 그대로인 브리핑 (제공자 호출 1회, 규칙은 summarize 와 같음) */
+    ArticleSummaryOutcome shortenOneLine(ArticleSummaryRequest request, ArticleBrief draft);
 }
