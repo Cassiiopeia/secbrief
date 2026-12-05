@@ -1,6 +1,12 @@
 package kr.suhsaechan.secbrief.application.reaction;
 
 import java.time.Clock;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import kr.suhsaechan.secbrief.advisory.dto.ArticleResponse;
+import kr.suhsaechan.secbrief.member.reaction.LikedArticleEntry;
 import kr.suhsaechan.secbrief.application.account.SignedInAccountFinder;
 import kr.suhsaechan.secbrief.application.account.SignedInUser;
 import kr.suhsaechan.secbrief.advisory.service.ArticleCardQueryService;
@@ -18,6 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class ArticleLikeService {
+
+    // 좋아요 목록 1쪽 크기
+    static final int LIKED_PAGE_SIZE = 20;
 
     private final ArticleLikeRepository articleLikeRepository;
     private final ArticleLikeRateLimiter articleLikeRateLimiter;
@@ -37,6 +46,25 @@ public class ArticleLikeService {
         long accountId = requireLikingAccountId(articleId, signedInUser);
         articleLikeRepository.remove(articleId, accountId);
         return new ArticleLikeResponse(articleId, false, articleLikeRepository.countByArticleId(articleId));
+    }
+
+    /** 내가 좋아요한 소식 1쪽 (철회된 기사는 빠짐) */
+    @Transactional(readOnly = true)
+    public LikedArticleListResponse findLikedArticles(SignedInUser signedInUser, String cursor) {
+        long accountId = signedInAccountFinder.requireAccount(signedInUser).getId();
+        LikedArticleCursor before = cursor == null || cursor.isBlank() ? null : LikedArticleCursor.parse(cursor);
+        // 1건 더 읽어 다음 쪽 판정
+        List<LikedArticleEntry> entries = articleLikeRepository.findRecentByAccountId(accountId,
+                before == null ? null : before.likedAt(), before == null ? null : before.articleId(), LIKED_PAGE_SIZE + 1);
+        List<LikedArticleEntry> pageEntries = entries.subList(0, Math.min(entries.size(), LIKED_PAGE_SIZE));
+        Map<Long, ArticleResponse> cardById = articleCardQueryService
+                .findCardsInRequestOrder(pageEntries.stream().map(LikedArticleEntry::articleId).toList()).stream()
+                .collect(Collectors.toMap(ArticleResponse::id, Function.identity()));
+        return new LikedArticleListResponse(pageEntries.stream()
+                .filter(entry -> cardById.containsKey(entry.articleId()))
+                .map(entry -> new LikedArticleCardResponse(entry.likedAt(), cardById.get(entry.articleId())))
+                .toList(),
+                entries.size() > LIKED_PAGE_SIZE ? LikedArticleCursor.after(pageEntries.get(pageEntries.size() - 1)).toText() : null);
     }
 
     /** 기사 상세 좋아요 수 */

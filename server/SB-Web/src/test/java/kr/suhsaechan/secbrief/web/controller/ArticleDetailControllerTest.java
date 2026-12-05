@@ -25,6 +25,7 @@ import kr.suhsaechan.secbrief.advisory.fact.SourceFact;
 import kr.suhsaechan.secbrief.advisory.policy.ArticleDraft;
 import kr.suhsaechan.secbrief.advisory.service.ArticleDetailQueryService;
 import kr.suhsaechan.secbrief.application.reaction.ArticleLikeService;
+import kr.suhsaechan.secbrief.application.reaction.ArticleViewerService;
 import kr.suhsaechan.secbrief.advisory.summary.AffectedTarget;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
 import kr.suhsaechan.secbrief.advisory.support.LegacySummaryFixtures;
@@ -57,6 +58,9 @@ class ArticleDetailControllerTest {
     // 좋아요 수 (#127): 대역은 0 을 돌려줌
     @MockitoBean
     private ArticleLikeService articleLikeService;
+    // 보는 계정 상태 (#240): 대역은 null (로그아웃)
+    @MockitoBean
+    private ArticleViewerService articleViewerService;
 
     @Test
     void returnsBriefLegacyFieldsFactsAndRelatedItemsWrappedInData() throws Exception {

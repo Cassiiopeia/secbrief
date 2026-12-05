@@ -169,6 +169,7 @@ public enum ErrorCode {
     PROVIDER_CLEANUP_FAILURE_NOT_FOUND(HttpStatus.NOT_FOUND, "다시 시도할 항목이 없어요. 화면을 새로 고쳐 주세요."),
     PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT(HttpStatus.CONFLICT, "이 기기는 다른 계정에 연결돼 있어요. 그 계정에서 로그아웃하면 쓸 수 있어요."),
     SAVED_ARTICLE_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "저장은 300개까지 할 수 있어요. 오래된 소식을 풀어 주세요."),
+    FOLLOW_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "관심 사안은 100개까지 둘 수 있어요."),
     REACTION_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "잠시 뒤 다시 눌러 주세요."),
     ARTICLE_NOT_FOUND(HttpStatus.NOT_FOUND, "찾는 소식이 없어요. 목록을 새로 고쳐 주세요."),
     INSTALLATION_ID_INVALID(HttpStatus.BAD_REQUEST, "앱 정보를 읽지 못했어요. 앱을 다시 열어 주세요.");

@@ -22,5 +22,12 @@
     12,
     9
   ],
-  "cancelledDeletionOn": "2027-01-01"
+  "cancelledDeletionOn": "2027-01-01",
+  "counts": {
+    "saved": 1,
+    "liked": 2,
+    "followed": 1,
+    "followedWithNews": 0
+  },
+  "isFollowedStoryAlertEnabled": true
 }

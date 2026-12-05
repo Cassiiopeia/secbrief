@@ -2,6 +2,7 @@ package kr.suhsaechan.secbrief.member.reaction;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -42,6 +43,27 @@ public class ArticleLikeRepository {
                 "select count(*) from article_like where account_id = :accountId",
                 new MapSqlParameterSource("accountId", accountId), Long.class);
         return count == null ? 0 : count;
+    }
+
+    public boolean isLikedBy(long articleId, long accountId) {
+        return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject(
+                "select exists (select 1 from article_like where article_id = :articleId and account_id = :accountId)",
+                toParameters(articleId, accountId), Boolean.class));
+    }
+
+    /** 최근에 누른 순 최대 limit 건, 앞 쪽 마지막 항목 다음부터 (처음이면 before 둘 다 null) */
+    public List<LikedArticleEntry> findRecentByAccountId(long accountId, Instant beforeLikedAt, Long beforeArticleId, int limit) {
+        MapSqlParameterSource parameters = new MapSqlParameterSource().addValue("accountId", accountId).addValue("limit", limit);
+        String beforeCondition = "";
+        if (beforeLikedAt != null) {
+            beforeCondition = " and (created_at, article_id) < (:beforeLikedAt, :beforeArticleId)";
+            parameters.addValue("beforeLikedAt", Timestamp.from(beforeLikedAt)).addValue("beforeArticleId", beforeArticleId);
+        }
+        return namedParameterJdbcTemplate.query(
+                "select article_id, created_at from article_like where account_id = :accountId" + beforeCondition
+                        + " order by created_at desc, article_id desc limit :limit",
+                parameters, (resultSet, rowNumber) -> new LikedArticleEntry(resultSet.getLong("article_id"),
+                        resultSet.getTimestamp("created_at").toInstant()));
     }
 
     private static MapSqlParameterSource toParameters(long articleId, long accountId) {

@@ -3,6 +3,10 @@ package kr.suhsaechan.secbrief.application.account;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
+import kr.suhsaechan.secbrief.member.account.AccountFollowedArticleRepository;
+import kr.suhsaechan.secbrief.member.account.FollowedArticleRow;
+import kr.suhsaechan.secbrief.member.reaction.ArticleLikeRepository;
 import java.util.Optional;
 import kr.suhsaechan.secbrief.member.account.Account;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +23,8 @@ public class AccountStateService {
 
     private final SignedInAccountFinder signedInAccountFinder;
     private final AccountStateReader accountStateReader;
+    private final AccountFollowedArticleRepository accountFollowedArticleRepository;
+    private final ArticleLikeRepository articleLikeRepository;
     private final Clock clock;
 
     @Transactional
@@ -29,6 +35,14 @@ public class AccountStateService {
                 account.getDeletionNoticeShownAt(), now);
         account.markSeen(now);
         deletionNoticeDate.ifPresent(noticeDate -> account.markDeletionNoticeShown(now));
-        return MeStateResponse.of(accountStateReader.readState(account), deletionNoticeDate.orElse(null));
+        AccountStateResponse state = accountStateReader.readState(account);
+        return MeStateResponse.of(state, deletionNoticeDate.orElse(null), countReactions(account.getId(), state),
+                account.isFollowedStoryAlertEnabled());
+    }
+
+    private MeReactionCountsResponse countReactions(long accountId, AccountStateResponse state) {
+        List<FollowedArticleRow> followedRows = accountFollowedArticleRepository.findRows(accountId);
+        return new MeReactionCountsResponse(state.savedArticles().size(), articleLikeRepository.countByAccountId(accountId),
+                followedRows.size(), followedRows.stream().filter(row -> row.newArticleCount() > 0).count());
     }
 }

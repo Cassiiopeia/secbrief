@@ -1,5 +1,6 @@
 package kr.suhsaechan.secbrief.application.account;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDate;
 import java.util.List;
 import kr.suhsaechan.secbrief.member.dto.DigestSettingsResponse;
@@ -10,10 +11,12 @@ import kr.suhsaechan.secbrief.member.dto.InterestsResponse;
  */
 public record MeStateResponse(InterestsResponse interests, DigestSettingsResponse digest,
                               List<SavedArticleResponse> savedArticles, List<Long> readArticleIds,
-                              LocalDate cancelledDeletionOn) {
+                              LocalDate cancelledDeletionOn, MeReactionCountsResponse counts,
+                              @JsonProperty("isFollowedStoryAlertEnabled") boolean isFollowedStoryAlertEnabled) {
 
-    public static MeStateResponse of(AccountStateResponse state, LocalDate cancelledDeletionOn) {
+    public static MeStateResponse of(AccountStateResponse state, LocalDate cancelledDeletionOn,
+                                     MeReactionCountsResponse counts, boolean isFollowedStoryAlertEnabled) {
         return new MeStateResponse(state.interests(), state.digest(), state.savedArticles(), state.readArticleIds(),
-                cancelledDeletionOn);
+                cancelledDeletionOn, counts, isFollowedStoryAlertEnabled);
     }
 }

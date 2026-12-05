@@ -15,7 +15,7 @@ import kr.suhsaechan.secbrief.advisory.summary.SummaryPendingReason;
  * 요약이 없으면(입력 없음·대기·실패) brief·summary null, keyPoints 빈 목록, isAiSummarized false: 화면은 제목·사실 값·원문 링크로 열림
  * 원문 변경(#153)은 changes·isBriefRefreshPending·epss, 대응 모아보기(#71)는 responseGuideSections (빈 구역은 빼고 화면 순서대로), relatedItems 는 이전 앱 빌드·모아보기가 빌 때를 위해 계속 채움
  * 같은 사건 보도(#163)는 storyArticles (대표 먼저 > 최신순, 자기 자신 제외, 묶음 없으면 빈 목록)
- * 좋아요 수(#127)는 likeCount (회원 도메인 값이라 웹 계층이 withLikeCount 로 채움, 기본 0)
+ * 좋아요 수(#127)·보는 계정의 반응(#240, 로그아웃이면 null)은 회원 도메인 값이라 웹 계층이 withReactions 로 채움
  */
 public record ArticleDetailResponse(
         ArticleResponse article,
@@ -44,7 +44,9 @@ public record ArticleDetailResponse(
         ArticleEpssResponse epss,
         List<StoryArticleResponse> storyArticles,
         // 좋아요 수 (0 이상, 누가 눌렀는지는 없음)
-        long likeCount
+        long likeCount,
+        // 로그인한 계정의 저장·좋아요·관심 상태 (로그아웃·계정 없음은 null)
+        ArticleViewerResponse viewer
 ) {
 
     /** 원문 변경 없이 (이전 호출부·테스트용) */
@@ -95,12 +97,14 @@ public record ArticleDetailResponse(
                 summaryState.isRefreshPending(),
                 ArticleEpssResponse.fromOrNull(article.getEpssState()),
                 storyArticles,
-                0);
+                0,
+                null);
     }
 
-    /** 좋아요 수만 바꾼 사본 */
-    public ArticleDetailResponse withLikeCount(long likeCount) {
+    /** 반응 값(좋아요 수, 보는 계정 상태)만 채운 사본 */
+    public ArticleDetailResponse withReactions(long likeCount, ArticleViewerResponse viewer) {
         return new ArticleDetailResponse(article, brief, summary, keyPoints, actionGuide, isAiSummarized, isSummaryPending,
-                summaryPendingReason, facts, relatedItems, responseGuideSections, changes, isBriefRefreshPending, epss, storyArticles, likeCount);
+                summaryPendingReason, facts, relatedItems, responseGuideSections, changes, isBriefRefreshPending, epss,
+                storyArticles, likeCount, viewer);
     }
 }
