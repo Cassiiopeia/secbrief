@@ -9,7 +9,12 @@ export const APP_ROUTES = {
   paperTrends: '/papers/trends',
   search: '/search',
   notifications: '/notifications',
+  // 하단 프로필 탭 (#241) > 최근 본 소식 모두 보기 (app/profile/recent.tsx, 탭 밖 스택)
+  profile: '/profile',
+  recentArticles: '/profile/recent',
+  // 설정 (app/settings.tsx, 탭 밖 스택, 프로필 톱니에서 엶 #241) > 계정 삭제 (app/account-delete.tsx)
   settings: '/settings',
+  accountDelete: '/account-delete',
   // 관심 기술 고르기 (탭 밖 스택 화면, #93)
   interests: '/interests',
   // 사이버위기 경보 화면 (app/alert-level.tsx, 탭 밖 스택)
@@ -18,9 +23,7 @@ export const APP_ROUTES = {
   interestTagSheet: '/interest-tag-sheet',
   // 의견 보내기·버그 제보 (app/feedback.tsx, 탭 밖 스택, #149)
   feedback: '/feedback',
-  // 저장한 소식 (app/saved-articles.tsx, 탭 밖 스택, #127)
-  // 탭 밖 설정 (app/app-settings.tsx, 프로필 톱니에서 엶 #127) > 수집 출처 (app/collect-sources.tsx, #230)
-  appSettings: '/app-settings',
+  // 수집 출처 (app/collect-sources.tsx, 설정의 요약 행에서 엶 #230)
   collectSources: '/collect-sources',
 } as const;
 

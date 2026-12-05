@@ -61,7 +61,8 @@ export function SbPressable({
   };
   return (
     <Pressable
-      accessibilityRole={isPressable ? accessibilityRole : 'text'}
+      // 잠시 못 누르는 버튼(disabled)은 버튼 역할을 유지
+      accessibilityRole={isPressable || accessibilityState?.disabled === true ? accessibilityRole : 'text'}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={accessibilityState}
       disabled={!isPressable}

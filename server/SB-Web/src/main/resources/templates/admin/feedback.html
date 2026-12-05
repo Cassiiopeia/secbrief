@@ -6,7 +6,7 @@
 <main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div th:replace="~{admin/fragments/admin-ui :: pageHeader('의견·제보',
-         '앱 더보기와 오류 화면에서 보낸 의견·버그 제보예요. 진단 정보와 요청 id 로 재현하고, 확인하면 상태를 바꿔 주세요. 180일 지나면 사진과 함께 지워져요.')}"></div>
+         '앱 설정과 오류 화면에서 보낸 의견·버그 제보예요. 진단 정보와 요청 id 로 재현하고, 확인하면 상태를 바꿔 주세요. 180일 지나면 사진과 함께 지워져요.')}"></div>
     <a class="btn btn-sm" th:href="@{/admin/feedback/categories}"><i data-lucide="tags" class="size-4"></i>제보 종류</a>
   </div>
 

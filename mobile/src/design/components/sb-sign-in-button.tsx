@@ -50,9 +50,9 @@ export function SbSignInButton({ provider, label, badgeLabel, onPress }: SbSignI
 }
 
 /** 카카오 말풍선 심볼 (카카오 로그인 버튼 가이드 모양) */
-function KakaoSymbol({ color }: { color: string }) {
+function KakaoSymbol({ color, size = LOGO_SIZE }: { color: string; size?: number }) {
   return (
-    <Svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox={KAKAO_SYMBOL_VIEW_BOX}>
+    <Svg width={size} height={size} viewBox={KAKAO_SYMBOL_VIEW_BOX}>
       <Path
         fill={color}
         d="M9 1.5C4.31 1.5.5 4.46.5 8.1c0 2.34 1.56 4.39 3.91 5.56l-.99 3.65c-.09.32.28.58.56.39l4.38-2.9c.21.02.43.02.64.02 4.69 0 8.5-2.96 8.5-6.72S13.69 1.5 9 1.5z"
@@ -62,9 +62,9 @@ function KakaoSymbol({ color }: { color: string }) {
 }
 
 /** Google "G" 4색 로고 (가이드 자산 경로 그대로) */
-function GoogleLogo() {
+function GoogleLogo({ size = LOGO_SIZE }: { size?: number }) {
   return (
-    <Svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox={GOOGLE_LOGO_VIEW_BOX}>
+    <Svg width={size} height={size} viewBox={GOOGLE_LOGO_VIEW_BOX}>
       <Path
         fill={sbGoogleLogoColors.red}
         d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
@@ -82,6 +82,19 @@ function GoogleLogo() {
         d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
       />
     </Svg>
+  );
+}
+
+/** 계정 머리의 공급자 로고 원 (#241): 바탕·로고 색은 로그인 버튼과 같음, 읽기 도우미는 곁의 계정 이름으로 */
+export function SbProviderAvatar({ provider }: { provider: SbSignInButtonProps['provider'] }) {
+  const { colors } = useSbTheme();
+  const styles = useSbStyles(createStyles);
+  return (
+    <View style={[styles.avatar, styles[provider]]} accessible={false} importantForAccessibility="no-hide-descendants">
+      {provider === 'kakao' && <KakaoSymbol color={colors.brandKakaoSymbol} size={sbSize.providerAvatarLogo} />}
+      {provider === 'apple' && <MaterialCommunityIcons name="apple" size={sbSize.providerAvatarLogo} color={colors.appleSignInLabel} />}
+      {provider === 'google' && <GoogleLogo size={sbSize.providerAvatarLogo} />}
+    </View>
   );
 }
 
@@ -105,6 +118,7 @@ const createStyles = (colors: SbColors) =>
       borderRadius: sbRadius.button,
       backgroundColor: colors.accent,
     },
+    avatar: { width: sbSize.providerAvatar, height: sbSize.providerAvatar, borderRadius: sbRadius.pill, alignItems: 'center', justifyContent: 'center' },
     kakao: { backgroundColor: colors.brandKakaoBackground },
     apple: { backgroundColor: colors.appleSignInBackground },
     google: { backgroundColor: colors.googleSignInBackground, borderWidth: GOOGLE_BORDER_WIDTH, borderColor: colors.googleSignInBorder },

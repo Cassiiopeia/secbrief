@@ -12,6 +12,11 @@ export function toMastheadDate(date: Date): string {
   return `${toTwoDigits(date.getMonth() + 1)}.${toTwoDigits(date.getDate())} ${weekdayLabel}`;
 }
 
+/** 예: 2026년 12월 */
+export function toKoreanYearMonth(date: Date): string {
+  return `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
+}
+
 /** 날짜 > 한국어 월·일 (예: 10월 22일) */
 export function toKoreanMonthDay(date: Date): string {
   return `${date.getMonth() + 1}월 ${date.getDate()}일`;

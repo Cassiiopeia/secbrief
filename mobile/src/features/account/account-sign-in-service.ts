@@ -15,6 +15,7 @@ import { readReadArticleIds } from '@/data/sources/read-article-storage';
 import { findPushTokenWithoutAsking, syncPushRegistrationOnLaunch } from '../notifications/push-registration-service';
 import { forgetCurrentPushUnlinkKey, queueCurrentPushUnlink, rememberPushUnlinkKey, sendPendingPushUnlinks } from '../notifications/push-unlink-service';
 import { overwriteDeviceCopy } from './account-device-copy';
+import { ACCOUNT_QUERY_KEY_ROOT } from './account-query-keys';
 import { toAppPlatform } from './app-platform';
 import { toDeviceStateMoveLines } from './device-state-move';
 import { closeDeviceStateMoveSheet, openDeviceStateMoveSheet, type DeviceStateMoveQuestion } from './device-state-move-store';
@@ -97,6 +98,7 @@ export async function endSignedInDeviceState(queryClient: QueryClient): Promise<
   // 이 계정의 저장 목록이 다음 로그인에 남지 않게
   queryClient.removeQueries({ queryKey: SAVED_ARTICLE_ENTRIES_QUERY_KEY });
   queryClient.removeQueries({ queryKey: SAVED_ARTICLE_ITEMS_QUERY_KEY });
+  queryClient.removeQueries({ queryKey: ACCOUNT_QUERY_KEY_ROOT });
   const backup = await readDeviceStateBackup();
   if (backup === undefined) return;
   await overwriteDeviceCopy(queryClient, backup);
