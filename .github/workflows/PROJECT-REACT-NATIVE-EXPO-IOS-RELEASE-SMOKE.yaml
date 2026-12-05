@@ -1,0 +1,142 @@
+# ===================================================================
+# React Native(Expo) iOS 릴리스 실행 확인: 시뮬레이터 Release 빌드 > 설치 > 실행 > 일정 시간 뒤 크래시 여부 확인
+# ===================================================================
+# 다른 워크플로가 부르는 공통 단계 (workflow_call). TestFlight 업로드 전에 이 단계를 통과해야 함 (#268)
+# 잡는 문제: 네이티브 설정(framework 연결 방식, Firebase 초기화) 때문에 릴리스 앱이 시작 시 크래시
+# 시뮬레이터 빌드라 서명 비밀값 불필요. 기기용 archive 의 서명·프로파일 문제는 확인하지 않음
+#
+# 입력
+#   source_ref: 빌드할 커밋 (비우면 호출한 워크플로의 커밋)
+# 비밀값 (선택)
+#   GOOGLE_SERVICE_INFO_PLIST: 있으면 Firebase(Crashlytics) 포함 상태로 확인, 없으면 빠진 상태로 확인
+# ===================================================================
+
+name: PROJECT-REACT-NATIVE-EXPO-IOS-RELEASE-SMOKE
+
+on:
+  workflow_call:
+    inputs:
+      source_ref:
+        description: "빌드할 커밋"
+        required: false
+        default: ""
+        type: string
+    secrets:
+      GOOGLE_SERVICE_INFO_PLIST:
+        required: false
+
+permissions:
+  contents: read
+
+# ============================================
+# 프로젝트별 설정
+# ============================================
+env:
+  APP_ROOT: "mobile"                       # Expo 앱 폴더 (레포 루트 기준)
+  IOS_BUNDLE_ID: "kr.suhsaechan.secbrief"  # app.json 의 ios.bundleIdentifier 와 같아야 함
+  IOS_WORKSPACE: "app.xcworkspace"         # prebuild 가 만드는 Xcode 이름 (TestFlight 워크플로와 같음)
+  IOS_SCHEME: "app"
+  NODE_VERSION: ${{ vars.NODE_VERSION || '22' }}
+  XCODE_VERSION: ""                        # 비우면 러너 최신 Xcode
+  LAUNCH_WAIT_SECONDS: "25"                # 실행 뒤 크래시를 기다리는 시간 (초)
+
+jobs:
+  launch-release-app:
+    name: 릴리스 앱 실행 확인 (iOS 시뮬레이터)
+    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 60
+    steps:
+      - name: 레포 체크아웃
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.source_ref || github.sha }}
+
+      - name: Xcode 선택
+        env:
+          XCODE_VERSION: ${{ env.XCODE_VERSION || vars.XCODE_VERSION }}
+        run: python3 .github/scripts/select_xcode.py select --apply
+
+      # 시뮬레이터 런타임은 SDK 와 따로 설치됨
+      - name: iOS 시뮬레이터 플랫폼 설치
+        env:
+          DEVELOPER_DIR: ${{ env.XCODE_DEVELOPER_DIR }}
+        run: |
+          sudo xcodebuild -license accept
+          xcrun simctl list >/dev/null 2>&1 || true
+          for ATTEMPT in 1 2 3; do
+            xcodebuild -downloadPlatform iOS && break
+            echo "::warning::[ios release smoke] downloadPlatform attempt $ATTEMPT failed, retrying"
+            sleep 15
+          done
+
+      - name: Node 준비
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.APP_ROOT }}/package-lock.json
+
+      - name: 의존성 설치
+        working-directory: ${{ env.APP_ROOT }}
+        run: npm ci
+
+      - name: Firebase 설정 파일 만들기 (있을 때만)
+        working-directory: ${{ env.APP_ROOT }}
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then
+            printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" > GoogleService-Info.plist
+          else
+            echo "::warning::[ios release smoke] GOOGLE_SERVICE_INFO_PLIST is empty, building without Firebase"
+          fi
+
+      - name: 네이티브 iOS 프로젝트 생성
+        working-directory: ${{ env.APP_ROOT }}
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Ruby 준비
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: CocoaPods 설치
+        working-directory: ${{ env.APP_ROOT }}/ios
+        run: |
+          gem install cocoapods --no-document
+          pod install
+
+      - name: 시뮬레이터용 릴리스 빌드
+        working-directory: ${{ env.APP_ROOT }}/ios
+        env:
+          DEVELOPER_DIR: ${{ env.XCODE_DEVELOPER_DIR }}
+        run: |
+          if ! xcodebuild -workspace "$IOS_WORKSPACE" -scheme "$IOS_SCHEME" -configuration Release \
+              -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath "$RUNNER_TEMP/smoke-build" ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
+              build > "$RUNNER_TEMP/xcodebuild.log" 2>&1; then
+            grep -E "error:|\*\* BUILD FAILED" "$RUNNER_TEMP/xcodebuild.log" | head -n 60 || true
+            tail -n 60 "$RUNNER_TEMP/xcodebuild.log"
+            echo "::error::[ios release smoke] rejected : simulator release build failed"
+            exit 1
+          fi
+
+      - name: 시뮬레이터에서 실행 확인
+        env:
+          DEVELOPER_DIR: ${{ env.XCODE_DEVELOPER_DIR }}
+        run: |
+          APP_PATH=$(find "$RUNNER_TEMP/smoke-build/Build/Products/Release-iphonesimulator" -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::[ios release smoke] rejected : no .app in build products"
+            exit 1
+          fi
+          bash .github/scripts/ios_release_smoke_launch.sh "$APP_PATH" "$IOS_BUNDLE_ID" "$LAUNCH_WAIT_SECONDS" "$GITHUB_WORKSPACE/smoke-result"
+
+      - name: 실행 기록 올리기 (성공·실패 공통)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-release-smoke-result-${{ github.run_id }}-${{ github.run_attempt }}
+          path: smoke-result
+          if-no-files-found: ignore
+          retention-days: 7

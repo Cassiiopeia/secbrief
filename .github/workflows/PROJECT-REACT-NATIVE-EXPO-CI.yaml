@@ -1,8 +1,9 @@
 # ===================================================================
 # React Native(Expo) 앱 CI: 타입 검사 > 린트 > 규칙 테스트 > 릴리스 빌드 실행 확인
 # ===================================================================
-# PR 과 develop 푸시에서 mobile/ 이 바뀌었을 때만 실행. 비밀값 불필요
+# PR 과 develop 푸시에서 mobile/ 이 바뀌었을 때만 실행. 필수 비밀값 없음 (iOS 실행 확인은 Firebase 설정 비밀값이 있으면 사용)
 # 릴리스 실행 확인: 스토어와 같은 R8 설정으로 릴리스 APK 를 만들어 에뮬레이터에서 띄움 (#270)
+# iOS 는 시뮬레이터 Release 빌드를 띄움 (#268). develop 푸시에서는 생략 (PR 과 TestFlight 게이트에서 확인)
 # ===================================================================
 
 name: PROJECT-REACT-NATIVE-EXPO-CI
@@ -14,6 +15,8 @@ on:
       - ".github/workflows/PROJECT-REACT-NATIVE-EXPO-CI.yaml"
       - ".github/workflows/PROJECT-REACT-NATIVE-EXPO-ANDROID-RELEASE-SMOKE.yaml"
       - ".github/scripts/android_release_smoke_launch.sh"
+      - ".github/workflows/PROJECT-REACT-NATIVE-EXPO-IOS-RELEASE-SMOKE.yaml"
+      - ".github/scripts/ios_release_smoke_launch.sh"
   push:
     branches: ["develop"]
     paths: ["mobile/**"]
@@ -122,3 +125,11 @@ jobs:
     uses: ./.github/workflows/PROJECT-REACT-NATIVE-EXPO-ANDROID-RELEASE-SMOKE.yaml
     with:
       apk_artifact_name: ci-release-smoke-apk
+
+  ios-release-smoke:
+    name: iOS 릴리스 실행 확인
+    needs: verify
+    if: github.event_name != 'push'
+    uses: ./.github/workflows/PROJECT-REACT-NATIVE-EXPO-IOS-RELEASE-SMOKE.yaml
+    secrets:
+      GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
