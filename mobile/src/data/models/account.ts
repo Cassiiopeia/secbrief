@@ -16,9 +16,9 @@ export interface AccountSyncedState {
   readArticleIds: string[];
 }
 
-/** 계정 상태 (GET /api/v1/me/state): 합친 값 + 장기 미사용 삭제 예정일 (없으면 undefined) */
+/** 계정 상태 (GET /api/v1/me/state): 합친 값 + 이번 방문으로 취소된 장기 미사용 정리 예정일 (없으면 undefined) */
 export interface AccountState extends AccountSyncedState {
-  deletionScheduledOn?: string;
+  cancelledDeletionOn?: string;
 }
 
 /** 로그인 결과 (POST /api/v1/auth/sign-in) */

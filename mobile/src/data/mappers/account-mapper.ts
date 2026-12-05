@@ -37,11 +37,11 @@ export function toAccountSignInResult(response: unknown): AccountSignInResult | 
   };
 }
 
-/** 계정 상태 응답 > 상태 (없는 칸은 빈 값, 삭제 예정일은 YYYY-MM-DD 일 때만) */
+/** 계정 상태 응답 > 상태 (없는 칸은 빈 값, 취소된 정리 예정일은 글자일 때만) */
 export function toAccountState(response: unknown): AccountState {
   const syncedState = toAccountSyncedState(response);
-  const deletionScheduledOn = isObject(response) && typeof response.deletionScheduledOn === 'string' ? response.deletionScheduledOn : undefined;
-  return { ...syncedState, deletionScheduledOn };
+  const cancelledDeletionOn = isObject(response) && typeof response.cancelledDeletionOn === 'string' ? response.cancelledDeletionOn : undefined;
+  return { ...syncedState, cancelledDeletionOn };
 }
 
 /** 로그인 선택지 응답 > 아는 공급자만(서버 순서 유지, 중복 제거) + 계정 기능 여부 (없으면 닫힘) */

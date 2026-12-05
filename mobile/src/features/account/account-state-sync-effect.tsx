@@ -43,7 +43,7 @@ export function AccountStateSyncEffect() {
   return null;
 }
 
-/** 계정 상태 1번 받기 > 기기 사본 덮어쓰기 > 삭제 예정 안내 (실행당 1번). 계정이 없어졌으면 로그아웃 */
+/** 계정 상태 1번 받기 > 기기 사본 덮어쓰기 > 정리 취소 안내 (실행당 1번). 계정이 없어졌으면 로그아웃 */
 async function syncAccountState(queryClient: QueryClient): Promise<void> {
   if (readSignedInAccount() === undefined) return;
   try {
@@ -53,9 +53,9 @@ async function syncAccountState(queryClient: QueryClient): Promise<void> {
     }
     const accountState = await fetchAccountState();
     await overwriteDeviceCopy(queryClient, accountState);
-    if (accountState.deletionScheduledOn !== undefined && !isDeletionNoticeShown) {
+    if (accountState.cancelledDeletionOn !== undefined && !isDeletionNoticeShown) {
       isDeletionNoticeShown = true;
-      showSbToast(ACCOUNT_TEXTS.toDeletionScheduledMessage(accountState.deletionScheduledOn));
+      showSbToast(ACCOUNT_TEXTS.toDeletionCancelledMessage(accountState.cancelledDeletionOn));
     }
   } catch (error) {
     if (toAppFailure(error).errorCode === ACCOUNT_NOT_FOUND_ERROR_CODE) await endSignedInDeviceState(queryClient).catch(() => undefined);

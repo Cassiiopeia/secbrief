@@ -51,8 +51,8 @@ export const ACCOUNT_TEXTS = {
   deletedAppleOnAndroidNotice: 'Apple ID 설정 > Apple로 로그인에서 시큐브리프 연결을 끊을 수 있어요.',
   deletedConfirmLabel: '확인',
   deleteRetryLabel: '다시 시도',
-  // 장기 미사용 삭제 예정 안내 (§5, 23개월 지난 계정)
-  toDeletionScheduledMessage: (deletionScheduledOn: string) => `2년 동안 쓰지 않은 계정은 지워요. 정리 예정일은 ${deletionScheduledOn}이에요`,
+  // 장기 미사용 정리 취소 안내 (§5, 23개월 지난 계정이 다시 연 경우)
+  toDeletionCancelledMessage: (cancelledDeletionOn: string) => `${cancelledDeletionOn}에 정리할 예정이던 계정을 이번 방문으로 유지해요`,
 } as const;
 
 // 공급자 > 화면 이름

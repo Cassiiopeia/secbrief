@@ -4,15 +4,8 @@
  */
 import { initializeKakaoSDK } from '@react-native-kakao/core';
 import { login, logout } from '@react-native-kakao/user';
-import * as Crypto from 'expo-crypto';
 
 import { accountConfig } from '@/core/config/account-config';
-
-/** 카카오 자격: 서버 검증에 넘길 ID 토큰 + 토큰 nonce 와 비교할 원문 */
-export interface KakaoSignInCredential {
-  idToken: string;
-  rawNonce: string;
-}
 
 // 사용자가 닫거나 동의를 거절했을 때의 SDK 오류 코드 조각 (iOS·Android 공통)
 const KAKAO_CANCELLED_ERROR_CODE_PARTS = ['cancel', 'accessdenied'];
@@ -24,14 +17,13 @@ export function isKakaoSignInConfigured(): boolean {
   return accountConfig.kakaoNativeAppKey !== undefined;
 }
 
-/** 카카오 로그인 > ID 토큰 (닫으면 undefined) */
-export async function requestKakaoCredential(): Promise<KakaoSignInCredential | undefined> {
+/** 서버가 발급한 1회용 nonce 로 카카오 로그인 > ID 토큰 (닫으면 undefined) */
+export async function requestKakaoIdToken(serverNonce: string): Promise<string | undefined> {
   await initializeKakaoOnce();
-  const rawNonce = Crypto.randomUUID();
   try {
-    const token = await login({ nonce: rawNonce });
+    const token = await login({ nonce: serverNonce });
     if (!token.idToken) throw new Error('kakao sign-in returned no id token');
-    return { idToken: token.idToken, rawNonce };
+    return token.idToken;
   } catch (error) {
     if (isKakaoCancellation(error)) return undefined;
     throw error;

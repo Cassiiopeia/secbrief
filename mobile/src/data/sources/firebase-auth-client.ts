@@ -28,9 +28,9 @@ import { AUTH_SIGN_IN_CANCELLED_ERROR_CODE, AUTH_SIGN_IN_FAILED_ERROR_CODE, AppF
 
 import type { AccountProvider, SignedInAccount } from '../models/account';
 import { requestAppleCredential } from './apple-sign-in-client';
-import { requestKakaoCustomToken } from './auth-provider-source';
+import { requestKakaoCustomToken, requestKakaoNonce } from './auth-provider-source';
 import { clearGoogleSignIn, requestGoogleIdToken } from './google-sign-in-client';
-import { clearKakaoSignIn, isKakaoSignInConfigured, requestKakaoCredential } from './kakao-sign-in-client';
+import { clearKakaoSignIn, isKakaoSignInConfigured, requestKakaoIdToken } from './kakao-sign-in-client';
 
 // Firebase 공급자 id <-> 앱 공급자
 const PROVIDER_BY_FIREBASE_ID: Record<string, AccountProvider> = { 'google.com': 'GOOGLE', 'apple.com': 'APPLE' };
@@ -105,11 +105,12 @@ export async function signOutFirebase(): Promise<void> {
   await clearKakaoSignIn();
 }
 
-/** 카카오 창 > ID 토큰 > 서버 커스텀 토큰 > Firebase 로그인 */
+/** 서버 nonce > 카카오 창 > ID 토큰 > 서버 커스텀 토큰 > Firebase 로그인 */
 async function signInWithKakao(): Promise<void> {
-  const kakaoCredential = await requestKakaoCredential();
-  if (kakaoCredential === undefined) throw toCancelledFailure();
-  await signInWithCustomToken(getAuth(), await requestKakaoCustomToken(kakaoCredential.idToken, kakaoCredential.rawNonce));
+  const serverNonce = await requestKakaoNonce();
+  const idToken = await requestKakaoIdToken(serverNonce);
+  if (idToken === undefined) throw toCancelledFailure();
+  await signInWithCustomToken(getAuth(), await requestKakaoCustomToken(idToken, serverNonce));
 }
 
 /** 공급자 창 > Firebase 자격 (닫으면 취소 실패) */
