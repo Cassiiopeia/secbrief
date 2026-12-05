@@ -159,7 +159,8 @@ function toCancelledFailure(): AppFailure {
 /** Firebase 사용자 > 로그인 정보 (카카오는 uid 접두사, 그 밖은 첫 연결 공급자, 모르는 공급자면 로그인 안 됨으로 봄) */
 function toSignedInAccount(user: User | null): SignedInAccount | undefined {
   if (user === null) return undefined;
-  if (user.uid.startsWith(KAKAO_FIREBASE_UID_PREFIX)) return { provider: 'KAKAO' };
+  const createdAt = user.metadata.creationTime ?? undefined;
+  if (user.uid.startsWith(KAKAO_FIREBASE_UID_PREFIX)) return { provider: 'KAKAO', createdAt };
   const provider = user.providerData.map((providerInfo: { providerId: string }) => PROVIDER_BY_FIREBASE_ID[providerInfo.providerId]).find((value): value is AccountProvider => value !== undefined);
-  return provider === undefined ? undefined : { provider };
+  return provider === undefined ? undefined : { provider, createdAt };
 }

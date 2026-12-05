@@ -5,9 +5,12 @@
 import {
   ACCOUNT_PROVIDERS,
   type AccountProvider,
+  type AccountReactionCounts,
   type AccountSignInResult,
   type AccountState,
   type AccountSyncedState,
+  type FollowedStory,
+  type LikedArticlePage,
   type SignInOptions,
 } from '../models/account';
 import { DEFAULT_ALERT_DIGEST_SETTINGS, EMPTY_ALERT_INTERESTS, toAlertDigestSettings, toAlertInterests } from '../models/alert-interest';
@@ -42,7 +45,50 @@ export function toAccountSignInResult(response: unknown): AccountSignInResult | 
 export function toAccountState(response: unknown): AccountState {
   const syncedState = toAccountSyncedState(response);
   const cancelledDeletionOn = isObject(response) && typeof response.cancelledDeletionOn === 'string' ? response.cancelledDeletionOn : undefined;
-  return { ...syncedState, cancelledDeletionOn };
+  const isFollowedStoryAlertEnabled =
+    isObject(response) && typeof response.isFollowedStoryAlertEnabled === 'boolean' ? response.isFollowedStoryAlertEnabled : undefined;
+  const counts = isObject(response) ? toReactionCounts(response.counts) : undefined;
+  return { ...syncedState, cancelledDeletionOn, counts, isFollowedStoryAlertEnabled };
+}
+
+/** 좋아요한 소식 응답 > 카드 + 다음 쪽 커서 (기사 모양이 틀린 행은 버림) */
+export function toLikedArticlePage(response: unknown): LikedArticlePage {
+  if (!isObject(response) || !Array.isArray(response.items)) return { items: [] };
+  const items = response.items.flatMap((row: unknown) => (isObject(row) && isArticleApiResponse(row.article) ? [toBriefingItem(row.article)] : []));
+  return { items, nextCursor: typeof response.nextCursor === 'string' ? response.nextCursor : undefined };
+}
+
+/** 관심 사안 응답 > 목록 (기사 번호·제목이 없는 행은 버림) */
+export function toFollowedStories(response: unknown): FollowedStory[] {
+  if (!isObject(response) || !Array.isArray(response.items)) return [];
+  return response.items.flatMap((row: unknown) => {
+    if (!isObject(row) || typeof row.followedArticleId !== 'number' || typeof row.title !== 'string') return [];
+    return [
+      {
+        articleId: String(row.followedArticleId),
+        title: row.title,
+        sourceName: typeof row.sourceName === 'string' ? row.sourceName : '',
+        articleCount: toCount(row.articleCount),
+        newArticleCount: toCount(row.newArticleCount),
+      },
+    ];
+  });
+}
+
+// 프로필 숫자 4개 (객체가 아니면 모름)
+function toReactionCounts(value: unknown): AccountReactionCounts | undefined {
+  if (!isObject(value)) return undefined;
+  return {
+    saved: toCount(value.saved),
+    liked: toCount(value.liked),
+    followed: toCount(value.followed),
+    followedWithNews: toCount(value.followedWithNews),
+  };
+}
+
+// 0 이상의 수 (아니면 0)
+function toCount(value: unknown): number {
+  return typeof value === 'number' && value > 0 ? value : 0;
 }
 
 /** 로그인 선택지 응답 > 아는 공급자만(서버 순서 유지, 중복 제거) + 계정 기능 여부 (없으면 닫힘) */

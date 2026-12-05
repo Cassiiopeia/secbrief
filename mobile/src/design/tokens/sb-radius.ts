@@ -5,6 +5,8 @@ export const sbRadius = {
   /** 스트림 썸네일 */
   thumbnail: 14,
   button: 12,
+  /** 확인 체크 칸 */
+  checkBox: 7,
   /** 알약 (칩, 꼬리표, 원형 점) */
   pill: 999,
 } as const;

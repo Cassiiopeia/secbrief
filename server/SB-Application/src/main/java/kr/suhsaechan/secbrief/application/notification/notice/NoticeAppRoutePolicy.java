@@ -26,7 +26,7 @@ public final class NoticeAppRoutePolicy {
             new NoticeAppRouteChoice("/explore", "탐색"),
             new NoticeAppRouteChoice("/search", "검색"),
             new NoticeAppRouteChoice("/notifications", "알림함"),
-            new NoticeAppRouteChoice("/settings", "더보기"),
+            new NoticeAppRouteChoice("/settings", "설정"),
             new NoticeAppRouteChoice("/interests", "관심 기술"),
             new NoticeAppRouteChoice("/alert-level", "사이버위기 경보"));
 

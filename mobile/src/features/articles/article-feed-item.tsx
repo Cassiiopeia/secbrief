@@ -23,6 +23,8 @@ interface ArticleFeedItemProps {
   hasUnreadDot?: boolean;
   /** 카탈로그 제품이면 제품 칩 (누르면 제품 화면, #128) */
   hasProductChip?: boolean;
+  /** 읽은 소식 제목을 흐리게 (최근 본 소식은 모두 읽은 글이라 끔, #241) */
+  isReadDimmed?: boolean;
 }
 
 /**
@@ -35,10 +37,11 @@ export function ArticleFeedItem({
   headlineLayout = 'wide',
   hasUnreadDot = false,
   hasProductChip = false,
+  isReadDimmed = true,
 }: ArticleFeedItemProps) {
   const openArticle = useArticleOpener();
   const isAccountFeatureAvailable = useIsAccountFeatureAvailable();
-  const isRead = useReadArticleIds().has(rowView.id);
+  const isRead = useReadArticleIds().has(rowView.id) && isReadDimmed;
   const catalogIndex = useTagCatalogIndex();
   const onPress = () => openArticle(rowView);
   const isCompact = presentation === 'compact';

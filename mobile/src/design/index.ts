@@ -94,5 +94,10 @@ export * from './components/sb-virtual-list';
 // 리텐션·계정 (#127): 아이콘 + 숫자 버튼(좋아요), 로그인 버튼
 export * from './components/sb-count-icon-button';
 export * from './components/sb-sign-in-button';
+// 프로필·계정 삭제 (#241): 개수 칸, 그림 판, 결과 안내, 확인 체크 행
+export * from './components/sb-tally-tile';
+export * from './components/sb-icon-emblem';
+export * from './components/sb-hero';
+export * from './components/sb-check-row';
 // 광고 (#231): 네이티브 광고 앱 아이콘
 export * from './components/sb-ad-icon';

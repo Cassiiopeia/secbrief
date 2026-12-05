@@ -5,6 +5,7 @@ import { appInfo, toAppVersionLabel } from '@/core/config/app-info';
 import { supportLinks, toContactMailUrl } from '@/core/config/support-links';
 import { SbListRow, SbSectionHeader } from '@/design';
 
+import { AccountSettingsSection } from '../account/account-settings-section';
 import { useAdReadiness } from '../ads/ad-readiness-store';
 import { showAdPrivacyOptions } from '../ads/ad-sdk';
 import { openOriginalArticle } from '../articles/open-original-article';
@@ -32,8 +33,7 @@ async function openContactMail() {
 }
 
 /**
- * 설정 내용 (머리 없이): 알림 > 문의 > 앱 정보
- * 더보기 탭과 탭 밖 설정 화면(app-settings)이 함께 씀 (#230, 프로필 톱니 #127)
+ * 설정 내용 (머리 없이): 알림 > 문의 > 앱 정보 > 계정(로그인 상태만, #241)
  */
 export function SettingsSections() {
   return (
@@ -55,6 +55,7 @@ export function SettingsSections() {
       <QuietHoursSettingsSection />
       <SettingsContactSection />
       <SettingsAppInfoSection />
+      <AccountSettingsSection />
     </>
   );
 }

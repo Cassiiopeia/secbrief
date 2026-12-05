@@ -1,4 +1,5 @@
 import type { AlertDigestSettings, AlertInterests } from './alert-interest';
+import type { BriefingItem } from './briefing-item';
 import type { SavedArticleEntry } from './saved-article';
 
 /** 로그인 공급자 3개 (서버 AccountProvider, 표시 순서는 서버 GET /api/v1/auth/providers) */
@@ -19,6 +20,33 @@ export interface AccountSyncedState {
 /** 계정 상태 (GET /api/v1/me/state): 합친 값 + 이번 방문으로 취소된 장기 미사용 정리 예정일 (없으면 undefined) */
 export interface AccountState extends AccountSyncedState {
   cancelledDeletionOn?: string;
+  /** 프로필 숫자 (서버가 안 주면 undefined) */
+  counts?: AccountReactionCounts;
+  /** 관심 사안 새 소식 알림 켬 (계정 설정) */
+  isFollowedStoryAlertEnabled?: boolean;
+}
+
+/** 프로필 숫자: 저장, 좋아요, 관심 사안, 그중 새 소식이 있는 사안 */
+export interface AccountReactionCounts {
+  saved: number;
+  liked: number;
+  followed: number;
+  followedWithNews: number;
+}
+
+/** 좋아요한 소식 1쪽 (GET /api/v1/me/liked-articles, 다음 쪽이 없으면 nextCursor undefined) */
+export interface LikedArticlePage {
+  items: BriefingItem[];
+  nextCursor?: string;
+}
+
+/** 관심 사안 1건 (GET /api/v1/me/followed-stories): 따라간 기사 + 새 소식 수 */
+export interface FollowedStory {
+  articleId: string;
+  title: string;
+  sourceName: string;
+  articleCount: number;
+  newArticleCount: number;
 }
 
 /** 로그인 결과 (POST /api/v1/auth/sign-in) */
@@ -42,6 +70,8 @@ export interface SignInOptions {
 /** 지금 로그인한 Firebase 사용자 (이름·이메일은 쓰지 않음) */
 export interface SignedInAccount {
   provider: AccountProvider;
+  /** 처음 로그인한 때 (Firebase 사용자 생성 시각 글자, 모르면 undefined) */
+  createdAt?: string;
 }
 
 /** 기사 좋아요 상태 (PUT·DELETE /api/v1/articles/{id}/like) */
