@@ -11,8 +11,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * NVD 영어 설명 > 영향 버전 조건 1개 (순수 함수, 정형 표현만): 예 "< 2.0.2", ">= 12.1, <= 24.0.01"
- * 모호하면 뽑지 않음: 조건이 2개 이상, 조건 밖의 다른 버전 숫자, 버전 뒤에 붙는 갈래 표시(HF3, LTS 등), "2.x" 표기
+ * NVD 영어 설명 > 영향 버전 조건 목록 (순수 함수, 정형 표현 3개): 예 "< 2.0.2", ">= 12.1, <= 24.0.01", "= 12.2.1.4.0"
+ * 정형 표현: Oracle 지원 버전 나열, 제품 1개의 "from A before B, from C through D" 목록, 조건 1개
+ * 모호하면 뽑지 않음: 목록 밖 형태의 조건 2개 이상, 조건 밖의 다른 버전 숫자, 버전 뒤에 붙는 갈래 표시(HF3, LTS 등), "2.x" 표기
  * 뽑은 숫자는 설명 글자 그대로 (#286)
  */
 public final class NvdDescriptionVersionPolicy {
@@ -51,15 +52,81 @@ public final class NvdDescriptionVersionPolicy {
     // CVSS 점수 문구의 숫자는 버전이 아님
     private static final Pattern CVSS_TEXT = Pattern.compile("CVSS(?::|\\s+(?:v(?:ersion)?\\s*)?)\\d\\.\\d(?:\\s+Base\\s+Score\\s+\\d+\\.\\d)?");
 
+    // Oracle 정형 문장: "Supported versions that are affected are 12.2.1.4.0 and 14.1.2.0.0."
+    private static final Pattern SUPPORTED_VERSION_SENTENCE =
+            Pattern.compile("(?i)\\bsupported versions? that (?:is|are) affected (?:is|are)\\s+(.+?)\\.(?=\\s|$)");
+    private static final Pattern LIST_SEPARATOR = Pattern.compile("\\s*,\\s*(?:and\\s+)?|\\s+and\\s+");
+    private static final String PLAIN_VERSION = "\\d+(?:\\.\\d+)+";
+    // 나열 항목 1개: 낱개 버전 또는 "12.2.3-12.2.15"
+    private static final Pattern SUPPORTED_VERSION_ITEM =
+            Pattern.compile("(" + PLAIN_VERSION + ")(?:\\s*-\\s*(" + PLAIN_VERSION + "))?");
+
+    // 범위 목록 항목: "from 4.0.0 before 4.18.6"
+    private static final String LIST_RANGE = "from\\s+(" + VERSION + ")\\s+(before|through)\\s+(" + VERSION + ")";
+    private static final Pattern LIST_RANGE_ITEM = Pattern.compile("(?i)" + LIST_RANGE);
+    // 제품 1개의 범위 목록 문장 (2개 이상, 마침표로 끝남): "affects Apache Camel: from A before B, from C before D."
+    private static final Pattern RANGE_LIST_SENTENCE = Pattern.compile("(?i)\\baffects\\s+[^:;]{1,80}?:\\s*("
+            + LIST_RANGE + "(?:\\s*,\\s*(?:and\\s+)?" + LIST_RANGE + ")+)\\s*\\.(?=\\s|$)");
+    // 목록 밖에 영향 버전이 더 있다는 말
+    private static final Pattern MORE_AFFECTED_TEXT = Pattern.compile(
+            "(?i)known to be affected|also (?:be )?affect|versions? (?:are|is) (?:also )?affected|\\bEOL\\b|end[- ]of[- ]life");
+    private static final Pattern AFFECTS_WORD = Pattern.compile("(?i)\\baffects\\b[^.:;]{0,80}:");
+    // 목록 1개에 싣는 조건 상한
+    private static final int MAXIMUM_RANGE_COUNT = 8;
+
     private NvdDescriptionVersionPolicy() {
     }
 
-    /** 설명의 영향 버전 조건, 뽑을 수 없으면 빈 값 */
-    public static Optional<String> findAffectedRange(String description) {
+    /** 설명의 영향 버전 조건 목록, 뽑을 수 없으면 빈 목록 */
+    public static List<String> findAffectedRanges(String description) {
         if (description == null || description.isBlank()) {
-            return Optional.empty();
+            return List.of();
         }
         String text = CVSS_TEXT.matcher(description).replaceAll("CVSS");
+        if (SUPPORTED_VERSION_SENTENCE.matcher(text).find()) {
+            return findSupportedVersions(text);
+        }
+        List<String> listedRanges = findListedRanges(text);
+        if (!listedRanges.isEmpty()) {
+            return listedRanges;
+        }
+        return findSingleRange(text).map(List::of).orElse(List.of());
+    }
+
+    // Oracle 지원 버전 나열: 문장 1개, 모든 항목이 버전 또는 버전 범위일 때만 ("MySQL Server: ..." 처럼 제품이 섞이면 제외)
+    private static List<String> findSupportedVersions(String text) {
+        List<MatchResult> sentences = SUPPORTED_VERSION_SENTENCE.matcher(text).results().toList();
+        if (sentences.size() != 1) {
+            return List.of();
+        }
+        List<String> ranges = new ArrayList<>();
+        for (String item : LIST_SEPARATOR.split(sentences.get(0).group(1).strip())) {
+            Matcher matcher = SUPPORTED_VERSION_ITEM.matcher(item);
+            if (!matcher.matches()) {
+                return List.of();
+            }
+            ranges.add(matcher.group(2) == null
+                    ? "= " + matcher.group(1)
+                    : ">= " + matcher.group(1) + ", <= " + matcher.group(2));
+        }
+        return ranges.size() > MAXIMUM_RANGE_COUNT ? List.of() : ranges;
+    }
+
+    // 범위 목록: 목록 문장 1개, "affects 제품:" 1번, 목록 밖에 영향 버전이 더 있다는 말 없음
+    private static List<String> findListedRanges(String text) {
+        List<MatchResult> sentences = RANGE_LIST_SENTENCE.matcher(text).results().toList();
+        if (sentences.size() != 1 || AFFECTS_WORD.matcher(text).results().count() != 1
+                || MORE_AFFECTED_TEXT.matcher(text).find()) {
+            return List.of();
+        }
+        List<String> ranges = LIST_RANGE_ITEM.matcher(sentences.get(0).group(1)).results()
+                .map(item -> ">= " + item.group(1) + (item.group(2).equalsIgnoreCase("before") ? ", < " : ", <= ")
+                        + item.group(3))
+                .toList();
+        return ranges.size() > MAXIMUM_RANGE_COUNT ? List.of() : ranges;
+    }
+
+    private static Optional<String> findSingleRange(String text) {
         if (WILDCARD_VERSION.matcher(text).find()) {
             return Optional.empty();
         }

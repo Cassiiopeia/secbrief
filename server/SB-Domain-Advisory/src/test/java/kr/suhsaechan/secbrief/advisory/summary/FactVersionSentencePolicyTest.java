@@ -31,7 +31,7 @@ class FactVersionSentencePolicyTest {
     }
 
     @Test
-    void keepsConditionWithoutVersionAndPointsToSourceWhenFactsHaveNoRange() {
+    void keepsWrittenConditionAndPointsToSourceWhenThereIsNone() {
         List<SourceFact> facts = List.of(fact(SourceFactLabel.SEVERITY, "CRITICAL"));
         ArticleBrief brief = brief(List.of(new AffectedTarget("Example Hub", "관리 API를 외부에 연 경우"),
                 new AffectedTarget("Example VPN", "11.2.26.0.000 버전"), new AffectedTarget("Example Gateway", null)), List.of());
@@ -39,7 +39,7 @@ class FactVersionSentencePolicyTest {
         assertThat(FactVersionSentencePolicy.toDisplayBrief(brief, facts).affected())
                 .extracting(AffectedTarget::target, AffectedTarget::detail)
                 .containsExactly(tuple("Example Hub", "관리 API를 외부에 연 경우"),
-                        tuple("Example VPN", FactVersionSentencePolicy.CHECK_SOURCE_DETAIL),
+                        tuple("Example VPN", "11.2.26.0.000 버전"),
                         tuple("Example Gateway", FactVersionSentencePolicy.CHECK_SOURCE_DETAIL));
     }
 
@@ -95,6 +95,17 @@ class FactVersionSentencePolicyTest {
         assertThat(validation.acceptedBrief().actions()).isEmpty();
         assertThat(validation.problems()).extracting(SummaryProblem::reason)
                 .containsOnly(ArticleSummaryPolicy.REASON_HAS_VERSION);
+    }
+
+    @Test
+    void keepsGroundedVersionsInNewBriefWhenFactsHaveNoRange() {
+        ArticleBrief draft = new ArticleBrief("Example VPN에서 인증을 건너뛸 수 있어요.", "Example VPN의 로그인 확인에 결함이 있어요.", null,
+                List.of(new AffectedTarget("Example VPN", "2.4.1 이전 버전")), List.of());
+
+        ArticleSummaryValidation validation = ArticleSummaryPolicy.validate("Example VPN bypass",
+                "Example VPN before 2.4.1 allows bypass.", List.of(fact(SourceFactLabel.SEVERITY, "CRITICAL")), draft);
+
+        assertThat(validation.acceptedBrief().affected()).containsExactly(new AffectedTarget("Example VPN", "2.4.1 이전 버전"));
     }
 
     private static ArticleBrief brief(List<AffectedTarget> affected, List<String> actions) {

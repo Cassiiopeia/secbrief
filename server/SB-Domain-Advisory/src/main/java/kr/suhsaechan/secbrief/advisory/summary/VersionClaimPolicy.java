@@ -1,6 +1,9 @@
 package kr.suhsaechan.secbrief.advisory.summary;
 
+import java.util.List;
 import java.util.regex.Pattern;
+import kr.suhsaechan.secbrief.advisory.fact.SourceFact;
+import kr.suhsaechan.secbrief.advisory.fact.SourceFactLabel;
 
 /**
  * 생성 글의 버전 주장 확인 (순수 함수): 문장은 버전 숫자, 영향 대상 조건은 버전을 말하는 글 전부 (#286)
@@ -20,6 +23,13 @@ public final class VersionClaimPolicy {
             Pattern.compile("버전|\\d\\.\\d|\\d\\s*(?:이상|초과|이하|미만|이전|부터|까지)|[<>]=?\\s*[vV]?\\d");
 
     private VersionClaimPolicy() {
+    }
+
+    /** 사실 값에 영향 버전 조건이 있는지 (있으면 버전 문장은 서버가 만들고 AI 의 버전 숫자는 받지 않음) */
+    public static boolean hasVersionFacts(List<SourceFact> sourceFacts) {
+        return sourceFacts.stream().anyMatch(sourceFact -> SourceFactLabel.AFFECTED_VERSION.equals(sourceFact.label())
+                && !SourceFactLabel.ABSENT_VALUE.equals(sourceFact.value())
+                || SourceFactLabel.AFFECTED_VERSION_RANGE.equals(sourceFact.label()));
     }
 
     /** 문장에 버전 숫자가 있는지 */

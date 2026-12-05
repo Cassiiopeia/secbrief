@@ -190,12 +190,15 @@ public final class NvdResponseParser {
     // CPE 조건 우선, 없으면 설명의 정형 표현 (둘이 다르면 CPE 를 쓰고 로그)
     private static List<String> toAffectedRanges(String cveId, String description, JsonNode configurations) {
         List<String> cpeRows = NvdCpeVersionPolicy.toAffectedRangeRows(configurations);
-        Optional<String> describedRange = NvdDescriptionVersionPolicy.findAffectedRange(description);
+        List<String> describedRanges = NvdDescriptionVersionPolicy.findAffectedRanges(description);
         if (cpeRows.isEmpty()) {
-            return describedRange.map(List::of).orElse(List.of());
+            return describedRanges;
         }
-        describedRange.filter(range -> cpeRows.stream().noneMatch(row -> row.endsWith(": " + range)))
-                .ifPresent(range -> log.info("[nvd version] conflict, cpe kept : cve={}", cveId));
+        boolean isConflicting = describedRanges.stream()
+                .anyMatch(range -> cpeRows.stream().noneMatch(row -> row.endsWith(": " + range)));
+        if (isConflicting) {
+            log.info("[nvd version] conflict, cpe kept : cve={}", cveId);
+        }
         return cpeRows;
     }
 

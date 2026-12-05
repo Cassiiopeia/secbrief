@@ -16,7 +16,7 @@ import kr.suhsaechan.secbrief.advisory.summary.AffectedVersionRangePolicy.Packag
 
 /**
  * 브리핑의 버전 문장 (순수 함수, AI 안 씀): 사실 값 > 영향 대상 조건 + 조치 버전 대응 (#286)
- * 영향 대상: 이름이 맞는 범위(대상과 제품이 하나씩이면 그 범위), 없으면 AI 의 버전 없는 조건, 그것도 없으면 원문 확인 안내
+ * 영향 대상: 이름이 맞는 범위(대상과 제품이 하나씩이면 그 범위), 범위를 못 만들면 AI 조건(쓸 때 원문 숫자 근거를 확인한 글), 그것도 없으면 원문 확인 안내
  * 사실 값이 없는 출처(KISA, 언론, 공급사 공지)의 브리핑은 그대로 둠
  */
 public final class FactVersionSentencePolicy {
@@ -45,7 +45,7 @@ public final class FactVersionSentencePolicy {
         }
         List<PackageRange> ranges = toRanges(sourceFacts);
         List<AffectedTarget> displayTargets = brief.affected().stream()
-                .map(target -> toDisplayTarget(target, ranges, brief.affected().size()))
+                .map(target -> toDisplayTarget(target, ranges, brief.affected().size(), sourceFacts))
                 .toList();
         return new ArticleBrief(brief.oneLine(), brief.whatHappened(), brief.whyItMatters(), displayTargets,
                 toDisplayActions(brief.actions(), sourceFacts));
@@ -72,13 +72,14 @@ public final class FactVersionSentencePolicy {
         return new PackageRange(product, range, AffectedVersionRangePolicy.toConditions(range), "");
     }
 
-    private static AffectedTarget toDisplayTarget(AffectedTarget affectedTarget, List<PackageRange> ranges, int targetCount) {
-        String condition = affectedTarget.detail() == null || VersionClaimPolicy.isVersionClaim(affectedTarget.detail())
-                ? null : affectedTarget.detail();
+    private static AffectedTarget toDisplayTarget(AffectedTarget affectedTarget, List<PackageRange> ranges, int targetCount,
+                                                  List<SourceFact> sourceFacts) {
         List<PackageRange> targetRanges = findTargetRanges(affectedTarget.target(), ranges, targetCount);
         if (targetRanges.isEmpty()) {
-            return new AffectedTarget(affectedTarget.target(), condition == null ? CHECK_SOURCE_DETAIL : condition);
+            return new AffectedTarget(affectedTarget.target(), toWrittenDetail(affectedTarget, sourceFacts));
         }
+        String condition = affectedTarget.detail() == null || VersionClaimPolicy.isVersionClaim(affectedTarget.detail())
+                ? null : affectedTarget.detail();
         String rangeText = targetRanges.stream().map(PackageRange::toKorean).distinct().collect(Collectors.joining(", "));
         if (rangeText.length() > ArticleSummaryPolicy.MAXIMUM_AFFECTED_DETAIL_LENGTH) {
             rangeText = FACT_TABLE_DETAIL_FORMAT.formatted(targetRanges.size());
@@ -86,6 +87,13 @@ public final class FactVersionSentencePolicy {
         String withCondition = condition == null ? rangeText : rangeText + CONDITION_SEPARATOR + condition;
         return new AffectedTarget(affectedTarget.target(),
                 withCondition.length() > ArticleSummaryPolicy.MAXIMUM_AFFECTED_DETAIL_LENGTH ? rangeText : withCondition);
+    }
+
+    // 범위를 못 만든 대상: AI 조건 그대로, 비었거나 사실 값의 버전 경계와 어긋나면 원문 확인 안내
+    private static String toWrittenDetail(AffectedTarget affectedTarget, List<SourceFact> sourceFacts) {
+        boolean isUsable = affectedTarget.detail() != null && AffectedVersionRangePolicy
+                .findMismatchFragment(affectedTarget.toLegacyKeyPoint(), sourceFacts).isEmpty();
+        return isUsable ? affectedTarget.detail() : CHECK_SOURCE_DETAIL;
     }
 
     // 대상의 범위: 이름이 맞는 제품, 없으면 대상 1개 + 제품 1개일 때만
