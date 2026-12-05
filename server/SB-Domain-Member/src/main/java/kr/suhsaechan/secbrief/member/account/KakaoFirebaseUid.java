@@ -14,6 +14,14 @@ public final class KakaoFirebaseUid {
         return PREFIX + kakaoMemberId;
     }
 
+    /** uid > 카카오 회원번호 (카카오 uid 가 아니면 예외) */
+    public static String toMemberId(String firebaseUid) {
+        if (!isKakaoUid(firebaseUid)) {
+            throw new IllegalArgumentException("not a kakao uid");
+        }
+        return firebaseUid.substring(PREFIX.length());
+    }
+
     public static boolean isKakaoUid(String firebaseUid) {
         return firebaseUid != null && firebaseUid.startsWith(PREFIX) && firebaseUid.length() > PREFIX.length();
     }

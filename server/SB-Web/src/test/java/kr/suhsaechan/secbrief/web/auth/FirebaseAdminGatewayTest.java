@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
  */
 class FirebaseAdminGatewayTest {
 
-    private static final KakaoAuthProperties KAKAO = new KakaoAuthProperties("app-key", "https://example.invalid/jwks", 60);
+    private static final KakaoAuthProperties KAKAO = new KakaoAuthProperties("app-key", "https://example.invalid/jwks", 60, "", "");
 
     @Test
     void createsCustomTokenWithKakaoUidAndProviderClaim() throws Exception {

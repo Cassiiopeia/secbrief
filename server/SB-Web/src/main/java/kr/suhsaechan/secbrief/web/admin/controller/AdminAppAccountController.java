@@ -42,6 +42,7 @@ public class AdminAppAccountController {
         model.addAttribute("accountUsageRows", adminAppAccountService.loadAccountUsageRows());
         model.addAttribute("cleanupFailures", adminAppAccountService.findCleanupFailures());
         model.addAttribute("isKakaoLoginConfigured", adminAppAccountService.isKakaoLoginConfigured());
+        model.addAttribute("isKakaoUnlinkConfigured", adminAppAccountService.isKakaoUnlinkConfigured());
         return "admin/accounts";
     }
 

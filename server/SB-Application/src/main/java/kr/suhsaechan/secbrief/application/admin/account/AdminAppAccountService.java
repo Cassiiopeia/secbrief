@@ -8,6 +8,7 @@ import java.util.Optional;
 import kr.suhsaechan.secbrief.application.account.AccountDeletionService;
 import kr.suhsaechan.secbrief.application.account.AdminAccountDeletionResult;
 import kr.suhsaechan.secbrief.application.account.KakaoLoginReadiness;
+import kr.suhsaechan.secbrief.application.account.KakaoUnlinker;
 import kr.suhsaechan.secbrief.application.account.ProviderAccountCleanupService;
 import kr.suhsaechan.secbrief.member.account.ProviderCleanupFailure;
 import kr.suhsaechan.secbrief.member.account.ProviderCleanupFailureRepository;
@@ -49,6 +50,7 @@ public class AdminAppAccountService {
     private final ProviderAccountCleanupService providerAccountCleanupService;
     private final ProviderCleanupFailureRepository providerCleanupFailureRepository;
     private final KakaoLoginReadiness kakaoLoginReadiness;
+    private final KakaoUnlinker kakaoUnlinker;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -90,6 +92,11 @@ public class AdminAppAccountService {
     /** 카카오 로그인 운영 설정(네이티브 앱 키·서비스 계정)이 있는지 (값은 보이지 않음) */
     public boolean isKakaoLoginConfigured() {
         return kakaoLoginReadiness.isKakaoLoginConfigured();
+    }
+
+    /** 카카오 연결 끊기 운영 설정(어드민 키)이 있는지 (값은 보이지 않음) */
+    public boolean isKakaoUnlinkConfigured() {
+        return kakaoUnlinker.isKakaoUnlinkConfigured();
     }
 
     private AdminAppAccountDetail toDetail(Account account) {

@@ -26,7 +26,7 @@ class KakaoIdTokenVerifierTest {
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private final KakaoIdTokenVerifier verifier = new KakaoIdTokenVerifier(KakaoTestTokens.jwkSource(),
-            new KakaoAuthProperties(KakaoTestTokens.APP_KEY, "https://example.invalid/jwks", 60),
+            new KakaoAuthProperties(KakaoTestTokens.APP_KEY, "https://example.invalid/jwks", 60, "", ""),
             new ApiUsageCounter(CLOCK), CLOCK);
 
     @Test
