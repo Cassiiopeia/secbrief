@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.application.admin.health;
 
+import kr.suhsaechan.secbrief.application.operatoralert.ControlTowerOperatorAlertChannel;
+import kr.suhsaechan.secbrief.application.errorwatch.ServerErrorBucketRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Collection;
@@ -39,6 +41,9 @@ public class AdminHealthService {
     private static final int MAXIMUM_RESOLVED_ROW_COUNT = 50;
     private static final Duration RECENT_RESOLVED_PERIOD = Duration.ofDays(7);
     private static final int RECENT_DISPATCH_COUNT = 10;
+    // 서버 오류 요약 기간·최대 행 (#267)
+    private static final Duration SERVER_ERROR_SUMMARY_PERIOD = Duration.ofHours(24);
+    private static final int SERVER_ERROR_ROW_COUNT = 20;
     private static final String NO_THRESHOLD_LABEL = "기준값 없음 (실패하면 바로 알려요)";
     // 검토 큐 처리 상태 이름 (처리 동작 code > 이름: 확인, 자동 회복)
     private static final Map<String, String> RESOLUTION_LABEL_BY_ACTION =
@@ -51,6 +56,8 @@ public class AdminHealthService {
     private final OperatorAlertSubscriptionService operatorAlertSubscriptionService;
     private final OperatorAlertDispatchRecorder operatorAlertDispatchRecorder;
     private final SystemConfigService systemConfigService;
+    private final ServerErrorBucketRepository serverErrorBucketRepository;
+    private final ControlTowerOperatorAlertChannel controlTowerOperatorAlertChannel;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -66,7 +73,9 @@ public class AdminHealthService {
                 systemConfigService.getBoolean(ConfigKey.HEALTH_CHECK_ENABLED),
                 systemConfigService.getBoolean(ConfigKey.OPERATOR_ALERT_ENABLED),
                 operatorAlertSubscriptionService.findAllDevices(),
-                operatorAlertDispatchRecorder.findRecentDispatches(RECENT_DISPATCH_COUNT), loadMonitorRows());
+                operatorAlertDispatchRecorder.findRecentDispatches(RECENT_DISPATCH_COUNT), loadMonitorRows(),
+                serverErrorBucketRepository.findTopSince(clock.instant().minus(SERVER_ERROR_SUMMARY_PERIOD), SERVER_ERROR_ROW_COUNT),
+                controlTowerOperatorAlertChannel.isConfigured());
     }
 
     /** 대상 1곳 감지 기록 (출처 상태 화면, 최근 감지순) */

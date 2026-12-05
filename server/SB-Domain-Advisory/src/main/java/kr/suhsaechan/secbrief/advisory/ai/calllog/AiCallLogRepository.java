@@ -14,4 +14,11 @@ public interface AiCallLogRepository extends JpaRepository<AiCallLog, Long>, Jpa
             + "sum(cast(l.inputTokens as long)), sum(cast(l.outputTokens as long)), sum(l.estimatedCostUsd)) "
             + "from AiCallLog l where l.createdAt >= :from")
     AiCallSummary summarizeSince(@Param("from") Instant from);
+
+    // 기간 호출 수·실패 수 (실패 급증 감시)
+    @Query("select count(l) from AiCallLog l where l.createdAt >= :from")
+    long countCallsSince(@Param("from") Instant from);
+
+    @Query("select count(l) from AiCallLog l where l.createdAt >= :from and l.isSuccess = false")
+    long countFailuresSince(@Param("from") Instant from);
 }

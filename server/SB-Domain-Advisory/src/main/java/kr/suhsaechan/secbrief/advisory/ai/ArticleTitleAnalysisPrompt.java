@@ -64,6 +64,12 @@ public final class ArticleTitleAnalysisPrompt {
                 > "Sample Wiki HQL 인젝션으로 인증 없이 DB 유출"
             """;
 
+    // 금액·큰 수는 원문 표기 그대로 (만·억 변환은 숫자 검증에 걸려 번역을 버림 #266, 번역·번역 고치기 공통)
+    public static final String AMOUNT_NOTATION_RULE = """
+              Keep amounts of money and large numbers in the notation and unit of the original, currency sign included:
+              "$370 million" stays "$370 million". Never convert million or billion into 만 or 억, and never round.
+            """;
+
     public static final String SYSTEM_INSTRUCTION = """
             You classify, rank, tag and translate security news headlines for a Korean security briefing app.
             The user message is a JSON array. Each element has number, region and title.
@@ -81,6 +87,7 @@ public final class ArticleTitleAnalysisPrompt {
               Keep version numbers, product names and company names exactly as written in the original.
               In news headlines, keep CVE IDs exactly as written too.
               Do not add any number, count, version or detail that is not in the original headline.
+            """ + AMOUNT_NOTATION_RULE + """
               Use only that element's own headline. Never mix in content from other elements.
               Write it in Hangul. Never use Chinese characters (Hanja): write "범위 밖 쓰기", not "범위 外 쓰기".
               Keep a Chinese character only when it appears in the original headline itself.

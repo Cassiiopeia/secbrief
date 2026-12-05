@@ -114,6 +114,8 @@ public class SourceTextRefetchSummaryService {
                 doneCount++;
             } else {
                 rejectedCount++;
+                attempt.rejectionLogLines().forEach(rejectionLogLine ->
+                        log.warn("[summary refetch] rejected : articleId={}, {}", article.getId(), rejectionLogLine));
             }
         }
         log.info("[summary refetch] processed : provider={}, done={}, rejected={}, notRecovered={}, read={}",

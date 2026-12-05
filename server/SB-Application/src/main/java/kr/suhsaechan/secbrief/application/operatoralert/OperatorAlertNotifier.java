@@ -36,7 +36,7 @@ public class OperatorAlertNotifier {
     private static final int MAXIMUM_BODY_LINE_COUNT = 5;
     private static final int MAXIMUM_LINE_LENGTH = 120;
     private static final String TEST_TITLE = "시큐브리프 운영자 시험 알림";
-    private static final String TEST_BODY = "이 기기로 운영자 알림을 받을 수 있어요.";
+    private static final String TEST_BODY = "운영자 알림을 받을 수 있어요.";
 
     private final OperatorAlertDispatchRecorder operatorAlertDispatchRecorder;
     private final List<OperatorAlertChannel> operatorAlertChannels;
@@ -75,7 +75,7 @@ public class OperatorAlertNotifier {
 
     /** 시험 알림 (관리자 화면): 받는 기기가 없으면 OPERATOR_ALERT_NO_RECIPIENT */
     public OperatorAlertDeliveryResult sendTestAlert(String adminUsername) {
-        OperatorAlertMessage message = new OperatorAlertMessage(TEST_TITLE, TEST_BODY, OPEN_PATH, 0);
+        OperatorAlertMessage message = new OperatorAlertMessage(TEST_TITLE, TEST_BODY, OPEN_PATH, 0, OperatorAlertLevel.INFO);
         OperatorAlertDeliveryResult deliveryResult = deliverToAllChannels(message);
         if (deliveryResult.recipientCount() == 0) {
             throw new CustomException(ErrorCode.OPERATOR_ALERT_NO_RECIPIENT);
@@ -117,7 +117,16 @@ public class OperatorAlertNotifier {
             shownLines.add("외 " + (lines.size() - MAXIMUM_BODY_LINE_COUNT) + "건");
         }
         return new OperatorAlertMessage(toTitle(dueIncidents.size(), recoveredIncidents.size()), String.join("\n", shownLines),
-                OPEN_PATH, dueIncidents.size() + recoveredIncidents.size());
+                OPEN_PATH, dueIncidents.size() + recoveredIncidents.size(), toLevel(dueIncidents));
+    }
+
+    // 새 감지 중 심각이 있으면 심각, 새 감지가 있으면 주의, 회복만이면 안내
+    private static OperatorAlertLevel toLevel(List<HealthIncident> dueIncidents) {
+        if (dueIncidents.isEmpty()) {
+            return OperatorAlertLevel.INFO;
+        }
+        return dueIncidents.stream().anyMatch(incident -> incident.getSeverity() == HealthSeverity.CRITICAL)
+                ? OperatorAlertLevel.CRITICAL : OperatorAlertLevel.WARNING;
     }
 
     private static String toTitle(int dueCount, int recoveredCount) {
