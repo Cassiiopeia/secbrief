@@ -20,6 +20,9 @@ dependencies {
     testImplementation testFixtures(project(':SB-Domain-Advisory'))
 }
 
+// 통합 테스트 JVM 힙: 캐시된 Spring 컨텍스트가 기본값 512MB 를 채워 OOM
+tasks.named('test') { maxHeapSize = '1g' }
+
 tasks.named('bootJar') {
     archiveFileName = 'app.jar'
     // 비밀 설정 jar 제외 (이미지 유출 방지): 운영은 호스트 config/ 를 /app/config 로 마운트해 읽음
