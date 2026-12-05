@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
+import kr.suhsaechan.secbrief.member.account.AccountRepository;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.PushPlatform;
 import kr.suhsaechan.secbrief.member.dto.InterestsRequest;
@@ -29,12 +30,12 @@ class PushDeviceServiceOldAppCategoryTest {
 
     private final PushDeviceRepository pushDeviceRepository = mock(PushDeviceRepository.class);
     private final PushDeviceService pushDeviceService =
-            new PushDeviceService(pushDeviceRepository, mock(PlatformTransactionManager.class));
+            new PushDeviceService(pushDeviceRepository, mock(AccountRepository.class), mock(PlatformTransactionManager.class));
 
     @Test
     void turnsOffCriticalCveWhenOldAppSendsAllThreeCategories() {
         PushDevice existingDevice = PushDevice.create(PUSH_TOKEN, PushPlatform.ANDROID, EnumSet.of(AlertCategory.KEV));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
 
         PushDeviceResponse response = pushDeviceService.register(
                 new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.ANDROID, ALL_DEVICE_TOGGLE_CATEGORIES));
@@ -46,7 +47,7 @@ class PushDeviceServiceOldAppCategoryTest {
 
     @Test
     void keepsCriticalCveWhenOldAppSendsOnlySomeCategories() {
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
 
         PushDeviceResponse response = pushDeviceService.register(new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.IOS,
                 EnumSet.of(AlertCategory.KEV, AlertCategory.CRITICAL_CVE)));
@@ -56,7 +57,7 @@ class PushDeviceServiceOldAppCategoryTest {
 
     @Test
     void keepsAllThreeCategoriesWhenNewAppSendsInterests() {
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
 
         PushDeviceResponse response = pushDeviceService.register(new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.IOS,
                 ALL_DEVICE_TOGGLE_CATEGORIES, null, new InterestsRequest(Set.of(), Set.of(), Set.of()), null));

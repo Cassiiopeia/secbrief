@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.application.notification.settings;
 
+import kr.suhsaechan.secbrief.application.account.SignedInAccountFinder;
+import kr.suhsaechan.secbrief.application.account.SignedInUser;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalog;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalogProvider;
 import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
@@ -22,13 +24,15 @@ public class AlertInterestToggleService {
 
     private final PushDeviceInterestToggleService pushDeviceInterestToggleService;
     private final TagCatalogProvider tagCatalogProvider;
+    private final SignedInAccountFinder signedInAccountFinder;
 
-    public PushDeviceResponse toggleInterest(InterestToggleRequest request) {
+    public PushDeviceResponse toggleInterest(InterestToggleRequest request, SignedInUser signedInUser) {
         TagCatalog catalog = tagCatalogProvider.getCatalog();
         if (Boolean.TRUE.equals(request.isSubscribed()) && !catalog.hasCode(toCatalogTagKind(request.kind()), request.code())) {
             throw new CustomException(ErrorCode.INTEREST_TAG_NOT_FOUND);
         }
-        return AlertSettingsService.toKnownInterestsResponse(pushDeviceInterestToggleService.toggleInterest(request), catalog);
+        return AlertSettingsService.toKnownInterestsResponse(pushDeviceInterestToggleService.toggleInterest(request,
+                signedInAccountFinder.findAccountId(signedInUser)), catalog);
     }
 
     /** 관심 기술 종류 > 분류 태그 종류 (PRODUCT·FIELD·ECOSYSTEM 이름이 같음) */

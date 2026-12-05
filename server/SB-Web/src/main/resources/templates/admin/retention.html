@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('리텐션', 'retention', ~{::content})}">
+<body>
+
+<!--/* 리텐션 (#127): 숫자 카드 > 주별 코호트 > 일 활성 기기·사용 이벤트 > 좋아요·알림 누름률 (식별값 없는 건수만) */-->
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('리텐션',
+         '앱을 처음 연 날(서울)이 같은 기기를 묶어 다시 여는 비율을 봐요. 기기 식별값 없이 날짜·플랫폼별 건수만 세요.')}"></div>
+    <div role="tablist" class="tabs tabs-box w-fit" aria-label="플랫폼">
+      <a role="tab" class="tab" th:href="@{/admin/retention}" th:classappend="${selectedPlatform == null} ? 'tab-active'">전체</a>
+      <a role="tab" class="tab" th:each="platformOption : ${platformOptions}"
+         th:href="@{/admin/retention(platform=${platformOption.name()})}"
+         th:classappend="${platformOption == selectedPlatform} ? 'tab-active'" th:text="${platformOption.name()}">IOS</a>
+    </div>
+  </div>
+
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="리텐션 숫자">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('어제 앱 연 기기',
+         ${#numbers.formatInteger(summary.yesterdayActiveDeviceCount, 1, 'COMMA')} + '대', '서울 날짜 기준, 하루 1번만 세요', 'smartphone')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('지난주 코호트 D1',
+         ${summary.lastWeekCohortDay1Percent == null} ? '-' : ${summary.lastWeekCohortDay1Percent} + '%',
+         |지난주 처음 연 기기 ${#numbers.formatInteger(summary.lastWeekCohortDeviceCount, 1, 'COMMA')}대 중 다음 날 다시 연 비율|, 'repeat')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('좋아요 (최근 7일)',
+         ${#numbers.formatInteger(summary.recent7DaysLikeCount, 1, 'COMMA')} + '개', '오늘 포함, 지금 남아 있는 좋아요', 'thumbs-up')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('알림 누름률 (최근 7일)',
+         ${summary.recent7DaysNotificationOpenPercent == null} ? '-' : ${summary.recent7DaysNotificationOpenPercent} + '%',
+         '알림 누름 ÷ 푸시 접수', 'bell-ring')}"></div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="cohortTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="cohortTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('주별 코호트',
+             '처음 연 주(월요일 시작)마다 첫날 연 기기 수와 1·7·30일 뒤에 다시 연 비율이에요. 아직 그날이 오지 않은 주는 - 로 보여요. 재설치·저장소 초기화는 새 기기로 세요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr><th>처음 연 주</th><th class="text-right">첫날 기기</th><th class="text-right">D1</th><th class="text-right">D7</th><th class="text-right">D30</th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="cohortRow : ${cohortRows}">
+            <td class="admin-stack-primary font-medium" th:text="|${#temporals.format(cohortRow.cohortWeekStart, 'yyyy-MM-dd')} 주|">2026-11-30 주</td>
+            <td class="admin-number text-right" data-label="첫날 기기" th:text="${#numbers.formatInteger(cohortRow.firstDayDeviceCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="D1" th:text="${cohortRow.day1Percent == null} ? '-' : ${cohortRow.day1Percent} + '%'">-</td>
+            <td class="admin-number text-right" data-label="D7" th:text="${cohortRow.day7Percent == null} ? '-' : ${cohortRow.day7Percent} + '%'">-</td>
+            <td class="admin-number text-right" data-label="D30" th:text="${cohortRow.day30Percent == null} ? '-' : ${cohortRow.day30Percent} + '%'">-</td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(cohortRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(5, '아직 앱 열림 기록이 없어요. 새 앱 빌드가 보내기 시작하면 쌓여요.')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="dailyActiveTitle">
+      <div class="card-body gap-3 p-0 py-4">
+        <div class="px-4" id="dailyActiveTitle">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader('일 활성 기기', '최근 60일, 그날 앱을 연 기기 수예요')}"></div>
+        </div>
+        <div class="max-h-96 overflow-auto">
+          <th:block th:replace="~{admin/retention :: dailyCountTable(${dailyActiveRows}, '기기', '대', '최근 60일 동안 연 기기가 없어요')}"></th:block>
+        </div>
+      </div>
+    </section>
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="retentionUsageTitle">
+      <div class="card-body gap-3 p-0 py-4">
+        <div class="px-4" id="retentionUsageTitle">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader('저장 · 알림 받기 · 로그인 안내',
+               '앱이 보낸 사용 이벤트 건수예요. 좋아요 속도 제한은 1분 30번(주인당)·600번(전체)을 넘어 거절한 수예요.')}"></div>
+        </div>
+        <div th:replace="~{admin/fragments/admin-ui :: usageCountTable(${retentionUsageRows})}"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="likedArticleTitle">
+      <div class="card-body gap-3 p-0 py-4">
+        <div class="px-4" id="likedArticleTitle">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader('좋아요 많은 기사', '최근 7일 좋아요 순 20개. 제목을 누르면 브리핑과 품질 점검 결과를 봐요.')}"></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="table table-sm admin-stack-table">
+            <thead>
+            <tr><th>기사</th><th class="text-right">최근 7일</th><th class="text-right">전체</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="likedArticleRow : ${likedArticleRows}">
+              <td class="admin-stack-primary">
+                <a class="link link-hover font-medium" th:href="@{/admin/briefings/{articleId}(articleId=${likedArticleRow.articleId})}"
+                   th:text="${likedArticleRow.displayTitle}">제목</a>
+              </td>
+              <td class="admin-number text-right" data-label="최근 7일" th:text="${#numbers.formatInteger(likedArticleRow.periodLikeCount, 1, 'COMMA')}">0</td>
+              <td class="admin-number text-right" data-label="전체" th:text="${#numbers.formatInteger(likedArticleRow.totalLikeCount, 1, 'COMMA')}">0</td>
+            </tr>
+            <th:block th:if="${#lists.isEmpty(likedArticleRows)}">
+              <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(3, '최근 7일 동안 누른 좋아요가 없어요')}"></tr>
+            </th:block>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <div class="space-y-6">
+      <section class="card border border-base-300 bg-base-100" aria-labelledby="dailyLikeTitle">
+        <div class="card-body gap-3 p-0 py-4">
+          <div class="px-4" id="dailyLikeTitle">
+            <div th:replace="~{admin/fragments/admin-ui :: cardHeader('일별 좋아요', '최근 14일, 지금 남아 있는 좋아요를 누른 날로 세요')}"></div>
+          </div>
+          <th:block th:replace="~{admin/retention :: dailyCountTable(${dailyLikeRows}, '좋아요', '개', '최근 14일 동안 누른 좋아요가 없어요')}"></th:block>
+        </div>
+      </section>
+      <section class="card border border-base-300 bg-base-100" aria-labelledby="notificationOpenTitle">
+        <div class="card-body gap-3 p-0 py-4">
+          <div class="px-4" id="notificationOpenTitle">
+            <div th:replace="~{admin/fragments/admin-ui :: cardHeader('알림 누름', '푸시 접수와 앱에서 알림을 눌러 연 횟수예요')}"></div>
+          </div>
+          <div th:replace="~{admin/fragments/admin-ui :: usageCountTable(${notificationOpenRows})}"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!--/* 날짜별 건수 표: 날짜, 건수, 기간 최댓값 대비 막대 */-->
+<table th:fragment="dailyCountTable(rows, countLabel, unit, emptyMessage)" class="table table-sm admin-stack-table">
+  <thead>
+  <tr><th>날짜</th><th class="text-right" th:text="${countLabel}">건수</th><th>비교</th></tr>
+  </thead>
+  <tbody>
+  <tr th:each="dailyRow : ${rows}">
+    <td class="admin-stack-primary font-medium" th:text="${#temporals.format(dailyRow.date, 'yyyy-MM-dd (E)')}">2026-12-01</td>
+    <td class="admin-number text-right" th:attr="data-label=${countLabel}"
+        th:text="${#numbers.formatInteger(dailyRow.count, 1, 'COMMA')} + ${unit}">0</td>
+    <td data-label="비교">
+      <progress class="progress progress-primary w-32" max="100" th:value="${dailyRow.percentOfMaximum}"
+                th:attr="aria-label=|최댓값 대비 ${dailyRow.percentOfMaximum}%|"></progress>
+    </td>
+  </tr>
+  <th:block th:if="${#lists.isEmpty(rows)}">
+    <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(3, ${emptyMessage})}"></tr>
+  </th:block>
+  </tbody>
+</table>
+
+</body>
+</html>

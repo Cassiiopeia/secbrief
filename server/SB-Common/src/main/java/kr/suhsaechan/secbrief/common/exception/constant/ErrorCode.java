@@ -156,7 +156,22 @@ public enum ErrorCode {
     PAPER_TOPIC_OTHER_LOCKED(HttpStatus.BAD_REQUEST, "기타 분야는 숨길 수 없어요."),
     PAPER_TOPIC_NAME_INVALID(HttpStatus.BAD_REQUEST, "분야 이름은 1~50자로 써 주세요."),
     PAPER_TOPIC_DESCRIPTION_TOO_LONG(HttpStatus.BAD_REQUEST, "AI 설명은 300자 이내로 써 주세요."),
-    PAPER_TREND_SUMMARY_TOO_LONG(HttpStatus.BAD_REQUEST, "트렌드 단락은 1000자 이내로 써 주세요.");
+    PAPER_TREND_SUMMARY_TOO_LONG(HttpStatus.BAD_REQUEST, "트렌드 단락은 1000자 이내로 써 주세요."),
+
+    // 로그인 · 계정 · 저장 · 좋아요 (#127, 문구는 설계 §6.3)
+    AUTH_TOKEN_MISSING(HttpStatus.UNAUTHORIZED, "로그인이 필요해요. 다시 로그인해 주세요."),
+    AUTH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "로그인 정보를 확인하지 못했어요. 다시 로그인해 주세요."),
+    AUTH_PROVIDER_NOT_SUPPORTED(HttpStatus.BAD_REQUEST, "지원하지 않는 로그인 방식이에요."),
+    ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "계정을 찾지 못했어요. 다시 로그인해 주세요."),
+    AUTH_PROVIDER_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "로그인하지 못했어요. 다시 시도해 주세요."),
+    AUTH_PROVIDER_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "지금은 이 방법으로 로그인할 수 없어요. 다른 방법을 써 주세요."),
+    AUTH_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "잠시 뒤 다시 시도해 주세요."),
+    PROVIDER_CLEANUP_FAILURE_NOT_FOUND(HttpStatus.NOT_FOUND, "다시 시도할 항목이 없어요. 화면을 새로 고쳐 주세요."),
+    PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT(HttpStatus.CONFLICT, "이 기기는 다른 계정에 연결돼 있어요. 그 계정에서 로그아웃하면 쓸 수 있어요."),
+    SAVED_ARTICLE_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "저장은 300개까지 할 수 있어요. 오래된 소식을 풀어 주세요."),
+    REACTION_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "잠시 뒤 다시 눌러 주세요."),
+    ARTICLE_NOT_FOUND(HttpStatus.NOT_FOUND, "찾는 소식이 없어요. 목록을 새로 고쳐 주세요."),
+    INSTALLATION_ID_INVALID(HttpStatus.BAD_REQUEST, "앱 정보를 읽지 못했어요. 앱을 다시 열어 주세요.");
 
     private final HttpStatus status;
     private final String message;

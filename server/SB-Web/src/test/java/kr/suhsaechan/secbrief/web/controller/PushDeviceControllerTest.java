@@ -2,6 +2,7 @@ package kr.suhsaechan.secbrief.web.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -48,7 +49,7 @@ class PushDeviceControllerTest {
 
     @Test
     void registersDeviceAndReturnsEnabledCategories() throws Exception {
-        given(alertSettingsService.register(any())).willReturn(toResponse(List.of(AlertCategory.KEV), QuietHours.disabledByDefault()));
+        given(alertSettingsService.register(any(), isNull())).willReturn(toResponse(List.of(AlertCategory.KEV), QuietHours.disabledByDefault()));
 
         putPushDevice("""
                 {"pushToken":"ExponentPushToken[abc-123_x]","platform":"ANDROID","enabledAlertCategories":["KEV"]}""")
@@ -58,7 +59,7 @@ class PushDeviceControllerTest {
 
     @Test
     void acceptsEmptyCategoriesAsTurnOff() throws Exception {
-        given(alertSettingsService.register(any())).willReturn(PushDeviceResponse.unregistered(QuietHours.disabledByDefault(), DigestSettingsResponse.defaultSettings()));
+        given(alertSettingsService.register(any(), isNull())).willReturn(PushDeviceResponse.unregistered(QuietHours.disabledByDefault(), DigestSettingsResponse.defaultSettings()));
 
         putPushDevice("""
                 {"pushToken":"ExpoPushToken[abc]","platform":"IOS","enabledAlertCategories":[]}""")
@@ -68,7 +69,7 @@ class PushDeviceControllerTest {
 
     @Test
     void acceptsQuietHoursAndReturnsSavedValue() throws Exception {
-        given(alertSettingsService.register(any())).willReturn(toResponse(List.of(AlertCategory.KEV),
+        given(alertSettingsService.register(any(), isNull())).willReturn(toResponse(List.of(AlertCategory.KEV),
                 new QuietHours(true, LocalTime.of(23, 30), LocalTime.of(7, 0), "Asia/Seoul")));
 
         putPushDevice("""
@@ -79,13 +80,13 @@ class PushDeviceControllerTest {
                 .andExpect(jsonPath("$.data.quietHours.startTime").value("23:30"))
                 .andExpect(jsonPath("$.data.quietHours.endTime").value("07:00"));
         ArgumentCaptor<PushDeviceRegisterRequest> request = ArgumentCaptor.forClass(PushDeviceRegisterRequest.class);
-        verify(alertSettingsService).register(request.capture());
+        verify(alertSettingsService).register(request.capture(), isNull());
         assertThat(request.getValue().quietHours().startTime()).isEqualTo(LocalTime.of(23, 30));
     }
 
     @Test
     void passesNullQuietHoursForOlderAppAndReturnsDefault() throws Exception {
-        given(alertSettingsService.register(any())).willReturn(toResponse(List.of(AlertCategory.KEV), QuietHours.disabledByDefault()));
+        given(alertSettingsService.register(any(), isNull())).willReturn(toResponse(List.of(AlertCategory.KEV), QuietHours.disabledByDefault()));
 
         putPushDevice("""
                 {"pushToken":"ExponentPushToken[abc]","platform":"ANDROID","enabledAlertCategories":["KEV"]}""")
@@ -93,7 +94,7 @@ class PushDeviceControllerTest {
                 .andExpect(jsonPath("$.data.quietHours.isEnabled").value(false))
                 .andExpect(jsonPath("$.data.quietHours.startTime").value("22:00"));
         ArgumentCaptor<PushDeviceRegisterRequest> request = ArgumentCaptor.forClass(PushDeviceRegisterRequest.class);
-        verify(alertSettingsService).register(request.capture());
+        verify(alertSettingsService).register(request.capture(), isNull());
         assertThat(request.getValue().quietHours()).isNull();
     }
 

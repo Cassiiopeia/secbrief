@@ -1,0 +1,37 @@
+{
+  "articles": [
+    {
+      "savedAt": "2026-12-01T01:00:00Z",
+      "article": {
+        "id": 12,
+        "kind": "VULNERABILITY",
+        "region": "OVERSEAS",
+        "topic": "VULNERABILITY",
+        "title": "SEPPmail RCE",
+        "translatedTitle": null,
+        "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-0002",
+        "publisherName": "NVD",
+        "publishedAt": "2026-11-26T10:00:00Z",
+        "isPublishedAtEstimated": false,
+        "cveId": "CVE-2026-0002",
+        "cvssScore": 9.8,
+        "cvssVersion": "3.1",
+        "isKev": false,
+        "isUrgent": true,
+        "imagePath": null,
+        "importance": "NOTABLE",
+        "subjectName": "SEPPmail",
+        "sourceCode": "NVD",
+        "keywords": [],
+        "oneLine": null,
+        "fieldCode": "network",
+        "ecosystemCode": null,
+        "packageName": null,
+        "productCode": "seppmail",
+        "isNotable": true,
+        "sourceChangedAt": "2026-11-27T05:00:00Z",
+        "isWithdrawn": false
+      }
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalog;
@@ -14,6 +15,7 @@ import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.application.story.StoryAlertDeduplicator;
 import kr.suhsaechan.secbrief.application.story.StoryAlertDuplicates;
+import kr.suhsaechan.secbrief.member.account.AccountAlertSettings;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import kr.suhsaechan.secbrief.member.entity.Notification;
 import kr.suhsaechan.secbrief.member.entity.PushDevice;
@@ -44,6 +46,7 @@ public class UrgentAlertDispatchService {
     private final UrgentAlertRecorder urgentAlertRecorder;
     private final TagCatalogProvider tagCatalogProvider;
     private final StoryAlertDeduplicator storyAlertDeduplicator;
+    private final AccountAlertSettingsLookup accountAlertSettingsLookup;
     private final Clock clock;
 
     /**
@@ -122,8 +125,11 @@ public class UrgentAlertDispatchService {
         List<PushDelivery> pushDeliveries = new ArrayList<>();
         List<Long> deviceNotificationIds = new ArrayList<>();
         List<DigestQueueItem> digestQueueItems = new ArrayList<>();
-        for (PushDevice pushDevice : pushDeviceRepository.findAllWithAlertSettings()) {
-            DeviceAlertSettings settings = DeviceAlertSettings.from(pushDevice);
+        List<PushDevice> pushDevices = pushDeviceRepository.findAllWithAlertSettings();
+        // 계정이 연결된 기기는 계정 관심 기술·받는 방식 (#127)
+        Map<Long, AccountAlertSettings> accountSettingsByDeviceId = accountAlertSettingsLookup.findByDeviceId(pushDevices);
+        for (PushDevice pushDevice : pushDevices) {
+            DeviceAlertSettings settings = DeviceAlertSettings.from(pushDevice, accountSettingsByDeviceId.get(pushDevice.getId()));
             List<AlertedArticle> immediateArticles = new ArrayList<>();
             Set<Long> deviceSelectedStoryIds = new HashSet<>();
             for (AlertCandidate candidate : orderedCandidates) {

@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.application.paper;
 
+import kr.suhsaechan.secbrief.application.account.SignedInAccountFinder;
+import kr.suhsaechan.secbrief.application.account.SignedInUser;
 import java.util.Set;
 import kr.suhsaechan.secbrief.advisory.paper.PaperTopicQueryService;
 import kr.suhsaechan.secbrief.member.dto.PaperDigestSettingsRequest;
@@ -17,10 +19,12 @@ public class PaperDigestSettingsService {
 
     private final PaperTopicQueryService paperTopicQueryService;
     private final PushDevicePaperDigestService pushDevicePaperDigestService;
+    private final SignedInAccountFinder signedInAccountFinder;
 
-    public PaperDigestSettingsResponse updatePaperDigest(PaperDigestSettingsRequest request) {
+    public PaperDigestSettingsResponse updatePaperDigest(PaperDigestSettingsRequest request, SignedInUser signedInUser) {
         Set<String> visibleTopicCodes = paperTopicQueryService.retainVisibleTopicCodes(
                 request.topicCodes() == null ? Set.of() : request.topicCodes());
-        return pushDevicePaperDigestService.updatePaperDigest(request, visibleTopicCodes);
+        return pushDevicePaperDigestService.updatePaperDigest(request, visibleTopicCodes,
+                signedInAccountFinder.findAccountId(signedInUser));
     }
 }

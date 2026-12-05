@@ -1,7 +1,11 @@
 package kr.suhsaechan.secbrief.member.service;
 
+import kr.suhsaechan.secbrief.common.exception.CustomException;
+import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import java.util.EnumSet;
 import java.util.Optional;
+import kr.suhsaechan.secbrief.member.account.Account;
+import kr.suhsaechan.secbrief.member.account.AccountRepository;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.dto.DigestSettingsResponse;
 import kr.suhsaechan.secbrief.member.dto.InterestToggleRequest;
@@ -26,31 +30,54 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class PushDeviceInterestToggleService {
 
     private final PushDeviceRepository pushDeviceRepository;
+    private final AccountRepository accountRepository;
     private final TransactionTemplate transactionTemplate;
 
-    public PushDeviceInterestToggleService(PushDeviceRepository pushDeviceRepository,
+    public PushDeviceInterestToggleService(PushDeviceRepository pushDeviceRepository, AccountRepository accountRepository,
                                            PlatformTransactionManager transactionManager) {
         this.pushDeviceRepository = pushDeviceRepository;
+        this.accountRepository = accountRepository;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
     /**
      * 관심 기술 1개 켜고 끄기 > 저장된 전체 설정 (기기를 지웠으면 지운 행의 방해 금지 시간·받는 방식)
      * 같은 토큰이 동시에 처음 들어오면 유일 제약 위반 > 한 번 다시 (두 번째는 기존 행을 고침)
+     * 계정 연결 기기: 로그인 토큰 없으면 읽기만, 다른 계정이면 PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT (409)
      */
-    public PushDeviceResponse toggleInterest(InterestToggleRequest request) {
+    public PushDeviceResponse toggleInterest(InterestToggleRequest request, Long signedInAccountId) {
         try {
-            return transactionTemplate.execute(status -> applyInterestToggle(request));
+            return transactionTemplate.execute(status -> applyInterestToggle(request, signedInAccountId));
         } catch (DataIntegrityViolationException exception) {
-            return transactionTemplate.execute(status -> applyInterestToggle(request));
+            return transactionTemplate.execute(status -> applyInterestToggle(request, signedInAccountId));
         }
     }
 
-    private PushDeviceResponse applyInterestToggle(InterestToggleRequest request) {
-        Optional<PushDevice> existingDevice = pushDeviceRepository.findByPushToken(request.pushToken());
+    private PushDeviceResponse applyInterestToggle(InterestToggleRequest request, Long signedInAccountId) {
+        Optional<PushDevice> existingDevice = pushDeviceRepository.findForUpdateByPushToken(request.pushToken());
+        if (existingDevice.filter(device -> device.isReadOnlyFor(signedInAccountId)).isPresent()) {
+            return PushDeviceService.toReadOnlyResponse(existingDevice.get());
+        }
+        if (existingDevice.filter(device -> device.isLinkedToOtherThan(signedInAccountId)).isPresent()) {
+            throw new CustomException(ErrorCode.PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT);
+        }
+        Optional<Account> linkedAccount = existingDevice.map(PushDevice::getAccountId).flatMap(accountRepository::findById);
+        if (linkedAccount.isPresent()) {
+            return toggleAccountInterest(request, existingDevice.get(), linkedAccount.get());
+        }
         return Boolean.TRUE.equals(request.isSubscribed())
                 ? subscribe(request, existingDevice)
                 : unsubscribe(request, existingDevice);
+    }
+
+    // 계정이 연결된 기기 (#127): 관심 기술은 계정에만 (기기 행은 지우지 않음)
+    private PushDeviceResponse toggleAccountInterest(InterestToggleRequest request, PushDevice pushDevice, Account account) {
+        pushDevice.updatePlatform(request.platform());
+        account.toggleInterest(request.kind(), request.code(), Boolean.TRUE.equals(request.isSubscribed()));
+        logToggled(request, account.getInterests().size());
+        return new PushDeviceResponse(pushDevice.getEnabledAlertCategories().stream().sorted().toList(),
+                QuietHoursResponse.from(pushDevice.getQuietHours()), InterestsResponse.from(account.getAlertInterests()),
+                new DigestSettingsResponse(account.getAlertDeliveryMode(), account.getDigestTime()));
     }
 
     // 켬: 없는 기기는 켠 종류 없이 새로 만듦 (방해 금지 시간·받는 방식 기본값)

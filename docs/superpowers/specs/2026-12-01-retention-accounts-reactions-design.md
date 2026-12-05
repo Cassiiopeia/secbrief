@@ -109,14 +109,15 @@
 | F4 | Google Cloud > OAuth 동의 화면 (같은 프로젝트) | 앱 이름 `시큐브리프`, 지원 이메일, 개인정보처리방침 URL, 앱 홈 URL | - | 확인 필요 |
 | F5a | Firebase > Authentication > Apple | **Apple 사용** (iOS 기본 흐름: 번들 ID 로 받은 identity token 검증) | iOS Apple 로그인 | **완료** |
 | A1 | Apple Developer > Identifiers > App ID `kr.suhsaechan.secbrief` | **Sign in with Apple** 기능 켜기 (Primary App ID) | 수동 서명 프로비저닝 프로파일 **다시 만들기** > iOS 서명 비밀값 갱신 | 확인 필요 (iOS 빌드 전 필수) |
-| A2 | Apple Developer > Identifiers > Services IDs | Services ID **`kr.suhsaechan.secbrief.signin`**, Sign in with Apple 켜고 Primary App ID 연결, Domains `secbrief-515308.firebaseapp.com`, **Return URL `https://secbrief-515308.firebaseapp.com/__/auth/handler`** | Services ID | **대기** (Apple 2단계 인증) |
-| A3 | Apple Developer > Keys | Sign in with Apple 키 만들기 (Primary App ID 연결) | Key ID, `.p8` (Firebase 콘솔에만 넣음, 레포·서버에 두지 않음) | **대기** |
-| F5b | Firebase > Authentication > Apple | Services ID(A2), OAuth 코드 흐름 칸에 Team ID `CUK22HY6YC`·Key ID·`.p8` 내용(A3) | Android Apple 웹 흐름, **iOS 계정 삭제 때 `revokeToken`** 이 이 값을 씀 | **대기** |
+| A2 | Apple Developer > Identifiers > Services IDs | Services ID **`kr.suhsaechan.secbrief.signin`**, Sign in with Apple 켜고 Primary App ID 연결, Domains `secbrief-515308.firebaseapp.com`, **Return URL `https://secbrief-515308.firebaseapp.com/__/auth/handler`** | Services ID | **완료** (2026-12-01) |
+| A3 | Apple Developer > Keys | Sign in with Apple 키 만들기 (Primary App ID 연결) | Key ID `BZ5866H77J`, `.p8` (Firebase 콘솔에만 넣음, 레포·서버에 두지 않음) | **완료** (2026-12-01) |
+| F5b | Firebase > Authentication > Apple | Services ID(A2), OAuth 코드 흐름 칸에 Team ID `CUK22HY6YC`·Key ID·`.p8` 내용(A3) | Android Apple 웹 흐름, **iOS 계정 삭제 때 `revokeToken`** 이 이 값을 씀 | **완료** (2026-12-01) |
 | F6 | Firebase > Authentication > 설정 > 승인된 도메인 | `secbrief-515308.firebaseapp.com` 이 있는지 확인 (기본) | - | 확인 필요 |
 | S1 | 서버 설정 | `secbrief.auth.firebase.project-id: secbrief-515308` (공개 값, `application.yml`) | - | 구현 때 (S7) |
 
 - 공개 값 (레포에 둬도 됨): 프로젝트 ID `secbrief-515308`, iOS URL 스킴(REVERSED_CLIENT_ID) `com.googleusercontent.apps.105680224180-f48b01l7aamd1sciujkhen2oqtupns00`. URL 스킴은 Google 로그인 plugin 이 plist 에서 읽으므로 손으로 적지 않는다 (plist 가 없는 로컬 빌드만 plugin `iosUrlScheme` 옵션).
-- **A2·A3·F5b 가 끝나기 전**: Android 의 Apple 버튼은 서버 설정으로 숨긴다 (§3.6). iOS Apple 로그인은 되지만 **계정 삭제 때 Apple 토큰 철회가 실패한다** > iOS 에 로그인 기능을 배포하기 전에 A2·A3·F5b 를 끝내야 한다 (5.1.1(v)). 앱은 철회 실패를 삭제 실패로 보지 않고 계속 진행하되 `api_usage_daily` `ACCOUNT_APPLE_REVOKE_FAILED` 로 센다.
+- A2·A3·F5b 는 2026-12-01 완료 (iOS 계정 삭제 때 Apple 연결 해제 동작). `AUTH_APPLE_ON_ANDROID_ENABLED`(설계 이름 `authAppleOnAndroidEnabled`)는 배포 후 Android 실기기 확인 뒤 관리자 설정에서 켠다 (기본 꺼짐).
+- (기록) **A2·A3·F5b 가 끝나기 전**: Android 의 Apple 버튼은 서버 설정으로 숨긴다 (§3.6). iOS Apple 로그인은 되지만 **계정 삭제 때 Apple 토큰 철회가 실패한다** > iOS 에 로그인 기능을 배포하기 전에 A2·A3·F5b 를 끝내야 한다 (5.1.1(v)). 앱은 철회 실패를 삭제 실패로 보지 않고 계속 진행하되 `api_usage_daily` `ACCOUNT_APPLE_REVOKE_FAILED` 로 센다.
 - `GOOGLE_SERVICE_INFO_PLIST`: iOS TestFlight 워크플로(`PROJECT-REACT-NATIVE-EXPO-IOS-TESTFLIGHT.yaml` 220~226행)가 이미 이 비밀값을 `mobile/GoogleService-Info.plist` 로 쓴다. 빠진 것은 **`app.config.js` 가 `ios.googleServicesFile` 을 넣는 부분**이다 (M1). 다른 iOS 빌드 워크플로가 생기면 같은 단계를 넣는다.
 - Apple 비공개 이메일 릴레이 등록은 필요 없다 (Firebase 가 사용자에게 메일을 보내지 않음).
 - 비밀값 단일 원본: Apple `.p8` 은 Firebase 콘솔 한 곳에만 둔다. 서버는 Apple·Google·Firebase 비밀값을 갖지 않는다 (서비스 계정 없음, §3.3 공개키 검증).
@@ -178,7 +179,7 @@
 - **Android 에서 Apple 계정을 지울 때는 Apple 토큰 철회를 앱에서 할 수 없다** (RNFirebase 27 `revokeToken` 은 Android 에서 동작하지 않음: 네이티브 코드 "Revocation is not implemented on Android"). 결과 화면에 "Apple ID 설정 > Apple로 로그인에서 시큐브리프 연결을 끊을 수 있어요" 한 줄을 더한다. iOS 앱(심사 대상)에서는 철회한다.
 - 관리자 삭제(이메일 요청): `/admin/accounts` 에서 계정 번호로 삭제 > 서버 데이터 삭제 + 감사 기록 + 화면에 Firebase uid 를 보여 주고 "Firebase 콘솔에서 이 uid 를 지워 주세요" 안내 (Admin SDK 없음).
 - `site/delete-data.html` 을 계정 기준으로 고친다 (앱 안 삭제 경로 + 이메일 요청).
-- 장기 미사용: 매일 1번, `last_seen_at` 2년 지난 계정 삭제. 23개월 지난 계정이 앱을 열면 `GET /api/v1/me/state` 응답 `deletionScheduledOn` 으로 안내 1번.
+- 장기 미사용: 매일 1번, `last_seen_at` 2년 지난 계정 삭제. 23개월 지난 계정이 앱을 열면 계정은 유지하고, `GET /api/v1/me/state` 응답 `cancelledDeletionOn`(이번 방문으로 취소된 정리 예정일)으로 안내 1번.
 
 ## 6. 서버 <-> 앱 API 계약 (확정)
 
@@ -209,7 +210,7 @@
 | `POST /api/v1/articles/likes/state` | `{"installationId":"<uuid>","articleIds":[12,15]}` (≤50) | `{"likedArticleIds":[12]}` |
 
 - 주인: 토큰이 있으면 계정, 없으면 `SHA-256(installationId)` (#149 와 같은 해시, `FeedbackSubmissionPolicy` 의 해시를 공통으로 뺌).
-- 속도 제한: 주인당 1분 30번, 서버 전체 1분 600번 > 429 `REACTION_RATE_LIMITED`. 없는 기사 404 `ARTICLE_NOT_FOUND`(기존).
+- 속도 제한: 주인당 1분 20번, 서버 전체 1분 600번 > 429 `REACTION_RATE_LIMITED`. 없는 기사 404 `ARTICLE_NOT_FOUND`(기존).
 
 ### 6.3 로그인 · 계정 (인증 필수)
 
@@ -245,7 +246,7 @@
 |---|---|---|
 | `GET /api/v1/auth/providers?platform=ANDROID` (인증 없음) | - | `{"providers":["GOOGLE"]}` (§3.6, 표시 순서) |
 | `POST /api/v1/auth/sign-out` | `{"pushToken":"... 또는 null"}` | 204 (기기 연결 끊고 계정 값을 기기 행에 복사) |
-| `GET /api/v1/me/state` | - | `mergedState` 와 같은 모양 + `"deletionScheduledOn": null 또는 "2027-01-01"`. 부를 때 `last_seen_at` 갱신 |
+| `GET /api/v1/me/state` | - | `mergedState` 와 같은 모양 + `"cancelledDeletionOn": null 또는 "2027-01-01"`. 부를 때 `last_seen_at` 갱신 |
 | `PUT /api/v1/me/saved-articles/{articleId}` | - | `{"articleId":12,"savedAt":"..."}` (이미 있으면 같은 응답). 300개면 409 `SAVED_ARTICLE_LIMIT_EXCEEDED` |
 | `DELETE /api/v1/me/saved-articles/{articleId}` | - | 204 |
 | `GET /api/v1/me/saved-articles` | - | `{"articles":[{ "savedAt":"...", "article":{목록 카드 모양} }]}` 최신 저장순, 최대 300 (지워진 기사는 빠짐) |

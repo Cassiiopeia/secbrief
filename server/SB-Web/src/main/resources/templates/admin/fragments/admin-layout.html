@@ -6,7 +6,7 @@
     <main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6"> ... </main>
   menu-key 22개: dashboard, reviews, alert-level, logs, sources, health, briefings, source-changes, catalog-tags, interests, classification,
     stories, notices, alerts, share-links, feedback, search-queries, settings, ai-keys, ai-calls, audit, password
-  사이드바 묶음 5개 (#188): 현황 4 · 수집 4 · 분류 4 · 알림·사용자 5 · 설정·계정 5 (설정·계정만 접힘, 지금 화면이 그 안이면 펼침)
+  사이드바 묶음 5개 (#188): 현황 4 · 수집 4 · 분류 4 · 알림·사용자 7 · 설정·계정 5 (설정·계정만 접힘, 지금 화면이 그 안이면 펼침)
   리다이렉트 뒤 토스트: flashMessage(성공), flashError(실패 문구 + 에러 코드) 모델·flash 속성
 -->
 <html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
@@ -88,6 +88,8 @@
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'share-links', '/admin/share-links', 'share-2', '공유 링크')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'feedback', '/admin/feedback', 'message-square-warning', '의견·제보')}"></li>
         <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'search-queries', '/admin/search-queries', 'search', '검색어')}"></li>
+        <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'retention', '/admin/retention', 'repeat', '리텐션')}"></li>
+        <li th:replace="~{admin/fragments/admin-menu :: menuItem(${activeMenu}, 'accounts', '/admin/accounts', 'user-round', '앱 계정')}"></li>
         <!-- 펼침 조건의 menu-key 목록 = 아래 메뉴 5개 (함께 바꿈) -->
         <li>
           <details class="admin-sidebar-group" th:open="${ {'settings', 'ai-keys', 'ai-calls', 'audit', 'password'}.contains(activeMenu) }">
