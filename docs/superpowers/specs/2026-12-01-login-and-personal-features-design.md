@@ -160,7 +160,7 @@ Apple·Google (v1 그대로):
 ## 7. 프로필 탭 · 설정 (D5)
 
 ```
-(tabs)/profile   ← 지금 (tabs)/settings 자리. 탭 이름 "프로필", 아이콘 person
+(tabs)/profile   ← (tabs)/settings 자리. 탭 이름 "프로필", 아이콘 person
   머리: 제목 "프로필" + 오른쪽 ⚙ > /settings
   [로그아웃]
     로그인 안내 카드: 그림 + "로그인하면 이렇게 써요" + 번호 3줄
@@ -170,18 +170,20 @@ Apple·Google (v1 그대로):
       > 카카오 · Apple · Google 버튼 (최근 로그인 배지)
     최근 본 소식 (기기 읽음 기록, D9)
   [로그인]
-    계정 머리: 공급자 로고 원형 + "카카오 계정" + "2026년 12월부터 함께했어요" (이름 없음, D9)
+    계정 머리: 공급자 로고 원형 + "카카오 계정" + "2026년 12월부터 함께했어요" (이름 없음, D9. 시점은 Firebase 사용자 생성 시각, #241)
     숫자 3칸: 저장 · 좋아요 · 관심 사안(새 소식 배지)
     세그먼트: 저장 | 좋아요 | 관심 사안 (같은 화면에서 바로 목록)
+      관심 사안 목록 바로 위: "새 소식 알림" 스위치 (PUT /api/v1/me/followed-story-alert, #241)
     최근 본 소식: 가로 5개 > "모두 보기" (/profile/recent)
 
-/settings   ← 지금 더보기 내용 (다른 작업이 재사용 라우트로 정리 중, 출처는 요약 행 > 하위 화면)
+/settings   ← 이전 더보기 내용 (탭 밖 스택 화면 app/settings.tsx, 출처는 요약 행 > 하위 화면)
   알림 · 수집 출처 · 문의 · 약관 · 앱 정보(버전·빌드)
-  계정 (로그인 상태만): 로그아웃, 계정 삭제(위험 색)   ← 이 작업이 끼우는 AccountSettingsSection
+  계정 (로그인 상태만): 로그아웃, 계정 삭제(위험 색)   ← AccountSettingsSection
 ```
 
-- 설정 라우트는 다른 작업의 재사용 라우트를 **그대로 마운트**한다. 프로필은 설정 내용을 복사하지 않는다.
-- `(tabs)/settings` 로 오는 깊은 링크·알림 `targetTab`·공지 버튼 앱 경로(`NoticeAppRoutePolicy`, 서버 허용 목록 포함)를 `/settings` 로 바꿔 잇는다.
+- 설정 내용은 `SettingsSections` 하나다. 프로필은 설정 내용을 복사하지 않는다.
+- 관심 사안 새 소식 알림 값의 원본은 계정 하나(`useFollowedStoryAlert`)다. 설정의 알림 묶음에 같은 항목을 두게 되면 같은 훅을 쓴다.
+- 경로 `/settings` 는 그대로라 깊은 링크·공지 버튼 앱 경로(`NoticeAppRoutePolicy`)는 바뀌지 않는다. 서버는 관리자 화면의 이름만 "설정"으로 바꾼다.
 - v1 의 "더보기 맨 위 로그인 카드·계정 묶음·저장한 소식 행"은 프로필 탭으로 옮긴다. `saved-articles` 화면은 프로필 세그먼트로 흡수.
 
 ## 8. 기기 데이터 > 계정 옮기기 (첫 로그인, 동의)
@@ -289,7 +291,8 @@ alter table account add column is_followed_story_alert_enabled boolean not null 
      후처리 (실패해도 삭제는 유지, 3번 재시도, 실패 건수 ACCOUNT_PROVIDER_REVOKE_FAILED):
        - 카카오 계정: POST https://kapi.kakao.com/v1/user/unlink (KakaoAK <어드민 키>, target_id_type=user_id, target_id=uid 의 회원번호)
        - 모든 계정: Firebase Admin deleteUser(uid)
-  > 앱: Firebase signOut, 최근 로그인 지움 > 결과 화면 "계정을 삭제했어요" ("카카오 연결도 함께 끊었어요" 는 카카오만)
+  > 앱: Firebase signOut, 최근 로그인 지움 > 결과 화면 "계정을 삭제했어요"
+     "카카오 연결도 함께 끊었어요" (카카오만) 는 서버 연결 끊기 구현(#273 뒤) 때 넣음. 지금 화면에는 없음 (#241)
 ```
 
 - v1 과 다른 점: Firebase 사용자 삭제를 **서버가** 한다 (서비스 계정). 그래서 Google·카카오는 다시 로그인 없이 삭제된다. Apple(iOS)만 철회용 `authorizationCode` 를 받으려고 다시 로그인한다.
