@@ -13,6 +13,7 @@ import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.member.account.Account;
 import kr.suhsaechan.secbrief.member.account.AccountFollowedArticleRepository;
+import kr.suhsaechan.secbrief.member.account.AccountRepository;
 import kr.suhsaechan.secbrief.member.account.FollowedArticleRow;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,13 +33,16 @@ public class AccountFollowedArticleService {
     private final AccountFollowedArticleRepository accountFollowedArticleRepository;
     private final ArticleCardQueryService articleCardQueryService;
     private final ArticleStoryQueryService articleStoryQueryService;
+    private final AccountRepository accountRepository;
     private final Clock clock;
 
     @Transactional
     public FollowedArticleResponse follow(SignedInUser signedInUser, long articleId) {
         long accountId = signedInAccountFinder.requireAccount(signedInUser).getId();
+        // 계정 잠금 (동시 요청이 상한을 넘지 않게)
+        accountRepository.lockById(accountId);
         if (!accountFollowedArticleRepository.isFollowing(accountId, articleId)) {
-            if (!articleCardQueryService.existsArticle(articleId)) {
+            if (!accountFollowedArticleRepository.existsFollowableArticle(articleId)) {
                 throw new CustomException(ErrorCode.ARTICLE_NOT_FOUND);
             }
             if (accountFollowedArticleRepository.countByAccountId(accountId) >= MAXIMUM_FOLLOWED_ARTICLE_COUNT) {

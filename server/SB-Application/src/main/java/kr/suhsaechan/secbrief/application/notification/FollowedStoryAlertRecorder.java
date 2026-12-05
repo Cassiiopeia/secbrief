@@ -50,7 +50,7 @@ public class FollowedStoryAlertRecorder {
             pushDeliveryRecorder.deleteUnregisteredDevices(outcomes);
             return;
         }
-        candidates.forEach(candidate -> accountFollowedArticleRepository.markAlerted(
+        candidates.forEach(candidate -> accountFollowedArticleRepository.markStoryAlerted(
                 candidate.accountId(), candidate.followedArticleId(), sentAt));
         pushDeliveryRecorder.recordOutcomes(outcomes, deliveryPlan.deviceIdByPushToken(), sentAt);
         pushDeliveryRecorder.holdDeliveries(deliveryPlan.heldDeliveries(), sentAt);

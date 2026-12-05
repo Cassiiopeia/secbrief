@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 기사 상세(브리프) API (인증 선택: 토큰이 있으면 viewer): AI 요약 + 원문에 있는 사실 값 + 관련 기사, 없는 id 는 RESOURCE_NOT_FOUND
+ * 기사 상세(브리프) API (인증 선택: 유효한 토큰이면 viewer, 틀리거나 만료되면 null): AI 요약 + 원문에 있는 사실 값 + 관련 기사, 없는 id 는 RESOURCE_NOT_FOUND
  * 목록·이미지는 ArticleController (같은 /api/v1/articles 아래), 좋아요 수(#127)·보는 계정 상태(#240)는 회원 도메인 값을 더해 줌
  */
 @RestController
@@ -28,7 +28,8 @@ public class ArticleDetailController {
 
     @GetMapping("/{articleId}")
     public ApiResponse<ArticleDetailResponse> getArticleDetail(
-            @PathVariable Long articleId, @SignedInFirebaseUser(isRequired = false) SignedInUser signedInUser) {
+            @PathVariable Long articleId,
+            @SignedInFirebaseUser(isRequired = false, isInvalidTokenIgnored = true) SignedInUser signedInUser) {
         ArticleDetailResponse articleDetail = articleDetailQueryService.findArticleDetail(articleId);
         return ApiResponse.of(articleDetail.withReactions(articleLikeService.countLikes(articleId),
                 articleViewerService.findViewer(articleId, signedInUser)));

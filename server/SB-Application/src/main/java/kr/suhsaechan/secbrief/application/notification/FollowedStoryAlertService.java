@@ -28,7 +28,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * 관심 사안 후속 알림 (알림 틱마다, #240): 새 기사가 들어온 관심 > 계정의 연결 기기마다 FOLLOWED_STORY_UPDATE 1건
- * 사안당 하루(서울) 1번, 같은 묶음을 두 번 따라가도 1번, 계정마다 틱 1회에 사안 1개(나머지는 다음 틱)
+ * 사안당 하루(서울) 1번, 같은 사안(사안 기사가 겹치는 관심)을 여러 번 따라가도 1번, 계정마다 틱 1회에 사안 1개(나머지는 다음 틱)
  * 방해 금지 시간이면 보류, 전부 실패하면 기록을 지우고 다음 틱에 다시
  */
 @Slf4j
@@ -36,6 +36,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class FollowedStoryAlertService {
 
+    // 한 틱에 보는 후보 수 상한 (넘는 분량은 다음 틱)
+    static final int MAXIMUM_CANDIDATES_PER_TICK = 500;
     private static final ZoneId ALERT_DAY_ZONE = ZoneId.of("Asia/Seoul");
 
     private final AccountFollowedArticleRepository accountFollowedArticleRepository;
@@ -55,7 +57,8 @@ public class FollowedStoryAlertService {
         }
         Instant now = clock.instant();
         Instant startOfToday = LocalDate.ofInstant(now, ALERT_DAY_ZONE).atStartOfDay(ALERT_DAY_ZONE).toInstant();
-        List<FollowedStoryAlertCandidate> candidates = accountFollowedArticleRepository.findAlertCandidates(startOfToday);
+        List<FollowedStoryAlertCandidate> candidates = accountFollowedArticleRepository.findAlertCandidates(
+                startOfToday, MAXIMUM_CANDIDATES_PER_TICK);
         if (candidates.isEmpty()) {
             return 0;
         }

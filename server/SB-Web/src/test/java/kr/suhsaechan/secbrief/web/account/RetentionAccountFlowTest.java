@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.web.account;
 
+import java.util.concurrent.Callable;
+import java.util.ArrayList;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -658,12 +660,41 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
                 .andExpect(jsonPath("$.data.isEnabled").value(false));
         withToken(delete(followPath), uid, "google.com").andExpect(jsonPath("$.data.isFollowing").value(false));
 
+        // 틀리거나 만료된 토큰: 공개 상세는 열리고 viewer 만 없음
+        for (String authorization : List.of("Bearer nope", "Basic nope", "Bearer " + FirebaseTestTokens.createToken(uid, "google.com",
+                Instant.now().minus(2, ChronoUnit.DAYS)))) {
+            mockMvc.perform(get("/api/v1/articles/" + followed.getId()).header(HttpHeaders.AUTHORIZATION, authorization))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.viewer").isEmpty());
+        }
+
+        // 철회 기사는 따라갈 수 없음
+        Article withdrawn = articleTestWriter.saveArticle(Instant.now(), ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
+        jdbcTemplate.update("update article set withdrawn_at = now() where id = ?", withdrawn.getId());
+        withToken(put("/api/v1/me/followed-articles/" + withdrawn.getId()), uid, "google.com").andExpect(status().isNotFound());
+
         // 100개 상한
         long accountId = accountRepository.findByFirebaseUid(uid).orElseThrow().getId();
-        for (int index = 0; index < 100; index++) {
+        for (int index = 0; index < 99; index++) {
             Article extra = articleTestWriter.saveArticle(Instant.now(), ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
             jdbcTemplate.update("insert into account_followed_article (account_id, article_id, followed_at, last_checked_at) "
                     + "values (?, ?, now(), now())", accountId, extra.getId());
+        }
+        // 남은 1자리에 동시에 8건 > 1건만 성공
+        List<Callable<Integer>> followRequests = new ArrayList<>();
+        for (int index = 0; index < 8; index++) {
+            Article extra = articleTestWriter.saveArticle(Instant.now(), ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
+            followRequests.add(() -> withToken(put("/api/v1/me/followed-articles/" + extra.getId()), uid, "google.com")
+                    .andReturn().getResponse().getStatus());
+        }
+        ExecutorService executor = Executors.newFixedThreadPool(followRequests.size());
+        try {
+            List<Integer> statusCodes = new ArrayList<>();
+            for (Future<Integer> statusCode : executor.invokeAll(followRequests)) {
+                statusCodes.add(statusCode.get(30, TimeUnit.SECONDS));
+            }
+            assertThat(statusCodes).containsOnlyOnce(200).filteredOn(statusCode -> statusCode == 409).hasSize(7);
+        } finally {
+            executor.shutdownNow();
         }
         withToken(put(followPath), uid, "google.com").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value("FOLLOW_LIMIT_EXCEEDED"));

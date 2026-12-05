@@ -3,9 +3,8 @@ package kr.suhsaechan.secbrief.application.account;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
 import kr.suhsaechan.secbrief.member.account.AccountFollowedArticleRepository;
-import kr.suhsaechan.secbrief.member.account.FollowedArticleRow;
+import kr.suhsaechan.secbrief.member.account.FollowedArticleCounts;
 import kr.suhsaechan.secbrief.member.reaction.ArticleLikeRepository;
 import java.util.Optional;
 import kr.suhsaechan.secbrief.member.account.Account;
@@ -41,8 +40,8 @@ public class AccountStateService {
     }
 
     private MeReactionCountsResponse countReactions(long accountId, AccountStateResponse state) {
-        List<FollowedArticleRow> followedRows = accountFollowedArticleRepository.findRows(accountId);
+        FollowedArticleCounts followedCounts = accountFollowedArticleRepository.countFollowed(accountId);
         return new MeReactionCountsResponse(state.savedArticles().size(), articleLikeRepository.countByAccountId(accountId),
-                followedRows.size(), followedRows.stream().filter(row -> row.newArticleCount() > 0).count());
+                followedCounts.followedCount(), followedCounts.withNewsCount());
     }
 }
