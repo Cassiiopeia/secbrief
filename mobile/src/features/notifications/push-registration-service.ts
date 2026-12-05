@@ -35,6 +35,7 @@ import { savePushDevice, savePushDeviceInterest } from '@/data/sources/push-devi
 import { readStoredQuietHours, saveStoredQuietHours } from '@/data/sources/quiet-hours-storage';
 
 import { saveAccountAlertSettingsIfSignedIn } from '../account/account-interest-sync';
+import { rememberPushUnlinkKey, sendPendingPushUnlinks } from './push-unlink-service';
 
 /** 관심 기술·받는 방식 저장 결과: 서버까지 보냈는지 (알림을 못 쓰는 기기는 기기에만 저장) */
 export interface AlertInterestSaveResult {
@@ -133,6 +134,7 @@ export async function saveSingleAlertInterest(tag: InterestTag, isSubscribed: bo
  * OS 권한이 꺼졌으면 기기 값을 모두 끔으로 맞추고 서버 기기도 지움. 돌려주는 값은 동기화 뒤의 켠 종류
  */
 export async function syncPushRegistrationOnLaunch(): Promise<SwitchableAlertCategory[]> {
+  await sendPendingPushUnlinks(); // (등록할 값이 없는 기기도 못 보낸 로그아웃 해제는 보냄)
   const storedAlertCategories = await readEnabledAlertCategories();
   if (await readIsDeviceStateDecisionPending()) return storedAlertCategories;
   const hasInterest = hasAnyAlertInterest(await readStoredAlertInterests());
@@ -174,6 +176,7 @@ async function registerPushDevice(
   enabledAlertCategories: SwitchableAlertCategory[],
   requestedQuietHours?: QuietHours,
 ): Promise<{ enabledAlertCategories: SwitchableAlertCategory[]; quietHours: QuietHours; interests: AlertInterests; digest: AlertDigestSettings }> {
+  await sendPendingPushUnlinks(); // (연결이 남은 기기는 로그아웃 상태의 등록이 반영되지 않음)
   const pushToken = await fetchExpoPushToken().catch(() => {
     throw new AppFailure(PUSH_TOKEN_ERROR_CODE, '알림을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.');
   });
@@ -181,6 +184,7 @@ async function registerPushDevice(
   const interests = await readStoredAlertInterests();
   const digest = await readStoredAlertDigestSettings();
   const savedSettings = await savePushDevice({ pushToken, platform: getPushPlatform(), enabledAlertCategories, quietHours, interests, digest });
+  await rememberPushUnlinkKey(pushToken, savedSettings.unlinkKey);
   const saved = {
     enabledAlertCategories: savedSettings.enabledAlertCategories,
     quietHours: savedSettings.quietHours ?? quietHours,

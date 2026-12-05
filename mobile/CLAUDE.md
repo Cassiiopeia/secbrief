@@ -88,6 +88,7 @@ mobile/
 - 공급자: 카카오(서버 1회용 nonce > SDK ID 토큰 > 서버 커스텀 토큰 > `signInWithCustomToken`), Apple, Google. 보일 공급자·계정 기능 여부는 `GET /api/v1/auth/providers`.
 - 카카오 네이티브 앱 키: `mobile/.env` 의 `EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY` (빌드 워크플로는 `ENV_FILE` Secret). 없으면 URL 스킴 plugin 을 빼고 카카오 버튼을 숨긴다.
 - 로그아웃 상태에서 저장·좋아요·관심 있어요는 `runWhenSignedIn`(`features/account/sign-in-gate`)으로만 부른다. 버튼을 보일지는 `useIsAccountFeatureAvailable()`.
+- 푸시 연결 해제: 로그인 상태 등록·로그인 응답의 `unlinkKey` 를 SecureStore 에 두고(`push-unlink-service`), 로그아웃은 대기 목록에 넣은 뒤 `POST /api/v1/push-devices/unlink`. 실패하면 다음 앱 실행·기기 등록·로그인 전에 다시, 성공하면 폐기(서버는 틀린 키에도 204), 계정 삭제는 지금 키 폐기.
 - 옮기기 답을 받기 전(`isDeviceStateDecisionPending`)에는 계정 값으로 기기를 덮거나 기기 값을 계정에 보내지 않는다.
 
 ## 앱 아이콘

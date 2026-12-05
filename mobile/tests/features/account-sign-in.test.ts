@@ -34,6 +34,12 @@ jest.mock('@/data/sources/alert-interest-storage', () => ({ readStoredAlertInter
 jest.mock('@/data/sources/firebase-auth-client', () => ({ signInWithProvider: jest.fn(), signOutFirebase: jest.fn() }));
 jest.mock('@/data/sources/read-article-storage', () => ({ readReadArticleIds: jest.fn() }));
 jest.mock('@/data/sources/saved-article-storage', () => ({ readStoredSavedArticles: jest.fn() }));
+jest.mock('@/features/notifications/push-unlink-service', () => ({
+  forgetCurrentPushUnlinkKey: jest.fn(),
+  queueCurrentPushUnlink: jest.fn(),
+  rememberPushUnlinkKey: jest.fn(),
+  sendPendingPushUnlinks: jest.fn(),
+}));
 jest.mock('@/data/sources/usage-event-source', () => ({ sendUsageEvent: jest.fn() }));
 jest.mock('@/features/account/account-device-copy', () => ({ overwriteDeviceCopy: jest.fn() }));
 jest.mock('@/features/account/account-session', () => ({ readSignedInAccount: jest.fn() }));

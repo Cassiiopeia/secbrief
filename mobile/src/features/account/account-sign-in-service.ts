@@ -14,6 +14,7 @@ import { readReadArticleIds } from '@/data/sources/read-article-storage';
 import { readStoredSavedArticles } from '@/data/sources/saved-article-storage';
 
 import { findPushTokenWithoutAsking, syncPushRegistrationOnLaunch } from '../notifications/push-registration-service';
+import { forgetCurrentPushUnlinkKey, queueCurrentPushUnlink, rememberPushUnlinkKey, sendPendingPushUnlinks } from '../notifications/push-unlink-service';
 import { overwriteDeviceCopy } from './account-device-copy';
 import { toAppPlatform } from './app-platform';
 import { toDeviceStateMoveLines } from './device-state-move';
@@ -34,6 +35,7 @@ export function isSignInFlowRunning(): boolean {
 export async function signInAndPrepareDeviceState(provider: AccountProvider, queryClient: QueryClient): Promise<SignInProgress> {
   isSignInRunning = true;
   try {
+    await sendPendingPushUnlinks(); // (이전 계정 연결이 남아 있으면 먼저 풂)
     await saveIsDeviceStateDecisionPending(true); // (Firebase 로그인 직후의 상태 동기화보다 먼저)
     await signInWithProvider(provider);
     const progress = await continueSignIn(queryClient);
@@ -69,20 +71,28 @@ export async function completeDeviceStateAnswer(question: DeviceStateMoveQuestio
 /** 로그인 그만두기 (옮기기 시트를 닫음·로그인 실패): 기기 값은 그대로 */
 export async function abandonSignIn(): Promise<void> {
   closeDeviceStateMoveSheet();
+  await queueCurrentPushUnlink();
+  await sendPendingPushUnlinks();
   await signOutFirebase().catch(() => undefined);
   await saveIsDeviceStateDecisionPending(false).catch(() => undefined);
 }
 
-/** 로그아웃: 서버 기기 연결 끊기(실패해도 계속) > Firebase 로그아웃 > 보관한 기기 값 되돌리기. 그 밖의 기기 사본은 남김 */
+/**
+ * 로그아웃: 해제 키를 대기로 > 서버 로그아웃(실패해도 계속) > 해제 키로 연결 끊기 > Firebase 로그아웃 > 보관한 기기 값 되돌리기
+ * 오프라인이면 해제는 다음 앱 실행·로그인 때. 그 밖의 기기 사본은 남김
+ */
 export async function signOutKeepingDeviceCopy(queryClient: QueryClient): Promise<void> {
   const pushToken = await findPushTokenWithoutAsking();
+  await queueCurrentPushUnlink();
   await signOutAccount(pushToken).catch(() => undefined);
+  await sendPendingPushUnlinks(); // (알림 권한이 꺼져 토큰을 모를 때도 연결이 풀리게)
   await endSignedInDeviceState(queryClient);
 }
 
 /** 서버에 계정이 없어진 뒤 (계정 삭제·다른 기기에서 삭제): Firebase 로그아웃 > 보관한 기기 값 되돌리기 */
 export async function endSignedInDeviceState(queryClient: QueryClient): Promise<void> {
   await signOutFirebase();
+  await forgetCurrentPushUnlinkKey(); // (계정 삭제: 서버가 이미 연결을 풂)
   await saveIsDeviceStateDecisionPending(false);
   const backup = await readDeviceStateBackup();
   if (backup === undefined) return;
@@ -115,7 +125,9 @@ async function finishSignIn(accountState: AccountSyncedState, queryClient: Query
   await overwriteDeviceCopy(queryClient, accountState);
   await saveIsDeviceStateDecisionPending(false);
   const pushToken = await findPushTokenWithoutAsking();
-  if (pushToken !== undefined) await signInAccount({ platform: toAppPlatform(), pushToken }).catch(() => undefined);
+  if (pushToken === undefined) return;
+  const linkResult = await signInAccount({ platform: toAppPlatform(), pushToken }).catch(() => undefined);
+  await rememberPushUnlinkKey(pushToken, linkResult?.unlinkKey);
 }
 
 /** 옮길 수 있는 기기 값 4개: 관심 기술, 받는 방식, 저장, 읽음 */

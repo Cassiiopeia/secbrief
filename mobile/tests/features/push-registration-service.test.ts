@@ -32,6 +32,7 @@ jest.mock('@/data/sources/device-notification-client', () => ({
   requestPushPermission: jest.fn(),
 }));
 jest.mock('@/data/sources/push-device-source', () => ({ savePushDevice: jest.fn() }));
+jest.mock('@/features/notifications/push-unlink-service', () => ({ rememberPushUnlinkKey: jest.fn(), sendPendingPushUnlinks: jest.fn() }));
 jest.mock('@/data/sources/quiet-hours-storage', () => ({ readStoredQuietHours: jest.fn(), saveStoredQuietHours: jest.fn() }));
 jest.mock('@/data/sources/device-time-zone', () => ({ getDeviceTimeZone: () => 'Asia/Seoul' }));
 jest.mock('@/data/sources/alert-interest-storage', () => ({

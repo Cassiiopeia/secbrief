@@ -5,6 +5,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // 기기 저장소 키 17개 (값은 JSON, 관심 기술·받는 방식은 기기 등록 때 서버에도 보냄)
+// 보안 저장소(SecureStore) 키: 영문·숫자·. - _ 만 가능
+export const SECURE_STORAGE_KEYS = {
+  currentPushUnlinkKey: 'secbrief.push-unlink.current',
+  pendingPushUnlinkKeys: 'secbrief.push-unlink.pending',
+} as const;
+
 export const DEVICE_STORAGE_KEYS = {
   // 방해 금지 시간 (예: {"isEnabled":true,"startTime":"22:00","endTime":"08:00","timeZone":"Asia/Seoul"})
   quietHours: 'secbrief.quietHours',

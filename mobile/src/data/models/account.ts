@@ -29,6 +29,8 @@ export interface AccountSignInResult {
   /** 이 계정에서 기기 값 옮기기를 한 번이라도 답했는지 (false 면 첫 계정) */
   isDeviceStateMergeAnswered: boolean;
   mergedState: AccountSyncedState;
+  /** 이 로그인으로 푸시 기기를 이었을 때만 (#238) */
+  unlinkKey?: string;
 }
 
 /** 로그인 선택지 (GET /api/v1/auth/providers): 보일 공급자(표시 순서) + 계정 기능을 열었는지 */

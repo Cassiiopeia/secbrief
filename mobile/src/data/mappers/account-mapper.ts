@@ -34,6 +34,7 @@ export function toAccountSignInResult(response: unknown): AccountSignInResult | 
     isNewAccount: isNewAccount === true,
     isDeviceStateMergeAnswered: isDeviceStateMergeAnswered === true,
     mergedState: toAccountSyncedState(response.mergedState),
+    unlinkKey: typeof response.unlinkKey === 'string' ? response.unlinkKey : undefined,
   };
 }
 
