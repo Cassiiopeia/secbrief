@@ -46,6 +46,7 @@ import kr.suhsaechan.secbrief.advisory.dto.TodayResponse;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
 import kr.suhsaechan.secbrief.application.sourcechange.EpssRefreshService;
 import kr.suhsaechan.secbrief.application.sourcechange.NvdChangeTrackService;
+import kr.suhsaechan.secbrief.application.sourcechange.NvdVersionRangeBackfillService;
 import kr.suhsaechan.secbrief.application.summary.ArticleSummaryProcessService;
 import kr.suhsaechan.secbrief.application.summary.ArticleSummaryResultRecorder;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
@@ -93,6 +94,8 @@ class SourceChangeTrackingFlowTest extends PostgresContainerTestSupport {
     @Autowired
     private EpssRefreshService epssRefreshService;
     @Autowired
+    private NvdVersionRangeBackfillService nvdVersionRangeBackfillService;
+    @Autowired
     private ArticleSaveService articleSaveService;
     @Autowired
     private ArticleRepository articleRepository;
@@ -129,6 +132,28 @@ class SourceChangeTrackingFlowTest extends PostgresContainerTestSupport {
         articleChangeRepository.deleteAll();
         articleRepository.deleteAll();
         nvdSource = sourceRepository.findByCode(SourceCode.NVD).orElseThrow();
+    }
+
+    @Test
+    void fillsAffectedVersionRangesOnceWithoutChangeHistory() {
+        Long articleId = saveSummarizedNvdArticle(DESCRIPTION, "9.3", "4.0");
+        when(feedHttpClient.fetch(startsWith(nvdSource.getFeedUrl()))).thenReturn(toNvdPage(
+                toNvdCve(TRACKED_CVE_ID, "2026-11-24T00:00:00.000", "2026-11-28T10:00:00.000", "Analyzed",
+                        "Visforms before 5.6.5 does not escape input placeholders.",
+                        "9.3", "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:N/A:L", "CRITICAL", "CWE-89")));
+
+        nvdVersionRangeBackfillService.backfillOnce();
+        nvdVersionRangeBackfillService.backfillOnce();
+
+        Article article = articleRepository.findById(articleId).orElseThrow();
+        assertThat(article.getSourceFacts()).extracting(fact -> fact.label() + "=" + fact.value())
+                .contains(SourceFactLabel.AFFECTED_VERSION_RANGE + "=< 5.6.5");
+        // 점수 등 다른 값과 변경 이력은 그대로, 두 번째 호출은 요청하지 않음
+        assertThat(article.getCvssScore()).isEqualByComparingTo("9.3");
+        assertThat(articleChangeRepository.findAll()).isEmpty();
+        assertThat(sourceChangeCheckRepository.findAll()).extracting(SourceChangeCheck::getCheckKind)
+                .containsExactly(SourceChangeCheckKind.NVD_VERSION_RANGE);
+        verify(feedHttpClient).fetch(startsWith(nvdSource.getFeedUrl()));
     }
 
     @Test

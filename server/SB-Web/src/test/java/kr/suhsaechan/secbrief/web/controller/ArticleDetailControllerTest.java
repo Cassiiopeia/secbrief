@@ -61,7 +61,8 @@ class ArticleDetailControllerTest {
     @Test
     void returnsBriefLegacyFieldsFactsAndRelatedItemsWrappedInData() throws Exception {
         Article article = createArticle(1L, "CVE-2026-1111: Example VPN authentication bypass",
-                List.of(new SourceFact("조치 기한", "2026-12-11")));
+                List.of(new SourceFact("조치 기한", "2026-12-11"), new SourceFact("영향 패키지", "Example VPN (pip)"),
+                        new SourceFact("영향 버전", "< 2.4.0"), new SourceFact("조치 버전", "2.4.1")));
         article.getSummaryState().applyBrief(new ArticleBrief("Example VPN에서 인증 없이 관리자 콘솔에 들어갈 수 있어요.",
                 "Example VPN에 인증을 건너뛰는 취약점이 있어요.", "원격 공격자가 관리자 콘솔에 접근할 수 있어요.",
                 List.of(new AffectedTarget("Example VPN", "2.4.0 이전 버전"), new AffectedTarget("Example Hub", null)),
@@ -87,19 +88,20 @@ class ArticleDetailControllerTest {
                 .andExpect(jsonPath("$.data.brief.affected", hasSize(2)))
                 .andExpect(jsonPath("$.data.brief.affected[0].*", hasSize(2)))
                 .andExpect(jsonPath("$.data.brief.affected[0].target").value("Example VPN"))
-                .andExpect(jsonPath("$.data.brief.affected[0].detail").value("2.4.0 이전 버전"))
+                .andExpect(jsonPath("$.data.brief.affected[0].detail").value("2.4.0 미만"))
                 .andExpect(jsonPath("$.data.brief.affected[1].target").value("Example Hub"))
-                .andExpect(jsonPath("$.data.brief.affected[1].detail").value(nullValue()))
+                .andExpect(jsonPath("$.data.brief.affected[1].detail").value("버전은 원문에서 확인해 주세요"))
                 .andExpect(jsonPath("$.data.brief.actions", hasSize(2)))
+                .andExpect(jsonPath("$.data.brief.actions[0]").value("Example VPN: 2.4.1 버전으로 올리세요."))
                 .andExpect(jsonPath("$.data.brief.actions[1]").value("관리 포트를 닫으세요."))
                 // 이전 앱 빌드가 읽는 3개: 브리핑에서 옮긴 값
                 .andExpect(jsonPath("$.data.summary")
                         .value("Example VPN에서 인증 없이 관리자 콘솔에 들어갈 수 있어요. Example VPN에 인증을 건너뛰는 취약점이 있어요. "
                                 + "원격 공격자가 관리자 콘솔에 접근할 수 있어요."))
                 .andExpect(jsonPath("$.data.keyPoints", hasSize(2)))
-                .andExpect(jsonPath("$.data.keyPoints[0]").value("Example VPN: 2.4.0 이전 버전"))
-                .andExpect(jsonPath("$.data.keyPoints[1]").value("Example Hub"))
-                .andExpect(jsonPath("$.data.actionGuide").value("2.4.1로 올리세요. 관리 포트를 닫으세요."))
+                .andExpect(jsonPath("$.data.keyPoints[0]").value("Example VPN: 2.4.0 미만"))
+                .andExpect(jsonPath("$.data.keyPoints[1]").value("Example Hub: 버전은 원문에서 확인해 주세요"))
+                .andExpect(jsonPath("$.data.actionGuide").value("Example VPN: 2.4.1 버전으로 올리세요. 관리 포트를 닫으세요."))
                 .andExpect(jsonPath("$.data.isAiSummarized").value(true))
                 .andExpect(jsonPath("$.data.aiSummarized").doesNotExist())
                 .andExpect(jsonPath("$.data.isSummaryPending").value(false))

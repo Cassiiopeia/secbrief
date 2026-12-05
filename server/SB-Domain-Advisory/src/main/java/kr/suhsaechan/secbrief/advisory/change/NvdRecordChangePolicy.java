@@ -33,7 +33,9 @@ public final class NvdRecordChangePolicy {
      */
     public static NvdRecordRefresh plan(Article article, ArticleDraft recordDraft, NvdCveRecord record) {
         List<SourceFact> existingFacts = article.getSourceFacts();
-        List<SourceFact> refreshedFacts = SourceFactPolicy.mergeReplacingLabels(existingFacts, recordDraft.sourceFacts());
+        // 영향 버전 범위는 지금 기록의 값만 (기록에서 빠지면 예전 값도 뺌, 변경 이력에는 남기지 않음)
+        List<SourceFact> refreshedFacts = SourceFactPolicy.mergeReplacingLabels(
+                withoutAffectedRanges(existingFacts), recordDraft.sourceFacts());
         boolean hasNoFactsBefore = existingFacts.isEmpty();
 
         // 사실 값 변경 (사실 값이 없던 예전 행: 점수·버전은 열 값과 비교해 화면 변경, 나머지는 첫 채우기)
@@ -92,6 +94,12 @@ public final class NvdRecordChangePolicy {
         }
         String changedTitle = recordDraft.title().equals(article.getTitle()) ? null : recordDraft.title();
         return new DescriptionChange(true, changedTitle, recordSourceText);
+    }
+
+    private static List<SourceFact> withoutAffectedRanges(List<SourceFact> sourceFacts) {
+        return sourceFacts.stream()
+                .filter(sourceFact -> !SourceFactLabel.AFFECTED_VERSION_RANGE.equals(sourceFact.label()))
+                .toList();
     }
 
     // 사실 값이 없던 예전 행의 점수·버전 (열에는 있었음, 화면에 보이던 값)

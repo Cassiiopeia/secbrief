@@ -22,6 +22,9 @@ public final class ArticleSummaryPrompt {
     public static final String KIND_FIELD = "kind";
     public static final String SOURCE_TEXT_FIELD = "sourceText";
 
+    // 영향 버전 사실 값이 있을 때만 붙는 값: 버전 숫자를 쓰지 말라는 표시 (값 자체는 보내지 않음)
+    public static final String VERSIONS_FROM_DATA_FIELD = "versionsFromData";
+
     // 출력 필드 5개 (이름·순서는 앱 응답 brief 와 같음)
     public static final String ONE_LINE_FIELD = "oneLine";
     public static final String WHAT_HAPPENED_FIELD = "whatHappened";
@@ -150,6 +153,9 @@ public final class ArticleSummaryPrompt {
         article.put(REGION_FIELD, request.region().name());
         article.put(KIND_FIELD, request.kind().name());
         article.put(SOURCE_TEXT_FIELD, request.sourceText());
+        if (VersionClaimPolicy.hasVersionFacts(request.sourceFacts())) {
+            article.put(VERSIONS_FROM_DATA_FIELD, true);
+        }
         return article;
     }
 

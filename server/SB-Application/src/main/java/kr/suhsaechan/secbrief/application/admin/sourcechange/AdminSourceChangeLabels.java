@@ -4,7 +4,7 @@ import kr.suhsaechan.secbrief.advisory.change.SourceChangeCheckKind;
 import kr.suhsaechan.secbrief.advisory.constant.CollectStatus;
 
 /**
- * 원문 변경 화면 표시 이름: 실행 종류 3개, 실행 상태 4개(정상·실패·진행 중·중단됨)와 배지 색조
+ * 원문 변경 화면 표시 이름: 실행 종류 4개, 실행 상태 4개(정상·실패·진행 중·중단됨)와 배지 색조
  */
 public final class AdminSourceChangeLabels {
 
@@ -17,6 +17,7 @@ public final class AdminSourceChangeLabels {
             case NVD_BACKFILL -> "NVD 전체 대조";
             case NVD_MODIFIED -> "NVD 수정분";
             case EPSS -> "EPSS";
+            case NVD_VERSION_RANGE -> "NVD 버전 범위 채우기";
         };
     }
 

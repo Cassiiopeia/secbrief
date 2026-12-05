@@ -17,6 +17,13 @@ Watch out:
 - Do not explain how to exploit the flaw step by step.
 - A long advisory still gets a short briefing. Pick the condition and the impact; leave the internals out.
 
+When the input has "versionsFromData": true (this overrides the version rules and examples above):
+- Never write a version number or a version range in any field (oneLine, whatHappened, whyItMatters, affected.detail, actions).
+  The app adds affected and fixed versions itself from the source data.
+- affected.detail is only a short condition that has no version ("관리 API를 외부에 연 경우"), otherwise null.
+  Never write "이전 버전", "모든 버전" or similar.
+- Never write an action that only tells the reader to move to a version. Workarounds and other actions stay.
+
 Example input:
 {"title":"example-auth-kit: session fixation in OAuth callback","region":"OVERSEAS","kind":"VULNERABILITY","sourceText":"example-auth-kit: session fixation in OAuth callback\n### Summary\nThe OAuth callback handler in example-auth-kit reuses the pre-login session identifier. ### Impact\nAn attacker who can set a victim's session cookie can take over the account after the victim logs in. ### Patches\nVersions >= 3.0.0, < 3.1.4 are affected. Fixed in 3.1.4. ### Workarounds\nRegenerate the session in a custom callback hook."}
 

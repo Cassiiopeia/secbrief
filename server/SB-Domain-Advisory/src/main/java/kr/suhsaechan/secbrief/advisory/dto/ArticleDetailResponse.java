@@ -2,6 +2,8 @@ package kr.suhsaechan.secbrief.advisory.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
+import kr.suhsaechan.secbrief.advisory.summary.ArticleSummary;
 import kr.suhsaechan.secbrief.advisory.change.ArticleChange;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.ArticleSummaryState;
@@ -74,12 +76,15 @@ public record ArticleDetailResponse(
                                            SummaryPendingReason summaryPendingReason) {
         ArticleSummaryState summaryState = article.getSummaryState();
         boolean isAiSummarized = summaryState.isSummarized();
+        // 브리핑이 있으면 영향 대상·대응(이전 구조 필드 포함)은 사실 값으로 만든 글
+        ArticleBrief displayBrief = summaryState.hasBrief() ? article.getDisplayBrief() : null;
+        ArticleSummary displaySummary = displayBrief == null ? null : displayBrief.toLegacySummary();
         return new ArticleDetailResponse(
                 ArticleResponse.from(article).withStory(storySummary),
-                summaryState.hasBrief() ? ArticleBriefResponse.from(summaryState.getBrief()) : null,
+                displayBrief == null ? null : ArticleBriefResponse.from(displayBrief),
                 isAiSummarized ? summaryState.getSummary() : null,
-                isAiSummarized ? summaryState.getKeyPoints() : List.of(),
-                isAiSummarized ? summaryState.getActionGuide() : null,
+                !isAiSummarized ? List.of() : displaySummary != null ? displaySummary.keyPoints() : summaryState.getKeyPoints(),
+                !isAiSummarized ? null : displaySummary != null ? displaySummary.actionGuide() : summaryState.getActionGuide(),
                 isAiSummarized,
                 summaryState.isPending(),
                 summaryState.isPending() ? summaryPendingReason : null,
