@@ -179,7 +179,7 @@
 - **Android 에서 Apple 계정을 지울 때는 Apple 토큰 철회를 앱에서 할 수 없다** (RNFirebase 27 `revokeToken` 은 Android 에서 동작하지 않음: 네이티브 코드 "Revocation is not implemented on Android"). 결과 화면에 "Apple ID 설정 > Apple로 로그인에서 시큐브리프 연결을 끊을 수 있어요" 한 줄을 더한다. iOS 앱(심사 대상)에서는 철회한다.
 - 관리자 삭제(이메일 요청): `/admin/accounts` 에서 계정 번호로 삭제 > 서버 데이터 삭제 + 감사 기록 + 화면에 Firebase uid 를 보여 주고 "Firebase 콘솔에서 이 uid 를 지워 주세요" 안내 (Admin SDK 없음).
 - `site/delete-data.html` 을 계정 기준으로 고친다 (앱 안 삭제 경로 + 이메일 요청).
-- 장기 미사용: 매일 1번, `last_seen_at` 2년 지난 계정 삭제. 23개월 지난 계정이 앱을 열면 계정은 유지하고, `GET /api/v1/me/state` 응답 `cancelledDeletionOn`(이번 방문으로 취소된 정리 예정일)으로 안내 1번.
+- 장기 미사용: 매일 1번, `last_seen_at` 2년 지난 계정 삭제. 23개월 지난 계정이 앱을 열면 계정은 유지하고, `GET /api/v1/me/state` 응답 `cancelledDeletionOn`(이번 방문으로 취소된 정리 예정일)으로 안내 1번. 정리 30일 전부터 연결 기기에는 푸시 1번 (#299).
 
 ## 6. 서버 <-> 앱 API 계약 (확정)
 

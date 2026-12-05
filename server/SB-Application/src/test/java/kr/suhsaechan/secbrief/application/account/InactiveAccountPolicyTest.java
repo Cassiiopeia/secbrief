@@ -25,6 +25,15 @@ class InactiveAccountPolicyTest {
     }
 
     @Test
+    void deletionNoticeCutoffMatchesTheStartOfTheNoticeWindow() {
+        // 정리 30일 전 시각
+        Instant noticeStart = Instant.parse("2026-12-11T00:00:00Z");
+
+        assertThat(InactiveAccountPolicy.toDeletionNoticeCutoff(noticeStart)).isEqualTo(LAST_SEEN_AT);
+        assertThat(InactiveAccountPolicy.toDeletionNoticeCutoff(noticeStart.minusSeconds(1))).isBefore(LAST_SEEN_AT);
+    }
+
+    @Test
     void scheduledDeletionDateIsSeoulDatePlusTwoYears() {
         assertThat(InactiveAccountPolicy.toScheduledDeletionDate(LAST_SEEN_AT)).isEqualTo(LocalDate.of(2027, 1, 10));
         // UTC 저녁 = 서울 다음 날

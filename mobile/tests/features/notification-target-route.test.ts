@@ -31,6 +31,11 @@ test('아침 요약(DIGEST, #93)은 알림 상세 (요약 화면으로 그림)',
     notificationId: 51,
   });
 });
+test('계정 정리 예정(#299)은 프로필 탭 (탭 바꾸기, 알림함 번호 없음)', () => {
+  const target = toNotificationTarget({ notificationKind: 'ACCOUNT_DELETION_NOTICE', targetTab: 'today' });
+  expect(target).toEqual({ route: '/profile' });
+  expect(isTabRoute(target.route)).toBe(true);
+});
 test('방해 금지 시간 모아 보기는 알림함', () => {
   expect(toNotificationTarget({ notificationKind: 'QUIET_HOURS_DIGEST', targetTab: 'vulnerability' })).toEqual({ route: '/notifications' });
 });

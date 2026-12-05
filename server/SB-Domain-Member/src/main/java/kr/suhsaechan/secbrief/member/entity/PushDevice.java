@@ -82,6 +82,9 @@ public class PushDevice extends BaseEntity {
     // 마지막 아침 요약을 보낸 기기 날짜 (하루 1번)
     private LocalDate lastDigestDate;
 
+    // 계정 정리 예정 푸시를 보낸 시각 (#299): 계정 마지막 접속보다 이르면 다시 대상
+    private Instant accountDeletionPushedAt;
+
     // 논문 묶음 알림 (#193, 기본 꺼짐)
     @Embedded
     private PaperDigestSettings paperDigestSettings = PaperDigestSettings.disabledByDefault();
