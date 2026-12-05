@@ -1,12 +1,16 @@
 package kr.suhsaechan.secbrief.advisory.refetch;
 
+import java.io.ByteArrayInputStream;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import kr.suhsaechan.secbrief.advisory.collector.CollectedArticle;
 import kr.suhsaechan.secbrief.advisory.collector.FeedHttpClient;
+import kr.suhsaechan.secbrief.advisory.collector.GhsaAdvisoryParser;
+import kr.suhsaechan.secbrief.advisory.collector.KevCatalogParser;
 import kr.suhsaechan.secbrief.advisory.collector.NvdRequestThrottle;
 import kr.suhsaechan.secbrief.advisory.policy.SourceTextPolicy;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
@@ -31,6 +35,13 @@ public class SourceTextRefetcher {
     static final String REDHAT_CSAF_URL_FORMAT = "https://security.access.redhat.com/data/csaf/v2/advisories/%s/rhsa-%s_%s.json";
     // Debian 보안 추적 페이지: https://security-tracker.debian.org/tracker/{DSA 번호}
     static final String DEBIAN_TRACKER_URL_PREFIX = "https://security-tracker.debian.org/tracker/";
+    // CISA KEV 카탈로그 (수집 주소와 같음)
+    static final String KEV_CATALOG_URL =
+            "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
+    // GitHub 권고 1건 조회: https://api.github.com/advisories/{GHSA ID}
+    static final String GHSA_ADVISORY_API_PREFIX = "https://api.github.com/advisories/";
+    // 원문 주소의 GitHub 권고 번호 (https://github.com/advisories/GHSA-xxxx-xxxx-xxxx)
+    private static final Pattern GHSA_ID = Pattern.compile("GHSA(-[0-9a-z]{4}){3}");
     // Ubuntu 권고 JSON: 권고 주소 + .json
     private static final String UBUNTU_NOTICE_JSON_SUFFIX = ".json";
     // 원문 주소의 Red Hat 권고 번호 (RHSA-2026:102399 > 연도 2026, 번호 102399)
@@ -85,7 +96,8 @@ public class SourceTextRefetcher {
     // 요청 주소를 만들 식별자 (NVD CVE ID, Red Hat 원문 주소의 권고 번호, Debian 제목의 권고 번호)
     private static boolean hasRequiredIdentifier(SourceTextRefetchMethod method, SourceTextRefetchTarget target) {
         return switch (method) {
-            case NVD_CVE_API -> target.cveId() != null;
+            case NVD_CVE_API, CISA_KEV_CATALOG -> target.cveId() != null;
+            case GHSA_ADVISORY_API -> GHSA_ID.matcher(target.originalUrl()).find();
             case REDHAT_CSAF_JSON -> REDHAT_ADVISORY_ID.matcher(target.originalUrl()).find();
             case DEBIAN_ANNOUNCEMENT_PAGE -> DEBIAN_ADVISORY_ID.matcher(target.title()).find();
             default -> true;
@@ -105,6 +117,8 @@ public class SourceTextRefetcher {
             case ARTICLE_PAGE_BODY -> SourcePageTextExtractor.extractArticleParagraphs(
                     fetchPage(originalUrl), originalUrl, SourcePageTextExtractor.ARTICLE_BODY_SELECTORS);
             case ARTICLE_PAGE_DESCRIPTION -> SourcePageTextExtractor.extractDescription(fetchPage(originalUrl), originalUrl);
+            case CISA_KEV_CATALOG -> fetchKevDescription(target.cveId());
+            case GHSA_ADVISORY_API -> fetchGhsaDescription(originalUrl);
             case NOT_SUPPORTED -> Optional.empty();
         };
     }
@@ -114,6 +128,21 @@ public class SourceTextRefetcher {
         nvdRequestThrottle.awaitTurn();
         return SourceJsonTextExtractor.extractNvdDescription(
                 feedHttpClient.fetch(NVD_CVE_API_PREFIX + target.cveId()), target.cveId());
+    }
+
+    // 카탈로그 전체 > 그 CVE 항목의 요약 입력 (수집과 같은 조립)
+    private Optional<String> fetchKevDescription(String cveId) {
+        return KevCatalogParser.parse(new ByteArrayInputStream(fetchPage(KEV_CATALOG_URL)), null).stream()
+                .filter(article -> cveId.equals(article.cveId()))
+                .findFirst()
+                .map(CollectedArticle::sourceText);
+    }
+
+    private Optional<String> fetchGhsaDescription(String originalUrl) {
+        Matcher advisoryId = GHSA_ID.matcher(originalUrl);
+        advisoryId.find();
+        return GhsaAdvisoryParser.parseSourceText(
+                new ByteArrayInputStream(fetchPage(GHSA_ADVISORY_API_PREFIX + advisoryId.group())));
     }
 
     // 공지 메일 보관 페이지 > 실패·본문 없음이면 보안 추적 페이지 (메일 보관 서버 503 이 잦음, #77)

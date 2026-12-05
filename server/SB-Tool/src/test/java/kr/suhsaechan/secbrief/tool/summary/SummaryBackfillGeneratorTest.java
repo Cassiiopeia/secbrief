@@ -10,7 +10,6 @@ import kr.suhsaechan.secbrief.advisory.entity.ArticleSummaryState;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleSummarizer;
 import kr.suhsaechan.secbrief.advisory.summary.AffectedTarget;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
-import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryHarness;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryOutcome;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryRequest;
 import kr.suhsaechan.secbrief.advisory.summary.SummaryProblem;
@@ -51,7 +50,8 @@ class SummaryBackfillGeneratorTest {
         BackfillResult articleBackfillResult = new SummaryBackfillGenerator(summarizer, 1)
                 .generateOne(BackfillTestData.newsTarget(1L, BackfillTestData.SOURCE_TEXT));
 
-        int maximumCallCount = ArticleSummaryState.MAXIMUM_ATTEMPT_COUNT * ArticleSummaryHarness.MAXIMUM_MODEL_CALLS_PER_ATTEMPT;
+        // 무슨 일이 걸린 초안은 한 줄 결론 줄이기를 하지 않음: 시도마다 작성 + 고쳐 쓰기
+        int maximumCallCount = ArticleSummaryState.MAXIMUM_ATTEMPT_COUNT * 2;
         assertThat(articleBackfillResult.status()).isEqualTo(BackfillResult.Status.REJECTED);
         assertThat(articleBackfillResult.acceptedBrief()).isNull();
         assertThat(articleBackfillResult.attemptCount()).isEqualTo(ArticleSummaryState.MAXIMUM_ATTEMPT_COUNT);
@@ -139,6 +139,12 @@ class SummaryBackfillGeneratorTest {
                                             List<SummaryProblem> problems) {
             callCount.incrementAndGet();
             return ArticleSummaryOutcome.succeeded(brief);
+        }
+
+        @Override
+        public ArticleSummaryOutcome shortenOneLine(ArticleSummaryRequest request, ArticleBrief draft) {
+            callCount.incrementAndGet();
+            return ArticleSummaryOutcome.succeeded(draft);
         }
     }
 }

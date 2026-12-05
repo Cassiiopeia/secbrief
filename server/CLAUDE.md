@@ -37,8 +37,9 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 클라이언트가 끊은 연결(Broken pipe, `ClientAbortException`, `AsyncRequestNotUsableException`)은 전역 예외 처리가 debug 한 줄만 남기고 응답을 쓰지 않는다 (판정은 Spring `DisconnectedClientHelper`, #58).
 - 기동할 때 이 서버보다 먼저 시작해 끝나지 않은 수집 기록은 `FAILED` + `COLLECT_INTERRUPTED` 로 표시한다 (`UnfinishedCollectRunCleaner`). 새 상태값을 만들지 않는 이유: 배포 전환·되돌리기 중 이전 서버가 읽지 못함. 관리자 출처 표의 최근 실패 사유는 "중단됨"으로 보인다 (#58).
 
-- 기사 요약은 브리핑 구조다 (한 줄 결론·무슨 일·왜 중요·영향 대상·대응, #67). 작성 규칙은 `SB-Domain-Advisory/src/main/resources/summary-harness/*.md` 가 단일 원본이다 (공통 규칙 + 글 종류별 안내 + 고쳐 쓰기).
-  고칠 때는 [docs/summary-harness](../docs/summary-harness/README.md) 의 평가 순서로 이전 판과 비교한다. 요약 1건의 제공자 호출은 시도마다 최대 2회다.
+- 기사 요약은 브리핑 구조다 (한 줄 결론·무슨 일·왜 중요·영향 대상·대응, #67). 작성 규칙은 `SB-Domain-Advisory/src/main/resources/summary-harness/*.md` 가 단일 원본이다 (공통 규칙 + 글 종류별 안내 + 고쳐 쓰기 + 한 줄 결론 줄이기).
+  고칠 때는 [docs/summary-harness](../docs/summary-harness/README.md) 의 평가 순서로 이전 판과 비교한다. 요약 1건의 제공자 호출은 시도마다 최대 3회다 (작성 > 고쳐 쓰기 > 거부 이유가 한 줄 결론 길이뿐이면 `shorten-one-line.md` 로 한 줄 결론만 줄이기, #274).
+  관리자 다시 요약의 원문 다시 받기에는 CISA KEV(카탈로그)·GitHub 권고(권고 1건 API)도 포함한다.
   이전 구조 열(`summary`, `summary_key_points`, `summary_action_guide`)은 브리핑에서 옮긴 값을 함께 저장한다 (`ArticleBrief.toLegacySummary` 한 곳, 이전 앱 빌드용).
   상세 응답 `isSummaryPending` 은 `summary_status = PENDING` 일 때만 true 다 (입력 없음·실패·완료는 false, 앱은 true 일 때만 "준비 중" 카드, #87).
   대기 기사는 `summaryPendingReason` 으로 쉬는 사유를 함께 준다: 오늘 요약 호출 상한(또는 긴급 소식 몫만 남음) `DAILY_LIMIT`, AI 예산(하루·이번 달) 소진 `AI_BUDGET`, 곧 요약하면 null (마지막 요약 틱 기준, `ArticleSummaryUsageBoard`, #252).

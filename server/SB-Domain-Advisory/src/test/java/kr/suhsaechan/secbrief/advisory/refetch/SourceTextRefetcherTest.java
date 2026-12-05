@@ -176,6 +176,36 @@ class SourceTextRefetcherTest {
     }
 
     @Test
+    void readsKevCatalogEntryByCveId() {
+        when(feedHttpClient.fetch(SourceTextRefetcher.KEV_CATALOG_URL)).thenReturn(("""
+                {"vulnerabilities":[{"cveID":"CVE-2026-0007","vulnerabilityName":"Example Server Flaw","dateAdded":"2026-01-02",
+                "shortDescription":"Example Server allows attackers to read session tokens from memory.",
+                "requiredAction":"Apply the vendor update."}]}""").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        SourceTextRefetchResult refetchResult =
+                refetch(SourceCode.CISA_KEV, "CVE-2026-0007: Example Server Flaw", "https://www.cisa.gov/kev", "CVE-2026-0007");
+
+        assertThat(refetchResult.isRecovered()).isTrue();
+        assertThat(refetchResult.sourceText()).contains("read session tokens", "Required action: Apply the vendor update.");
+    }
+
+    @Test
+    void readsSingleGithubAdvisoryById() {
+        String apiUrl = SourceTextRefetcher.GHSA_ADVISORY_API_PREFIX + "GHSA-aaaa-bbbb-cccc";
+        when(feedHttpClient.fetch(apiUrl)).thenReturn(("""
+                {"summary":"Example package path traversal","html_url":"https://github.com/advisories/GHSA-aaaa-bbbb-cccc",
+                "published_at":"2026-01-02T00:00:00Z",
+                "description":"A crafted archive writes files outside the target folder during extraction."}""")
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        SourceTextRefetchResult refetchResult = refetch(SourceCode.GHSA_HIGH, "Example package path traversal",
+                "https://github.com/advisories/GHSA-aaaa-bbbb-cccc", null);
+
+        assertThat(refetchResult.isRecovered()).isTrue();
+        assertThat(refetchResult.sourceText()).contains("writes files outside the target folder");
+    }
+
+    @Test
     void skipsSourcesThatAreNotRefetched() {
         SourceTextRefetchResult refetchResult = refetch(SourceCode.THE_HACKER_NEWS, "Example", "https://thehackernews.com/a.html", null);
 

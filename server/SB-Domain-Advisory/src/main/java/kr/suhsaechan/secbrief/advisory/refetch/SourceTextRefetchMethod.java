@@ -23,13 +23,20 @@ public enum SourceTextRefetchMethod {
     ARTICLE_PAGE_BODY,
     // 기사 페이지의 게시자 요약(meta description)만: 데일리시큐·보안뉴스(저작권 고지에 AI 활용 금지), 해외 보안 매체 12곳 (본문은 읽지 않음, #192)
     ARTICLE_PAGE_DESCRIPTION,
-    // 다시 받지 않음: 피드·카탈로그로 충분 (KEV, GitHub 권고), 기사 페이지가 봇 확인으로 막힘 (The Hacker News·Dark Reading 403),
+    // CISA KEV: 카탈로그 JSON 에서 그 CVE 의 설명·조치 문구
+    CISA_KEV_CATALOG,
+    // GitHub 권고: 권고 1건 조회 API 의 요약·설명
+    GHSA_ADVISORY_API,
+    // 다시 받지 않음: 기사 페이지가 봇 확인으로 막힘 (The Hacker News·Dark Reading 403),
     // 기사 페이지에 게시자 요약이 없음 (Krebs on Security)
     NOT_SUPPORTED;
 
     // 출처 코드 > 다시 받는 곳 (없는 출처는 NOT_SUPPORTED)
     private static final Map<String, SourceTextRefetchMethod> METHOD_BY_SOURCE_CODE = Map.ofEntries(
             Map.entry(SourceCode.NVD, NVD_CVE_API),
+            Map.entry(SourceCode.CISA_KEV, CISA_KEV_CATALOG),
+            Map.entry(SourceCode.GHSA, GHSA_ADVISORY_API),
+            Map.entry(SourceCode.GHSA_HIGH, GHSA_ADVISORY_API),
             Map.entry(SourceCode.UBUNTU_USN, UBUNTU_NOTICE_JSON),
             Map.entry(SourceCode.REDHAT_RHSA, REDHAT_CSAF_JSON),
             Map.entry(SourceCode.DEBIAN_DSA, DEBIAN_ANNOUNCEMENT_PAGE),

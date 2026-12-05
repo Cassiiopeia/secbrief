@@ -22,7 +22,8 @@ How to fix each problem:
 - "is too long": cut the field or the list item to the length given in the output field rules. Keep the most important fact.
   For oneLine, whatHappened and whyItMatters, fragment gives the current length and the maximum ("72 characters, maximum 60").
   Cut at least the difference and aim well under the maximum. Every character counts, spaces included.
-  oneLine is one sentence of about 40 characters and never more than 60: keep the subject and the main point, move everything else to the other fields.
+  oneLine is one sentence. When it was too long, aim for 40 characters and do not pass 50 (60 is the hard limit):
+  keep the subject and the main point, move everything else to the other fields.
   Drop version lists, dates and secondary product names from oneLine first.
   affected.detail is a short value, not a sentence.
 - "has no korean": write that field in Korean. Names and IDs stay as written.
