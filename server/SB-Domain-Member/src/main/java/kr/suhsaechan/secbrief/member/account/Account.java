@@ -68,6 +68,10 @@ public class Account {
     // 삭제 예정 안내를 앱에 보낸 시각 (안내 1번)
     private Instant deletionNoticeShownAt;
 
+    // 기기 값 옮기기 시트에 답했는지 (옮기기·옮기지 않기 모두)
+    @Column(nullable = false)
+    private boolean isDeviceStateMergeAnswered;
+
     public static Account create(String firebaseUid, AccountProvider provider, Instant now) {
         Account account = new Account();
         account.firebaseUid = firebaseUid;
@@ -86,6 +90,10 @@ public class Account {
     public void markSeen(Instant now) {
         this.lastSeenAt = now;
         this.deletionNoticeShownAt = null;
+    }
+
+    public void markDeviceStateMergeAnswered() {
+        this.isDeviceStateMergeAnswered = true;
     }
 
     public void markDeletionNoticeShown(Instant now) {

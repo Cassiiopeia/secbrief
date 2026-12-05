@@ -318,6 +318,15 @@ secbrief:
       jwk-set-uri: https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com
       # 공개키 캐시 (60분, 모르는 kid 가 오면 그 전에 다시 받음)
       jwk-cache-minutes: 60
+      # 서비스 계정 JSON (base64): 카카오 커스텀 토큰 발급·Firebase 사용자 삭제. 비밀값이라 운영 설정(application-prod.yml)에만
+      service-account-json: ""
+    kakao:
+      # 카카오 네이티브 앱 키 (ID 토큰 aud 기대값): 운영 설정에만, 비면 카카오 로그인을 숨김
+      native-app-key: ""
+      # 카카오 ID 토큰 공개키 (JWK 형식)
+      jwk-set-uri: https://kauth.kakao.com/.well-known/jwks.json
+      # 공개키 캐시 (60분)
+      jwk-cache-minutes: 60
   account:
     # 장기 미사용 계정 삭제 틱 켜기 (#127: 마지막 접속 2년 지난 계정)
     cleanup-enabled: true

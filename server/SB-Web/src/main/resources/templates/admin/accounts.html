@@ -3,24 +3,29 @@
       th:replace="~{admin/fragments/admin-layout :: page('앱 계정', 'accounts', ~{::content})}">
 <body>
 
-<!--/* 앱 계정 (#127): 삭제 결과(Firebase uid) > 숫자 카드 > 계정 번호 찾기 > 일별 가입·로그인·삭제 (이름·이메일 없음) */-->
+<!--/* 앱 계정 (#127): 남은 Firebase uid > 숫자 카드 > 계정 번호 찾기 > 일별 가입·로그인·삭제 > 삭제 후처리 실패 (이름·이메일 없음) */-->
 <main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
   <div th:replace="~{admin/fragments/admin-ui :: pageHeader('앱 계정',
-       'Apple·Google 로그인 계정이에요. 서버는 Firebase uid 와 공급자만 알아서 이름·이메일로는 찾을 수 없어요. 개인 찾기는 계정 번호로만 해요.')}"></div>
+       '카카오·Apple·Google 로그인 계정이에요. 서버는 Firebase uid 와 공급자만 알아서 이름·이메일로는 찾을 수 없어요. 개인 찾기는 계정 번호로만 해요.')}"></div>
 
-  <div role="alert" class="alert alert-warning alert-soft" th:if="${deletedFirebaseUid != null}">
+  <div role="alert" class="alert alert-warning alert-soft" th:if="${remainingFirebaseUid != null}">
     <i data-lucide="triangle-alert" class="size-5"></i>
     <div class="min-w-0">
-      <p class="font-semibold" th:text="|계정 ${deletedAccountId}번의 서버 데이터를 지웠어요. Firebase 콘솔에서 이 uid 를 지워 주세요.|">안내</p>
-      <p class="font-mono text-sm break-all" th:text="${deletedFirebaseUid}">uid</p>
-      <p class="text-sm">Firebase 콘솔 &gt; Authentication &gt; 사용자에서 uid 로 찾아 삭제해요.</p>
+      <p class="font-semibold" th:text="|계정 ${deletedAccountId}번의 서버 데이터는 지웠고, Firebase 사용자는 아직 남아 있어요.|">안내</p>
+      <p class="font-mono text-sm break-all" th:text="${remainingFirebaseUid}">uid</p>
+      <p class="text-sm">아래 삭제 후처리 실패 목록에서 다시 시도해 주세요.</p>
     </div>
+  </div>
+
+  <div role="alert" class="alert alert-info alert-soft" th:unless="${isKakaoLoginConfigured}">
+    <i data-lucide="info" class="size-5"></i>
+    <p>카카오 로그인 설정(네이티브 앱 키, Firebase 서비스 계정)이 없어 앱에 카카오 로그인이 보이지 않아요.</p>
   </div>
 
   <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="계정 숫자">
     <div th:replace="~{admin/fragments/admin-ui :: statCard('계정',
          ${#numbers.formatInteger(summary.accountCount, 1, 'COMMA')} + '개',
-         |Apple ${#numbers.formatInteger(summary.appleAccountCount, 1, 'COMMA')} · Google ${#numbers.formatInteger(summary.googleAccountCount, 1, 'COMMA')} (마지막 로그인 기준)|, 'users')}"></div>
+         |카카오 ${#numbers.formatInteger(summary.kakaoAccountCount, 1, 'COMMA')} · Apple ${#numbers.formatInteger(summary.appleAccountCount, 1, 'COMMA')} · Google ${#numbers.formatInteger(summary.googleAccountCount, 1, 'COMMA')} (마지막 로그인 기준)|, 'users')}"></div>
     <div th:replace="~{admin/fragments/admin-ui :: statCard('알림 연결 기기',
          ${#numbers.formatInteger(summary.linkedPushDeviceCount, 1, 'COMMA')} + '대', '계정 관심 기술로 알림을 받는 기기예요', 'smartphone')}"></div>
     <div th:replace="~{admin/fragments/admin-ui :: statCard('삭제 예정 (30일 안)',
@@ -40,9 +45,41 @@
     <div class="card-body gap-3 p-0 py-4">
       <div class="px-4" id="accountUsageTitle">
         <div th:replace="~{admin/fragments/admin-ui :: cardHeader('가입 · 로그인 · 삭제',
-             '인증 실패는 토큰이 틀리거나 지원하지 않는 공급자예요. Apple 연결 끊기 실패는 앱이 알려 준 수예요.')}"></div>
+             '인증 실패는 토큰이 틀리거나 지원하지 않는 공급자예요. Apple 연결 끊기 실패는 앱이 알려 준 수예요. 카카오 토큰 발급·거부는 서버가 세요.')}"></div>
       </div>
       <div th:replace="~{admin/fragments/admin-ui :: usageCountTable(${accountUsageRows})}"></div>
+    </div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="cleanupFailureTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="cleanupFailureTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('삭제 후처리 실패',
+             '계정 삭제는 끝났고 공급자 쪽 정리가 남은 항목이에요. 카카오 연결 끊기는 어드민 키를 바꾼 뒤에 붙여요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr><th>Firebase uid</th><th>작업</th><th class="text-right">시도</th><th>마지막 실패</th><th></th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="failure : ${cleanupFailures}">
+            <td class="admin-stack-primary font-mono text-sm break-all" th:text="${failure.firebaseUid}">uid</td>
+            <td data-label="작업" th:text="${failure.task.label}">작업</td>
+            <td class="admin-number text-right" data-label="시도" th:text="${failure.attemptCount}">0</td>
+            <td data-label="마지막 실패" th:text="${@adminDateTimeFormatter.format(failure.failedAt)}">-</td>
+            <td data-label="다시 시도">
+              <form method="post" th:action="@{/admin/accounts/cleanup-failures/{failureId}/retry(failureId=${failure.id})}">
+                <button type="submit" class="btn btn-sm"><i data-lucide="rotate-cw" class="size-4"></i>다시 시도</button>
+              </form>
+            </td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(cleanupFailures)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(5, '남은 항목이 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 </main>

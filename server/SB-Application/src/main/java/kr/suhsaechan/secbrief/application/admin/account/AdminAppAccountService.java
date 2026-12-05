@@ -6,6 +6,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import kr.suhsaechan.secbrief.application.account.AccountDeletionService;
+import kr.suhsaechan.secbrief.application.account.AdminAccountDeletionResult;
+import kr.suhsaechan.secbrief.application.account.KakaoLoginReadiness;
+import kr.suhsaechan.secbrief.application.account.ProviderAccountCleanupService;
+import kr.suhsaechan.secbrief.member.account.ProviderCleanupFailure;
+import kr.suhsaechan.secbrief.member.account.ProviderCleanupFailureRepository;
 import kr.suhsaechan.secbrief.application.account.InactiveAccountPolicy;
 import kr.suhsaechan.secbrief.application.admin.usage.AdminUsageCountRow;
 import kr.suhsaechan.secbrief.application.admin.usage.AdminUsageCountService;
@@ -31,6 +36,9 @@ public class AdminAppAccountService {
     // 삭제 예정 수: 30일 안에 2년이 차는 계정
     private static final Duration DELETION_SCHEDULE_WINDOW = Duration.ofDays(30);
 
+    // 화면에 보일 실패 목록 상한
+    private static final int MAXIMUM_CLEANUP_FAILURE_COUNT = 50;
+
     private final AccountRepository accountRepository;
     private final AccountSavedArticleRepository accountSavedArticleRepository;
     private final AccountReadArticleRepository accountReadArticleRepository;
@@ -38,6 +46,9 @@ public class AdminAppAccountService {
     private final PushDeviceRepository pushDeviceRepository;
     private final AdminUsageCountService adminUsageCountService;
     private final AccountDeletionService accountDeletionService;
+    private final ProviderAccountCleanupService providerAccountCleanupService;
+    private final ProviderCleanupFailureRepository providerCleanupFailureRepository;
+    private final KakaoLoginReadiness kakaoLoginReadiness;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -46,6 +57,7 @@ public class AdminAppAccountService {
         return new AdminAppAccountSummary(accountRepository.count(),
                 accountRepository.countByProvider(AccountProvider.APPLE),
                 accountRepository.countByProvider(AccountProvider.GOOGLE),
+                accountRepository.countByProvider(AccountProvider.KAKAO),
                 pushDeviceRepository.countByAccountIdIsNotNull(),
                 accountRepository.countByLastSeenAtBefore(deletionCutoff.plus(DELETION_SCHEDULE_WINDOW)));
     }
@@ -60,9 +72,24 @@ public class AdminAppAccountService {
         return accountRepository.findById(accountId).map(this::toDetail);
     }
 
-    /** 이메일 요청 삭제 > Firebase uid (콘솔에서 지우라고 안내) */
-    public String deleteAccount(long accountId, String adminUsername, String reason) {
+    /** 이메일 요청 삭제 */
+    public AdminAccountDeletionResult deleteAccount(long accountId, String adminUsername, String reason) {
         return accountDeletionService.deleteByAdmin(accountId, adminUsername, reason);
+    }
+
+    /** 삭제 후처리 실패 목록 (최근 것부터) */
+    public List<ProviderCleanupFailure> findCleanupFailures() {
+        return providerCleanupFailureRepository.findRecent(MAXIMUM_CLEANUP_FAILURE_COUNT);
+    }
+
+    /** 다시 시도 > 성공했는지 */
+    public boolean retryCleanup(long failureId) {
+        return providerAccountCleanupService.retry(failureId);
+    }
+
+    /** 카카오 로그인 운영 설정(네이티브 앱 키·서비스 계정)이 있는지 (값은 보이지 않음) */
+    public boolean isKakaoLoginConfigured() {
+        return kakaoLoginReadiness.isKakaoLoginConfigured();
     }
 
     private AdminAppAccountDetail toDetail(Account account) {

@@ -3,6 +3,9 @@ package kr.suhsaechan.secbrief.web.controller;
 import jakarta.validation.Valid;
 import kr.suhsaechan.secbrief.application.account.AccountAlertSettingsService;
 import kr.suhsaechan.secbrief.application.account.AccountDeletionService;
+import kr.suhsaechan.secbrief.application.account.AccountDeviceStateMergeService;
+import kr.suhsaechan.secbrief.application.account.AccountStateResponse;
+import kr.suhsaechan.secbrief.application.account.DeviceStateRequest;
 import kr.suhsaechan.secbrief.application.account.AccountInterestToggleRequest;
 import kr.suhsaechan.secbrief.application.account.AccountReadArticleService;
 import kr.suhsaechan.secbrief.application.account.AccountSavedArticleService;
@@ -44,10 +47,18 @@ public class MeController {
     private final AccountReadArticleService accountReadArticleService;
     private final AccountAlertSettingsService accountAlertSettingsService;
     private final AccountDeletionService accountDeletionService;
+    private final AccountDeviceStateMergeService accountDeviceStateMergeService;
 
     @GetMapping("/state")
     public ApiResponse<MeStateResponse> findState(@SignedInFirebaseUser SignedInUser signedInUser) {
         return ApiResponse.of(accountStateService.findState(signedInUser));
+    }
+
+    /** 기기 값 옮기기 응답: 본문 있으면 옮기기, 없으면 옮기지 않기 */
+    @PostMapping("/device-state-merge")
+    public ApiResponse<AccountStateResponse> answerDeviceStateMerge(@SignedInFirebaseUser SignedInUser signedInUser,
+                                                                    @Valid @RequestBody(required = false) DeviceStateRequest request) {
+        return ApiResponse.of(accountDeviceStateMergeService.answer(signedInUser, request));
     }
 
     @PutMapping("/saved-articles/{articleId:\\d+}")

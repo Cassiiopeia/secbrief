@@ -2,6 +2,7 @@ package kr.suhsaechan.secbrief.web.admin.controller;
 
 import java.security.Principal;
 import java.util.Optional;
+import kr.suhsaechan.secbrief.application.account.AdminAccountDeletionResult;
 import kr.suhsaechan.secbrief.application.admin.account.AdminAppAccountDetail;
 import kr.suhsaechan.secbrief.application.admin.account.AdminAppAccountService;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
@@ -19,7 +20,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * 앱 계정 (#127): 숫자 카드·일별 가입·로그인·삭제·인증 실패, 계정 번호로만 찾기 > 상세 > 이메일 요청 삭제(사유 필수, 감사 기록)
- * 삭제 뒤 Firebase uid 를 보여 줌 (서버에 Admin SDK 가 없어 Firebase 콘솔에서 지움)
+ * 삭제 후처리(Firebase 사용자 삭제 등) 실패는 목록에서 다시 시도
  */
 @Slf4j
 @Controller
@@ -27,8 +28,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AdminAppAccountController {
 
     private static final String ACCOUNTS_PATH = "/admin/accounts";
-    // 삭제 뒤 목록 화면에 보일 uid (flash 속성)
-    static final String DELETED_FIREBASE_UID_ATTRIBUTE = "deletedFirebaseUid";
+    // Firebase 사용자 삭제가 실패했을 때 목록 화면에 보일 uid (flash 속성)
+    static final String REMAINING_FIREBASE_UID_ATTRIBUTE = "remainingFirebaseUid";
     static final String DELETED_ACCOUNT_ID_ATTRIBUTE = "deletedAccountId";
     // 사유 길이 (admin_audit_log.detail 500자 안)
     private static final int MAXIMUM_REASON_LENGTH = 200;
@@ -39,6 +40,8 @@ public class AdminAppAccountController {
     public String showAccounts(Model model) {
         model.addAttribute("summary", adminAppAccountService.loadSummary());
         model.addAttribute("accountUsageRows", adminAppAccountService.loadAccountUsageRows());
+        model.addAttribute("cleanupFailures", adminAppAccountService.findCleanupFailures());
+        model.addAttribute("isKakaoLoginConfigured", adminAppAccountService.isKakaoLoginConfigured());
         return "admin/accounts";
     }
 
@@ -73,13 +76,31 @@ public class AdminAppAccountController {
             return "redirect:" + ACCOUNTS_PATH + "/" + accountId;
         }
         try {
-            String firebaseUid = adminAppAccountService.deleteAccount(accountId, principal.getName(), strippedReason);
-            redirectAttributes.addFlashAttribute(DELETED_ACCOUNT_ID_ATTRIBUTE, accountId);
-            redirectAttributes.addFlashAttribute(DELETED_FIREBASE_UID_ATTRIBUTE, firebaseUid);
+            AdminAccountDeletionResult result = adminAppAccountService.deleteAccount(accountId, principal.getName(), strippedReason);
+            if (!result.isFirebaseUserDeleted()) {
+                redirectAttributes.addFlashAttribute(DELETED_ACCOUNT_ID_ATTRIBUTE, accountId);
+                redirectAttributes.addFlashAttribute(REMAINING_FIREBASE_UID_ATTRIBUTE, result.firebaseUid());
+            }
             AdminFlash.addMessage(redirectAttributes, "계정 " + accountId + "번을 삭제했어요");
         } catch (CustomException exception) {
             log.warn("[admin account] rejected {} : operation=delete, code={}, accountId={}",
                     exception.getErrorCode().getStatus().value(), exception.getErrorCode().name(), accountId);
+            AdminFlash.addError(redirectAttributes, exception.getErrorCode());
+        }
+        return "redirect:" + ACCOUNTS_PATH;
+    }
+
+    @PostMapping(ACCOUNTS_PATH + "/cleanup-failures/{failureId:\\d+}/retry")
+    public String retryCleanup(@PathVariable long failureId, RedirectAttributes redirectAttributes) {
+        try {
+            if (adminAppAccountService.retryCleanup(failureId)) {
+                AdminFlash.addMessage(redirectAttributes, "정리를 마쳤어요");
+            } else {
+                AdminFlash.addMessage(redirectAttributes, "아직 정리하지 못했어요. 목록에 남겨 뒀어요");
+            }
+        } catch (CustomException exception) {
+            log.warn("[admin account] rejected {} : operation=retry cleanup, code={}, failureId={}",
+                    exception.getErrorCode().getStatus().value(), exception.getErrorCode().name(), failureId);
             AdminFlash.addError(redirectAttributes, exception.getErrorCode());
         }
         return "redirect:" + ACCOUNTS_PATH;

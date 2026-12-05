@@ -255,6 +255,21 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `GET /api/v1/alert-level` | `{current{level, since, articleId, title, originalUrl}, changes[{articleId, fromLevel, toLevel, direction, publishedAt, title, originalUrl}], weeklyCounts{weekStart, exploitedVulnerabilityCount, urgentArticleCount, kisaNoticeCount}, internationalIndicators[{code, level, levelStep, levelCount, checkedAt, sourceUrl}], sourceUrl}` (level: `NORMAL`·`ATTENTION`·`CAUTION`·`ALERT`·`SEVERE`, direction: `RAISED`·`LOWERED`·`KEPT`, 변경 이력 최근 20건, 경보단계 글이 없으면 `current` null) |
 | `GET /api/v1/articles?isUrgent=true` | 긴급 소식만 (경보단계 화면의 이번 주 긴급 건수에서 들어옴) |
 
+## 로그인 · 계정 (#127 #238)
+
+설계: [docs/superpowers/specs/2026-12-01-login-and-personal-features-design.md](../docs/superpowers/specs/2026-12-01-login-and-personal-features-design.md)
+
+- 로그인은 Firebase ID 토큰 하나(`Authorization: Bearer`, `@SignedInFirebaseUser`)예요. 공급자는 Apple·Google·카카오 3개이고, 카카오는 `POST /api/v1/auth/kakao/firebase-token {idToken, rawNonce}` 로 카카오 ID 토큰을 Firebase 커스텀 토큰(uid `kakao:<회원번호>`, claim `provider=KAKAO`)으로 바꿔요. 이름·이메일은 저장하지 않아요.
+- 좋아요는 로그인 필수예요. 계정 기능 전체는 설정 `ACCOUNT_FEATURES_ENABLED`(기본 꺼짐), 카카오는 `AUTH_KAKAO_ENABLED` 로 앱에서 숨겨요.
+- 운영 설정(`application-prod.yml`)에만 두는 값: `secbrief.auth.kakao.native-app-key`, `secbrief.auth.firebase.service-account-json`(base64). 없으면 카카오 로그인이 보이지 않고 Firebase 사용자 삭제가 실패 목록에 남아요. 서버는 정상 기동해요.
+- 계정 삭제: DB 삭제 커밋 뒤 Firebase 사용자를 지워요(3번 시도). 실패는 `provider_cleanup_failure` 에 남고 `/admin/accounts` 에서 다시 시도해요. 카카오 연결 끊기 호출은 아직 없고(#273 어드민 키 교체 뒤) 대기 항목 `KAKAO_UNLINK` 로만 남아요.
+
+### 서비스 계정 키가 새면
+
+1. Google Cloud 콘솔 > 프로젝트 `secbrief-515308` > IAM > 서비스 계정 `secbrief-auth-server` > 키: 새 JSON 키를 만들어요.
+2. base64 로 바꿔 운영 설정을 백업한 뒤 `service-account-json` 을 갈아 끼우고, Secret `APPLICATION_PROD_YML` 과 NAS 설정을 함께 갱신해 서버를 다시 배포해요.
+3. 카카오 로그인과 계정 삭제가 되는지 확인한 뒤 옛 키를 콘솔에서 삭제해요. 값은 이슈·로그·커밋에 남기지 않아요.
+
 ## 설정 저장소 (관리자 화면에서 바꾸는 값)
 
 `ConfigKey`(SB-Common `common.config`)가 단일 원본이다. 읽는 순서는 **설정 저장소(`system_config`) > 운영 설정(`application*.yml`) > `ConfigKey` 기본값**이고, 바꾼 값은 30초 안에 반영된다.

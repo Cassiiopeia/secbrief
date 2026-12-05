@@ -196,6 +196,13 @@ public enum ConfigKey {
             "끄면 앱이 광고를 부르지 않고 동의 창도 띄우지 않아요. 앱은 다음 실행 때 바뀐 값을 읽어요.",
             ConfigValueRule.toggle(), "false", null, false),
 
+    // 로그인 (#127): 계정 기능 전체 스위치 (앱은 GET /api/v1/auth/providers 의 isAccountFeatureEnabled 로 읽음)
+    ACCOUNT_FEATURES_ENABLED(ConfigGroup.ACCOUNT, "계정 기능 보이기",
+            "켜면 앱이 저장·좋아요 버튼과 로그인 화면을 보여요. 방침·스토어 선언을 갱신하고 세 가지 로그인을 확인한 뒤에 켜 주세요.",
+            ConfigValueRule.toggle(), "false", null, false),
+    AUTH_KAKAO_ENABLED(ConfigGroup.ACCOUNT, "카카오 로그인 보이기",
+            "끄면 카카오 로그인만 숨겨요 (장애 때). 운영 설정에 카카오 키와 서비스 계정이 없으면 켜도 보이지 않아요.",
+            ConfigValueRule.toggle(), "true", null, false),
     // 로그인 (#127): Android Apple 은 Firebase 웹 흐름 (Apple Services ID·키·Firebase Apple 설정이 끝난 뒤 켬)
     AUTH_APPLE_ON_ANDROID_ENABLED(ConfigGroup.ACCOUNT, "Android 에서 Apple 로그인 보이기",
             "켜면 Android 앱 로그인 시트에 Apple 버튼이 보여요. Apple Services ID·키를 Firebase 에 넣고 테스트 빌드에서 로그인을 확인한 뒤에 켜 주세요. iOS 는 늘 보여요.",

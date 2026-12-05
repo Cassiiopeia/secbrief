@@ -2,6 +2,11 @@ package kr.suhsaechan.secbrief.web.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -39,11 +44,13 @@ import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.PushPlatform;
 import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.repository.PushDeviceRepository;
+import kr.suhsaechan.secbrief.web.auth.FirebaseAdminGateway;
 import kr.suhsaechan.secbrief.web.auth.FirebaseAuthConfig;
 import kr.suhsaechan.secbrief.web.support.AdminTestAccounts;
 import kr.suhsaechan.secbrief.web.support.ArticleTestWriter;
 import kr.suhsaechan.secbrief.web.support.ContractShapes;
 import kr.suhsaechan.secbrief.web.support.FirebaseTestTokens;
+import kr.suhsaechan.secbrief.web.support.KakaoTestTokens;
 import kr.suhsaechan.secbrief.web.support.PostgresContainerTestSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,16 +63,17 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.convention.TestBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * 리텐션·계정 흐름 (DB, #127): 앱 열림·사용 이벤트 > 기사 묶음 > 좋아요(멱등·속도 제한) > 공급자 목록(설정) > 로그인 합치기(새·쓰던 계정)
- * > /me 상태·저장·읽음·관심 기술 > 기기 연결·로그아웃 > 계정 삭제·장기 미사용 > 관리자 화면·관리자 삭제(감사 기록)
+ * 리텐션·계정 흐름 (DB, #127): 앱 열림·사용 이벤트 > 기사 묶음 > 좋아요(로그인·멱등·속도 제한) > 공급자 목록(설정) > 카카오 토큰 교환
+ * > 로그인과 기기 값 옮기기 > /me 상태·저장·읽음·관심 기술 > 기기 연결·로그아웃 > 계정 삭제·후처리·장기 미사용 > 관리자 화면·삭제(감사 기록)
  * 토큰은 테스트 RSA 키로 서명 (공개키 출처 빈을 테스트 키로 바꿈), 응답 모양은 계약 예시(contract/*.json)와 같은지
  */
-@SpringBootTest
+@SpringBootTest(properties = "secbrief.auth.kakao.native-app-key=" + KakaoTestTokens.APP_KEY)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class RetentionAccountFlowTest extends PostgresContainerTestSupport {
@@ -74,6 +82,12 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
 
     @TestBean(name = FirebaseAuthConfig.FIREBASE_JWK_SOURCE_BEAN, methodName = "testJwkSource")
     private JWKSource<SecurityContext> firebaseJwkSource;
+
+    @TestBean(name = FirebaseAuthConfig.KAKAO_JWK_SOURCE_BEAN, methodName = "testKakaoJwkSource")
+    private JWKSource<SecurityContext> kakaoJwkSource;
+    // 서비스 계정 대신 (Firebase 로 나가는 통신 없음)
+    @MockitoBean
+    private FirebaseAdminGateway firebaseAdminGateway;
 
     @Autowired
     private MockMvc mockMvc;
@@ -105,8 +119,14 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         return FirebaseTestTokens.jwkSource();
     }
 
+    static JWKSource<SecurityContext> testKakaoJwkSource() {
+        return KakaoTestTokens.jwkSource();
+    }
+
     @BeforeEach
     void saveArticlesAndClearAccounts() {
+        when(firebaseAdminGateway.isConfigured()).thenReturn(true);
+        jdbcTemplate.update("delete from provider_cleanup_failure");
         jdbcTemplate.update("delete from account");
         jdbcTemplate.update("delete from article_like");
         jdbcTemplate.update("delete from app_open_daily");
@@ -119,8 +139,10 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
     }
 
     @AfterEach
-    void restoreAppleOnAndroidSetting() {
+    void restoreLoginSettings() {
         systemConfigService.resetToDefault(ConfigKey.AUTH_APPLE_ON_ANDROID_ENABLED, "test", "restore");
+        systemConfigService.resetToDefault(ConfigKey.AUTH_KAKAO_ENABLED, "test", "restore");
+        systemConfigService.resetToDefault(ConfigKey.ACCOUNT_FEATURES_ENABLED, "test", "restore");
     }
 
     @Test
@@ -160,52 +182,79 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
     }
 
     @Test
-    void likesAreIdempotentPerOwnerCountedOnDetailAndRateLimited() throws Exception {
-        String installationId = UUID.randomUUID().toString();
+    void likesNeedSignInAreIdempotentCountedOnDetailAndRateLimited() throws Exception {
         String likePath = "/api/v1/articles/" + firstArticle.getId() + "/like";
-        String body = "{\"installationId\":\"" + installationId + "\"}";
+        String uid = signInNewAccount();
+        mockMvc.perform(put(likePath)).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("AUTH_TOKEN_MISSING"));
 
-        JsonNode liked = readData(putJson(likePath, body));
-        putJson(likePath, body).andExpect(jsonPath("$.data.likeCount").value(1));
-        putJson(likePath, "{\"installationId\":\"" + UUID.randomUUID() + "\"}").andExpect(jsonPath("$.data.likeCount").value(2));
+        JsonNode liked = readData(withToken(put(likePath), uid, "google.com"));
+        withToken(put(likePath), uid, "google.com").andExpect(jsonPath("$.data.likeCount").value(1));
+        withToken(put(likePath), signInNewAccount(), "google.com").andExpect(jsonPath("$.data.likeCount").value(2));
         ContractShapes.assertSameShape(liked, readContract("article-like.json"));
         assertThat(liked.path("isLiked").asBoolean()).isTrue();
         mockMvc.perform(get("/api/v1/articles/" + firstArticle.getId())).andExpect(jsonPath("$.data.likeCount").value(2));
 
-        JsonNode state = readData(postJson("/api/v1/articles/likes/state", "{\"installationId\":\"" + installationId
-                + "\",\"articleIds\":[" + secondArticle.getId() + "," + firstArticle.getId() + "]}"));
-        ContractShapes.assertSameShape(state, readContract("article-like-state.json"));
-        assertThat(state.path("likedArticleIds").get(0).asLong()).isEqualTo(firstArticle.getId());
-
-        mockMvc.perform(delete(likePath).contentType(MediaType.APPLICATION_JSON).content(body))
+        withToken(delete(likePath), uid, "google.com")
                 .andExpect(jsonPath("$.data.isLiked").value(false)).andExpect(jsonPath("$.data.likeCount").value(1));
-        // 입력 오류: 설치 id 모양, 없는 기사
-        putJson(likePath, "{\"installationId\":\"bad\"}").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode").value("INSTALLATION_ID_INVALID"));
-        putJson("/api/v1/articles/999999999/like", body).andExpect(status().isNotFound())
+        withToken(put("/api/v1/articles/999999999/like"), uid, "google.com").andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.errorCode").value("ARTICLE_NOT_FOUND"));
 
-        // 주인당 1분 30번 (위에서 이 주인이 3번 셈)
-        String limitedBody = "{\"installationId\":\"" + UUID.randomUUID() + "\"}";
+        // 계정당 1분 30번
+        String limitedUid = signInNewAccount();
         for (int pressCount = 0; pressCount < 30; pressCount++) {
-            putJson(likePath, limitedBody).andExpect(status().isOk());
+            withToken(put(likePath), limitedUid, "google.com").andExpect(status().isOk());
         }
-        putJson(likePath, limitedBody).andExpect(status().isTooManyRequests())
+        withToken(put(likePath), limitedUid, "google.com").andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.errorCode").value("REACTION_RATE_LIMITED"));
     }
 
     @Test
-    void listsProvidersByPlatformAndAndroidAppleSetting() throws Exception {
+    void listsProvidersByPlatformSettingsAndKakaoReadiness() throws Exception {
+        // 카카오 설정(서비스 계정)이 없으면 숨김, 계정 기능은 기본 꺼짐
+        mockMvc.perform(get("/api/v1/auth/providers").param("platform", "IOS"))
+                .andExpect(content().json("{\"data\":{\"providers\":[\"APPLE\",\"GOOGLE\"],\"isAccountFeatureEnabled\":false}}"));
+
+        when(firebaseAdminGateway.isKakaoLoginConfigured()).thenReturn(true);
+        systemConfigService.update(ConfigKey.ACCOUNT_FEATURES_ENABLED, "true", "test", "open");
         JsonNode iosProviders = readData(mockMvc.perform(get("/api/v1/auth/providers").param("platform", "IOS")));
         ContractShapes.assertSameShape(iosProviders, readContract("auth-providers.json"));
-        assertThat(iosProviders.path("providers").toString()).isEqualTo("[\"APPLE\",\"GOOGLE\"]");
+        assertThat(iosProviders.path("providers").toString()).isEqualTo("[\"KAKAO\",\"APPLE\",\"GOOGLE\"]");
+        assertThat(iosProviders.path("isAccountFeatureEnabled").asBoolean()).isTrue();
         mockMvc.perform(get("/api/v1/auth/providers").param("platform", "ANDROID"))
-                .andExpect(content().json("{\"data\":{\"providers\":[\"GOOGLE\"]}}"));
+                .andExpect(content().json("{\"data\":{\"providers\":[\"KAKAO\",\"GOOGLE\"]}}"));
 
         systemConfigService.update(ConfigKey.AUTH_APPLE_ON_ANDROID_ENABLED, "true", "test", "apple on android");
+        systemConfigService.update(ConfigKey.AUTH_KAKAO_ENABLED, "false", "test", "kakao off");
 
         mockMvc.perform(get("/api/v1/auth/providers").param("platform", "ANDROID"))
                 .andExpect(content().json("{\"data\":{\"providers\":[\"APPLE\",\"GOOGLE\"]}}"));
+    }
+
+    @Test
+    void exchangesKakaoIdTokenForCustomTokenAndLimitsRate() throws Exception {
+        String body = "{\"idToken\":\"" + KakaoTestTokens.createToken("12345", Instant.now(), claims -> claims)
+                + "\",\"rawNonce\":\"" + KakaoTestTokens.NONCE + "\"}";
+        String path = "/api/v1/auth/kakao/firebase-token";
+        postJson(path, body).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.errorCode").value("AUTH_PROVIDER_DISABLED"));
+
+        when(firebaseAdminGateway.isKakaoLoginConfigured()).thenReturn(true);
+        when(firebaseAdminGateway.createKakaoCustomToken("12345")).thenReturn("firebase-custom-token");
+        JsonNode exchanged = readData(postJson(path, body));
+        ContractShapes.assertSameShape(exchanged, readContract("auth-kakao-firebase-token.json"));
+        assertThat(exchanged.path("customToken").asText()).isEqualTo("firebase-custom-token");
+        postJson(path, "{\"idToken\":\"nope\",\"rawNonce\":\"x\"}").andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("AUTH_PROVIDER_TOKEN_INVALID"));
+
+        // 접속 주소당 1분 30번 (프록시가 넣은 주소 기준)
+        for (int requestCount = 0; requestCount < 30; requestCount++) {
+            mockMvc.perform(post(path).header("X-Forwarded-For", "203.0.113.7, 10.0.0.1")
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
+        }
+        mockMvc.perform(post(path).header("X-Forwarded-For", "203.0.113.7")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.errorCode").value("AUTH_RATE_LIMITED"));
     }
 
     @Test
@@ -223,16 +272,14 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
     }
 
     @Test
-    void signInMergesDeviceStateMovesLikesAndLinksPushDevice() throws Exception {
+    void signInMergesDeviceStateAndLinksPushDevice() throws Exception {
         String uid = "uid-" + UUID.randomUUID();
-        String installationId = UUID.randomUUID().toString();
         String pushToken = "ExponentPushToken[account-" + UUID.randomUUID() + "]";
         pushDeviceRepository.save(PushDevice.create(pushToken, PushPlatform.IOS, EnumSet.of(AlertCategory.KEV)));
-        putJson("/api/v1/articles/" + firstArticle.getId() + "/like", "{\"installationId\":\"" + installationId + "\"}");
 
         // 첫 기기: 새 계정 (모르는 code·없는 기사는 빠짐)
         JsonNode firstSignIn = readData(withToken(post("/api/v1/auth/sign-in").contentType(MediaType.APPLICATION_JSON)
-                .content(signInBody(installationId, pushToken, "[\"fortinet\",\"not-in-catalog\"]", "IMMEDIATE", "07:30",
+                .content(signInBody(pushToken, "[\"fortinet\",\"not-in-catalog\"]", "IMMEDIATE", "07:30",
                         "[{\"articleId\":" + firstArticle.getId() + ",\"savedAt\":\"2026-11-30T01:00:00Z\"},{\"articleId\":999999999}]",
                         "[" + firstArticle.getId() + "]")), uid, "google.com"));
 
@@ -244,17 +291,13 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         assertThat(firstSignIn.at("/mergedState/savedArticles").size()).isEqualTo(1);
         assertThat(firstSignIn.at("/mergedState/savedArticles/0/savedAt").asText()).isEqualTo("2026-11-30T01:00:00Z");
         long accountId = firstSignIn.path("account").path("id").asLong();
-        assertThat(jdbcTemplate.queryForObject("select count(*) from article_like where account_id = ?", Long.class, accountId))
-                .isEqualTo(1L);
-        assertThat(jdbcTemplate.queryForObject("select count(*) from article_like where installation_id_hash is not null",
-                Long.class)).isZero();
         assertThat(pushDeviceRepository.findByPushToken(pushToken).orElseThrow().getAccountId()).isEqualTo(accountId);
         // 이메일 클레임은 저장하지 않음
         assertThat(jdbcTemplate.queryForObject("select count(*) from account where firebase_uid = ?", Long.class, uid)).isEqualTo(1L);
 
         // 둘째 기기: 쓰던 계정 (관심 기술·저장·읽음 합집합, 받는 방식은 계정 값)
         JsonNode secondSignIn = readData(withToken(post("/api/v1/auth/sign-in").contentType(MediaType.APPLICATION_JSON)
-                .content(signInBody(UUID.randomUUID().toString(), null, "[]", "DIGEST", "09:00",
+                .content(signInBody(null, "[]", "DIGEST", "09:00",
                         "[{\"articleId\":" + secondArticle.getId() + ",\"savedAt\":\"2026-12-01T01:00:00Z\"}]",
                         "[" + secondArticle.getId() + "]")), uid, "apple.com"));
         assertThat(secondSignIn.path("account").path("isNewAccount").asBoolean()).isFalse();
@@ -268,6 +311,32 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         apiUsageFlushService.flush();
         assertThat(jdbcTemplate.queryForList("select usage_group from api_usage_daily order by usage_group", String.class))
                 .contains("ACCOUNT_SIGN_IN", "ACCOUNT_SIGN_UP");
+    }
+
+    @Test
+    void signInWithoutDeviceStateAsksOnceAndMergeOrDeclineAnswers() throws Exception {
+        String uid = "uid-" + UUID.randomUUID();
+        String signInOnly = "{\"platform\":\"IOS\"}";
+        JsonNode firstSignIn = readData(withToken(post("/api/v1/auth/sign-in").contentType(MediaType.APPLICATION_JSON)
+                .content(signInOnly), uid, "google.com"));
+        assertThat(firstSignIn.path("account").path("isDeviceStateMergeAnswered").asBoolean()).isFalse();
+
+        // 옮기기: 빈 계정이라 받는 방식은 기기 값
+        withToken(post("/api/v1/me/device-state-merge").contentType(MediaType.APPLICATION_JSON).content("""
+                {"interests":{"productCodes":["fortinet"],"fieldCodes":[],"ecosystemCodes":[]},
+                 "digest":{"deliveryMode":"IMMEDIATE","digestTime":"07:30"},"savedArticles":[],"readArticleIds":[]}
+                """), uid, "google.com")
+                .andExpect(jsonPath("$.data.interests.productCodes[0]").value("fortinet"))
+                .andExpect(jsonPath("$.data.digest.deliveryMode").value("IMMEDIATE"));
+        assertThat(readData(withToken(post("/api/v1/auth/sign-in").contentType(MediaType.APPLICATION_JSON).content(signInOnly),
+                uid, "google.com")).path("account").path("isDeviceStateMergeAnswered").asBoolean()).isTrue();
+
+        // 옮기지 않기: 본문 없이 응답만 표시
+        String declinedUid = "uid-" + UUID.randomUUID();
+        withToken(post("/api/v1/auth/sign-in").contentType(MediaType.APPLICATION_JSON).content(signInOnly), declinedUid, "google.com");
+        withToken(post("/api/v1/me/device-state-merge"), declinedUid, "google.com")
+                .andExpect(jsonPath("$.data.interests.productCodes").isEmpty());
+        assertThat(accountRepository.findByFirebaseUid(declinedUid).orElseThrow().isDeviceStateMergeAnswered()).isTrue();
     }
 
     @Test
@@ -362,9 +431,11 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         PushDevice pushDevice = PushDevice.create(pushToken, PushPlatform.IOS, EnumSet.of(AlertCategory.KEV));
         pushDevice.linkAccount(accountId);
         pushDeviceRepository.save(pushDevice);
+        withToken(put("/api/v1/me/interests").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"productCodes\":[\"fortinet\"],\"fieldCodes\":[],\"ecosystemCodes\":[]}"), uid, "google.com");
         withToken(put("/api/v1/me/saved-articles/" + firstArticle.getId()), uid, "google.com");
-        withToken(put("/api/v1/articles/" + firstArticle.getId() + "/like").contentType(MediaType.APPLICATION_JSON).content("{}"),
-                uid, "google.com").andExpect(jsonPath("$.data.likeCount").value(1));
+        withToken(put("/api/v1/articles/" + firstArticle.getId() + "/like"), uid, "google.com")
+                .andExpect(jsonPath("$.data.likeCount").value(1));
 
         withToken(delete("/api/v1/me"), uid, "google.com").andExpect(status().isNoContent());
         withToken(delete("/api/v1/me"), uid, "google.com").andExpect(status().isNoContent());
@@ -376,7 +447,49 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         }
         assertThat(jdbcTemplate.queryForObject("select count(*) from article_like", Long.class)).isZero();
         assertThat(pushDeviceRepository.findByPushToken(pushToken).orElseThrow().getAccountId()).isNull();
+        assertThat(jdbcTemplate.queryForList("select code from push_device_interest i join push_device d on d.id = i.push_device_id"
+                + " where d.push_token = ?", String.class, pushToken)).containsExactly("fortinet");
         withToken(get("/api/v1/me/state"), uid, "google.com").andExpect(jsonPath("$.errorCode").value("ACCOUNT_NOT_FOUND"));
+        // Firebase 사용자는 서버가 지움 (두 번째 요청은 계정이 없어도 다시 확인)
+        verify(firebaseAdminGateway, times(2)).deleteUser(uid);
+        assertThat(jdbcTemplate.queryForObject("select count(*) from provider_cleanup_failure", Long.class)).isZero();
+    }
+
+    @Test
+    void keepsFailedProviderCleanupForAdminRetry() throws Exception {
+        String uid = signInNewAccount();
+        long accountId = accountRepository.findByFirebaseUid(uid).orElseThrow().getId();
+        doThrow(new IllegalStateException("down")).when(firebaseAdminGateway).deleteUser(uid);
+
+        mockMvc.perform(post("/admin/accounts/" + accountId + "/delete").param("reason", "이메일 삭제 요청")
+                        .with(user(ADMIN_USERNAME).roles("ADMIN")).with(csrf()))
+                .andExpect(flash().attribute("remainingFirebaseUid", uid));
+        verify(firebaseAdminGateway, times(3)).deleteUser(uid);
+        assertThat(accountRepository.findById(accountId)).isEmpty();
+        long failureId = jdbcTemplate.queryForObject("select id from provider_cleanup_failure where firebase_uid = ?", Long.class, uid);
+        getAsAdmin("/admin/accounts").andExpect(content().string(containsString(uid)))
+                .andExpect(content().string(containsString("Firebase 사용자 삭제")));
+
+        doNothing().when(firebaseAdminGateway).deleteUser(uid);
+        mockMvc.perform(post("/admin/accounts/cleanup-failures/" + failureId + "/retry")
+                .with(user(ADMIN_USERNAME).roles("ADMIN")).with(csrf())).andExpect(status().is3xxRedirection());
+        assertThat(jdbcTemplate.queryForObject("select count(*) from provider_cleanup_failure", Long.class)).isZero();
+    }
+
+    @Test
+    void recordsPendingKakaoUnlinkWhenKakaoAccountIsDeleted() throws Exception {
+        String uid = "kakao:" + System.nanoTime();
+        String token = FirebaseTestTokens.createToken(uid, "custom", Instant.now().truncatedTo(ChronoUnit.SECONDS),
+                claims -> claims.claim("provider", "KAKAO"));
+        mockMvc.perform(post("/api/v1/auth/sign-in").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"platform\":\"IOS\"}"))
+                .andExpect(jsonPath("$.data.account.provider").value("KAKAO"));
+
+        mockMvc.perform(delete("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        assertThat(jdbcTemplate.queryForList("select task from provider_cleanup_failure where firebase_uid = ?", String.class, uid))
+                .containsExactly("KAKAO_UNLINK");
     }
 
     @Test
@@ -405,7 +518,7 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         long accountId = accountRepository.findByFirebaseUid(uid).orElseThrow().getId();
         String today = LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString();
         postJson("/api/v1/app-opens", "{\"firstOpenedOn\":\"" + today + "\",\"platform\":\"ANDROID\"}");
-        putJson("/api/v1/articles/" + firstArticle.getId() + "/like", "{\"installationId\":\"" + UUID.randomUUID() + "\"}");
+        withToken(put("/api/v1/articles/" + firstArticle.getId() + "/like"), uid, "google.com");
 
         getAsAdmin("/admin/retention").andExpect(content().string(containsString(toCohortWeekStart(today) + " 주")))
                 .andExpect(content().string(containsString("/admin/briefings/" + firstArticle.getId())));
@@ -419,13 +532,14 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin/accounts/999999999").andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("flashError", containsString("ACCOUNT_NOT_FOUND")));
 
-        // 사유 없으면 거부, 있으면 삭제 + uid 안내 + 감사 기록
+        // 사유 없으면 거부, 있으면 삭제 + Firebase 사용자 삭제 + 감사 기록
         mockMvc.perform(post("/admin/accounts/" + accountId + "/delete").with(user(ADMIN_USERNAME).roles("ADMIN")).with(csrf()))
                 .andExpect(flash().attribute("flashError", containsString("INVALID_REQUEST")));
         mockMvc.perform(post("/admin/accounts/" + accountId + "/delete").param("reason", "이메일 삭제 요청")
                         .with(user(ADMIN_USERNAME).roles("ADMIN")).with(csrf()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(flash().attribute("deletedFirebaseUid", uid));
+                .andExpect(flash().attribute("remainingFirebaseUid", (Object) null));
+        verify(firebaseAdminGateway).deleteUser(uid);
         assertThat(accountRepository.findById(accountId)).isEmpty();
         assertThat(adminAuditLogRepository.findAll()).anySatisfy(auditLog -> {
             assertThat(auditLog.getAction()).isEqualTo(AdminAuditAction.ACCOUNT_DELETE);
@@ -436,18 +550,18 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
     private String signInNewAccount() throws Exception {
         String uid = "uid-" + UUID.randomUUID();
         withToken(post("/api/v1/auth/sign-in").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"installationId\":\"" + UUID.randomUUID() + "\",\"platform\":\"IOS\",\"pushToken\":null,\"deviceState\":{}}"),
+                .content("{\"platform\":\"IOS\",\"pushToken\":null,\"deviceState\":{}}"),
                 uid, "google.com").andExpect(status().isOk());
         return uid;
     }
 
-    private static String signInBody(String installationId, String pushToken, String productCodes, String deliveryMode,
+    private static String signInBody(String pushToken, String productCodes, String deliveryMode,
                                      String digestTime, String savedArticles, String readArticleIds) {
         return """
-                {"installationId":"%s","platform":"IOS","pushToken":%s,
+                {"platform":"IOS","pushToken":%s,
                  "deviceState":{"interests":{"productCodes":%s,"fieldCodes":["network"],"ecosystemCodes":[]},
                  "digest":{"deliveryMode":"%s","digestTime":"%s"},"savedArticles":%s,"readArticleIds":%s}}
-                """.formatted(installationId, pushToken == null ? "null" : "\"" + pushToken + "\"", productCodes,
+                """.formatted(pushToken == null ? "null" : "\"" + pushToken + "\"", productCodes,
                 deliveryMode, digestTime, savedArticles, readArticleIds);
     }
 

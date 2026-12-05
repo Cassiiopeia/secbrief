@@ -20,7 +20,7 @@ import kr.suhsaechan.secbrief.web.support.FirebaseTestTokens;
 import org.junit.jupiter.api.Test;
 
 /**
- * Firebase ID 토큰 검증 (#127): 테스트 RSA 키로 서명한 JWT — 정상(Google·Apple), 서명·알고리즘·iss·aud·exp·iat·auth_time·sub·공급자 틀림, 프로젝트 ID 없음
+ * Firebase ID 토큰 검증 (#127): 테스트 RSA 키로 서명한 JWT — 정상(Google·Apple), 서명·알고리즘·iss·aud·exp·iat·auth_time·sub·공급자 틀림, 카카오 커스텀 토큰, 프로젝트 ID 없음
  */
 class FirebaseIdTokenVerifierTest {
 
@@ -36,6 +36,16 @@ class FirebaseIdTokenVerifierTest {
                 .isEqualTo(new SignedInUser(UID, AccountProvider.GOOGLE));
         assertThat(verifier.verify(FirebaseTestTokens.createToken(UID, "apple.com", NOW)))
                 .isEqualTo(new SignedInUser(UID, AccountProvider.APPLE));
+    }
+
+    @Test
+    void acceptsOnlyKakaoCustomTokensMadeByThisServer() {
+        assertThat(verifier.verify(FirebaseTestTokens.createToken("kakao:12345", "custom", NOW,
+                claims -> claims.claim("provider", "KAKAO"))))
+                .isEqualTo(new SignedInUser("kakao:12345", AccountProvider.KAKAO));
+        // provider 클레임 없음, kakao: 접두 아닌 uid
+        assertNotSupported(FirebaseTestTokens.createToken("kakao:12345", "custom", NOW));
+        assertNotSupported(FirebaseTestTokens.createToken(UID, "custom", NOW, claims -> claims.claim("provider", "KAKAO")));
     }
 
     @Test
@@ -85,6 +95,12 @@ class FirebaseIdTokenVerifierTest {
                         exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.AUTH_TOKEN_INVALID));
     }
 
+    private void assertNotSupported(String token) {
+        assertThatThrownBy(() -> verifier.verify(token))
+                .isInstanceOfSatisfying(CustomException.class,
+                        exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.AUTH_PROVIDER_NOT_SUPPORTED));
+    }
+
     private void assertInvalid(String token) {
         assertThatThrownBy(() -> verifier.verify(token))
                 .isInstanceOfSatisfying(CustomException.class,
@@ -97,7 +113,7 @@ class FirebaseIdTokenVerifierTest {
 
     private static FirebaseIdTokenVerifier createVerifier(String projectId) {
         return new FirebaseIdTokenVerifier(FirebaseTestTokens.jwkSource(),
-                new FirebaseAuthProperties(projectId, "https://example.invalid/jwks", 60),
+                new FirebaseAuthProperties(projectId, "https://example.invalid/jwks", 60, ""),
                 new ApiUsageCounter(CLOCK), CLOCK);
     }
 }

@@ -45,7 +45,7 @@
             data-confirm-message="저장한 소식, 관심 기술, 읽은 기록, 좋아요를 서버에서 바로 지워요. 되돌릴 수 없어요.">
         <div id="accountDeleteTitle">
           <div th:replace="~{admin/fragments/admin-ui :: cardHeader('계정 삭제',
-               '서버 데이터를 지운 뒤 Firebase uid 를 보여 줘요. Firebase 사용자는 콘솔에서 지워 주세요. 사유는 관리자 기록에 남아요.')}"></div>
+               '서버 데이터를 지운 뒤 Firebase 사용자도 지워요. 실패하면 목록에 남아 다시 시도할 수 있어요. 사유는 관리자 기록에 남아요.')}"></div>
         </div>
         <label class="flex flex-col gap-1">
           <span class="text-sm font-medium">사유</span>

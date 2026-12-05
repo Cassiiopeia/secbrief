@@ -2,7 +2,8 @@
   "account": {
     "id": 31,
     "provider": "GOOGLE",
-    "isNewAccount": true
+    "isNewAccount": true,
+    "isDeviceStateMergeAnswered": true
   },
   "mergedState": {
     "interests": {
