@@ -155,6 +155,56 @@ def write_runtime_export_options(src: Path, dst: Path) -> Path:
     with open(dst, "wb") as f:
         plistlib.dump(data, f)
     return dst
+def development_team_override(export_options: Path) -> list[str]:
+    """ExportOptions.plist teamID > xcodebuild DEVELOPMENT_TEAM (secbrief #306)
+    Swift Package resource bundle targets have no team of their own, so manual signing fails without it.
+    Unreadable plist or no teamID > no override (export reports that file itself)
+    """
+    try:
+        with open(export_options, "rb") as f:
+            team = plistlib.load(f).get("teamID")
+    except (OSError, plistlib.InvalidFileException, ExpatError, ValueError, AttributeError):
+        return []
+    return [f"DEVELOPMENT_TEAM={team.strip()}"] if isinstance(team, str) and team.strip() else []
+
+
+_BUILD_SETTINGS_BLOCK = re.compile(r"(buildSettings = \{\n)(.*?)(\n\t\t\t\};)", re.DOTALL)
+_PROFILE_LINE = re.compile(r"^\t*\"?PROVISIONING_PROFILE_SPECIFIER(\[[^\]]*\])?\"? = .*;\n?", re.MULTILINE)
+
+
+def assign_profile_to_app_targets(profile_name: str, export_options: Path, pbxproj: Path) -> bool:
+    """Write PROVISIONING_PROFILE_SPECIFIER only into targets whose bundle id is listed in ExportOptions.plist (secbrief #306)
+    A command-line override also hits Swift Package targets, which reject provisioning profiles.
+    False (nothing written) when the bundle ids or the project cannot be read, or no target matches
+    """
+    try:
+        with open(export_options, "rb") as f:
+            bundle_ids = list(plistlib.load(f).get("provisioningProfiles", {}))
+        project = pbxproj.read_text(encoding="utf-8")
+    except (OSError, plistlib.InvalidFileException, ExpatError, ValueError, AttributeError, TypeError):
+        return False
+    if len(bundle_ids) != 1:
+        return False
+    app_id_line = re.compile(rf'PRODUCT_BUNDLE_IDENTIFIER = "?{re.escape(bundle_ids[0])}"?;')
+    quoted = profile_name.strip().replace("\\", "\\\\").replace('"', '\\"')
+    assigned = 0
+
+    def rewrite(block: re.Match) -> str:
+        nonlocal assigned
+        body = block.group(2) + "\n"
+        if not app_id_line.search(body):
+            return block.group(0)
+        assigned += 1
+        body = _PROFILE_LINE.sub("", body)
+        return f'{block.group(1)}\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{quoted}";\n{body.rstrip(chr(10))}{block.group(3)}'
+
+    rewritten = _BUILD_SETTINGS_BLOCK.sub(rewrite, project)
+    if not assigned:
+        return False
+    pbxproj.write_text(rewritten, encoding="utf-8")
+    return True
+
+
 # Value that keeps each target's own setting from project.pbxproj
 _INHERITED_BUILD_SETTING = "$(inherited)"
 def provisioning_profile_override(profile_name: str, export_options: Path) -> tuple[list[str], str]:
