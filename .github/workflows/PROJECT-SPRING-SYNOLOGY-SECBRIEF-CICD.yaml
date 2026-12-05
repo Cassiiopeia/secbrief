@@ -255,7 +255,7 @@ jobs:
             HEALTH_URL="http://127.0.0.1:${CONTAINER_INTERNAL_PORT}${HEALTHCHECK_PATH}"
             HEALTH_CMD="[ -f /tmp/.pops-drain ] && exit 1; wget -q -O /dev/null ${HEALTH_URL}"
 
-            # 서버가 믿는 프록시 대역(application.yml server.tomcat.remoteip.internal-proxies, 172.16/12) 확인용
+            # 서버가 믿는 프록시 대역(application.yml server.tomcat.remoteip.internal-proxies, 172.16/12·192.168.32.0/20) 확인용
             echo "🌐 ${TRAEFIK_NETWORK} 대역: $(SUDO docker network inspect "${TRAEFIK_NETWORK}" --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}' 2>/dev/null || echo 확인 실패)"
 
             echo "🐳 새 컨테이너 기동: ${NEW_NAME}"

@@ -3,6 +3,7 @@ package kr.suhsaechan.secbrief.web.auth;
 import java.time.Clock;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
+import kr.suhsaechan.secbrief.common.ratelimit.ClientAddressLogText;
 import kr.suhsaechan.secbrief.common.ratelimit.MinuteWindowRateLimit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -25,7 +26,8 @@ public class PushDeviceUnlinkRateLimiter {
 
     public void requireAllowed(String clientAddress) {
         rateLimit.countAndFindExceededLimit(clientAddress).ifPresent(exceededLimit -> {
-            log.info("[push device unlink] rejected 429 : limit={}", exceededLimit);
+            log.info("[push device unlink] rejected 429 : limit={}, client={}", exceededLimit,
+                    ClientAddressLogText.toLogText(clientAddress));
             throw new CustomException(ErrorCode.AUTH_RATE_LIMITED, exceededLimit);
         });
     }

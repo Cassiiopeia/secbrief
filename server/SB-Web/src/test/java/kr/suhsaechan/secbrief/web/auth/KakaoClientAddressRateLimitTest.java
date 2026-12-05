@@ -44,6 +44,13 @@ class KakaoClientAddressRateLimitTest extends PostgresContainerTestSupport {
     }
 
     @Test
+    void trustsProductionTraefikNetworkAsProxy() throws Exception {
+        assertThat(isLimitReached(attempt -> "198.51.100." + attempt + ", 203.0.113.60, 192.168.32.1")).isTrue();
+        // 운영 프록시 대역 뒤의 다른 주소는 따로 셈
+        assertThat(requestNonce("203.0.113.61, 192.168.47.254")).isNotEqualTo(TOO_MANY_REQUESTS);
+    }
+
+    @Test
     void limitsPushDeviceUnlinkPerClient() throws Exception {
         boolean isLimited = false;
         for (int attempt = 1; attempt <= ATTEMPT_COUNT && !isLimited; attempt++) {
