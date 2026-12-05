@@ -26,7 +26,7 @@ public class AccountSignOutService {
     public void signOut(SignedInUser signedInUser, SignOutRequest request) {
         Optional<Account> account = accountRepository.findByFirebaseUid(signedInUser.firebaseUid());
         Optional<PushDevice> pushDevice = request == null || request.pushToken() == null ? Optional.empty()
-                : pushDeviceRepository.findByPushToken(request.pushToken());
+                : pushDeviceRepository.findForUpdateByPushToken(request.pushToken());
         boolean isUnlinked = false;
         if (account.isPresent() && pushDevice.isPresent() && account.get().getId().equals(pushDevice.get().getAccountId())) {
             PushDevice linkedDevice = pushDevice.get();

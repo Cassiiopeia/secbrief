@@ -58,7 +58,8 @@ public enum ApiUsageGroup {
     ACCOUNT_APPLE_REVOKE_FAILED("Apple 연결 끊기 실패", ApiUsageKind.ACCOUNT),
     ACCOUNT_KAKAO_TOKEN_ISSUED("카카오 토큰 발급", ApiUsageKind.ACCOUNT),
     ACCOUNT_KAKAO_TOKEN_REJECTED("카카오 토큰 거부", ApiUsageKind.ACCOUNT),
-    ACCOUNT_PROVIDER_CLEANUP_FAILED("삭제 후처리 실패", ApiUsageKind.ACCOUNT);
+    ACCOUNT_PROVIDER_CLEANUP_FAILED("삭제 후처리 실패", ApiUsageKind.ACCOUNT),
+    PUSH_UNLINK_KEY_MISMATCH("기기 해제 키 불일치", ApiUsageKind.ACCOUNT);
 
     // 집계 대상 경로 앞부분 (그 밖의 경로는 세지 않음: 상태 확인 등)
     private static final String API_PATH_PREFIX = "/api/v1/";

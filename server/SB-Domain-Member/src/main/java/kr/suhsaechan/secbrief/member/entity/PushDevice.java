@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.member.entity;
 
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -203,6 +205,16 @@ public class PushDevice extends BaseEntity {
         return accountId != null && accountId == candidateAccountId;
     }
 
+    /** 로그인 토큰 없는 요청에는 읽기만 되는 기기 (계정에 연결됨: 설정 바꾸기·삭제 금지) */
+    public boolean isReadOnlyFor(Long signedInAccountId) {
+        return signedInAccountId == null && accountId != null;
+    }
+
+    /** 로그인한 계정이 아닌 다른 계정에 연결된 기기인지 (로그인 요청은 409) */
+    public boolean isLinkedToOtherThan(Long signedInAccountId) {
+        return signedInAccountId != null && !isLinkableTo(signedInAccountId);
+    }
+
     /** 계정 연결 (로그인, #127) */
     public void linkAccount(long accountId) {
         this.accountId = accountId;
@@ -226,7 +238,9 @@ public class PushDevice extends BaseEntity {
     }
 
     public boolean isUnlinkKeyHashMatched(String candidateHash) {
-        return unlinkKeyHash != null && unlinkKeyHash.equals(candidateHash);
+        // 비교 시간이 일치 길이에 따라 달라지지 않게
+        return unlinkKeyHash != null && MessageDigest.isEqual(unlinkKeyHash.getBytes(StandardCharsets.US_ASCII),
+                candidateHash.getBytes(StandardCharsets.US_ASCII));
     }
 
     public boolean isLinkedToAccount() {

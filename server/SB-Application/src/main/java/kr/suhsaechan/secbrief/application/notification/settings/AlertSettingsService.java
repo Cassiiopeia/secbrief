@@ -6,9 +6,8 @@ import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalog;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalogProvider;
 import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
+import kr.suhsaechan.secbrief.application.account.SignedInAccountFinder;
 import kr.suhsaechan.secbrief.application.account.SignedInUser;
-import kr.suhsaechan.secbrief.member.account.Account;
-import kr.suhsaechan.secbrief.member.account.AccountRepository;
 import kr.suhsaechan.secbrief.member.dto.InterestsRequest;
 import kr.suhsaechan.secbrief.member.dto.InterestsResponse;
 import kr.suhsaechan.secbrief.member.dto.PushDeviceRegisterRequest;
@@ -27,7 +26,7 @@ public class AlertSettingsService {
 
     private final PushDeviceService pushDeviceService;
     private final TagCatalogProvider tagCatalogProvider;
-    private final AccountRepository accountRepository;
+    private final SignedInAccountFinder signedInAccountFinder;
 
     public PushDeviceResponse register(PushDeviceRegisterRequest request) {
         return register(request, null);
@@ -41,13 +40,15 @@ public class AlertSettingsService {
         PushDeviceRegisterRequest sanitizedRequest = request.interests() == null
                 ? request
                 : request.withInterests(toKnownInterests(request.interests(), catalog));
-        Long signedInAccountId = signedInUser == null ? null
-                : accountRepository.findByFirebaseUid(signedInUser.firebaseUid()).map(Account::getId).orElse(null);
-        return toKnownInterestsResponse(pushDeviceService.register(sanitizedRequest, signedInAccountId), catalog);
+        return toKnownInterestsResponse(
+                pushDeviceService.register(sanitizedRequest, signedInAccountFinder.findAccountId(signedInUser)), catalog);
     }
 
     /** 저장 결과 > 관심 기술을 카탈로그에 있는 code 만 남긴 결과 (글자순, 나머지 값 그대로) */
     public static PushDeviceResponse toKnownInterestsResponse(PushDeviceResponse response, TagCatalog catalog) {
+        if (response.interests() == null) {
+            return response; // (읽기 전용 응답은 관심 기술 없음)
+        }
         InterestsResponse knownInterests = new InterestsResponse(
                 filterKnown(response.interests().productCodes(), CatalogTagKind.PRODUCT, catalog).stream().sorted().toList(),
                 filterKnown(response.interests().fieldCodes(), CatalogTagKind.FIELD, catalog).stream().sorted().toList(),

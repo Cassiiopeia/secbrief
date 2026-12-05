@@ -48,9 +48,9 @@ class PushDeviceInterestToggleServiceTest {
     void addsInterestToExistingDeviceAndKeepsOtherSettings() {
         PushDevice existingDevice = PushDevice.create(PUSH_TOKEN, PushPlatform.IOS, EnumSet.of(AlertCategory.KEV));
         existingDevice.updateInterests(new AlertInterests(Set.of("ivanti"), Set.of("network"), Set.of()));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
 
-        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", true));
+        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", true), null);
 
         assertThat(response.enabledAlertCategories()).containsExactly(AlertCategory.KEV);
         assertThat(response.interests()).isEqualTo(new InterestsResponse(List.of("fortinet", "ivanti"), List.of("network"), List.of()));
@@ -62,9 +62,9 @@ class PushDeviceInterestToggleServiceTest {
     void addingSameInterestTwiceIsIdempotent() {
         PushDevice existingDevice = PushDevice.create(PUSH_TOKEN, PushPlatform.IOS, EnumSet.noneOf(AlertCategory.class));
         existingDevice.updateInterests(new AlertInterests(Set.of("fortinet"), Set.of(), Set.of()));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
 
-        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", true));
+        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", true), null);
 
         assertThat(response.interests().productCodes()).containsExactly("fortinet");
         assertThat(existingDevice.getInterests()).hasSize(1);
@@ -72,9 +72,9 @@ class PushDeviceInterestToggleServiceTest {
 
     @Test
     void createsDeviceWithOneInterestWhenMissing() {
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
 
-        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.ECOSYSTEM, "npm", true));
+        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.ECOSYSTEM, "npm", true), null);
 
         ArgumentCaptor<PushDevice> savedDevice = ArgumentCaptor.forClass(PushDevice.class);
         verify(pushDeviceRepository).saveAndFlush(savedDevice.capture());
@@ -89,12 +89,12 @@ class PushDeviceInterestToggleServiceTest {
     @Test
     void retriesOnceWhenConcurrentFirstCreationCollides() {
         PushDevice createdByOtherRequest = PushDevice.create(PUSH_TOKEN, PushPlatform.ANDROID, EnumSet.noneOf(AlertCategory.class));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN))
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN))
                 .willReturn(Optional.empty())
                 .willReturn(Optional.of(createdByOtherRequest));
         given(pushDeviceRepository.saveAndFlush(any())).willThrow(new DataIntegrityViolationException("duplicate push_token"));
 
-        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", true));
+        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", true), null);
 
         assertThat(response.interests().productCodes()).containsExactly("fortinet");
     }
@@ -103,9 +103,9 @@ class PushDeviceInterestToggleServiceTest {
     void removesInterestAndKeepsOthers() {
         PushDevice existingDevice = PushDevice.create(PUSH_TOKEN, PushPlatform.ANDROID, EnumSet.noneOf(AlertCategory.class));
         existingDevice.updateInterests(new AlertInterests(Set.of("fortinet", "ivanti"), Set.of(), Set.of()));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
 
-        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", false));
+        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", false), null);
 
         assertThat(response.interests().productCodes()).containsExactly("ivanti");
         verify(pushDeviceRepository, never()).delete(any());
@@ -117,9 +117,9 @@ class PushDeviceInterestToggleServiceTest {
         existingDevice.updateInterests(new AlertInterests(Set.of(), Set.of("network"), Set.of()));
         existingDevice.updateQuietHours(new QuietHours(true, LocalTime.of(23, 0), LocalTime.of(6, 0), TIME_ZONE));
         existingDevice.updateDigestSettings(AlertDeliveryMode.IMMEDIATE, LocalTime.of(7, 30));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
 
-        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.FIELD, "network", false));
+        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.FIELD, "network", false), null);
 
         verify(pushDeviceRepository).delete(existingDevice);
         assertThat(response.enabledAlertCategories()).isEmpty();
@@ -132,9 +132,9 @@ class PushDeviceInterestToggleServiceTest {
     void keepsDeviceWithEnabledCategoriesWhenLastInterestIsRemoved() {
         PushDevice existingDevice = PushDevice.create(PUSH_TOKEN, PushPlatform.IOS, EnumSet.of(AlertCategory.KISA_URGENT));
         existingDevice.updateInterests(new AlertInterests(Set.of("fortinet"), Set.of(), Set.of()));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
 
-        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", false));
+        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", false), null);
 
         verify(pushDeviceRepository, never()).delete(any());
         assertThat(response.enabledAlertCategories()).containsExactly(AlertCategory.KISA_URGENT);
@@ -143,9 +143,9 @@ class PushDeviceInterestToggleServiceTest {
 
     @Test
     void removingForUnknownDeviceReturnsDefaultsWithoutCreating() {
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
 
-        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", false));
+        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "fortinet", false), null);
 
         verify(pushDeviceRepository, never()).saveAndFlush(any());
         verify(pushDeviceRepository, never()).save(any());
@@ -157,9 +157,9 @@ class PushDeviceInterestToggleServiceTest {
     void removingUnknownCodeKeepsOtherInterests() {
         PushDevice existingDevice = PushDevice.create(PUSH_TOKEN, PushPlatform.ANDROID, EnumSet.noneOf(AlertCategory.class));
         existingDevice.updateInterests(new AlertInterests(Set.of("fortinet"), Set.of(), Set.of()));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
 
-        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "removed-product", false));
+        PushDeviceResponse response = toggleService.toggleInterest(toggle(InterestKind.PRODUCT, "removed-product", false), null);
 
         assertThat(response.interests().productCodes()).containsExactly("fortinet");
         verify(pushDeviceRepository, never()).delete(any());

@@ -168,7 +168,6 @@ public enum ErrorCode {
     AUTH_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "잠시 뒤 다시 시도해 주세요."),
     PROVIDER_CLEANUP_FAILURE_NOT_FOUND(HttpStatus.NOT_FOUND, "다시 시도할 항목이 없어요. 화면을 새로 고쳐 주세요."),
     PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT(HttpStatus.CONFLICT, "이 기기는 다른 계정에 연결돼 있어요. 그 계정에서 로그아웃하면 쓸 수 있어요."),
-    PUSH_DEVICE_UNLINK_KEY_INVALID(HttpStatus.FORBIDDEN, "이 기기의 연결 해제 정보가 맞지 않아요."),
     SAVED_ARTICLE_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "저장은 300개까지 할 수 있어요. 오래된 소식을 풀어 주세요."),
     REACTION_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "잠시 뒤 다시 눌러 주세요."),
     ARTICLE_NOT_FOUND(HttpStatus.NOT_FOUND, "찾는 소식이 없어요. 목록을 새로 고쳐 주세요."),

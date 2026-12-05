@@ -14,6 +14,11 @@ public record PushDeviceResponse(List<AlertCategory> enabledAlertCategories, Qui
                                  InterestsResponse interests, DigestSettingsResponse digest,
                                  @JsonInclude(JsonInclude.Include.NON_NULL) String unlinkKey) {
 
+    /** 계정 연결 기기에 로그인 토큰 없이 온 요청: 기기의 알림 종류·방해 금지 시간만 (계정 값은 주지 않음, 앱은 가진 값 유지) */
+    public static PushDeviceResponse readOnly(List<AlertCategory> enabledAlertCategories, QuietHoursResponse quietHours) {
+        return new PushDeviceResponse(enabledAlertCategories, quietHours, null, null);
+    }
+
     /** 해제 키를 내주지 않는 결과 */
     public PushDeviceResponse(List<AlertCategory> enabledAlertCategories, QuietHoursResponse quietHours,
                               InterestsResponse interests, DigestSettingsResponse digest) {

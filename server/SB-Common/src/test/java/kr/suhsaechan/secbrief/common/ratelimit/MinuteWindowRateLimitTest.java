@@ -1,5 +1,6 @@
 package kr.suhsaechan.secbrief.common.ratelimit;
 
+import java.time.ZoneId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
@@ -24,6 +25,35 @@ class MinuteWindowRateLimitTest {
         assertThat(rateLimit.countAndFindExceededLimit("noisy")).contains("key minute");
         assertThat(rateLimit.countAndFindExceededLimit("quiet")).isEmpty();
         assertThat(rateLimit.countAndFindExceededLimit("late")).contains("global minute");
+    }
+
+    @Test
+    void doesNotTrackNewKeysAfterGlobalLimitAndDropsKeysEveryMinute() {
+        Instant[] now = {CLOCK.instant()};
+        MinuteWindowRateLimit rateLimit = new MinuteWindowRateLimit(5, 3, new Clock() {
+            @Override
+            public ZoneId getZone() {
+                return ZoneOffset.UTC;
+            }
+
+            @Override
+            public Clock withZone(ZoneId zone) {
+                return this;
+            }
+
+            @Override
+            public Instant instant() {
+                return now[0];
+            }
+        });
+        for (int keyNumber = 0; keyNumber < 100; keyNumber++) {
+            rateLimit.countAndFindExceededLimit("key-" + keyNumber);
+        }
+        assertThat(rateLimit.trackedKeyCount()).isEqualTo(3);
+
+        now[0] = now[0].plusSeconds(60);
+        assertThat(rateLimit.countAndFindExceededLimit("next")).isEmpty();
+        assertThat(rateLimit.trackedKeyCount()).isEqualTo(1);
     }
 
     @Test

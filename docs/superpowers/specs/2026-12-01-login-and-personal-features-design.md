@@ -249,7 +249,7 @@ alter table account add column is_followed_story_alert_enabled boolean not null 
 | **`POST /api/v1/auth/kakao/nonce`** | 없음 | - | `{"nonce":"…","expiresInSeconds":600}` |
 | **`POST /api/v1/auth/kakao/firebase-token`** | 없음 | `{"idToken":"…","rawNonce":"…"}` | `{"customToken":"…"}` |
 | `POST /api/v1/auth/sign-in` | Firebase ID 토큰 | v1 에서 `deviceState` 를 **선택**으로 | v1 + `account.provider` 에 `KAKAO`, `account.isDeviceStateMergeAnswered` |
-| `POST /api/v1/push-devices/unlink` | 없음 (해제 키) | `{"pushToken":"…","unlinkKey":"…"}` | 204. 키가 다르면 403 `PUSH_DEVICE_UNLINK_KEY_INVALID`. 해제 키는 연결할 때(`sign-in`·로그인 상태 `PUT /push-devices` 응답 `unlinkKey`) 발급, 다른 계정 연결 기기의 로그인 등록은 409 |
+| `POST /api/v1/push-devices/unlink` | 없음 (해제 키) | `{"pushToken":"…","unlinkKey":"…"}` | 늘 204 (틀린 키·연결 없음 포함, 불일치는 로그·집계). 계정 연결 기기의 비로그인 설정 요청은 읽기 전용. 해제 키는 연결할 때(`sign-in`·로그인 상태 `PUT /push-devices` 응답 `unlinkKey`) 발급, 다른 계정 연결 기기의 로그인 등록은 409 |
 | `POST /api/v1/me/device-state-merge` | 필수 | v1 `deviceState` | v1 `mergedState` |
 | `GET /api/v1/me/state` | 필수 | - | v1 + `"counts":{"saved":3,"liked":5,"followed":2,"followedWithNews":1}`, `"isFollowedStoryAlertEnabled":true` |
 | `PUT·DELETE /api/v1/articles/{id}/like` | **필수** (v1 은 선택) | 본문 없음 | `{"articleId":12,"isLiked":true,"likeCount":13}` |

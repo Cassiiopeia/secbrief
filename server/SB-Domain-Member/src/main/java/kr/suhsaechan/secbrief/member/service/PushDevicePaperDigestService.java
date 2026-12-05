@@ -42,23 +42,33 @@ public class PushDevicePaperDigestService {
     /**
      * 설정 저장 > 저장된 설정 (같은 토큰이 동시에 처음 들어오면 유일 제약 위반 > 한 번 다시)
      * visibleTopicCodes: 요청 분야 중 보이는 분야만 (응용 계층이 거른 값), 모르는 시간대는 INVALID_TIME_ZONE
+     * 계정 연결 기기: 로그인 토큰 없으면 읽기만, 다른 계정이면 PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT (409), 행은 지우지 않음
      */
-    public PaperDigestSettingsResponse updatePaperDigest(PaperDigestSettingsRequest request, Set<String> visibleTopicCodes) {
+    public PaperDigestSettingsResponse updatePaperDigest(PaperDigestSettingsRequest request, Set<String> visibleTopicCodes,
+                                                         Long signedInAccountId) {
         if (request.timeZone() != null) {
             validateTimeZone(request.timeZone());
         }
         try {
-            return transactionTemplate.execute(status -> applyPaperDigest(request, visibleTopicCodes));
+            return transactionTemplate.execute(status -> applyPaperDigest(request, visibleTopicCodes, signedInAccountId));
         } catch (DataIntegrityViolationException exception) {
-            return transactionTemplate.execute(status -> applyPaperDigest(request, visibleTopicCodes));
+            return transactionTemplate.execute(status -> applyPaperDigest(request, visibleTopicCodes, signedInAccountId));
         }
     }
 
-    private PaperDigestSettingsResponse applyPaperDigest(PaperDigestSettingsRequest request, Set<String> visibleTopicCodes) {
+    private PaperDigestSettingsResponse applyPaperDigest(PaperDigestSettingsRequest request, Set<String> visibleTopicCodes,
+                                                         Long signedInAccountId) {
         DayOfWeek dayOfWeek = Optional.ofNullable(request.dayOfWeek()).orElse(PaperDigestSettings.DEFAULT_DAY_OF_WEEK);
         LocalTime deliveryTime = Optional.ofNullable(request.deliveryTime()).orElse(PaperDigestSettings.DEFAULT_DELIVERY_TIME);
         PaperDigestSettings requestedSettings = new PaperDigestSettings(request.cadence(), dayOfWeek, deliveryTime);
-        Optional<PushDevice> existingDevice = pushDeviceRepository.findByPushToken(request.pushToken());
+        Optional<PushDevice> existingDevice = pushDeviceRepository.findForUpdateByPushToken(request.pushToken());
+        if (existingDevice.filter(device -> device.isReadOnlyFor(signedInAccountId)).isPresent()) {
+            log.info("[push device] paper digest ignored : linked device without sign in");
+            return PaperDigestSettingsResponse.from(existingDevice.get());
+        }
+        if (existingDevice.filter(device -> device.isLinkedToOtherThan(signedInAccountId)).isPresent()) {
+            throw new CustomException(ErrorCode.PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT);
+        }
         // 끄는데 기기가 없으면 만들지 않음
         if (existingDevice.isEmpty() && !requestedSettings.isEnabled()) {
             return PaperDigestSettingsResponse.unregistered(visibleTopicCodes.stream().sorted().toList(), dayOfWeek,
@@ -75,7 +85,8 @@ public class PushDevicePaperDigestService {
         pushDevice.updatePaperDigest(requestedSettings, visibleTopicCodes);
         log.info("[push device] paper digest updated : platform={}, cadence={}, topics={}", request.platform(),
                 request.cadence(), visibleTopicCodes.size());
-        if (pushDevice.hasNoAlertSubscription()) {
+        // 계정 연결 기기는 관심 기술이 계정에 있어 남김
+        if (!pushDevice.isLinkedToAccount() && pushDevice.hasNoAlertSubscription()) {
             // 받을 알림이 없으면 행 삭제 (#119 규칙), 응답은 요청 값 그대로
             pushDeviceRepository.delete(pushDevice);
             return PaperDigestSettingsResponse.unregistered(visibleTopicCodes.stream().sorted().toList(), dayOfWeek,

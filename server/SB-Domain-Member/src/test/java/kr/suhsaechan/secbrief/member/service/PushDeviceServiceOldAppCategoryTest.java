@@ -35,7 +35,7 @@ class PushDeviceServiceOldAppCategoryTest {
     @Test
     void turnsOffCriticalCveWhenOldAppSendsAllThreeCategories() {
         PushDevice existingDevice = PushDevice.create(PUSH_TOKEN, PushPlatform.ANDROID, EnumSet.of(AlertCategory.KEV));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
 
         PushDeviceResponse response = pushDeviceService.register(
                 new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.ANDROID, ALL_DEVICE_TOGGLE_CATEGORIES));
@@ -47,7 +47,7 @@ class PushDeviceServiceOldAppCategoryTest {
 
     @Test
     void keepsCriticalCveWhenOldAppSendsOnlySomeCategories() {
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
 
         PushDeviceResponse response = pushDeviceService.register(new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.IOS,
                 EnumSet.of(AlertCategory.KEV, AlertCategory.CRITICAL_CVE)));
@@ -57,7 +57,7 @@ class PushDeviceServiceOldAppCategoryTest {
 
     @Test
     void keepsAllThreeCategoriesWhenNewAppSendsInterests() {
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
 
         PushDeviceResponse response = pushDeviceService.register(new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.IOS,
                 ALL_DEVICE_TOGGLE_CATEGORIES, null, new InterestsRequest(Set.of(), Set.of(), Set.of()), null));

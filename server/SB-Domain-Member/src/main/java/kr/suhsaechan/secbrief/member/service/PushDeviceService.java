@@ -66,6 +66,7 @@ public class PushDeviceService {
      * 기기 등록 + 로그인한 기기면 계정 연결 (#127, signedInAccountId 없으면 연결 그대로)
      * 계정이 연결된 기기는 요청의 관심 기술·받는 방식을 무시하고 계정 값을 돌려줌 (판정도 계정 값)
      * 다른 계정에 연결된 기기를 로그인 상태로 등록하면 PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT (409)
+     * 계정에 연결된 기기를 로그인 토큰 없이 등록하면 아무것도 바꾸지 않음 (읽기 전용 응답)
      */
     public PushDeviceResponse register(PushDeviceRegisterRequest request, Long signedInAccountId) {
         Optional<QuietHours> requestedQuietHours = Optional.ofNullable(request.quietHours())
@@ -125,9 +126,13 @@ public class PushDeviceService {
             // 이전 앱은 켤 때마다 이전 기본값(세 종류 전부)을 다시 보냄 > 그 밖의 고위험만 끔 (V0.9.1 과 같은 규칙, #124)
             enabledAlertCategories.remove(AlertCategory.CRITICAL_CVE);
         }
-        Optional<PushDevice> existingDevice = pushDeviceRepository.findByPushToken(request.pushToken());
+        Optional<PushDevice> existingDevice = pushDeviceRepository.findForUpdateByPushToken(request.pushToken());
+        // 연결 기기 + 로그인 토큰 없음: 읽기만
+        if (existingDevice.filter(device -> device.isReadOnlyFor(signedInAccountId)).isPresent()) {
+            return toReadOnlyResponse(existingDevice.get());
+        }
         // 로그인한 요청이 다른 계정에 연결된 기기를 가져가지 못하게 (계정 전환은 연결 해제 뒤 등록)
-        if (signedInAccountId != null && existingDevice.filter(device -> !device.isLinkableTo(signedInAccountId)).isPresent()) {
+        if (existingDevice.filter(device -> device.isLinkedToOtherThan(signedInAccountId)).isPresent()) {
             throw new CustomException(ErrorCode.PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT);
         }
         Long linkedAccountId = signedInAccountId != null
@@ -190,6 +195,12 @@ public class PushDeviceService {
         return new PushDeviceResponse(List.copyOf(enabledAlertCategories),
                 QuietHoursResponse.from(pushDevice.getQuietHours()), InterestsResponse.from(alertInterests), savedDigest,
                 issuedUnlinkKey);
+    }
+
+    static PushDeviceResponse toReadOnlyResponse(PushDevice pushDevice) {
+        log.info("[push device] write ignored : linked device without sign in, platform={}", pushDevice.getPlatform());
+        return PushDeviceResponse.readOnly(pushDevice.getEnabledAlertCategories().stream().sorted().toList(),
+                QuietHoursResponse.from(pushDevice.getQuietHours()));
     }
 
     private static DigestSettingsResponse toDigestResponse(Account account) {

@@ -44,7 +44,7 @@ class PushDeviceServiceUnregisterTest {
     @Test
     void keepsRequestedQuietHoursWhenEveryAlertIsTurnedOff() {
         PushDevice existingDevice = existingDeviceWithQuietHours(new QuietHours(true, LocalTime.of(23, 0), LocalTime.of(6, 0), TIME_ZONE));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
 
         PushDeviceResponse response = pushDeviceService.register(new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.IOS,
                 Set.of(), new QuietHoursRequest(true, LocalTime.of(21, 0), LocalTime.of(7, 0), TIME_ZONE)));
@@ -57,7 +57,7 @@ class PushDeviceServiceUnregisterTest {
     @Test
     void keepsDeletedDeviceQuietHoursForOldAppWithoutQuietHours() {
         PushDevice existingDevice = existingDeviceWithQuietHours(new QuietHours(false, LocalTime.of(21, 30), LocalTime.of(6, 30), TIME_ZONE));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
 
         PushDeviceResponse response = pushDeviceService.register(new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.ANDROID, Set.of()));
 
@@ -67,7 +67,7 @@ class PushDeviceServiceUnregisterTest {
 
     @Test
     void returnsDefaultQuietHoursWhenNothingIsKnown() {
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
 
         PushDeviceResponse response = pushDeviceService.register(new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.IOS, Set.of()));
 
@@ -78,7 +78,7 @@ class PushDeviceServiceUnregisterTest {
     void keepsRequestedDigestSettingsAndReturnsNoInterestsWhenEveryAlertIsTurnedOff() {
         PushDevice existingDevice = existingDeviceWithQuietHours(QuietHours.disabledByDefault());
         existingDevice.updateDigestSettings(AlertDeliveryMode.DIGEST, LocalTime.of(7, 30));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
 
         PushDeviceResponse response = pushDeviceService.register(new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.IOS,
                 Set.of(), new QuietHoursRequest(false, LocalTime.of(22, 0), LocalTime.of(8, 0), TIME_ZONE),
@@ -94,7 +94,7 @@ class PushDeviceServiceUnregisterTest {
     void keepsDeletedDeviceDigestSettingsForOldAppWithoutDigest() {
         PushDevice existingDevice = existingDeviceWithQuietHours(QuietHours.disabledByDefault());
         existingDevice.updateDigestSettings(AlertDeliveryMode.IMMEDIATE, LocalTime.of(7, 30));
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.of(existingDevice));
 
         PushDeviceResponse response = pushDeviceService.register(new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.ANDROID, Set.of()));
 
@@ -103,7 +103,7 @@ class PushDeviceServiceUnregisterTest {
 
     @Test
     void returnsDefaultDigestSettingsWhenNothingIsKnown() {
-        given(pushDeviceRepository.findByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
+        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
 
         PushDeviceResponse response = pushDeviceService.register(new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.IOS, Set.of()));
 

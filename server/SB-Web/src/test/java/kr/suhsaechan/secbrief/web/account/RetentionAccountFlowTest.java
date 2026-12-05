@@ -1,5 +1,11 @@
 package kr.suhsaechan.secbrief.web.account;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import kr.suhsaechan.secbrief.common.crypto.RandomSecret;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.CompletableFuture;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.doNothing;
@@ -99,6 +105,9 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
     // 서비스 계정 대신 (Firebase 로 나가는 통신 없음)
     @MockitoBean
     private FirebaseAdminGateway firebaseAdminGateway;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @Autowired
     private MockMvc mockMvc;
@@ -330,8 +339,9 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         assertThat(jdbcTemplate.queryForObject("select unlink_key_hash from push_device where push_token = ?", String.class, pushToken))
                 .isNotEqualTo(unlinkKey).hasSize(64);
 
-        postJson("/api/v1/push-devices/unlink", unlinkBody(pushToken, "wrong-key")).andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.errorCode").value("PUSH_DEVICE_UNLINK_KEY_INVALID"));
+        // 틀린 키도 같은 응답, 연결은 그대로
+        postJson("/api/v1/push-devices/unlink", unlinkBody(pushToken, "wrong-key")).andExpect(status().isNoContent());
+        assertThat(pushDeviceRepository.findByPushToken(pushToken).orElseThrow().isLinkedToAccount()).isTrue();
         postJson("/api/v1/push-devices/unlink", unlinkBody(pushToken, unlinkKey)).andExpect(status().isNoContent());
 
         PushDevice unlinkedDevice = pushDeviceRepository.findByPushToken(pushToken).orElseThrow();
@@ -343,6 +353,76 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         postJson("/api/v1/push-devices/unlink", unlinkBody(pushToken, unlinkKey)).andExpect(status().isNoContent());
         withToken(put("/api/v1/push-devices").contentType(MediaType.APPLICATION_JSON).content(registration),
                 signInNewAccount(), "google.com").andExpect(status().isOk());
+    }
+
+    @Test
+    void ignoresWritesToLinkedDeviceWithoutSignIn() throws Exception {
+        String uid = signInNewAccount();
+        String pushToken = "ExponentPushToken[readonly-" + UUID.randomUUID() + "]";
+        String registration = "{\"pushToken\":\"" + pushToken + "\",\"platform\":\"IOS\",\"enabledAlertCategories\":[\"KEV\"]}";
+        // 연결 전(이전 앱 모양의 요청)은 지금처럼 바꾸고 지움
+        putJson("/api/v1/push-devices", registration).andExpect(status().isOk());
+        putJson("/api/v1/push-devices", registration.replace("[\"KEV\"]", "[]")).andExpect(status().isOk());
+        assertThat(pushDeviceRepository.findByPushToken(pushToken)).isEmpty();
+        withToken(put("/api/v1/push-devices").contentType(MediaType.APPLICATION_JSON).content(registration), uid, "google.com")
+                .andExpect(status().isOk());
+        String savedState = readLinkedDeviceState(pushToken);
+
+        // 비로그인: 설정 교체·삭제·관심 켜기·논문 설정 모두 읽기만
+        putJson("/api/v1/push-devices", registration.replace("[\"KEV\"]",
+                "[],\"quietHours\":{\"isEnabled\":true,\"startTime\":\"01:00\",\"endTime\":\"02:00\",\"timeZone\":\"Asia/Seoul\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.enabledAlertCategories[0]").value("KEV"))
+                .andExpect(jsonPath("$.data.quietHours.isEnabled").value(false))
+                .andExpect(jsonPath("$.data.interests").doesNotExist());
+        putJson("/api/v1/push-devices/interest", "{\"pushToken\":\"" + pushToken
+                + "\",\"platform\":\"IOS\",\"kind\":\"PRODUCT\",\"code\":\"fortinet\",\"isSubscribed\":true}")
+                .andExpect(status().isOk());
+        putJson("/api/v1/push-devices/paper-digest", "{\"pushToken\":\"" + pushToken
+                + "\",\"platform\":\"IOS\",\"cadence\":\"OFF\"}").andExpect(status().isOk());
+        assertThat(readLinkedDeviceState(pushToken)).isEqualTo(savedState);
+
+        // 다른 계정의 로그인 요청은 409, 연결한 계정의 논문 설정 끄기는 행을 남김
+        String paperOff = "{\"pushToken\":\"" + pushToken + "\",\"platform\":\"IOS\",\"cadence\":\"OFF\"}";
+        withToken(put("/api/v1/push-devices/paper-digest").contentType(MediaType.APPLICATION_JSON).content(paperOff),
+                signInNewAccount(), "google.com").andExpect(status().isConflict());
+        withToken(put("/api/v1/push-devices/paper-digest").contentType(MediaType.APPLICATION_JSON).content(paperOff),
+                uid, "google.com").andExpect(status().isOk());
+        assertThat(pushDeviceRepository.findByPushToken(pushToken)).isPresent();
+    }
+
+    // 연결 기기와 계정의 저장값 요약 (바뀌지 않았는지 비교)
+    private String readLinkedDeviceState(String pushToken) {
+        return jdbcTemplate.queryForList("select d.account_id, d.updated_at, d.is_quiet_hours_enabled,"
+                + " (select count(*) from push_device_alert_category c where c.push_device_id = d.id) as categories,"
+                + " (select count(*) from account_interest i where i.account_id = d.account_id) as interests"
+                + " from push_device d where d.push_token = ?", pushToken).toString();
+    }
+
+    @Test
+    void unlinkWaitsForConcurrentRelink() throws Exception {
+        String uid = signInNewAccount();
+        String pushToken = "ExponentPushToken[race-" + UUID.randomUUID() + "]";
+        String registration = "{\"pushToken\":\"" + pushToken + "\",\"platform\":\"IOS\",\"enabledAlertCategories\":[\"KEV\"]}";
+        String oldUnlinkKey = readData(withToken(put("/api/v1/push-devices").contentType(MediaType.APPLICATION_JSON)
+                .content(registration), uid, "google.com")).path("unlinkKey").asText();
+        CompletableFuture<Void> concurrentUnlink = new CompletableFuture<>();
+        new TransactionTemplate(transactionManager).executeWithoutResult(transaction -> {
+            // 다시 연결(새 키)이 행을 잠근 동안 옛 키의 해제가 들어옴
+            PushDevice lockedDevice = pushDeviceRepository.findForUpdateByPushToken(pushToken).orElseThrow();
+            Thread.ofPlatform().start(() -> {
+                try {
+                    postJson("/api/v1/push-devices/unlink", unlinkBody(pushToken, oldUnlinkKey)).andExpect(status().isNoContent());
+                    concurrentUnlink.complete(null);
+                } catch (Throwable error) {
+                    concurrentUnlink.completeExceptionally(error);
+                }
+            });
+            assertThatThrownBy(() -> concurrentUnlink.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+            lockedDevice.replaceUnlinkKeyHash(RandomSecret.toSha256Hex("new-key"));
+        });
+        concurrentUnlink.get(10, TimeUnit.SECONDS);
+        assertThat(pushDeviceRepository.findByPushToken(pushToken).orElseThrow().isLinkedToAccount()).isTrue();
     }
 
     private static String unlinkBody(String pushToken, String unlinkKey) {

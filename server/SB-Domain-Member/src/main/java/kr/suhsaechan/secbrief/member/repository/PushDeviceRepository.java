@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.member.repository;
 
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -11,6 +13,11 @@ import org.springframework.data.repository.query.Param;
 public interface PushDeviceRepository extends JpaRepository<PushDevice, Long> {
 
     Optional<PushDevice> findByPushToken(String pushToken);
+
+    // 설정·계정 연결을 바꾸는 조회: 행 잠금 (해제 <-> 다시 연결이 겹치지 않게)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select d from PushDevice d where d.pushToken = :pushToken")
+    Optional<PushDevice> findForUpdateByPushToken(@Param("pushToken") String pushToken);
 
     List<PushDevice> findAllByPushTokenIn(Collection<String> pushTokens);
 

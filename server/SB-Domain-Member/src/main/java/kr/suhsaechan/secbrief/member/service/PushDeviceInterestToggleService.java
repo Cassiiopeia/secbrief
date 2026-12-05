@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.member.service;
 
+import kr.suhsaechan.secbrief.common.exception.CustomException;
+import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import java.util.EnumSet;
 import java.util.Optional;
 import kr.suhsaechan.secbrief.member.account.Account;
@@ -41,17 +43,24 @@ public class PushDeviceInterestToggleService {
     /**
      * 관심 기술 1개 켜고 끄기 > 저장된 전체 설정 (기기를 지웠으면 지운 행의 방해 금지 시간·받는 방식)
      * 같은 토큰이 동시에 처음 들어오면 유일 제약 위반 > 한 번 다시 (두 번째는 기존 행을 고침)
+     * 계정 연결 기기: 로그인 토큰 없으면 읽기만, 다른 계정이면 PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT (409)
      */
-    public PushDeviceResponse toggleInterest(InterestToggleRequest request) {
+    public PushDeviceResponse toggleInterest(InterestToggleRequest request, Long signedInAccountId) {
         try {
-            return transactionTemplate.execute(status -> applyInterestToggle(request));
+            return transactionTemplate.execute(status -> applyInterestToggle(request, signedInAccountId));
         } catch (DataIntegrityViolationException exception) {
-            return transactionTemplate.execute(status -> applyInterestToggle(request));
+            return transactionTemplate.execute(status -> applyInterestToggle(request, signedInAccountId));
         }
     }
 
-    private PushDeviceResponse applyInterestToggle(InterestToggleRequest request) {
-        Optional<PushDevice> existingDevice = pushDeviceRepository.findByPushToken(request.pushToken());
+    private PushDeviceResponse applyInterestToggle(InterestToggleRequest request, Long signedInAccountId) {
+        Optional<PushDevice> existingDevice = pushDeviceRepository.findForUpdateByPushToken(request.pushToken());
+        if (existingDevice.filter(device -> device.isReadOnlyFor(signedInAccountId)).isPresent()) {
+            return PushDeviceService.toReadOnlyResponse(existingDevice.get());
+        }
+        if (existingDevice.filter(device -> device.isLinkedToOtherThan(signedInAccountId)).isPresent()) {
+            throw new CustomException(ErrorCode.PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT);
+        }
         Optional<Account> linkedAccount = existingDevice.map(PushDevice::getAccountId).flatMap(accountRepository::findById);
         if (linkedAccount.isPresent()) {
             return toggleAccountInterest(request, existingDevice.get(), linkedAccount.get());

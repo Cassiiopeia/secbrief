@@ -72,7 +72,7 @@ public class AccountSignInService {
 
         // 이 기기 푸시 > 계정 (다른 계정에 연결된 기기는 그대로: 토큰만으로 가져오지 못하게, 그 계정의 연결 해제 뒤에만)
         Optional<String> issuedUnlinkKey = request.pushToken() == null ? Optional.empty()
-                : pushDeviceRepository.findByPushToken(request.pushToken())
+                : pushDeviceRepository.findForUpdateByPushToken(request.pushToken())
                         .filter(pushDevice -> pushDevice.isLinkableTo(account.getId()))
                         .map(pushDevice -> linkWithNewUnlinkKey(pushDevice, account.getId()));
         accountRepository.flush();
