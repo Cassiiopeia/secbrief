@@ -31,10 +31,25 @@ export function SbSectionHeader({ title, caption, action, accessory }: SbSection
   return (
     <View style={styles.header}>
       <View style={styles.text}>
-        <View style={styles.title} accessibilityRole="header">
-          <SbText variant="sectionTitle" color={colors.label}>
-            {title}
-          </SbText>
+        {/* 제목 줄: 이동 버튼은 설명 유무와 관계없이 제목과 세로 가운데 */}
+        <View style={styles.titleLine}>
+          <View style={styles.title} accessibilityRole="header">
+            <SbText variant="sectionTitle" color={colors.label}>
+              {title}
+            </SbText>
+          </View>
+          {action !== undefined && (
+            <View style={styles.actionSlot}>
+              <SbPressable accessibilityLabel={action.accessibilityLabel} onPress={action.onPress} feedback="dim">
+                <View style={styles.action}>
+                  <SbText variant="button" color={colors.secondaryLabel}>
+                    {action.label}
+                  </SbText>
+                  <MaterialIcons name="chevron-right" size={ACTION_ICON_SIZE} color={colors.secondaryLabel} />
+                </View>
+              </SbPressable>
+            </View>
+          )}
         </View>
         {caption !== undefined && (
           <SbText variant="caption" color={colors.tertiaryLabel}>
@@ -43,16 +58,6 @@ export function SbSectionHeader({ title, caption, action, accessory }: SbSection
         )}
       </View>
       {accessory}
-      {action !== undefined && (
-        <SbPressable accessibilityLabel={action.accessibilityLabel} onPress={action.onPress} feedback="dim">
-          <View style={styles.action}>
-            <SbText variant="button" color={colors.secondaryLabel}>
-              {action.label}
-            </SbText>
-            <MaterialIcons name="chevron-right" size={ACTION_ICON_SIZE} color={colors.secondaryLabel} />
-          </View>
-        </SbPressable>
-      )}
     </View>
   );
 }
@@ -67,13 +72,10 @@ const styles = StyleSheet.create({
     paddingBottom: sbSpacing.small,
   },
   text: { flex: 1, gap: sbSpacing.hairline },
-  title: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.extraSmall },
-  // 글 줄보다 터치 영역을 키우되 아래 여백이 늘지 않게 음수 여백으로 상쇄
-  action: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: sbSize.minimumTouchTarget,
-    marginVertical: -sbSpacing.compact,
-    marginRight: -sbSpacing.extraSmall,
-  },
+  // 넘친 누름 상자가 아래 설명 글보다 먼저 눌리게 위에 둠
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.small, zIndex: 1 },
+  title: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: sbSpacing.extraSmall },
+  // 누름 상자(44)가 제목 줄 높이를 늘리지 않게 음수 여백은 상자 바깥에서 상쇄
+  actionSlot: { marginVertical: -sbSpacing.compact, marginRight: -sbSpacing.extraSmall },
+  action: { flexDirection: 'row', alignItems: 'center', minHeight: sbSize.minimumTouchTarget },
 });
