@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
-import { NativeAd, NativeAdView, NativeAsset, NativeAssetType } from 'react-native-google-mobile-ads';
+import { type LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
+import { NativeAd, NativeAdEventType, NativeAdView, NativeAsset, NativeAssetType } from 'react-native-google-mobile-ads';
 
-import { toFeedNativeAdUnitId } from '@/core/config/ad-config';
+import { AD_SMOKE_LOG_MARKERS, isAdSmokeBuild, toFeedNativeAdUnitId } from '@/core/config/ad-config';
 import { SbAdIcon, SbBadge, SbText, type SbColors, sbMaximumLines, sbSize, sbSpacing, useSbStyles, useSbTheme } from '@/design';
 
 import { useAdReadiness } from './ad-readiness-store';
+import { logAdSmoke } from './ad-smoke-log';
 import { toFeedNativeAdView } from './feed-native-ad-view';
 
 // 광고 표시 (Google 네이티브 광고 정책: 광고임을 알리는 표시 필수)
@@ -19,13 +20,14 @@ const AD_ATTRIBUTION_LABEL = '광고';
  */
 export function FeedNativeAd() {
   const { canRequestAds } = useAdReadiness();
-  const adUnitId = toFeedNativeAdUnitId(Platform.OS, __DEV__);
+  const adUnitId = toFeedNativeAdUnitId(Platform.OS, __DEV__ || isAdSmokeBuild);
   const [nativeAd, setNativeAd] = useState<NativeAd | undefined>(undefined);
 
   useEffect(() => {
     if (!canRequestAds || adUnitId === undefined) return;
     let loadedAd: NativeAd | undefined;
     let isCancelled = false;
+    logAdSmoke(AD_SMOKE_LOG_MARKERS.nativeAdRequested, adUnitId);
     NativeAd.createForAdRequest(adUnitId)
       .then((ad) => {
         if (isCancelled) {
@@ -33,9 +35,15 @@ export function FeedNativeAd() {
           return;
         }
         loadedAd = ad;
+        logAdSmoke(AD_SMOKE_LOG_MARKERS.nativeAdLoaded, ad.headline);
+        // 노출 기록 확인 (그리기 전에 등록, 해제는 destroy 가 함께)
+        if (isAdSmokeBuild) ad.addAdEventListener(NativeAdEventType.IMPRESSION, () => logAdSmoke(AD_SMOKE_LOG_MARKERS.nativeAdImpression));
         setNativeAd(ad);
       })
-      .catch((error: unknown) => console.warn('[ads] native load failed', error));
+      .catch((error: unknown) => {
+        console.warn('[ads] native load failed', error);
+        logAdSmoke(AD_SMOKE_LOG_MARKERS.nativeLoadFailed, error);
+      });
     return () => {
       isCancelled = true;
       loadedAd?.destroy();
@@ -53,7 +61,7 @@ function FeedNativeAdContent({ nativeAd }: { nativeAd: NativeAd }) {
   const adView = toFeedNativeAdView(nativeAd);
   return (
     <NativeAdView nativeAd={nativeAd} style={styles.row}>
-      <View style={styles.content}>
+      <View style={styles.content} onLayout={isAdSmokeBuild ? onAdSmokeLaidOut : undefined}>
         {adView.iconUrl !== undefined && (
           <NativeAsset assetType={NativeAssetType.ICON}>
             <View collapsable={false}>
@@ -103,6 +111,12 @@ function FeedNativeAdContent({ nativeAd }: { nativeAd: NativeAd }) {
       </View>
     </NativeAdView>
   );
+}
+
+/** 확인 빌드: 광고 칸이 높이를 갖고 그려짐 */
+function onAdSmokeLaidOut(event: LayoutChangeEvent) {
+  const { width, height } = event.nativeEvent.layout;
+  if (height > 0) logAdSmoke(AD_SMOKE_LOG_MARKERS.nativeAdShown, `size ${Math.round(width)}x${Math.round(height)}`);
 }
 
 const createStyles = (colors: SbColors) =>
