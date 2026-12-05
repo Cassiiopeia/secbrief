@@ -1,6 +1,7 @@
 /**
  * 계정·로그인·저장 화면 문구 단일 원본 (#127 §8, 해요체)
  */
+import { toKoreanMonthDay } from '@/core/format/briefing-date-formatter';
 import type { AccountProvider } from '@/data/models/account';
 
 export const ACCOUNT_TEXTS = {
@@ -52,7 +53,9 @@ export const ACCOUNT_TEXTS = {
   deletedConfirmLabel: '확인',
   backAccessibilityLabel: '뒤로',
   // 장기 미사용 정리 취소 안내 (§5, 23개월 지난 계정이 다시 연 경우)
-  toDeletionCancelledMessage: (cancelledDeletionOn: string) => `${cancelledDeletionOn}에 정리할 예정이던 계정을 이번 방문으로 유지해요`,
+  // 알림 막대는 한 줄이라 짧게 (길면 잘림, #299). 시각을 붙여 기기 날짜로 읽음 (날짜만 주면 UTC 자정)
+  toDeletionCancelledMessage: (cancelledDeletionOn: string) =>
+    `${toKoreanMonthDay(new Date(`${cancelledDeletionOn}T00:00:00`))} 계정 정리를 취소했어요`,
 } as const;
 
 // 공급자 > 화면 이름

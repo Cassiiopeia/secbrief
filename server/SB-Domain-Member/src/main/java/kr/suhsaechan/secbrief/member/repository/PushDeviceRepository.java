@@ -1,7 +1,10 @@
 package kr.suhsaechan.secbrief.member.repository;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +39,19 @@ public interface PushDeviceRepository extends JpaRepository<PushDevice, Long> {
     // 장기 미사용 일괄 삭제: 계정들의 연결 기기 + 관심 기술 한 번에
     @Query("select distinct d from PushDevice d left join fetch d.interests where d.accountId in :accountIds")
     List<PushDevice> findAllWithInterestsByAccountIdIn(@Param("accountIds") Collection<Long> accountIds);
+
+    // 계정 정리 예정 푸시 대상 (#299): 마지막 접속이 [seenFrom, seenUntil] 인 계정의 연결 기기 중 그 접속 뒤로 안 보낸 기기, 정리가 가까운 순
+    @Query("select new kr.suhsaechan.secbrief.member.repository.AccountDeletionPushTarget(d, a.lastSeenAt) "
+            + "from PushDevice d, Account a where a.id = d.accountId "
+            + "and a.lastSeenAt >= :seenFrom and a.lastSeenAt <= :seenUntil "
+            + "and (d.accountDeletionPushedAt is null or d.accountDeletionPushedAt < a.lastSeenAt) "
+            + "order by a.lastSeenAt, d.id")
+    List<AccountDeletionPushTarget> findAccountDeletionPushTargets(@Param("seenFrom") Instant seenFrom,
+                                                                   @Param("seenUntil") Instant seenUntil, Limit limit);
+
+    @Modifying
+    @Query("update PushDevice d set d.accountDeletionPushedAt = :pushedAt where d.id in :pushDeviceIds")
+    void markAccountDeletionPushed(@Param("pushDeviceIds") Collection<Long> pushDeviceIds, @Param("pushedAt") Instant pushedAt);
 
     long countByAccountId(Long accountId);
 
