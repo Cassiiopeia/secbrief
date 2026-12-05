@@ -333,6 +333,10 @@ secbrief:
       jwk-set-uri: https://kauth.kakao.com/.well-known/jwks.json
       # 공개키 캐시 (60분)
       jwk-cache-minutes: 60
+      # 카카오 어드민 키 (계정 삭제 때 연결 끊기): 운영 설정에만, 비면 실패 목록에 남음
+      admin-key: ""
+      # 카카오 연결 끊기 주소
+      unlink-uri: https://kapi.kakao.com/v1/user/unlink
   account:
     # 장기 미사용 계정 삭제 틱 켜기 (#127: 마지막 접속 2년 지난 계정)
     cleanup-enabled: true
