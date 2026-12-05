@@ -18,7 +18,6 @@ import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.repository.PushDeviceRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -86,13 +85,13 @@ public class AccountDeletionService {
         return deletedCount;
     }
 
-    // lock > 대상 번호 > 계정·연결 기기 한 번에 읽기 > 기기에 값 넘기기 > 일괄 삭제 > 지운 uid
+    // lock > 대상 행 잠금 > 계정·연결 기기 한 번에 읽기 > 기기에 값 넘기기 > 일괄 삭제 > 지운 uid
     private List<String> deleteInactiveBatch(Instant deletionCutoff) {
         if (!accountRepository.tryAcquireTransactionLock(INACTIVE_DELETION_LOCK_KEY)) {
             log.info("[account cleanup] skipped : another server is deleting");
             return List.of();
         }
-        List<Long> accountIds = accountRepository.findIdsByLastSeenAtBefore(deletionCutoff, Limit.of(INACTIVE_DELETION_BATCH_SIZE));
+        List<Long> accountIds = accountRepository.lockIdsByLastSeenAtBefore(deletionCutoff, INACTIVE_DELETION_BATCH_SIZE);
         if (accountIds.isEmpty()) {
             return List.of();
         }
@@ -102,7 +101,8 @@ public class AccountDeletionService {
         inactiveAccounts.forEach(account -> handOverToDevices(account, devicesByAccountId.getOrDefault(account.getId(), List.of())));
         pushDeviceRepository.flush();
         List<String> firebaseUids = inactiveAccounts.stream().map(Account::getFirebaseUid).toList();
-        accountRepository.deleteAllByIdInBatch(accountIds);
+        int deletedRowCount = accountRepository.deleteInactiveByIdIn(accountIds, deletionCutoff);
+        log.info("[account cleanup] deleted batch : targets={}, deletedRows={}", accountIds.size(), deletedRowCount);
         inactiveAccounts.forEach(account -> apiUsageCounter.increment(ApiUsageGroup.ACCOUNT_DELETE));
         return firebaseUids;
     }

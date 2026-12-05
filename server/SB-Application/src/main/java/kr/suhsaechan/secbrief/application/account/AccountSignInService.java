@@ -68,7 +68,7 @@ public class AccountSignInService {
             accountDeviceStateMergeService.answer(account, request.deviceState(), now);
         }
 
-        // 이 기기 푸시 > 계정 (다른 계정에 연결된 기기는 그대로: 토큰만으로 가져오지 못하게, 옮기기는 기기 등록 PUT)
+        // 이 기기 푸시 > 계정 (다른 계정에 연결된 기기는 그대로: 토큰만으로 가져오지 못하게, 그 계정의 연결 해제 뒤에만)
         boolean isPushDeviceLinked = request.pushToken() != null && pushDeviceRepository.findByPushToken(request.pushToken())
                 .filter(pushDevice -> pushDevice.isLinkableTo(account.getId()))
                 .map(pushDevice -> {

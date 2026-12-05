@@ -3,6 +3,7 @@ package kr.suhsaechan.secbrief.application.account;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -19,7 +20,6 @@ import kr.suhsaechan.secbrief.member.account.AccountProvider;
 import kr.suhsaechan.secbrief.member.account.AccountRepository;
 import kr.suhsaechan.secbrief.member.repository.PushDeviceRepository;
 import org.junit.jupiter.api.Test;
-import org.springframework.data.domain.Limit;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -42,7 +42,7 @@ class AccountDeletionServiceTest {
         when(transactionTemplate.execute(any())).thenAnswer(invocation ->
                 invocation.<TransactionCallback<?>>getArgument(0).doInTransaction(null));
         when(accountRepository.tryAcquireTransactionLock(anyLong())).thenReturn(true);
-        when(accountRepository.findIdsByLastSeenAtBefore(any(Instant.class), any(Limit.class))).thenReturn(List.of(1L, 2L));
+        when(accountRepository.lockIdsByLastSeenAtBefore(any(Instant.class), anyInt())).thenReturn(List.of(1L, 2L));
         when(accountRepository.findAllWithInterestsByIdIn(anyCollection())).thenReturn(List.of(
                 Account.create("uid-broken", AccountProvider.GOOGLE, NOW), Account.create("uid-next", AccountProvider.GOOGLE, NOW)));
         when(providerAccountCleanupService.cleanUp("uid-broken")).thenThrow(new IllegalStateException("database down"));

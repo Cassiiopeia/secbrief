@@ -33,6 +33,10 @@ import java.util.EnumSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
@@ -297,12 +301,39 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         withToken(put("/api/v1/me/interests/toggle").contentType(MediaType.APPLICATION_JSON).content(toggle), ownerUid, "google.com")
                 .andExpect(jsonPath("$.data.enabledAlertCategories[0]").value("KEV"));
 
-        // 기기 자신의 등록 요청(로그인 토큰 포함)은 계정을 옮김
-        withToken(put("/api/v1/push-devices").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"pushToken\":\"" + pushToken + "\",\"platform\":\"IOS\",\"enabledAlertCategories\":[\"KEV\"]}"),
-                otherUid, "google.com").andExpect(status().isOk());
+        // 다른 계정 로그인 상태의 기기 등록은 거절, 연결 그대로
+        String registration = "{\"pushToken\":\"" + pushToken + "\",\"platform\":\"IOS\",\"enabledAlertCategories\":[\"KEV\"]}";
+        withToken(put("/api/v1/push-devices").contentType(MediaType.APPLICATION_JSON).content(registration), otherUid, "google.com")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.errorCode").value("PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT"));
+        assertThat(pushDeviceRepository.findByPushToken(pushToken).orElseThrow().getAccountId()).isEqualTo(ownerId);
+
+        // 이전 계정이 삭제되면 DB 가 연결을 비움(on delete set null) > 새 계정 등록 가능
+        jdbcTemplate.update("delete from account where id = ?", ownerId);
+        withToken(put("/api/v1/push-devices").contentType(MediaType.APPLICATION_JSON).content(registration), otherUid, "google.com")
+                .andExpect(status().isOk());
         assertThat(pushDeviceRepository.findByPushToken(pushToken).orElseThrow().getAccountId())
                 .isEqualTo(accountRepository.findByFirebaseUid(otherUid).orElseThrow().getId());
+    }
+
+    @Test
+    void keepsAccountSeenWhileInactiveDeletionIsRunning() throws Exception {
+        String uid = signInNewAccount();
+        jdbcTemplate.update("update account set last_seen_at = now() - interval '3 years' where firebase_uid = ?", uid);
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try (Connection appOpen = dataSource.getConnection()) {
+            appOpen.setAutoCommit(false);
+            try (Statement statement = appOpen.createStatement()) {
+                statement.executeUpdate("update account set last_seen_at = now() where firebase_uid = '" + uid + "'");
+            }
+            Future<Integer> deletedCount = executor.submit(() -> accountDeletionService.deleteInactiveAccounts());
+            // 삭제가 행 잠금을 기다리는 동안 접속 갱신 커밋
+            Thread.sleep(500);
+            appOpen.commit();
+            assertThat(deletedCount.get(10, TimeUnit.SECONDS)).isZero();
+        } finally {
+            executor.shutdownNow();
+        }
+        assertThat(accountRepository.findByFirebaseUid(uid)).isPresent();
     }
 
     @Test

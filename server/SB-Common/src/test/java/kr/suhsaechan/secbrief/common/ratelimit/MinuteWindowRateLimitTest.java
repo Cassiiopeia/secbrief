@@ -8,7 +8,7 @@ import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
 /**
- * 분 단위 속도 제한: 키 상한에 걸린 요청은 전체에 안 셈, 키 수 상한
+ * 분 단위 속도 제한: 키 상한에 걸린 요청은 전체에 안 셈, 키 수가 가득 차면 새 키는 전체 한도만
  */
 class MinuteWindowRateLimitTest {
 
@@ -27,13 +27,16 @@ class MinuteWindowRateLimitTest {
     }
 
     @Test
-    void rejectsNewKeysWhenTrackedKeysAreFull() {
-        MinuteWindowRateLimit rateLimit = new MinuteWindowRateLimit(1, Integer.MAX_VALUE, CLOCK);
-        for (int keyNumber = 0; keyNumber < MinuteWindowRateLimit.MAXIMUM_TRACKED_KEY_COUNT; keyNumber++) {
+    void appliesOnlyGlobalLimitToNewKeysWhenTrackedKeysAreFull() {
+        int trackedKeyCount = MinuteWindowRateLimit.MAXIMUM_TRACKED_KEY_COUNT;
+        MinuteWindowRateLimit rateLimit = new MinuteWindowRateLimit(1, trackedKeyCount + 2, CLOCK);
+        for (int keyNumber = 0; keyNumber < trackedKeyCount; keyNumber++) {
             rateLimit.countAndFindExceededLimit("key-" + keyNumber);
         }
 
-        assertThat(rateLimit.countAndFindExceededLimit("one-more")).contains("key capacity");
+        assertThat(rateLimit.countAndFindExceededLimit("untracked")).isEmpty();
+        assertThat(rateLimit.countAndFindExceededLimit("untracked")).isEmpty();
+        assertThat(rateLimit.countAndFindExceededLimit("untracked")).contains("global minute");
         assertThat(rateLimit.countAndFindExceededLimit("key-0")).contains("key minute");
     }
 }

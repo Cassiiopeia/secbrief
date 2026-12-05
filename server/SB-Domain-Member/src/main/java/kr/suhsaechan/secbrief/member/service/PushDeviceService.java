@@ -64,6 +64,7 @@ public class PushDeviceService {
     /**
      * 기기 등록 + 로그인한 기기면 계정 연결 (#127, signedInAccountId 없으면 연결 그대로)
      * 계정이 연결된 기기는 요청의 관심 기술·받는 방식을 무시하고 계정 값을 돌려줌 (판정도 계정 값)
+     * 다른 계정에 연결된 기기를 로그인 상태로 등록하면 PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT (409)
      */
     public PushDeviceResponse register(PushDeviceRegisterRequest request, Long signedInAccountId) {
         Optional<QuietHours> requestedQuietHours = Optional.ofNullable(request.quietHours())
@@ -124,6 +125,10 @@ public class PushDeviceService {
             enabledAlertCategories.remove(AlertCategory.CRITICAL_CVE);
         }
         Optional<PushDevice> existingDevice = pushDeviceRepository.findByPushToken(request.pushToken());
+        // 로그인한 요청이 다른 계정에 연결된 기기를 가져가지 못하게 (계정 전환은 연결 해제 뒤 등록)
+        if (signedInAccountId != null && existingDevice.filter(device -> !device.isLinkableTo(signedInAccountId)).isPresent()) {
+            throw new CustomException(ErrorCode.PUSH_DEVICE_LINKED_TO_OTHER_ACCOUNT);
+        }
         Long linkedAccountId = signedInAccountId != null
                 ? signedInAccountId
                 : existingDevice.map(PushDevice::getAccountId).orElse(null);

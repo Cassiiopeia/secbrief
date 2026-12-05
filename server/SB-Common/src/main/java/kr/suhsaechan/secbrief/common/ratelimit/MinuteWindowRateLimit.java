@@ -31,13 +31,11 @@ public class MinuteWindowRateLimit {
         this.clock = clock;
     }
 
-    /** 1번 셈 > 넘은 상한 이름 (key capacity, key minute, global minute), 안 넘었으면 빈 값 */
+    /** 1번 셈 > 넘은 상한 이름 (key minute, global minute), 안 넘었으면 빈 값. 키 수가 가득 차면 새 키는 전체 한도만 */
     public Optional<String> countAndFindExceededLimit(String key) {
         resetWhenMinutePassed();
-        if (!countByKey.containsKey(key) && countByKey.size() >= MAXIMUM_TRACKED_KEY_COUNT) {
-            return Optional.of("key capacity");
-        }
-        if (countByKey.computeIfAbsent(key, ignored -> new AtomicInteger()).incrementAndGet() > perKeyMinuteLimit) {
+        boolean isTrackable = countByKey.containsKey(key) || countByKey.size() < MAXIMUM_TRACKED_KEY_COUNT;
+        if (isTrackable && countByKey.computeIfAbsent(key, ignored -> new AtomicInteger()).incrementAndGet() > perKeyMinuteLimit) {
             return Optional.of("key minute");
         }
         return globalCount.incrementAndGet() > globalMinuteLimit ? Optional.of("global minute") : Optional.empty();
