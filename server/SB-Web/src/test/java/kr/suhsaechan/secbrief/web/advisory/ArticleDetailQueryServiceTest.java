@@ -88,10 +88,10 @@ class ArticleDetailQueryServiceTest extends PostgresContainerTestSupport {
         // DB 를 거쳐 읽은 브리핑 (JSON 열 2개 포함)
         assertThat(detail.brief()).isEqualTo(new ArticleBriefResponse("Example VPN 결함으로 세션 토큰이 털리고 있어요.",
                 "공격자가 Example VPN의 결함을 악용하고 있어요.", "세션 토큰을 빼앗길 수 있어요.",
-                List.of(new AffectedTargetResponse("Example VPN", null)), List.of("패치를 적용하세요.")));
+                List.of(new AffectedTargetResponse("Example VPN", "버전은 원문에서 확인해 주세요")), List.of("패치를 적용하세요.")));
         assertThat(detail.summary()).isEqualTo(
                 "Example VPN 결함으로 세션 토큰이 털리고 있어요. 공격자가 Example VPN의 결함을 악용하고 있어요. 세션 토큰을 빼앗길 수 있어요.");
-        assertThat(detail.keyPoints()).containsExactly("Example VPN");
+        assertThat(detail.keyPoints()).containsExactly("Example VPN: 버전은 원문에서 확인해 주세요");
         assertThat(detail.actionGuide()).isEqualTo("패치를 적용하세요.");
         assertThat(detail.facts()).containsExactly(new SourceFactResponse("조치 기한", "2026-12-11"));
         assertThat(detail.relatedItems()).isEmpty();

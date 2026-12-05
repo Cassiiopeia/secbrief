@@ -193,7 +193,7 @@ public final class AffectedVersionRangePolicy {
     }
 
     // 사실 값 목록 > 패키지별 영향 버전 범위 (패키지 라벨 다음에 오는 영향 버전, "원문에 없음" 제외)
-    private static List<PackageRange> toPackageRanges(List<SourceFact> sourceFacts) {
+    static List<PackageRange> toPackageRanges(List<SourceFact> sourceFacts) {
         List<PackageRange> ranges = new ArrayList<>();
         String packageName = "";
         // 지금 패키지 묶음의 마지막 범위 (조치 버전을 붙일 자리), 없으면 -1
@@ -203,10 +203,7 @@ public final class AffectedVersionRangePolicy {
                 packageName = sourceFact.value().split(" \\(", 2)[0].toLowerCase(Locale.ROOT);
                 lastRangeIndex = -1;
             } else if (SourceFactLabel.AFFECTED_VERSION.equals(sourceFact.label())) {
-                List<Condition> conditions = CONDITION.matcher(sourceFact.value()).results()
-                        .map(result -> new Condition(result.group(1), toComparableVersion(result.group(2)),
-                                result.group(2)))
-                        .toList();
+                List<Condition> conditions = toConditions(sourceFact.value());
                 if (!conditions.isEmpty()) {
                     ranges.add(new PackageRange(packageName, sourceFact.value(), conditions, ""));
                     lastRangeIndex = ranges.size() - 1;
@@ -219,13 +216,20 @@ public final class AffectedVersionRangePolicy {
         return ranges;
     }
 
+    // 조건 글 ">= 8.5.0, < 8.24.10" > 조건 목록
+    static List<Condition> toConditions(String rangeValue) {
+        return CONDITION.matcher(rangeValue).results()
+                .map(result -> new Condition(result.group(1), toComparableVersion(result.group(2)), result.group(2)))
+                .toList();
+    }
+
     // 비교용 버전: 앞의 v 와 뒤의 ".0" 마디를 뗌 ("v9" <-> "9.0.0")
     private static String toComparableVersion(String version) {
         String bareVersion = version.startsWith("v") || version.startsWith("V") ? version.substring(1) : version;
         return TRAILING_ZERO_SEGMENTS.matcher(bareVersion).replaceFirst("");
     }
 
-    private record Condition(String operator, String version, String writtenVersion) {
+    record Condition(String operator, String version, String writtenVersion) {
 
         private String toKorean() {
             return switch (operator) {
@@ -238,7 +242,7 @@ public final class AffectedVersionRangePolicy {
         }
     }
 
-    private record PackageRange(String packageName, String sourceValue, List<Condition> conditions, String patchedVersion) {
+    record PackageRange(String packageName, String sourceValue, List<Condition> conditions, String patchedVersion) {
 
         private PackageRange withPatchedVersion(String version) {
             return new PackageRange(packageName, sourceValue, conditions, version);
@@ -267,7 +271,7 @@ public final class AffectedVersionRangePolicy {
                     .anyMatch(condition -> condition.operator().startsWith(">") && condition.version().equals(version));
         }
 
-        private String toKorean() {
+        String toKorean() {
             return conditions.stream().map(Condition::toKorean).collect(Collectors.joining(" "));
         }
     }

@@ -16,23 +16,27 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import kr.suhsaechan.secbrief.advisory.change.NvdRecordRefresh;
+import kr.suhsaechan.secbrief.advisory.classification.ArticleClassification;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleImportance;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
 import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
 import kr.suhsaechan.secbrief.advisory.constant.SummaryStatus;
-import kr.suhsaechan.secbrief.advisory.change.NvdRecordRefresh;
-import kr.suhsaechan.secbrief.advisory.classification.ArticleClassification;
 import kr.suhsaechan.secbrief.advisory.fact.SourceFact;
 import kr.suhsaechan.secbrief.advisory.fact.SourceFactJson;
+import kr.suhsaechan.secbrief.advisory.fact.SourceFactLabel;
 import kr.suhsaechan.secbrief.advisory.fact.SourceFactPolicy;
 import kr.suhsaechan.secbrief.advisory.policy.ArticleDraft;
 import kr.suhsaechan.secbrief.advisory.policy.ArticleImportancePolicy;
 import kr.suhsaechan.secbrief.advisory.policy.ArticleUrgencyPolicy;
 import kr.suhsaechan.secbrief.advisory.summary.AffectedVersionRangePolicy;
+import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
+import kr.suhsaechan.secbrief.advisory.summary.FactVersionSentencePolicy;
 import kr.suhsaechan.secbrief.common.entity.BaseEntity;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -337,6 +341,25 @@ public class Article extends BaseEntity {
     /** EPSS 반영 (FIRST 원문 값 그대로) */
     public void applyEpss(BigDecimal epssScore, BigDecimal epssPercentile, LocalDate scoredOn) {
         getEpssState().apply(epssScore, epssPercentile, scoredOn);
+    }
+
+    /** 화면에 보일 브리핑: 영향 대상 조건·조치 버전 문장은 사실 값에서 만듦 (hasBrief·hasStoredBrief 일 때만 부름, #286) */
+    public ArticleBrief getDisplayBrief() {
+        return FactVersionSentencePolicy.toDisplayBrief(summaryState.getBrief(), getSourceFacts());
+    }
+
+    /** NVD 영향 버전 범위 사실 값만 교체 (채우기: 화면 변경·알림 없음). 반환: 바뀐 것이 있는지 */
+    public boolean replaceAffectedVersionRanges(List<SourceFact> affectedRangeFacts) {
+        List<SourceFact> replacedFacts = new ArrayList<>(getSourceFacts().stream()
+                .filter(sourceFact -> !SourceFactLabel.AFFECTED_VERSION_RANGE.equals(sourceFact.label()))
+                .toList());
+        replacedFacts.addAll(affectedRangeFacts);
+        String replacedJson = SourceFactJson.toJson(SourceFactPolicy.toStorableFacts(replacedFacts));
+        if (Objects.equals(sourceFactsJson, replacedJson)) {
+            return false;
+        }
+        this.sourceFactsJson = replacedJson;
+        return true;
     }
 
     public List<SourceFact> getSourceFacts() {

@@ -26,6 +26,8 @@ How to fix each problem:
   keep the subject and the main point, move everything else to the other fields.
   Drop version lists, dates and secondary product names from oneLine first.
   affected.detail is a short value, not a sentence.
+- "has a version number": remove every version number and version wording from that field. Say the fact without it;
+  use null for affected.detail, and drop an action that only says to move to a version.
 - "has no korean": write that field in Korean. Names and IDs stay as written.
 - "is empty": write that field from the input. oneLine and whatHappened are always required.
 - "is not written in the input": fragment is an affected target that the input does not contain with these exact characters.

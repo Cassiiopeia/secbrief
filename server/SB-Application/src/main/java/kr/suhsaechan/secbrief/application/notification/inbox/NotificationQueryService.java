@@ -220,7 +220,7 @@ public class NotificationQueryService {
                 .findFirst()
                 .orElse(null);
         List<String> actions = article.getSummaryState().hasBrief()
-                ? article.getSummaryState().getBrief().actions()
+                ? article.getDisplayBrief().actions()
                 : List.of();
         return new NotificationArticleGuideResponse(article.getId(), actions,
                 countSection(sections, ResponseGuideSection.OFFICIAL), countSection(sections, ResponseGuideSection.FACT),

@@ -2,6 +2,7 @@ package kr.suhsaechan.secbrief.web.scheduler;
 
 import kr.suhsaechan.secbrief.application.sourcechange.EpssRefreshService;
 import kr.suhsaechan.secbrief.application.sourcechange.NvdChangeTrackService;
+import kr.suhsaechan.secbrief.application.sourcechange.NvdVersionRangeBackfillService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -20,11 +21,14 @@ public class SourceChangeScheduler {
 
     private final NvdChangeTrackService nvdChangeTrackService;
     private final EpssRefreshService epssRefreshService;
+    private final NvdVersionRangeBackfillService nvdVersionRangeBackfillService;
 
     @Scheduled(fixedDelayString = "${secbrief.source-change.tick-milliseconds}",
             initialDelayString = "${secbrief.source-change.initial-delay-milliseconds}")
     public void trackNvdChanges() {
         try {
+            // 영향 버전 범위 채우기는 성공 1번까지만 (같은 틱에서 NVD 요청을 차례로)
+            nvdVersionRangeBackfillService.backfillOnce();
             nvdChangeTrackService.trackChanges();
         } catch (RuntimeException exception) {
             // 기록 단계 자체가 실패한 경우 (DB 오류 등): 다음 틱에 다시

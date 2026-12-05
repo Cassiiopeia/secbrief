@@ -139,7 +139,8 @@ public final class NvdResponseParser {
                 toEnglishDescription(cve.path("descriptions")),
                 score.map(CvssScore::baseScore).orElse(null),
                 score.map(CvssScore::version).orElse(null),
-                toSourceFacts(score, cve.path("weaknesses"), cve.path("configurations")));
+                toSourceFacts(cveId, toEnglishDescription(cve.path("descriptions")), score, cve.path("weaknesses"),
+                        cve.path("configurations")));
     }
 
     private static JsonNode readRoot(InputStream responseStream) {
@@ -168,8 +169,9 @@ public final class NvdResponseParser {
         return TextTruncation.truncateKeepingSurrogatePairs(description, MAXIMUM_DESCRIPTION_TITLE_LENGTH) + TRUNCATION_MARK;
     }
 
-    // 응답 값 그대로 6개: 고른 점수 항목의 점수·버전·벡터·심각도(점수가 있을 때만) + CWE + 영향 제품 (없는 필드는 싣지 않음)
-    private static List<SourceFact> toSourceFacts(Optional<CvssScore> score, JsonNode weaknesses, JsonNode configurations) {
+    // 응답 값 6개: 고른 점수 항목의 점수·버전·벡터·심각도(점수가 있을 때만) + CWE + 영향 제품 + 영향 버전 범위 (없는 필드는 싣지 않음)
+    private static List<SourceFact> toSourceFacts(String cveId, String description, Optional<CvssScore> score,
+                                                  JsonNode weaknesses, JsonNode configurations) {
         List<SourceFact> sourceFacts = new ArrayList<>();
         score.ifPresent(chosenScore -> {
             sourceFacts.add(new SourceFact(SourceFactLabel.CVSS_SCORE, chosenScore.baseScoreText()));
@@ -180,7 +182,21 @@ public final class NvdResponseParser {
         addFact(sourceFacts, SourceFactLabel.WEAKNESS, String.join(WEAKNESS_SEPARATOR, toWeaknessIds(weaknesses)));
         addFact(sourceFacts, SourceFactLabel.AFFECTED_PRODUCT,
                 String.join(AFFECTED_PRODUCT_SEPARATOR, toCpeVendorProducts(configurations)));
+        toAffectedRanges(cveId, description, configurations)
+                .forEach(range -> sourceFacts.add(new SourceFact(SourceFactLabel.AFFECTED_VERSION_RANGE, range)));
         return sourceFacts;
+    }
+
+    // CPE 조건 우선, 없으면 설명의 정형 표현 (둘이 다르면 CPE 를 쓰고 로그)
+    private static List<String> toAffectedRanges(String cveId, String description, JsonNode configurations) {
+        List<String> cpeRows = NvdCpeVersionPolicy.toAffectedRangeRows(configurations);
+        Optional<String> describedRange = NvdDescriptionVersionPolicy.findAffectedRange(description);
+        if (cpeRows.isEmpty()) {
+            return describedRange.map(List::of).orElse(List.of());
+        }
+        describedRange.filter(range -> cpeRows.stream().noneMatch(row -> row.endsWith(": " + range)))
+                .ifPresent(range -> log.info("[nvd version] conflict, cpe kept : cve={}", cveId));
+        return cpeRows;
     }
 
     /**
