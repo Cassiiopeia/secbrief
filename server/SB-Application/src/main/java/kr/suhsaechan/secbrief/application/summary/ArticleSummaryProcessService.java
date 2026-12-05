@@ -201,6 +201,9 @@ public class ArticleSummaryProcessService {
         }
         countedCallCount += attempt.modelCallCount();
         if (!attempt.isAccepted()) {
+            // 검증 거부: 걸린 곳마다 1줄 (사유·걸린 글 조각만, 원문은 남기지 않음 #266)
+            attempt.rejectionLogLines().forEach(rejectionLogLine ->
+                    log.warn("[article summary] rejected : articleId={}, {}", article.getId(), rejectionLogLine));
             return recordFailure(article.getId(), sourceText, attempt.failureReason());
         }
         if (attempt.isRepairedBriefUsed()) {
