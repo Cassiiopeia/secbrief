@@ -36,7 +36,7 @@ public final class ArticleSummaryHarness {
         }
         ArticleBrief firstDraft = firstOutcome.brief();
         ArticleSummaryValidation firstValidation =
-                ArticleSummaryPolicy.validate(request.title(), request.sourceText(), firstDraft);
+                validate(request, firstDraft);
         if (firstValidation.isClean() || remainingModelCallCount < MODEL_CALLS_WITH_REPAIR) {
             return toAttempt(firstValidation, firstValidation.rejectionReason(), 1, firstDraft, firstValidation, false,
                     toFirstRejectionLogLines(firstDraft, firstValidation));
@@ -62,7 +62,7 @@ public final class ArticleSummaryHarness {
                     remainingModelCallCount);
         }
         ArticleSummaryValidation repairValidation =
-                ArticleSummaryPolicy.validate(request.title(), request.sourceText(), repairOutcome.brief());
+                validate(request, repairOutcome.brief());
         if (isRepairBetter(firstValidation, repairValidation)) {
             return toAttempt(repairValidation, null, MODEL_CALLS_WITH_REPAIR, firstDraft, firstValidation, true,
                     List.of());
@@ -79,6 +79,10 @@ public final class ArticleSummaryHarness {
         return shortenOneLineIfOnlyTooLong(summarizer, request, rejectedAttempt,
                 isRepairDraftShortenable ? repairOutcome.brief() : firstDraft,
                 isRepairDraftShortenable ? repairValidation : firstValidation, remainingModelCallCount);
+    }
+
+    private static ArticleSummaryValidation validate(ArticleSummaryRequest request, ArticleBrief brief) {
+        return ArticleSummaryPolicy.validate(request.title(), request.sourceText(), request.sourceFacts(), brief);
     }
 
     // 거부 시도 + 줄일 초안 > 한 줄 결론 길이만 걸렸고 호출이 남았으면 줄이기 > 통과하면 그 글, 아니면 거부 유지
@@ -98,7 +102,7 @@ public final class ArticleSummaryHarness {
             return toRejectedShortenAttempt(rejectedAttempt, shortenOutcome.failureReason(), List.of());
         }
         ArticleSummaryValidation shortenValidation =
-                ArticleSummaryPolicy.validate(request.title(), request.sourceText(), shortenOutcome.brief());
+                validate(request, shortenOutcome.brief());
         if (!shortenValidation.isAccepted()) {
             return toRejectedShortenAttempt(rejectedAttempt, shortenValidation.rejectionReason(),
                     ArticleSummaryRejectionLogText.toRejectionLogLines(

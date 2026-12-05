@@ -40,6 +40,8 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 기사 요약은 브리핑 구조다 (한 줄 결론·무슨 일·왜 중요·영향 대상·대응, #67). 작성 규칙은 `SB-Domain-Advisory/src/main/resources/summary-harness/*.md` 가 단일 원본이다 (공통 규칙 + 글 종류별 안내 + 고쳐 쓰기 + 한 줄 결론 줄이기).
   고칠 때는 [docs/summary-harness](../docs/summary-harness/README.md) 의 평가 순서로 이전 판과 비교한다. 요약 1건의 제공자 호출은 시도마다 최대 3회다 (작성 > 고쳐 쓰기 > 거부 이유가 한 줄 결론 길이뿐이면 `shorten-one-line.md` 로 한 줄 결론만 줄이기, #274).
   관리자 다시 요약의 원문 다시 받기에는 CISA KEV(카탈로그)·GitHub 권고(권고 1건 API)도 포함한다.
+  영향 대상의 버전 경계는 사실 값의 영향 버전과 대조한다 (`AffectedVersionRangePolicy` 한 곳: 상한 누락, 전체 버전 표현, 경계 낱말 뒤바뀜, 경계를 쓴 글에 사실 값의 상한 숫자나 "조치 버전 미만"이 없음(커밋 기반 버전·대상 패키지를 특정할 수 없는 글은 제외)).
+  어긋나면 고쳐 쓰기 1회, 그래도 어긋나면 조건을 사실 값 글로 대체한다. 이런 브리핑은 완료 상태여도 관리자 다시 요약이 된다 (#279).
   이전 구조 열(`summary`, `summary_key_points`, `summary_action_guide`)은 브리핑에서 옮긴 값을 함께 저장한다 (`ArticleBrief.toLegacySummary` 한 곳, 이전 앱 빌드용).
   상세 응답 `isSummaryPending` 은 `summary_status = PENDING` 일 때만 true 다 (입력 없음·실패·완료는 false, 앱은 true 일 때만 "준비 중" 카드, #87).
   대기 기사는 `summaryPendingReason` 으로 쉬는 사유를 함께 준다: 오늘 요약 호출 상한(또는 긴급 소식 몫만 남음) `DAILY_LIMIT`, AI 예산(하루·이번 달) 소진 `AI_BUDGET`, 곧 요약하면 null (마지막 요약 틱 기준, `ArticleSummaryUsageBoard`, #252).

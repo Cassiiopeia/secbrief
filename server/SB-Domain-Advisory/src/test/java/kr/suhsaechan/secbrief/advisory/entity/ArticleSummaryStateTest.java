@@ -171,6 +171,27 @@ class ArticleSummaryStateTest {
         assertThat(failedArticle.getSummaryState().hasBrief()).isTrue();
     }
 
+    // 버전 경계가 사실 값과 어긋난 브리핑은 완료 상태여도 다시 요약 가능, 맞는 브리핑은 그대로
+    @Test
+    void resummaryAllowsDoneBriefThatDropsTheUpperVersionBound() {
+        List<SourceFact> rangeFacts = List.of(
+                new SourceFact(SourceFactLabel.AFFECTED_PACKAGE, "example (npm)"),
+                new SourceFact(SourceFactLabel.AFFECTED_VERSION, ">= 1.0.0, < 2.0.0"));
+        Article article = Article.create(kevSource, createKevDraft(KEV_SOURCE_TEXT, rangeFacts), NOW);
+
+        article.getSummaryState().applyBrief(briefAffecting("1.0.0 이상 2.0.0 미만"));
+        assertThat(article.canResummarize()).isFalse();
+
+        article.getSummaryState().applyBrief(briefAffecting("1.0.0 이상"));
+        assertThat(article.requestResummary("다시 받은 글")).isTrue();
+        assertThat(article.getSummaryState().getStatus()).isEqualTo(SummaryStatus.PENDING);
+    }
+
+    private static ArticleBrief briefAffecting(String detail) {
+        return new ArticleBrief("한 줄이에요.", "무슨 일이에요.", null,
+                List.of(new AffectedTarget("example", detail)), List.of());
+    }
+
     @Test
     void nvdLinkReplacementKeepsKevFactsAndRestartsSummary() {
         Article article = Article.create(kevSource, createKevDraft(KEV_SOURCE_TEXT, KEV_FACTS), NOW);
