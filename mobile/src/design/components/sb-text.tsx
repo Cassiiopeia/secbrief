@@ -11,6 +11,8 @@ interface SbTextProps {
   children: ReactNode;
   numberOfLines?: number;
   isCentered?: boolean;
+  /** 밑줄 (알림 막대 동작 버튼·글자 링크) */
+  isUnderlined?: boolean;
 }
 
 // 글자 사이에 넣으면 그 자리에서 줄이 끊기지 않는 보이지 않는 문자 (WORD JOINER)
@@ -68,7 +70,7 @@ const webKeepAllStyle = { wordBreak: 'keep-all' } as unknown as TextStyle;
 /**
  * 앱 공통 글자: 글자 토큰 + 색 + 한글 낱말 단위 줄바꿈(말줄임 기호 뒤는 줄바꿈 허용). 화면은 Text 를 직접 쓰지 않고 이것만 쓴다
  */
-export function SbText({ variant, color, children, numberOfLines, isCentered = false }: SbTextProps) {
+export function SbText({ variant, color, children, numberOfLines, isCentered = false, isUnderlined = false }: SbTextProps) {
   const content = typeof children === 'string' ? toTextContent(children, toMonoHangulWeight(sbTypography[variant].fontFamily)) : children;
   return (
     <Text
@@ -77,7 +79,7 @@ export function SbText({ variant, color, children, numberOfLines, isCentered = f
       // 글자 크기 확대는 받되 자리가 깨지지 않는 한도까지
       maxFontSizeMultiplier={toSbMaximumFontScale(variant)}
       // 색은 토큰 값을 그대로 받는 유일한 자리 (규칙 예외: eslint.config.js)
-      style={[sbTypography[variant], styles.base, isCentered && styles.centered, { color }]}>
+      style={[sbTypography[variant], styles.base, isCentered && styles.centered, isUnderlined && styles.underlined, { color }]}>
       {content}
     </Text>
   );
@@ -92,4 +94,5 @@ const hangulRunStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   base: Platform.OS === 'web' ? webKeepAllStyle : {},
   centered: { textAlign: 'center' },
+  underlined: { textDecorationLine: 'underline' },
 });

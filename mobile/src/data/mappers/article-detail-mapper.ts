@@ -1,6 +1,7 @@
 import { type ArticleDetail, type StoryArticle, SUMMARY_PENDING_REASONS, type SummaryPendingReason } from '../models/article-detail';
 import { type ArticleApiResponse, isArticleApiResponse, toBriefingItem } from './api-response-mapper';
 import { type ArticleBriefApiResponse, toArticleBrief } from './article-brief-mapper';
+import { toArticleLikeCount } from './article-like-mapper';
 import { toArticleEpss, toArticleSourceChanges } from './article-source-change-mapper';
 import { toResponseGuideSections } from './response-guide-mapper';
 
@@ -28,6 +29,8 @@ export interface ArticleDetailApiResponse {
   epss?: unknown;
   /** 같은 사건 보도 (#163). 이 필드가 생기기 전 서버는 아예 안 줌 (모양은 여기서 확인) */
   storyArticles?: unknown;
+  /** 좋아요 수 (#127). 이 필드가 생기기 전 서버는 아예 안 줌 */
+  likeCount?: unknown;
 }
 
 /** 기사 상세 응답 > 상세 (요약이 아직 없으면 summary 없음·keyPoints 빈 배열, 없는 목록은 빈 배열, 브리핑·대응 모아보기는 읽을 수 있을 때만) */
@@ -49,6 +52,7 @@ export function toArticleDetail(response: ArticleDetailApiResponse): ArticleDeta
     isBriefRefreshPending: response.isBriefRefreshPending === true,
     epss: toArticleEpss(response.epss),
     storyArticles: toStoryArticles(response.storyArticles),
+    likeCount: toArticleLikeCount(response.likeCount),
   };
 }
 

@@ -11,6 +11,7 @@ import * as pushDeviceSource from '@/data/sources/push-device-source';
 import { saveSingleAlertInterest } from '@/features/notifications/push-registration-service';
 import { toSubscriptionFailedMessage, toSubscriptionSavedMessage } from '@/features/interests/interest-subscription-texts';
 
+jest.mock('@/data/sources/account-device-storage', () => ({ readIsDeviceStateDecisionPending: jest.fn(async () => false) }));
 jest.mock('@/data/sources/alert-category-storage', () => ({ readEnabledAlertCategories: jest.fn(), saveEnabledAlertCategories: jest.fn() }));
 jest.mock('@/data/sources/device-notification-client', () => ({
   ensureUrgentAlertChannel: jest.fn(),
@@ -21,6 +22,7 @@ jest.mock('@/data/sources/device-notification-client', () => ({
   requestPushPermission: jest.fn(),
 }));
 jest.mock('@/data/sources/push-device-source', () => ({ savePushDevice: jest.fn(), savePushDeviceInterest: jest.fn() }));
+jest.mock('@/features/notifications/push-unlink-service', () => ({ rememberPushUnlinkKey: jest.fn(), sendPendingPushUnlinks: jest.fn() }));
 jest.mock('@/data/sources/quiet-hours-storage', () => ({ readStoredQuietHours: jest.fn(), saveStoredQuietHours: jest.fn() }));
 jest.mock('@/data/sources/device-time-zone', () => ({ getDeviceTimeZone: () => 'Asia/Seoul' }));
 jest.mock('@/data/sources/alert-interest-storage', () => ({

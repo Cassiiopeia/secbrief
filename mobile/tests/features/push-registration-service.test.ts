@@ -18,6 +18,7 @@ import {
 } from '@/features/notifications/push-registration-service';
 
 // 네이티브 모듈(저장소, 알림)을 불러오지 않게 가짜를 직접 만듦
+jest.mock('@/data/sources/account-device-storage', () => ({ readIsDeviceStateDecisionPending: jest.fn(async () => false) }));
 jest.mock('@/data/sources/alert-category-storage', () => ({
   readEnabledAlertCategories: jest.fn(),
   saveEnabledAlertCategories: jest.fn(),
@@ -31,6 +32,7 @@ jest.mock('@/data/sources/device-notification-client', () => ({
   requestPushPermission: jest.fn(),
 }));
 jest.mock('@/data/sources/push-device-source', () => ({ savePushDevice: jest.fn() }));
+jest.mock('@/features/notifications/push-unlink-service', () => ({ rememberPushUnlinkKey: jest.fn(), sendPendingPushUnlinks: jest.fn() }));
 jest.mock('@/data/sources/quiet-hours-storage', () => ({ readStoredQuietHours: jest.fn(), saveStoredQuietHours: jest.fn() }));
 jest.mock('@/data/sources/device-time-zone', () => ({ getDeviceTimeZone: () => 'Asia/Seoul' }));
 jest.mock('@/data/sources/alert-interest-storage', () => ({

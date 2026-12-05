@@ -10,6 +10,7 @@
     "ios": {
       "bundleIdentifier": "kr.suhsaechan.secbrief",
       "appleTeamId": "CUK22HY6YC",
+      "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -50,6 +51,12 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-router",
       [
         "expo-font",
@@ -92,6 +99,7 @@
           "defaultChannel": "urgent-alerts"
         }
       ],
+      "expo-apple-authentication",
       [
         "react-native-google-mobile-ads",
         {

@@ -4,7 +4,13 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// 기기 저장소 키 13개 (값은 JSON, 관심 기술·받는 방식은 기기 등록 때 서버에도 보냄)
+// 기기 저장소 키 17개 (값은 JSON, 관심 기술·받는 방식은 기기 등록 때 서버에도 보냄)
+// 보안 저장소(SecureStore) 키: 영문·숫자·. - _ 만 가능
+export const SECURE_STORAGE_KEYS = {
+  currentPushUnlinkKey: 'secbrief.push-unlink.current',
+  pendingPushUnlinkKeys: 'secbrief.push-unlink.pending',
+} as const;
+
 export const DEVICE_STORAGE_KEYS = {
   // 방해 금지 시간 (예: {"isEnabled":true,"startTime":"22:00","endTime":"08:00","timeZone":"Asia/Seoul"})
   quietHours: 'secbrief.quietHours',
@@ -32,6 +38,18 @@ export const DEVICE_STORAGE_KEYS = {
   feedbackOutbox: 'secbrief.feedbackOutbox',
   // 논문 묶음 알림 설정 (#193, 예: {"cadence":"WEEKLY","topicCodes":["AI_SECURITY"],"dayOfWeek":"MONDAY","deliveryTime":"09:00"})
   paperDigest: 'secbrief.paperDigest',
+  // 첫 실행 서울 날짜 (재방문 코호트 시작, #127, 예: "2026-11-20")
+  firstOpenedOn: 'secbrief.firstOpenedOn',
+  // 앱 열림을 마지막으로 보낸 서울 날짜 (하루 1번, 예: "2026-12-01")
+  lastAppOpenReportedOn: 'secbrief.lastAppOpenReportedOn',
+  // 저장한 소식 (최신 저장이 앞, 최대 300, 로그인하면 계정 값의 사본, 예: [{"articleId":"12","savedAt":"2026-12-01T01:00:00.000Z"}])
+  savedArticles: 'secbrief.savedArticles',
+  // 마지막으로 로그인한 공급자 (로그아웃 뒤에도 남김, 계정 삭제 때 지움, 예: "KAKAO", #239)
+  lastSignInProvider: 'secbrief.lastSignInProvider',
+  // 기기 값 옮기기 답을 기다리는 중 (true 면 계정 값으로 기기를 덮어쓰지 않음, #239)
+  isDeviceStateDecisionPending: 'secbrief.isDeviceStateDecisionPending',
+  // 첫 로그인에서 옮기지 않은 기기 값 (로그아웃하면 되돌림, 예: {"interests":{…},"digest":{…},"savedArticles":[],"readArticleIds":["12"]}, #239)
+  deviceStateBackup: 'secbrief.deviceStateBackup',
 } as const;
 
 export type DeviceStorageKey = (typeof DEVICE_STORAGE_KEYS)[keyof typeof DEVICE_STORAGE_KEYS];

@@ -18,6 +18,8 @@ export const APP_ROUTES = {
   interestTagSheet: '/interest-tag-sheet',
   // 의견 보내기·버그 제보 (app/feedback.tsx, 탭 밖 스택, #149)
   feedback: '/feedback',
+  // 저장한 소식 (app/saved-articles.tsx, 탭 밖 스택, #127)
+  savedArticles: '/saved-articles',
   // 탭 밖 설정 (app/app-settings.tsx, 프로필 톱니에서 엶 #127) > 수집 출처 (app/collect-sources.tsx, #230)
   appSettings: '/app-settings',
   collectSources: '/collect-sources',

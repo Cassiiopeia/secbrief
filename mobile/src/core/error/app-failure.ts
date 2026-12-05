@@ -30,9 +30,17 @@ export const PUSH_TOKEN_ERROR_CODE = 'APP_PUSH_TOKEN';
 export const PUSH_UNAVAILABLE_ERROR_CODE = 'APP_PUSH_UNAVAILABLE';
 // 앱 자체 코드: 켠 알림 종류 없이 방해 금지 시간을 저장하려 함 (서버에 기기가 없음)
 export const QUIET_HOURS_WITHOUT_ALERT_ERROR_CODE = 'APP_QUIET_HOURS_WITHOUT_ALERT';
+// 앱 자체 코드 (#127 로그인): 사용자가 공급자 로그인을 닫음 (토스트 없음)
+export const AUTH_SIGN_IN_CANCELLED_ERROR_CODE = 'AUTH_SIGN_IN_CANCELLED';
+// 앱 자체 코드: 공급자·Firebase 로그인 실패 (설정 누락, 네트워크 등)
+export const AUTH_SIGN_IN_FAILED_ERROR_CODE = 'AUTH_SIGN_IN_FAILED';
+// 앱 자체 코드: 서버 계정은 지웠지만 Firebase 사용자 삭제 실패 (다시 누르면 Firebase 삭제만)
+export const AUTH_PROVIDER_DELETE_FAILED_ERROR_CODE = 'AUTH_PROVIDER_DELETE_FAILED';
 
 // 서버 ErrorCode: 찾는 글이 없거나 보관 기간이 지남 (다시 불러도 같아 재시도하지 않음)
 export const RESOURCE_NOT_FOUND_ERROR_CODE = 'RESOURCE_NOT_FOUND';
+// 서버 ErrorCode (#127): 저장 300개 초과
+export const SAVED_ARTICLE_LIMIT_EXCEEDED_ERROR_CODE = 'SAVED_ARTICLE_LIMIT_EXCEEDED';
 // 그 밖의 실패를 다시 부르는 횟수: 1번 (기본 3번 + 지수 대기면 서버 장애 때 오류 화면까지 10~45초, #87)
 const MAXIMUM_QUERY_RETRY_COUNT = 1;
 // 다시 부르기 전 대기 (단위: 밀리초, 연결 실패·5xx 는 1초 안팎에 오류 코드가 보이게)

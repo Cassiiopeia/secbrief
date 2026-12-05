@@ -98,6 +98,7 @@ describe('순차 등장', () => {
 const NON_STEP_MILLISECONDS: Record<string, string> = {
   entranceStaggerMilliseconds: '항목 사이 지연 간격',
   toastVisibleMilliseconds: '알림 막대가 머무는 시간',
+  toastWithActionVisibleMilliseconds: '동작 버튼 있는 알림 막대가 머무는 시간',
 };
 // 순차 등장 마지막 항목이 출발하는 시각 한도 (밀리초)
 const MAXIMUM_STAGGER_SPAN_MILLISECONDS = 480;
