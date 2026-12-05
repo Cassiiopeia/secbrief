@@ -39,7 +39,7 @@ public class Notification {
     private Long id;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 16)
+    @Column(nullable = false, length = 32)
     private NotificationKind kind;
 
     // ALERT 의 대표 알림 종류 (NOTICE 는 null)

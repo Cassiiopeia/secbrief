@@ -267,6 +267,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 장기 미사용(2년) 삭제는 500건씩 지우고 DB advisory lock 으로 서버 1대만 돌아요. 정리 30일 전 구간에 앱을 열면 계정이 유지되고 `GET /me/state` 가 `cancelledDeletionOn`(취소된 정리 예정일)을 1번 줘요.
 - 좋아요는 로그인 필수예요. 계정 기능 전체는 설정 `ACCOUNT_FEATURES_ENABLED`(기본 꺼짐), 카카오는 `AUTH_KAKAO_ENABLED` 로 앱에서 숨겨요.
 - 관심 있어요(`account_followed_article`, 계정당 100개, 넘으면 `FOLLOW_LIMIT_EXCEEDED`)는 누른 기사만 저장하고 사안은 조회 때 찾아요(같은 사건 묶음, 없으면 같은 CVE). 새 소식은 `last_checked_at` 뒤 사안에 들어온 기사 수이고 `GET /me/followed-stories` 가 열릴 때 비워요. 좋아요 목록은 `GET /me/liked-articles`(20건, `nextCursor`), 기사 상세는 토큰이 있으면 `viewer`(저장·좋아요·관심)를 채워요.
+- 관심 사안 후속 알림(`FollowedStoryAlertService`, 알림 틱)은 설정 `FOLLOWED_STORY_ALERT_ENABLED`(기본 꺼짐)와 계정 값이 모두 켜져야 나가요. 사안당 하루(서울) 1번(`last_alerted_at`), 계정마다 틱 1회에 사안 1개, 푸시 `notificationKind=FOLLOWED_STORY_UPDATE` + 가장 최근 `articleId`, 방해 금지 시간은 보류.
 - 운영 설정(`application-prod.yml`)에만 두는 값: `secbrief.auth.kakao.native-app-key`, `secbrief.auth.firebase.service-account-json`(base64). 없으면 카카오 로그인이 보이지 않고 Firebase 사용자 삭제가 실패 목록에 남아요. 서버는 정상 기동해요.
 - 계정 삭제: DB 삭제 커밋 뒤 Firebase 사용자를 지워요(3번 시도). 실패는 `provider_cleanup_failure` 에 남고 `/admin/accounts` 에서 다시 시도해요. 카카오 연결 끊기 호출은 아직 없고(#273 어드민 키 교체 뒤) 대기 항목 `KAKAO_UNLINK` 로만 남아요.
 
