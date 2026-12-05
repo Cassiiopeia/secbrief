@@ -1,0 +1,34 @@
+{
+  "unlinkKey": "device-unlink-key",
+  "account": {
+    "id": 31,
+    "provider": "GOOGLE",
+    "isNewAccount": true,
+    "isDeviceStateMergeAnswered": true
+  },
+  "mergedState": {
+    "interests": {
+      "productCodes": [
+        "fortios"
+      ],
+      "fieldCodes": [
+        "network"
+      ],
+      "ecosystemCodes": []
+    },
+    "digest": {
+      "deliveryMode": "DIGEST",
+      "digestTime": "08:00"
+    },
+    "savedArticles": [
+      {
+        "articleId": 12,
+        "savedAt": "2026-12-01T01:00:00Z"
+      }
+    ],
+    "readArticleIds": [
+      12,
+      9
+    ]
+  }
+}

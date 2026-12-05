@@ -1,5 +1,7 @@
 package kr.suhsaechan.secbrief.member.entity;
 
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -90,6 +92,13 @@ public class PushDevice extends BaseEntity {
     @Column(name = "topic_code", nullable = false, length = 32)
     private Set<String> paperTopicCodes = new LinkedHashSet<>();
 
+    // 로그인한 기기의 계정 번호 (#127, 없으면 null): 연결되면 관심 기술·받는 방식은 계정 값을 읽음
+    private Long accountId;
+
+    // 연결 해제 키 SHA-256 (앱은 원문을 보안 저장소에 보관, 연결이 없으면 null)
+    @Column(length = 64)
+    private String unlinkKeyHash;
+
     public static PushDevice create(String pushToken, PushPlatform platform, Set<AlertCategory> enabledAlertCategories) {
         PushDevice pushDevice = new PushDevice();
         pushDevice.pushToken = pushToken;
@@ -130,8 +139,15 @@ public class PushDevice extends BaseEntity {
      * 아침 요약을 보낼 때인지: 기기 시각이 요약 시각 이후 + 오늘 아직 안 보냄 + 방해 금지 시간 아님
      */
     public boolean isDigestDueAt(Instant now) {
+        return isDigestDueAt(now, digestTime);
+    }
+
+    /**
+     * 아침 요약을 보낼 때인지 (요약 시각을 따로 줌: 계정이 연결된 기기는 계정의 요약 시각, #127)
+     */
+    public boolean isDigestDueAt(Instant now, LocalTime effectiveDigestTime) {
         ZonedDateTime deviceNow = now.atZone(ZoneId.of(quietHours.getTimeZone()));
-        return !deviceNow.toLocalTime().isBefore(digestTime)
+        return !deviceNow.toLocalTime().isBefore(effectiveDigestTime)
                 && !deviceNow.toLocalDate().equals(lastDigestDate)
                 && !quietHours.isActiveAt(now);
     }
@@ -177,5 +193,57 @@ public class PushDevice extends BaseEntity {
     /** 관심 기술 1개 빼기 (없으면 그대로, 나머지 관심 기술 유지, #128) */
     public void removeInterest(PushDeviceInterest interest) {
         this.interests.remove(interest);
+    }
+
+    /** 로그인으로 연결할 수 있는지: 연결이 없거나 이미 그 계정 */
+    public boolean isLinkableTo(long candidateAccountId) {
+        return accountId == null || accountId == candidateAccountId;
+    }
+
+    /** 이 계정에 연결된 기기인지 */
+    public boolean isLinkedTo(long candidateAccountId) {
+        return accountId != null && accountId == candidateAccountId;
+    }
+
+    /** 로그인 토큰 없는 요청에는 읽기만 되는 기기 (계정에 연결됨: 설정 바꾸기·삭제 금지) */
+    public boolean isReadOnlyFor(Long signedInAccountId) {
+        return signedInAccountId == null && accountId != null;
+    }
+
+    /** 로그인한 계정이 아닌 다른 계정에 연결된 기기인지 (로그인 요청은 409) */
+    public boolean isLinkedToOtherThan(Long signedInAccountId) {
+        return signedInAccountId != null && !isLinkableTo(signedInAccountId);
+    }
+
+    /** 계정 연결 (로그인, #127) */
+    public void linkAccount(long accountId) {
+        this.accountId = accountId;
+    }
+
+    /** 계정 연결 끊기 (로그아웃·계정 삭제·해제 키) */
+    public void unlinkAccount() {
+        this.accountId = null;
+        this.unlinkKeyHash = null;
+    }
+
+    /** 계정 값을 기기에 남기고 연결 끊기 (알림이 끊기지 않게) */
+    public void unlinkKeeping(AlertInterests accountInterests, AlertDeliveryMode accountDeliveryMode, LocalTime accountDigestTime) {
+        updateInterests(accountInterests);
+        updateDigestSettings(accountDeliveryMode, accountDigestTime);
+        unlinkAccount();
+    }
+
+    public void replaceUnlinkKeyHash(String newUnlinkKeyHash) {
+        this.unlinkKeyHash = newUnlinkKeyHash;
+    }
+
+    public boolean isUnlinkKeyHashMatched(String candidateHash) {
+        // 비교 시간이 일치 길이에 따라 달라지지 않게
+        return unlinkKeyHash != null && MessageDigest.isEqual(unlinkKeyHash.getBytes(StandardCharsets.US_ASCII),
+                candidateHash.getBytes(StandardCharsets.US_ASCII));
+    }
+
+    public boolean isLinkedToAccount() {
+        return accountId != null;
     }
 }

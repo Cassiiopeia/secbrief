@@ -3,15 +3,13 @@ package kr.suhsaechan.secbrief.application.feedback;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
+import kr.suhsaechan.secbrief.common.installation.InstallationIdHasher;
 import kr.suhsaechan.secbrief.common.json.JsonSupport;
 import kr.suhsaechan.secbrief.common.text.TextTruncation;
 
@@ -38,8 +36,6 @@ public final class FeedbackSubmissionPolicy {
     static final Set<String> PLATFORMS = Set.of("IOS", "ANDROID", "WEB");
     static final String UNKNOWN_VALUE = "unknown";
 
-    // 설치 id: 앱이 만든 임의 값 (UUID 모양 포함 영숫자·-, 8~64자)
-    private static final Pattern INSTALLATION_ID_PATTERN = Pattern.compile("[A-Za-z0-9-]{8,64}");
     // 이메일 모양 (@ 앞뒤 공백 없음, 도메인에 점 1개 이상): 엄격한 RFC 검사는 하지 않음
     private static final Pattern EMAIL_PATTERN = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
     // 받는 사진 형식 3개 (앱이 JPEG 로 줄여 보냄, 웹은 PNG·WebP 가 올 수 있음)
@@ -82,16 +78,10 @@ public final class FeedbackSubmissionPolicy {
      * 설치 id > SHA-256 16진수 (원문은 저장하지 않음)
      */
     public static String toInstallationIdHash(String installationId) {
-        if (installationId == null || !INSTALLATION_ID_PATTERN.matcher(installationId).matches()) {
+        if (!InstallationIdHasher.isValidInstallationId(installationId)) {
             throw new CustomException(ErrorCode.FEEDBACK_INSTALLATION_ID_INVALID);
         }
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(installationId.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException exception) {
-            // 자바 표준 알고리즘이라 일어나지 않음
-            throw new IllegalStateException(exception);
-        }
+        return InstallationIdHasher.toHash(installationId);
     }
 
     /**

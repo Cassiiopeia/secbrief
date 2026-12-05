@@ -27,6 +27,8 @@ import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.common.review.ReviewEvidence;
 import kr.suhsaechan.secbrief.common.review.ReviewItemRecorder;
 import kr.suhsaechan.secbrief.common.review.ReviewSignal;
+import kr.suhsaechan.secbrief.application.notification.AccountAlertSettingsLookup;
+import kr.suhsaechan.secbrief.member.account.AccountAlertSettings;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import kr.suhsaechan.secbrief.member.entity.AlertInterests;
@@ -56,6 +58,7 @@ public class NotificationFeedbackService {
     private final ArticleRepository articleRepository;
     private final TagCatalogProvider tagCatalogProvider;
     private final ReviewItemRecorder reviewItemRecorder;
+    private final AccountAlertSettingsLookup accountAlertSettingsLookup;
     private final Clock clock;
 
     public NotificationFeedbackReasonListResponse findReasons() {
@@ -83,7 +86,7 @@ public class NotificationFeedbackService {
         List<NotifiedArticle> scopedArticles = toScopedArticles(target, request.articleId());
         TagCatalog catalog = tagCatalogProvider.getCatalog();
         List<LinkedArticle> linkedArticles = pushDevice == null ? List.of()
-                : findLinkedArticles(scopedArticles, pushDevice.getAlertInterests());
+                : findLinkedArticles(scopedArticles, toEffectiveInterests(pushDevice));
         boolean isNewMismatchSignal = reason != null && reason.isMismatchSignal()
                 && storedFeedback.map(stored -> !stored.isMismatchSignal()).orElse(true);
         if (isNewMismatchSignal) {
@@ -94,6 +97,12 @@ public class NotificationFeedbackService {
                 isNewMismatchSignal ? linkedArticles.size() : 0);
         return new NotificationFeedbackResponse(request.kind(), reasonCode, toInterestLinkResponses(linkedArticles, catalog),
                 toNonInterestCategories(scopedArticles));
+    }
+
+    // 계정이 연결된 기기는 계정 관심 기술 (#127, 알림 판정과 같은 값)
+    private AlertInterests toEffectiveInterests(PushDevice pushDevice) {
+        AccountAlertSettings accountSettings = accountAlertSettingsLookup.findForDevice(pushDevice);
+        return accountSettings == null ? pushDevice.getAlertInterests() : accountSettings.interests();
     }
 
     // 대상 기록 (공지는 피드백 없음)

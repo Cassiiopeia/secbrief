@@ -48,7 +48,7 @@ class AdminAllPagesRenderTest extends PostgresContainerTestSupport {
     private static final List<String> SIDEBAR_MENU_PATHS = List.of("/admin", "/admin/reviews", "/admin/alert-level",
             "/admin/logs", "/admin/sources", "/admin/health", "/admin/briefings", "/admin/source-changes", "/admin/papers",
             "/admin/catalog-tags", "/admin/interests", "/admin/classification", "/admin/stories", "/admin/notices",
-            "/admin/alerts", "/admin/share-links", "/admin/feedback", "/admin/search-queries", "/admin/settings",
+            "/admin/alerts", "/admin/share-links", "/admin/feedback", "/admin/search-queries", "/admin/retention", "/admin/accounts", "/admin/settings",
             "/admin/ai-keys", "/admin/ai-calls", "/admin/audit", "/admin/password");
     // 행 있는 화면 확인용 값 (요약 실패 사유, 다시 분류 기록)
     // 같은 사건 묶음 렌더 확인 기사 제목 (#163)
