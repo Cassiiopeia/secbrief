@@ -10,17 +10,19 @@ import {
   SbInlineNotice,
   SbNumberedList,
   SbSectionHeader,
+  SbSourceCheckNote,
   sbSpacing,
 } from '@/design';
 
 import { ArticleFeedItem } from '../articles/article-feed-item';
-import { toArticleFeedPresentation } from '../articles/article-feed-layout';
+import { openOriginalArticle } from '../articles/open-original-article';
 import type { ArticleRowView } from '../articles/article-row-view';
 import { toBrowseHref } from '../browse/browse-target';
 import { goHome } from '../navigation/go-back-or-home';
 import { ResponseGuideSections } from '../response-guide/response-guide-sections';
 import { StoryArticleSection } from '../story/story-article-section';
 import { ArticleBriefingCard } from './article-briefing-card';
+import { ORIGINAL_ARTICLE_LINK_LABEL } from './article-briefing-view';
 import type { ArticleDetailView, MoreArticlesLink } from './article-detail-view';
 import { SOURCE_CHANGE_CARD_TITLE } from './article-source-change-view';
 
@@ -32,8 +34,6 @@ const ACTION_GUIDE_ORDER = 2;
 const SUMMARY_CARD_COUNT = 3;
 // 요약 없이 핵심만 있을 때 요약 카드에 쓰는 글 (요약·핵심 모두 없으면 요약 카드를 숨기고 확인된 정보·원문 보기로, #96)
 const KEY_POINTS_ONLY_TEXT = '아래 핵심을 확인해 주세요.';
-// 서버가 요약 대기 중이라고 할 때만 (#87)
-const SUMMARY_PENDING_TEXT = 'AI 요약을 준비하고 있어요. 잠시 뒤에 다시 열어 주세요.';
 
 /**
  * 기사 상세의 브리프 구역 (조회가 끝난 뒤): 철회 안내 > 다시 쓰는 중 안내 > AI 브리핑 카드 > 확인된 정보 > 원문 변경 (#153) > 같은 사건 보도(#163) > 대응 모아보기
@@ -58,7 +58,7 @@ export function ArticleDetailBrief({
         <SummaryCards detail={detail} />
       ) : (
         <SbEntrance order={SUMMARY_ORDER}>
-          <ArticleBriefingCard briefing={briefing} />
+          <ArticleBriefingCard briefing={briefing} onOpenOriginal={() => void openOriginalArticle(detail.article.originalUrl)} />
         </SbEntrance>
       )}
       {detail.facts.length > 0 && (
@@ -98,65 +98,73 @@ export function ArticleDetailBrief({
 }
 
 /**
- * 이전 방식 AI 카드 3개 (브리핑이 없는 기사): 요약 > 핵심 > 이렇게 대응해요
- * 요약·핵심이 모두 없으면 요약 카드 없음 (대기 중이면 준비 중 안내), 대응은 원문에 있을 때만. AI 가 쓴 카드에는 AI 표시
+ * 이전 방식 AI 카드 3개 (브리핑이 없는 기사): 요약 > 핵심 > 이렇게 대응해요 > AI 안내 한 줄 + 원문 보기 (#257)
+ * 요약·핵심이 모두 없으면 요약 카드 없음 (대기 중이면 준비 중 안내), 대응은 원문에 있을 때만. AI 가 쓴 경우만 맨 아래 AI 안내
  */
 function SummaryCards({ detail }: { detail: ArticleDetailView }) {
   return (
     <View>
-      {detail.isSummaryPending && (
+      {detail.summaryPendingNotice !== undefined && (
         <SbEntrance order={SUMMARY_ORDER}>
           <SbBriefCard title="요약" iconName="subject">
-            <SbBriefParagraph text={SUMMARY_PENDING_TEXT} />
+            <SbBriefParagraph text={detail.summaryPendingNotice.text} />
+            {/* 나중에 요약하는 기사 (#252): 아래 고정 줄까지 내려가지 않고 카드 안에서 바로 원문으로 */}
+            {detail.summaryPendingNotice.isOriginalLinkSuggested && (
+              <View style={styles.pendingOriginalButton}>
+                <SbFilledButton
+                  label="원문 보기"
+                  trailingIconName="open-in-new"
+                  tone="quiet"
+                  onPress={() => void openOriginalArticle(detail.article.originalUrl)}
+                />
+              </View>
+            )}
           </SbBriefCard>
         </SbEntrance>
       )}
       {!detail.isSummaryMissing && (
         <SbEntrance order={SUMMARY_ORDER}>
-          <SbBriefCard title="요약" iconName="subject" noticeLabel={detail.aiNoticeLabel}>
+          <SbBriefCard title="요약" iconName="subject">
             <SbBriefParagraph text={detail.summary ?? KEY_POINTS_ONLY_TEXT} />
           </SbBriefCard>
         </SbEntrance>
       )}
       {detail.keyPoints.length > 0 && (
         <SbEntrance order={KEY_POINT_ORDER}>
-          <SbBriefCard title="핵심" iconName="format-list-numbered" noticeLabel={detail.aiNoticeLabel}>
+          <SbBriefCard title="핵심" iconName="format-list-numbered">
             <SbNumberedList items={detail.keyPoints} />
           </SbBriefCard>
         </SbEntrance>
       )}
       {detail.actionGuide !== undefined && (
         <SbEntrance order={ACTION_GUIDE_ORDER}>
-          <SbBriefCard title="이렇게 대응해요" iconName="verified-user" tone="emphasis" noticeLabel={detail.aiNoticeLabel}>
+          <SbBriefCard title="이렇게 대응해요" iconName="verified-user" tone="emphasis">
             <SbBriefParagraph text={detail.actionGuide} />
           </SbBriefCard>
         </SbEntrance>
+      )}
+      {detail.aiSourceNote !== undefined && !detail.isSummaryMissing && (
+        <View style={styles.sourceCheckNote}>
+          <SbSourceCheckNote
+            message={detail.aiSourceNote}
+            action={{ label: ORIGINAL_ARTICLE_LINK_LABEL, onPress: () => void openOriginalArticle(detail.article.originalUrl) }}
+          />
+        </View>
       )}
     </View>
   );
 }
 
-/** 함께 보면 좋은 소식: 중간 카드·조밀한 행 (큰 카드는 쓰지 않음: 본문 아래에서는 가볍게) */
+/** 함께 보면 좋은 소식: 모두 조밀한 행 (같은 사건 보도와 같은 모양, 중요도는 머리 줄 상태 배지로만, #247) */
 function RelatedArticleSection({ relatedArticles }: { relatedArticles: ArticleRowView[] }) {
-  const now = new Date();
   return (
     <View>
       <SbSectionHeader title="함께 보면 좋은 소식" />
-      {relatedArticles.map((relatedArticle) => (
-        <ArticleFeedItem
-          key={relatedArticle.id}
-          rowView={relatedArticle}
-          presentation={toArticleFeedPresentation(
-            {
-              importance: relatedArticle.importance === 'routine' ? 'routine' : 'notable',
-              publishedAt: relatedArticle.publishedAt,
-              listPurpose: 'feed',
-              isLead: false,
-            },
-            now,
-          )}
-        />
-      ))}
+      <View role="list">
+        {relatedArticles.map((relatedArticle) => (
+          <ArticleFeedItem key={relatedArticle.id} rowView={relatedArticle} presentation="compact" />
+        ))}
+      </View>
     </View>
   );
 }
@@ -177,5 +185,8 @@ function MoreArticlesButton({ moreArticlesLink }: { moreArticlesLink: MoreArticl
 }
 
 const styles = StyleSheet.create({
+  // 카드 3개 아래 안내 줄 (카드와 같은 좌우 여백)
+  sourceCheckNote: { paddingHorizontal: sbSpacing.tileHorizontal, paddingBottom: sbSpacing.tileGap },
   moreArticles: { paddingHorizontal: sbSpacing.tileHorizontal, paddingTop: sbSpacing.small },
+  pendingOriginalButton: { paddingTop: sbSpacing.compact },
 });

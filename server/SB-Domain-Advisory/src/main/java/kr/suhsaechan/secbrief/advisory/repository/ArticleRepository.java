@@ -108,10 +108,11 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("select a from Article a where a.id = :articleId")
     Optional<Article> findByIdForUpdate(@Param("articleId") Long articleId);
 
-    // 요약 대기열: 중요도 높은 순 (HEADLINE > NOTABLE > ROUTINE) > 최신순, limit 건
+    // 요약 대기열: 먼저 할 기사(긴급·KEV·CVSS 9.0 이상·HEADLINE, Article.isHighPriorityForSummary) > NOTABLE > 나머지 > 최신순, limit 건 (#252)
     @Query("select a from Article a "
             + "where a.summaryState.status = kr.suhsaechan.secbrief.advisory.constant.SummaryStatus.PENDING "
-            + "order by case when a.importance = kr.suhsaechan.secbrief.advisory.constant.ArticleImportance.HEADLINE then 0 "
+            + "order by case when a.isUrgent = true or a.isKev = true or a.cvssScore >= 9.0 "
+            + "or a.importance = kr.suhsaechan.secbrief.advisory.constant.ArticleImportance.HEADLINE then 0 "
             + "when a.importance = kr.suhsaechan.secbrief.advisory.constant.ArticleImportance.NOTABLE then 1 else 2 end, "
             + "a.publishedAt desc, a.id desc")
     List<Article> findSummaryTargets(Limit limit);

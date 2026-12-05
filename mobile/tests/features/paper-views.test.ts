@@ -41,7 +41,7 @@ describe('카드', () => {
     expect(cardView.secondaryLine).toEqual({ text: DONE_PAPER_CARD_RESPONSE.oneLine, tone: 'summary' });
     expect(cardView.kicker.label.startsWith('AI·LLM 보안 · arXiv cs.CR · ')).toBe(true);
     expect(cardView.footnote).toBe('Alice Kim, Bob Lee, Carol Park 외 2명');
-    expect(cardView.translatedMarkLabel).toBeDefined();
+    expect(cardView.accessibilityLabel).toContain('AI가 번역한 제목이에요');
   });
 
   test('요약 대기: 원문 제목 + "요약을 준비하고 있어요", 분야 없음은 머리 줄에서 뺌', () => {
@@ -49,7 +49,7 @@ describe('카드', () => {
     expect(cardView.title).toBe('A New Side Channel on Cloud TPUs');
     expect(cardView.secondaryLine).toEqual({ text: PAPER_SUMMARY_PENDING_TEXT, tone: 'reference' });
     expect(cardView.kicker.label.startsWith('arXiv cs.CR · ')).toBe(true);
-    expect(cardView.translatedMarkLabel).toBeUndefined();
+    expect(cardView.accessibilityLabel).not.toContain('AI가 번역한 제목이에요');
   });
 
   test('요약 없음(한 줄 null·대기 아님): 번역 제목이 있으면 원문 제목을 아래 줄로, 없으면 줄 없음', () => {

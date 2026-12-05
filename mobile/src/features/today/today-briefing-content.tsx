@@ -29,7 +29,7 @@ import { TodayNewArticlesStrip } from './today-new-articles-strip';
 import type { TodayStreamItemView, TodayUrgentView, TodayViewState } from './today-view-state';
 
 interface TodayBriefingContentProps {
-  mastheadTitleLines: string[];
+  mastheadTitle: string;
   state: TodayViewState;
   /** 사이버위기 경보 띠 (없으면 생략) */
   alertLevel?: AlertLevelView;
@@ -53,12 +53,12 @@ const onShortcutPressed = (browseKey: string) => router.push(toBrowseHref(browse
  * 오늘 브리핑 배치 (순서대로 등장): 머리 > (KISA 경보단계 띠) > (주요 소식 레일) > (긴급 타일) > 숫자 타일 > 주제·키워드 바로가기 > 최신 스트림
  * 소식을 누르면 앱 안 상세 화면
  */
-export function TodayBriefingContent({ mastheadTitleLines, state, alertLevel }: TodayBriefingContentProps) {
+export function TodayBriefingContent({ mastheadTitle, state, alertLevel }: TodayBriefingContentProps) {
   const mastheadActions = useTabMastheadActions();
   return (
     <View>
       <SbEntrance order={MASTHEAD_ORDER}>
-        <SbMasthead titleLines={mastheadTitleLines} trailingLines={state.mastheadTrailingLines} actions={mastheadActions} />
+        <SbMasthead title={mastheadTitle} trailingLines={state.mastheadTrailingLines} actions={mastheadActions} />
       </SbEntrance>
       {alertLevel !== undefined && <TodayAlertLevelBand alertLevel={alertLevel} />}
       {state.headline !== undefined && (
@@ -107,7 +107,7 @@ function TodayUrgentSection({ urgent }: { urgent: TodayUrgentView }) {
           capsLabel={urgent.capsLabel}
           title={urgent.title}
           footerLabel={urgent.footerLabel}
-          translatedMarkLabel={urgent.translatedMarkLabel}
+          translatedTitleAccessibilityLabel={urgent.translatedTitleAccessibilityLabel}
           coverImageUrl={urgent.coverImageUrl}
           topicCover={urgent.topicCover}
           onPress={() => openArticle(urgent.article)}
@@ -176,7 +176,7 @@ function TodayStreamSection({ streamItems }: { streamItems: TodayStreamItemView[
               <SbStreamRailItem
                 timeLabel={item.timeLabel}
                 title={item.title}
-                translatedMarkLabel={item.translatedMarkLabel}
+                translatedTitleAccessibilityLabel={item.translatedTitleAccessibilityLabel}
                 thumbnailImageUrl={item.thumbnailImageUrl}
                 isLatest={itemIndex === 0}
                 isRead={readArticleIds.has(item.id)}

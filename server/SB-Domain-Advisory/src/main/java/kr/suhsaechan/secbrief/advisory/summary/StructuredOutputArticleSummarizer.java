@@ -1,6 +1,8 @@
 package kr.suhsaechan.secbrief.advisory.summary;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import kr.suhsaechan.secbrief.advisory.ai.calllog.AiCallType;
 import kr.suhsaechan.secbrief.advisory.ai.StructuredCompletion;
 import kr.suhsaechan.secbrief.advisory.ai.StructuredCompletionClient;
@@ -46,25 +48,45 @@ public class StructuredOutputArticleSummarizer implements ArticleSummarizer {
                 ArticleSummaryPrompt.toRepairUserMessage(request, rejectedDraft, problems));
     }
 
+    @Override
+    public ArticleSummaryOutcome shortenOneLine(ArticleSummaryRequest request, ArticleBrief draft) {
+        StructuredCompletion completion = requestCompletion(AiCallType.SUMMARY_REPAIR,
+                ArticleSummaryPrompt.toShortenSystemInstruction(), ArticleSummaryPrompt.toShortenUserMessage(request, draft),
+                ArticleSummaryPrompt.toShortenOutputJsonSchema());
+        return toFailureOutcome(completion)
+                .orElseGet(() -> ArticleSummaryPrompt.toShortenedOutcome(completion.responseJson(), draft));
+    }
+
     // callType: 작성 SUMMARY, 고쳐 쓰기 SUMMARY_REPAIR (호출 기록에서 고쳐 쓰기 비율을 셈)
     private ArticleSummaryOutcome requestSummary(AiCallType callType, String systemInstruction, String userMessage) {
+        StructuredCompletion completion = requestCompletion(callType, systemInstruction, userMessage,
+                ArticleSummaryPrompt.toOutputJsonSchema());
+        return toFailureOutcome(completion).orElseGet(() -> ArticleSummaryPrompt.toOutcome(completion.responseJson()));
+    }
+
+    private StructuredCompletion requestCompletion(AiCallType callType, String systemInstruction, String userMessage,
+                                                   Map<String, Object> outputJsonSchema) {
         if (!isAvailable()) {
             throw new CustomException(ErrorCode.AI_API_ERROR, "provider not configured");
         }
-        StructuredCompletion completion = structuredCompletionClient.requestCompletion(new StructuredCompletionRequest(
+        return structuredCompletionClient.requestCompletion(new StructuredCompletionRequest(
                 callType,
                 systemInstruction,
                 userMessage,
-                ArticleSummaryPrompt.toOutputJsonSchema(),
+                outputJsonSchema,
                 ArticleSummaryPrompt.MAXIMUM_OUTPUT_TOKENS));
+    }
+
+    // 거부·잘림 > 실패 결과 (정상이면 빈 값)
+    private Optional<ArticleSummaryOutcome> toFailureOutcome(StructuredCompletion completion) {
         if (completion.isRefused()) {
-            return ArticleSummaryOutcome.failed("refused");
+            return Optional.of(ArticleSummaryOutcome.failed("refused"));
         }
         // 잘린 응답: 끊긴 브리핑을 싣지 않음 (JSON 도 닫히지 않음)
         if (completion.isTruncated()) {
             log.warn("[article summary] truncated : provider={}", getProviderCode());
-            return ArticleSummaryOutcome.failed("truncated");
+            return Optional.of(ArticleSummaryOutcome.failed("truncated"));
         }
-        return ArticleSummaryPrompt.toOutcome(completion.responseJson());
+        return Optional.empty();
     }
 }

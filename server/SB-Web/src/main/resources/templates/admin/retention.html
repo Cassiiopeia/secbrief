@@ -64,7 +64,7 @@
           <div th:replace="~{admin/fragments/admin-ui :: cardHeader('일 활성 기기', '최근 60일, 그날 앱을 연 기기 수예요')}"></div>
         </div>
         <div class="max-h-96 overflow-auto">
-          <table th:replace="~{admin/retention :: dailyCountTable(${dailyActiveRows}, '기기', '대', '최근 60일 동안 연 기기가 없어요')}"></table>
+          <th:block th:replace="~{admin/retention :: dailyCountTable(${dailyActiveRows}, '기기', '대', '최근 60일 동안 연 기기가 없어요')}"></th:block>
         </div>
       </div>
     </section>
@@ -113,7 +113,7 @@
           <div class="px-4" id="dailyLikeTitle">
             <div th:replace="~{admin/fragments/admin-ui :: cardHeader('일별 좋아요', '최근 14일, 지금 남아 있는 좋아요를 누른 날로 세요')}"></div>
           </div>
-          <table th:replace="~{admin/retention :: dailyCountTable(${dailyLikeRows}, '좋아요', '개', '최근 14일 동안 누른 좋아요가 없어요')}"></table>
+          <th:block th:replace="~{admin/retention :: dailyCountTable(${dailyLikeRows}, '좋아요', '개', '최근 14일 동안 누른 좋아요가 없어요')}"></th:block>
         </div>
       </section>
       <section class="card border border-base-300 bg-base-100" aria-labelledby="notificationOpenTitle">

@@ -1,4 +1,4 @@
-import type { ArticleDetail, StoryArticle } from '../models/article-detail';
+import { type ArticleDetail, type StoryArticle, SUMMARY_PENDING_REASONS, type SummaryPendingReason } from '../models/article-detail';
 import { type ArticleApiResponse, isArticleApiResponse, toBriefingItem } from './api-response-mapper';
 import { type ArticleBriefApiResponse, toArticleBrief } from './article-brief-mapper';
 import { toArticleEpss, toArticleSourceChanges } from './article-source-change-mapper';
@@ -14,6 +14,8 @@ export interface ArticleDetailApiResponse {
   isAiSummarized?: boolean | null;
   /** 요약 대기 중 (#87). 이 필드가 생기기 전 서버는 아예 안 줌 */
   isSummaryPending?: boolean | null;
+  /** 요약 대기 중 쉬는 사유 (#252). 이 필드가 생기기 전 서버는 아예 안 줌 */
+  summaryPendingReason?: string | null;
   /** AI 브리핑. 이전 방식 요약만 있으면 null, 이 필드가 생기기 전 서버는 아예 안 줌 */
   brief?: ArticleBriefApiResponse | null;
   facts?: { label: string; value: string }[] | null;
@@ -39,6 +41,7 @@ export function toArticleDetail(response: ArticleDetailApiResponse): ArticleDeta
     actionGuide: response.actionGuide ? response.actionGuide : undefined,
     isAiSummarized: response.isAiSummarized === true,
     isSummaryPending: response.isSummaryPending === true,
+    summaryPendingReason: toSummaryPendingReason(response.summaryPendingReason),
     facts: (response.facts ?? []).map(({ label, value }) => ({ label, value })),
     relatedItems: (response.relatedItems ?? []).map(toBriefingItem),
     responseGuideSections: toResponseGuideSections(response.responseGuideSections),
@@ -47,6 +50,11 @@ export function toArticleDetail(response: ArticleDetailApiResponse): ArticleDeta
     epss: toArticleEpss(response.epss),
     storyArticles: toStoryArticles(response.storyArticles),
   };
+}
+
+// 요약 대기 사유: 아는 값만 (새 서버가 더한 모르는 값은 사유 없음으로 보고 기본 준비 중 안내)
+function toSummaryPendingReason(summaryPendingReason: string | null | undefined): SummaryPendingReason | undefined {
+  return SUMMARY_PENDING_REASONS.find((reason) => reason === summaryPendingReason);
 }
 
 // 같은 사건 보도: 배열이 아니거나 기사 모양이 아닌 행은 뺌

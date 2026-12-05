@@ -37,10 +37,15 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 클라이언트가 끊은 연결(Broken pipe, `ClientAbortException`, `AsyncRequestNotUsableException`)은 전역 예외 처리가 debug 한 줄만 남기고 응답을 쓰지 않는다 (판정은 Spring `DisconnectedClientHelper`, #58).
 - 기동할 때 이 서버보다 먼저 시작해 끝나지 않은 수집 기록은 `FAILED` + `COLLECT_INTERRUPTED` 로 표시한다 (`UnfinishedCollectRunCleaner`). 새 상태값을 만들지 않는 이유: 배포 전환·되돌리기 중 이전 서버가 읽지 못함. 관리자 출처 표의 최근 실패 사유는 "중단됨"으로 보인다 (#58).
 
-- 기사 요약은 브리핑 구조다 (한 줄 결론·무슨 일·왜 중요·영향 대상·대응, #67). 작성 규칙은 `SB-Domain-Advisory/src/main/resources/summary-harness/*.md` 가 단일 원본이다 (공통 규칙 + 글 종류별 안내 + 고쳐 쓰기).
-  고칠 때는 [docs/summary-harness](../docs/summary-harness/README.md) 의 평가 순서로 이전 판과 비교한다. 요약 1건의 제공자 호출은 시도마다 최대 2회다.
+- 기사 요약은 브리핑 구조다 (한 줄 결론·무슨 일·왜 중요·영향 대상·대응, #67). 작성 규칙은 `SB-Domain-Advisory/src/main/resources/summary-harness/*.md` 가 단일 원본이다 (공통 규칙 + 글 종류별 안내 + 고쳐 쓰기 + 한 줄 결론 줄이기).
+  고칠 때는 [docs/summary-harness](../docs/summary-harness/README.md) 의 평가 순서로 이전 판과 비교한다. 요약 1건의 제공자 호출은 시도마다 최대 3회다 (작성 > 고쳐 쓰기 > 거부 이유가 한 줄 결론 길이뿐이면 `shorten-one-line.md` 로 한 줄 결론만 줄이기, #274).
+  관리자 다시 요약의 원문 다시 받기에는 CISA KEV(카탈로그)·GitHub 권고(권고 1건 API)도 포함한다.
+  영향 대상의 버전 경계는 사실 값의 영향 버전과 대조한다 (`AffectedVersionRangePolicy` 한 곳: 상한 누락, 전체 버전 표현, 경계 낱말 뒤바뀜).
+  어긋나면 고쳐 쓰기 1회, 그래도 어긋나면 조건을 사실 값 글로 대체한다. 이런 브리핑은 완료 상태여도 관리자 다시 요약이 된다 (#279).
   이전 구조 열(`summary`, `summary_key_points`, `summary_action_guide`)은 브리핑에서 옮긴 값을 함께 저장한다 (`ArticleBrief.toLegacySummary` 한 곳, 이전 앱 빌드용).
   상세 응답 `isSummaryPending` 은 `summary_status = PENDING` 일 때만 true 다 (입력 없음·실패·완료는 false, 앱은 true 일 때만 "준비 중" 카드, #87).
+  대기 기사는 `summaryPendingReason` 으로 쉬는 사유를 함께 준다: 오늘 요약 호출 상한(또는 긴급 소식 몫만 남음) `DAILY_LIMIT`, AI 예산(하루·이번 달) 소진 `AI_BUDGET`, 곧 요약하면 null (마지막 요약 틱 기준, `ArticleSummaryUsageBoard`, #252).
+  요약 대기열은 긴급·KEV·CVSS 9.0 이상·HEADLINE > NOTABLE > 나머지, 같은 순위 안 최신순이다. 하루 호출 상한 중 `SUMMARY_HIGH_PRIORITY_RESERVE_PERCENT`(기본 20%)는 첫 순위 기사 몫으로 남긴다.
 - 제목 번역은 한글로만 쓴다 (`ArticleTitleAnalysisPrompt` 지시). 원문에 없는 한자가 섞이면(`ArticleTitleAnalysisPolicy.findHanjaNotInOriginal`) 그 건만 묶어 고쳐 쓰기를 1번 부르고(`TranslatedTitleRepairPrompt`, 호출 기록 `TITLE_TRANSLATION_REPAIR`), 그래도 남으면 번역을 버려 원문 제목으로 보인다 (#87).
 - 취약점 기록 제목(NVD `CVE-…: 설명`, GHSA `패키지: 결함`)은 번역하지 않고 제품 + 결함 종류만 45자 안팎으로 쓴다. CVE 번호(배지·확인된 정보에 있음)·경로·함수명은 빼고 버전은 원문에 있을 때만 (`ArticleTitleAnalysisPrompt.VULNERABILITY_RECORD_TITLE_RULES`, 고쳐 쓰기 지시도 같은 원본, #123). 이미 저장된 제목은 다시 쓰지 않는다.
 
@@ -79,7 +84,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | AI (OpenAI) | `ai.openai.base-url`(기본 `https://api.openai.com`, 환경변수 없음). 키·모델은 관리자 화면에서만 넣음 (설정 저장소 `OPENAI_API_KEYS`, `OPENAI_MODEL`) | 없음 | 켜진 키가 없으면 이 제공자를 건너뜀 (다음 순위 제공자로) |
 | AI (Google Gemini) | `ai.google.base-url`(기본 `https://generativelanguage.googleapis.com`, 환경변수 없음). 키·모델은 관리자 화면에서만 넣음 (설정 저장소 `GOOGLE_API_KEYS`, `GOOGLE_MODEL`) | 없음 | 켜진 키가 없으면 이 제공자를 건너뜀 (다음 순위 제공자로) |
 | AI (Ollama) | `ai.ollama.base-url`, `ai.ollama.model`, `ai.ollama.api-key`(선택) | `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_API_KEY` | AI 처리 건너뜀 |
-| 기사 요약 (앱 안 상세) | `summary.enabled`, `summary.daily-limit`(기본 300) + `ai.*` 제공자·모델 재사용 | `SUMMARY_ENABLED`, `SUMMARY_DAILY_LIMIT` | 켜짐 (AI 제공자 미설정이면 요약 건너뜀, 상세는 제목·사실 값·원문 링크로 열림) |
+| 기사 요약 (앱 안 상세) | `summary.enabled`, `summary.daily-limit`(기본 1000, 고쳐 쓰기 포함 호출 수) + `ai.*` 제공자·모델 재사용 | `SUMMARY_ENABLED`, `SUMMARY_DAILY_LIMIT` | 켜짐 (AI 제공자 미설정이면 요약 건너뜀, 상세는 제목·사실 값·원문 링크로 열림) |
 | 긴급 알림 | `push.enabled`, `push.expo.access-token`(선택), `push.expo.experience-id`(선택), `push.expo.base-url`(기본 `https://exp.host`, 환경변수 없음) | `PUSH_ENABLED`, `EXPO_ACCESS_TOKEN`, `EXPO_EXPERIENCE_ID` | 켜짐 (등록 기기가 없으면 보내지 않음) |
 | 기사 이미지 처리 | `image.enabled` | `IMAGE_ENABLED` | 켜짐 (`false` 면 내려받기·저장 안 함, 저장소 미설정이면 건너뜀) |
 | 기사 이미지 저장소 (MinIO) | `image-storage.endpoint`, `image-storage.access-key`, `image-storage.secret-key`, `image-storage.bucket`(기본 `secbrief`) | `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET` | 이미지 처리 건너뜀 (앱은 기본 그림 표시) |
@@ -262,12 +267,15 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `OPENAI_MODEL`, `GOOGLE_MODEL` | 없음 (Anthropic 모델은 `ai.model` 로 고정이라 설정 저장소에 없음) | `gpt-6-luna`, `gemini-3.5-flash-lite` |
 | `OPENAI_REASONING_EFFORT` (`none`·`minimal`·`low`·`medium`·`high`), `GOOGLE_THINKING_LEVEL` (`minimal`·`low`·`medium`·`high`) | 없음 | `none`, `minimal` (모델마다 받는 값이 다름: 모델을 바꾼 뒤 400 이면 `low`) |
 | `AI_TITLE_BATCH_SIZE`, `AI_REQUEST_BATCH_SIZE` | `ai.batch-size`, `ai.request-batch-size` | 20, 10 |
-| `SUMMARY_BATCH_SIZE`, `SUMMARY_DAILY_LIMIT` | `summary.batch-size`, `summary.daily-limit` | 10, 300 |
+| `SUMMARY_BATCH_SIZE`, `SUMMARY_DAILY_LIMIT` | `summary.batch-size`, `summary.daily-limit` | 10, 1000 |
+| `SUMMARY_HIGH_PRIORITY_RESERVE_PERCENT` | 없음 | 20 (하루 상한 중 긴급·KEV·CVSS 9.0 이상·HEADLINE 몫, #252) |
 | `AI_DAILY_BUDGET_USD` | 없음 | -1 (예산 확인 끔) |
+| `AI_MONTHLY_BUDGET_USD` | 없음 | 50 (이번 달 AI 호출 전체 추정 비용 상한, 닿으면 다음 달까지 AI 처리 쉼, #252) |
 | `PRICE_ANTHROPIC_INPUT_PER_1M`, `PRICE_ANTHROPIC_OUTPUT_PER_1M` | 없음 | 0.10, 0.50 |
 | `PRICE_OPENAI_INPUT_PER_1M`, `PRICE_OPENAI_OUTPUT_PER_1M` | 없음 | 0.10, 0.50 (기본 모델 `gpt-6-luna` 요금, 모델을 바꾸면 같이 바꿈) |
 | `PRICE_GOOGLE_INPUT_PER_1M`, `PRICE_GOOGLE_OUTPUT_PER_1M` | 없음 | 0.30, 2.50 (기본 모델 `gemini-3.5-flash-lite` 요금, 생각 토큰도 출력 단가) |
 | `URGENT_ALERT_ENABLED` | 없음 (`push.enabled=false` 면 이 값과 무관하게 꺼짐) | true |
+| `AD_ENABLED` (앱 광고 원격 끄기, #231) | 없음. 앱은 `GET /api/v1/ads/config` → `{isAdEnabled}` 로 실행마다 읽음 | false (꺼져 있으면 앱이 동의 창·광고 요청을 하지 않음) |
 
 - 비밀 종류는 AES-256-GCM 으로 암호화해 저장한다 (`enc:v1:` + Base64(nonce ‖ 암호문 ‖ tag), AAD = 설정 키 이름). 값은 화면·이력·감사 기록·로그에 남기지 않는다.
 - 키는 제공자(Anthropic·OpenAI·Google)별 목록의 우선순위대로 쓰고 401·402·403·429·529·5xx·연결 실패·크레딧 부족이면 다음 키로 넘어간다 (실패한 키는 5분 뒤로 미룸). 호출마다 `ai_call_log` 에 제공자·모델·키 별명과 함께 1행이 남는다. 이 순회·기록은 `AiApiKeyCallRunner` 한 곳이 맡는다.
@@ -305,5 +313,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 - 출처 감시 4종(`SOURCE_STALLED`, `SOURCE_COLLECT_FAILING`, `SOURCE_FORMAT_CHANGED`, `SOURCE_SURGE`)은 기사 게시 시각 최근 8주 기준선(요일 평균 + 시간대 비중)과 `collect_run` 항목 수·응답 코드(V0.18.3, 이전 기록은 null 이라 판정에서 뺌)로 판정한다.
 - 감지 기록(`health_incident`, 이상 1번 = 1행)은 감지 원천 데이터다 (처음·마지막 감지, 회복, 알림 시각). 운영자 처리는 공통 검토 큐 종류 `OPERATION_HEALTH`(V0.18.3 review_kind 행, `HealthReviewKindHandler`: 확인·무시 1일)이고, 감지 기록 1건이 검토 대상 1개다. 정상이 20분 이어지면 회복이고, 대기로 남은 대상은 시스템이 `recover` 로 처리한다.
 - 운영자 알림은 관리자 웹 알림(Web Push)이다. 서버 키(VAPID)는 설정 저장소 비밀값(`OPERATOR_ALERT_VAPID_KEY_PAIR`, 마스터 키로 암호화)에 처음 등록 때 만들어 둔다. 새 외부 비밀값은 없다. 구독 주소는 허용한 푸시 서비스 호스트만 받는다.
+- 운영자 알림 채널은 2개예요: 관리자 웹 알림, 관제소 알림 허브(`ControlTowerOperatorAlertChannel` > 관제소가 디스코드로 전달, #267). 토큰은 운영 설정 `secbrief.operator-alert.control-tower.token` 에만 둬요.
 - 과다 알림 방지: 한 판정의 항목은 한 통으로 묶고, 같은 항목은 쿨다운(기본 360분)마다 1번, 한 시간 상한(기본 6통)을 넘으면 다음 판정으로 미룬다. 확인·무시한 대상(검토 큐 대기 아님)은 보내지 않는다. NVD 원문 변경 추적 실패(#153)도 감시 항목 `SOURCE_CHANGE_TRACKING_FAILING` 으로 같은 판정을 재사용한다.
+- 서버 오류 감시 4종(#267): `SERVER_ERROR_SURGE`(ERROR 로그), `SERVER_HTTP_5XX`, `AI_FAILURE_SURGE`, `COLLECT_ALL_FAILING`. ERROR 로그는 루트 appender(`ServerErrorLogAppender`), 5xx 는 `ServerErrorStatusFilter` 가 세고 `server_error_bucket` 에 10분 구간 건수만 14일 저장해요. 로그 인자 값·예외 문구는 저장하지 않으니 ERROR 로그 메시지 틀에 값을 이어 붙이지 않아요.
 - 관리자: `/admin/health`(진행 중·최근 회복 기록·알림 기기·시험 알림), 확인·무시는 `/admin/reviews/OPERATION_HEALTH`(대시보드 "검토할 일"에 함께 셈), `/admin/sources/{code}/health`(14일 그래프·요일별 기준선·지금 판정·출처별 기준 조정), 출처 표 배지. 서비스 워커는 `/admin/js/operator-alert-worker.js`(범위 `/admin/`).

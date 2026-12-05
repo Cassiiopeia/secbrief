@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { useSbTheme } from '../theme/use-sb-theme';
 import { sbSize, sbSpacing } from '../tokens';
-import type { SbIconName } from './sb-bottom-tab-bar';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
 
@@ -16,24 +15,20 @@ export interface SbSectionAction {
 
 interface SbSectionHeaderProps {
   title: string;
-  /** 제목 앞 작은 아이콘 (예: AI 가 고른 구역의 auto-awesome) */
-  leadingIconName?: SbIconName;
   /** 제목 아래 한 줄 설명 */
   caption?: string;
   action?: SbSectionAction;
 }
 
-const LEADING_ICON_SIZE = 16;
 const ACTION_ICON_SIZE = 18;
 
-/** 구역 제목: 모든 탭에서 같은 크기·여백 ((아이콘) 제목 + (설명) + 오른쪽 이동 버튼) */
-export function SbSectionHeader({ title, leadingIconName, caption, action }: SbSectionHeaderProps) {
+/** 구역 제목: 모든 탭에서 같은 크기·여백 (제목 + (설명) + 오른쪽 이동 버튼) */
+export function SbSectionHeader({ title, caption, action }: SbSectionHeaderProps) {
   const { colors } = useSbTheme();
   return (
     <View style={styles.header}>
       <View style={styles.text}>
         <View style={styles.title} accessibilityRole="header">
-          {leadingIconName !== undefined && <MaterialIcons name={leadingIconName} size={LEADING_ICON_SIZE} color={colors.urgent} />}
           <SbText variant="sectionTitle" color={colors.label}>
             {title}
           </SbText>

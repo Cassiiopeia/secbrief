@@ -80,7 +80,7 @@ class PushDeviceControllerTest {
                 .andExpect(jsonPath("$.data.quietHours.startTime").value("23:30"))
                 .andExpect(jsonPath("$.data.quietHours.endTime").value("07:00"));
         ArgumentCaptor<PushDeviceRegisterRequest> request = ArgumentCaptor.forClass(PushDeviceRegisterRequest.class);
-        verify(alertSettingsService).register(request.capture());
+        verify(alertSettingsService).register(request.capture(), isNull());
         assertThat(request.getValue().quietHours().startTime()).isEqualTo(LocalTime.of(23, 30));
     }
 
@@ -94,7 +94,7 @@ class PushDeviceControllerTest {
                 .andExpect(jsonPath("$.data.quietHours.isEnabled").value(false))
                 .andExpect(jsonPath("$.data.quietHours.startTime").value("22:00"));
         ArgumentCaptor<PushDeviceRegisterRequest> request = ArgumentCaptor.forClass(PushDeviceRegisterRequest.class);
-        verify(alertSettingsService).register(request.capture());
+        verify(alertSettingsService).register(request.capture(), isNull());
         assertThat(request.getValue().quietHours()).isNull();
     }
 

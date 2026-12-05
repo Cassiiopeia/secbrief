@@ -16,7 +16,7 @@ export function TrendingKeywordStrip() {
   if (hashtags.length === 0) return null;
   return (
     <View>
-      <SbSectionHeader title="요즘 키워드" leadingIconName="auto-awesome" caption="최근 7일 소식 제목에서 AI 가 뽑았어요." />
+      <SbSectionHeader title="요즘 키워드" caption="최근 7일 소식 제목에서 AI 가 뽑았어요." />
       <View style={styles.chips}>
         <SbHashtagChips
           hashtags={hashtags}

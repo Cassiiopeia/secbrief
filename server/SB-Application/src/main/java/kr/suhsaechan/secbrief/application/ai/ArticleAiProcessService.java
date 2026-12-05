@@ -35,14 +35,14 @@ public class ArticleAiProcessService {
     private final ArticleAiResultRecorder articleAiResultRecorder;
     // 한 틱 건수(AI_TITLE_BATCH_SIZE)·호출당 건수(AI_REQUEST_BATCH_SIZE)를 틱마다 읽음 (설정 저장소 > 운영 설정)
     private final SystemConfigService systemConfigService;
-    private final AiDailyBudgetGuard aiDailyBudgetGuard;
+    private final AiBudgetGuard aiBudgetGuard;
 
     public AiProcessResult processPendingArticles() {
         if (!articleTitleAnalyzer.isAvailable()) {
             log.info("[article ai] skipped : provider not configured, provider={}", articleTitleAnalyzer.getProviderCode());
             return new AiProcessResult(0, 0, true);
         }
-        if (aiDailyBudgetGuard.isBudgetExhausted()) {
+        if (aiBudgetGuard.isBudgetExhausted()) {
             return new AiProcessResult(0, 0, true);
         }
 

@@ -82,6 +82,20 @@ class StructuredOutputArticleSummarizerTest {
     }
 
     @Test
+    void shortensOnlyOneLineAndKeepsOtherFieldsOfDraft() {
+        StubCompletionClient client = new StubCompletionClient(StructuredCompletion.of("{\"oneLine\":\"Example VPN 이 털려요.\"}", false));
+
+        ArticleSummaryOutcome outcome = new StructuredOutputArticleSummarizer(client).shortenOneLine(REQUEST, BRIEF);
+
+        assertThat(outcome.brief()).isEqualTo(new ArticleBrief("Example VPN 이 털려요.", BRIEF.whatHappened(),
+                BRIEF.whyItMatters(), BRIEF.affected(), BRIEF.actions()));
+        StructuredCompletionRequest completionRequest = client.receivedRequests.get(0);
+        assertThat(completionRequest.callType()).isEqualTo(AiCallType.SUMMARY_REPAIR);
+        assertThat(completionRequest.systemInstruction()).isEqualTo(ArticleSummaryPrompt.toShortenSystemInstruction());
+        assertThat(completionRequest.userMessage()).contains(BRIEF.oneLine()).doesNotContain("Attackers are exploiting");
+    }
+
+    @Test
     void returnsFailedOutcomeWhenRefusedTruncatedOrUnreadable() {
         assertThat(summarizeWith(StructuredCompletion.refused()).failureReason()).isEqualTo("refused");
         // 잘린 응답은 JSON 이 우연히 닫혀 있어도 쓰지 않음

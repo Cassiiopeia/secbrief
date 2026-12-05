@@ -12,7 +12,7 @@ import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import org.junit.jupiter.api.Test;
 
 /**
- * 요약 시도 1회: 흠 없는 첫 초안은 호출 1회, 걸리면 걸린 곳을 넘겨 고쳐 쓰기 1회 (호출 최대 2회), 더 나은 쪽을 고름
+ * 요약 시도 1회: 흠 없는 첫 초안은 호출 1회, 걸리면 걸린 곳을 넘겨 고쳐 쓰기 1회, 한 줄 결론 길이만 남으면 줄이기 1회 (호출 최대 3회)
  * 남은 호출이 1이면 고쳐 쓰지 않음, 고쳐 쓰기 호출 실패는 통과한 첫 초안으로 끝냄
  */
 class ArticleSummaryHarnessTest {
@@ -30,6 +30,11 @@ class ArticleSummaryHarnessTest {
     // 입력에 없는 버전(2.5.0)을 대응에 쓴 초안: 통과하지만 그 대응은 버림
     private static final ArticleBrief BRIEF_WITH_BAD_ACTION = new ArticleBrief(CLEAN_BRIEF.oneLine(), CLEAN_BRIEF.whatHappened(),
             CLEAN_BRIEF.whyItMatters(), CLEAN_BRIEF.affected(), List.of("2.5.0 버전으로 올리세요."));
+
+    // 한 줄 결론만 60자를 넘는 초안
+    private static final ArticleBrief LONG_ONE_LINE_BRIEF = new ArticleBrief(
+            "Example VPN 의 결함 두 가지를 공격자가 실제로 악용해서 사용자의 세션 토큰이 계속 털리고 있어서 주의가 필요해요.",
+            CLEAN_BRIEF.whatHappened(), CLEAN_BRIEF.whyItMatters(), CLEAN_BRIEF.affected(), CLEAN_BRIEF.actions());
 
     @Test
     void cleanFirstDraftUsesOneCallAndNoRepair() {
@@ -53,7 +58,7 @@ class ArticleSummaryHarnessTest {
 
         assertThat(attempt.acceptedBrief()).isEqualTo(CLEAN_BRIEF);
         assertThat(attempt.failureReason()).isNull();
-        assertThat(attempt.modelCallCount()).isEqualTo(ArticleSummaryHarness.MAXIMUM_MODEL_CALLS_PER_ATTEMPT);
+        assertThat(attempt.modelCallCount()).isEqualTo(2);
         assertThat(attempt.isFirstDraftAccepted()).isFalse();
         assertThat(attempt.isRepairedBriefUsed()).isTrue();
         // 고쳐 쓰기 요청: 걸린 초안 + 걸린 곳(필드, 사유, 입력에 없는 숫자)
@@ -147,6 +152,55 @@ class ArticleSummaryHarnessTest {
         assertThatThrownBy(() -> attempt(rejectedFirst)).isInstanceOf(CustomException.class);
     }
 
+    @Test
+    void shortensOnlyOneLineWhenRepairIsStillTooLong() {
+        ScriptedSummarizer summarizer = new ScriptedSummarizer(ArticleSummaryOutcome.succeeded(LONG_ONE_LINE_BRIEF),
+                ArticleSummaryOutcome.succeeded(LONG_ONE_LINE_BRIEF));
+        summarizer.shortenOutcome = ArticleSummaryOutcome.succeeded(CLEAN_BRIEF);
+
+        ArticleSummaryAttempt attempt = attempt(summarizer);
+
+        assertThat(attempt.acceptedBrief()).isEqualTo(CLEAN_BRIEF);
+        assertThat(attempt.modelCallCount()).isEqualTo(ArticleSummaryHarness.MAXIMUM_MODEL_CALLS_PER_ATTEMPT);
+        assertThat(attempt.isRepairedBriefUsed()).isTrue();
+        assertThat(summarizer.shortenDrafts).containsExactly(LONG_ONE_LINE_BRIEF);
+    }
+
+    @Test
+    void shortensFirstDraftWhenRepairResponseIsUnreadable() {
+        ScriptedSummarizer summarizer = new ScriptedSummarizer(ArticleSummaryOutcome.succeeded(LONG_ONE_LINE_BRIEF),
+                ArticleSummaryOutcome.failed("truncated"));
+        summarizer.shortenOutcome = ArticleSummaryOutcome.succeeded(CLEAN_BRIEF);
+
+        assertThat(attempt(summarizer).acceptedBrief()).isEqualTo(CLEAN_BRIEF);
+    }
+
+    @Test
+    void keepsRejectionWhenShortenedOneLineIsStillTooLong() {
+        ScriptedSummarizer summarizer = new ScriptedSummarizer(ArticleSummaryOutcome.succeeded(LONG_ONE_LINE_BRIEF),
+                ArticleSummaryOutcome.succeeded(LONG_ONE_LINE_BRIEF));
+        summarizer.shortenOutcome = ArticleSummaryOutcome.succeeded(LONG_ONE_LINE_BRIEF);
+
+        ArticleSummaryAttempt attempt = attempt(summarizer);
+
+        assertThat(attempt.isAccepted()).isFalse();
+        assertThat(attempt.failureReason())
+                .isEqualTo("oneLine is too long > repair: oneLine is too long > shorten: oneLine is too long");
+        assertThat(attempt.modelCallCount()).isEqualTo(ArticleSummaryHarness.MAXIMUM_MODEL_CALLS_PER_ATTEMPT);
+    }
+
+    @Test
+    void doesNotShortenWithoutRemainingCall() {
+        ScriptedSummarizer summarizer = new ScriptedSummarizer(ArticleSummaryOutcome.succeeded(LONG_ONE_LINE_BRIEF),
+                ArticleSummaryOutcome.succeeded(LONG_ONE_LINE_BRIEF));
+
+        ArticleSummaryAttempt attempt = ArticleSummaryHarness.attempt(summarizer, REQUEST, 2);
+
+        assertThat(attempt.isAccepted()).isFalse();
+        assertThat(attempt.modelCallCount()).isEqualTo(2);
+        assertThat(summarizer.shortenDrafts).isEmpty();
+    }
+
     private static ArticleSummaryAttempt attempt(ArticleSummarizer summarizer) {
         return ArticleSummaryHarness.attempt(summarizer, REQUEST, ArticleSummaryHarness.MAXIMUM_MODEL_CALLS_PER_ATTEMPT);
     }
@@ -160,6 +214,8 @@ class ArticleSummaryHarnessTest {
         private final ArticleSummaryOutcome summarizeOutcome;
         private final ArticleSummaryOutcome repairOutcome;
         private final List<RepairRequest> repairRequests = new ArrayList<>();
+        private final List<ArticleBrief> shortenDrafts = new ArrayList<>();
+        private ArticleSummaryOutcome shortenOutcome = ArticleSummaryOutcome.failed("no scripted shorten response");
         private int summarizeCallCount;
 
         private ScriptedSummarizer(ArticleSummaryOutcome summarizeOutcome, ArticleSummaryOutcome repairOutcome) {
@@ -191,6 +247,12 @@ class ArticleSummaryHarnessTest {
                 throw new CustomException(ErrorCode.AI_API_ERROR, "scripted repair call failure");
             }
             return repairOutcome;
+        }
+
+        @Override
+        public ArticleSummaryOutcome shortenOneLine(ArticleSummaryRequest request, ArticleBrief draft) {
+            shortenDrafts.add(draft);
+            return shortenOutcome;
         }
     }
 }

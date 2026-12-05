@@ -81,6 +81,18 @@ class ArticleSummaryPromptTest {
         }
     }
 
+    // 금액·큰 수는 입력 표기 그대로: 만·억 변환 금지 (투자 소식 $370 million > 3억 7천만 으로 숫자 검증 탈락 #266)
+    @Test
+    void instructionsKeepMoneyAmountsInInputNotationWithoutKoreanUnitConversion() {
+        for (SummaryWritingKind writingKind : SummaryWritingKind.values()) {
+            assertThat(ArticleSummaryPrompt.toSystemInstruction(writingKind))
+                    .contains("\"$370 million\" stays \"$370 million\"")
+                    .contains("Never convert million or billion into 만 or 억");
+        }
+        assertThat(ArticleSummaryPrompt.toRepairSystemInstruction(SummaryWritingKind.NEWS_ARTICLE))
+                .contains("An amount converted into Korean units");
+    }
+
     @Test
     void repairInstructionAddsRepairRulesAndExplainsEveryRejectionReason() {
         String repairInstruction = ArticleSummaryPrompt.toRepairSystemInstruction(SummaryWritingKind.NEWS_ARTICLE);

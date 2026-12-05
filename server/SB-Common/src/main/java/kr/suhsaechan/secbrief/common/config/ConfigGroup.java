@@ -16,6 +16,7 @@ public enum ConfigGroup {
     HEALTH("이상 감지 · 운영자 알림"),
     STORY("같은 사건 묶기"),
     PAPER("보안 논문"),
+    APP_AD("앱 광고"),
     ACCOUNT("로그인 · 계정");
 
     private final String label;

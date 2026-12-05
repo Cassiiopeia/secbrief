@@ -7,7 +7,6 @@ import { SbArticleCover } from './sb-article-image';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
 import type { SbTopicCoverSelection } from './sb-topic-cover-sources';
-import { SbTranslatedMark } from './sb-translated-mark';
 
 interface SbUrgentTileProps {
   /** 예: '긴급 / CVSS 9.8' */
@@ -15,8 +14,8 @@ interface SbUrgentTileProps {
   title: string;
   /** 예: 'NVD · 2026.11.23 09:12 · 2시간 전' */
   footerLabel: string;
-  /** 번역 표시 읽기 도우미 문구 (있으면 아래 줄 끝에 번역 아이콘) */
-  translatedMarkLabel?: string;
+  /** 번역 제목이면 읽기 도우미가 함께 읽는 문구 (화면 표시 없음, #257) */
+  translatedTitleAccessibilityLabel?: string;
   /** 소식 대표 이미지 주소 (없거나 못 불러오면 주제 커버) */
   coverImageUrl?: string;
   /** 이미지가 없을 때 그림 자리를 채울 주제 커버 (#125) */
@@ -33,11 +32,11 @@ const FOOTER_TOP_GAP = 10;
 const TITLE_MAXIMUM_LINES = 4;
 
 /** 긴급 타일: (실제 이미지 또는 주제 커버) + 민트 바탕 위 라벨·제목·아래 한 줄 */
-export function SbUrgentTile({ capsLabel, title, footerLabel, translatedMarkLabel, coverImageUrl, topicCover, onPress }: SbUrgentTileProps) {
+export function SbUrgentTile({ capsLabel, title, footerLabel, translatedTitleAccessibilityLabel, coverImageUrl, topicCover, onPress }: SbUrgentTileProps) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   return (
-    <SbPressable accessibilityLabel={[capsLabel, title, translatedMarkLabel, footerLabel].filter((part) => part !== undefined).join(', ')} onPress={onPress}>
+    <SbPressable accessibilityLabel={[capsLabel, title, translatedTitleAccessibilityLabel, footerLabel].filter((part) => part !== undefined).join(', ')} onPress={onPress}>
       <View style={styles.tile}>
         <View style={styles.cover}>
           <SbArticleCover imageUrl={coverImageUrl} topicCover={topicCover} />
@@ -53,7 +52,6 @@ export function SbUrgentTile({ capsLabel, title, footerLabel, translatedMarkLabe
             <View style={styles.footerLabel}>
               <SbCapsLabel text={footerLabel} color={colors.onAccent} />
             </View>
-            {translatedMarkLabel !== undefined && <SbTranslatedMark accessibilityLabel={translatedMarkLabel} color={colors.onAccent} />}
             <SbCapsLabel text="→" color={colors.onAccent} />
           </View>
         </View>

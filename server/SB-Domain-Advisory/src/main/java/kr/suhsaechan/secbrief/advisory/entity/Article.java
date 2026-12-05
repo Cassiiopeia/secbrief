@@ -31,6 +31,8 @@ import kr.suhsaechan.secbrief.advisory.fact.SourceFactJson;
 import kr.suhsaechan.secbrief.advisory.fact.SourceFactPolicy;
 import kr.suhsaechan.secbrief.advisory.policy.ArticleDraft;
 import kr.suhsaechan.secbrief.advisory.policy.ArticleImportancePolicy;
+import kr.suhsaechan.secbrief.advisory.policy.ArticleUrgencyPolicy;
+import kr.suhsaechan.secbrief.advisory.summary.AffectedVersionRangePolicy;
 import kr.suhsaechan.secbrief.common.entity.BaseEntity;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -231,9 +233,33 @@ public class Article extends BaseEntity {
         return true;
     }
 
-    /** 관리자 다시 요약 대상인지: 실패(FAILED)·입력 없음(NONE) (보이는 요약을 지우지 않게 DONE·PENDING 은 제외) */
+    /**
+     * 관리자 다시 요약 대상인지: 실패(FAILED)·입력 없음(NONE)·버전 경계가 사실 값과 어긋난 브리핑(DONE)
+     * (그 밖의 보이는 요약과 대기 중인 행은 제외)
+     */
     public boolean canResummarize() {
-        return summaryState.getStatus() == SummaryStatus.FAILED || summaryState.getStatus() == SummaryStatus.NONE;
+        return summaryState.getStatus() == SummaryStatus.FAILED || summaryState.getStatus() == SummaryStatus.NONE
+                || hasMismatchedVersionBounds();
+    }
+
+    private boolean hasMismatchedVersionBounds() {
+        if (summaryState.getStatus() != SummaryStatus.DONE) {
+            return false;
+        }
+        List<SourceFact> sourceFacts = getSourceFacts();
+        return summaryState.getBrief().affected().stream()
+                .anyMatch(affectedTarget -> AffectedVersionRangePolicy
+                        .findMismatchFragment(affectedTarget.toLegacyKeyPoint(), sourceFacts).isPresent());
+    }
+
+    /**
+     * 요약 먼저 할 기사인지: 긴급·KEV·CVSS 9.0 이상·HEADLINE 중 하나 (하루 상한 남겨 둔 몫을 쓰는 기사, #252)
+     * 긴급 표시는 기간이 지나면 꺼지므로 KEV·점수를 따로 봄. ArticleRepository.findSummaryTargets 정렬과 같은 조건
+     */
+    public boolean isHighPriorityForSummary() {
+        boolean isCriticalScore = cvssScore != null
+                && cvssScore.compareTo(ArticleUrgencyPolicy.URGENT_CVSS_THRESHOLD) >= 0;
+        return isUrgent || isKev || isCriticalScore || importance == ArticleImportance.HEADLINE;
     }
 
     /**

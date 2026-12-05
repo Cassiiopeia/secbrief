@@ -45,9 +45,9 @@ class ArticleAiProcessServiceTest {
     private final ArticleRepository articleRepository = mock(ArticleRepository.class);
     private final ArticleAiResultRecorder recorder = mock(ArticleAiResultRecorder.class);
     private final SystemConfigService systemConfigService = mock(SystemConfigService.class);
-    private final AiDailyBudgetGuard aiDailyBudgetGuard = mock(AiDailyBudgetGuard.class);
+    private final AiBudgetGuard aiBudgetGuard = mock(AiBudgetGuard.class);
     private final ArticleAiProcessService service = new ArticleAiProcessService(
-            fakeAnalyzer, articleRepository, recorder, systemConfigService, aiDailyBudgetGuard);
+            fakeAnalyzer, articleRepository, recorder, systemConfigService, aiBudgetGuard);
 
     // 설정 저장소는 정해 둔 값을 돌려주는 가짜, 하루 예산은 남아 있는 상태
     @BeforeEach
@@ -162,7 +162,7 @@ class ArticleAiProcessServiceTest {
 
     @Test
     void skipsWithoutReadingQueueWhenDailyBudgetIsExhausted() {
-        when(aiDailyBudgetGuard.isBudgetExhausted()).thenReturn(true);
+        when(aiBudgetGuard.isBudgetExhausted()).thenReturn(true);
 
         assertThat(service.processPendingArticles()).isEqualTo(new AiProcessResult(0, 0, true));
         verifyNoInteractions(articleRepository);

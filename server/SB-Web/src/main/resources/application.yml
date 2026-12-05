@@ -115,6 +115,12 @@ secbrief:
     # 초기 관리자 계정 (- username: ..., password: ...): 운영 설정 파일에서만 채움 (레포에 넣지 않음)
     # 기동 시 없는 아이디만 BCrypt 로 저장하고 이미 있는 계정은 건드리지 않음. 비어 있으면 계정을 만들지 않아 로그인 불가
     accounts: []
+  error-watch:
+    # 서버 오류(ERROR 로그·5xx) 건수 저장 틱 켜기 (#267)
+    flush-enabled: true
+    # 저장 틱 (60초), 보관 기간(14일) 지난 행 삭제 틱 (1시간)
+    flush-tick-milliseconds: 60000
+    cleanup-tick-milliseconds: 3600000
   usage:
     # 이용 집계 저장 스케줄러 켜기 (false: 메모리에만 세고 저장 안 함)
     flush-enabled: true
@@ -209,7 +215,7 @@ secbrief:
     # 한 틱이 새 건을 시작할 수 있는 시간 (초): 넘으면 남은 건은 다음 틱에 (수집·알림 틱이 밀리지 않게)
     tick-budget-seconds: 90
     # 하루(서울 날짜) 요약 호출 상한: 대기열이 몰려도 AI 비용이 하루 상한을 넘지 않게 (남은 건은 다음 날, 중요도 높은 순)
-    daily-limit: ${SUMMARY_DAILY_LIMIT:300}
+    daily-limit: ${SUMMARY_DAILY_LIMIT:1000}
     # 요약 틱 (3분)
     tick-milliseconds: 180000
     # 기동 후 첫 틱까지 대기 (210초: 첫 수집·제목 분석 이후)
@@ -327,6 +333,12 @@ secbrief:
     # 기동 후 첫 판정까지 대기 (5분: 기동 직후 수집이 한 바퀴 돌고 나서)
     initial-delay-milliseconds: 300000
   operator-alert:
+    # 관제소 알림 허브 (#267): 토큰은 비밀값이라 운영 설정(application-prod.yml)에만, 비면 이 채널을 쉼
+    control-tower:
+      events-url: https://ai.suhsaechan.kr/api/flask/control/events
+      project: secbrief
+      token: ""
+      admin-base-url: https://api.secbrief.suhsaechan.kr
     web-push:
       # 받는 구독 주소 호스트 끝부분 4개: Chrome·Android(FCM), Firefox, Edge(WNS), Safari·iOS (서버가 임의 주소를 부르지 않게)
       allowed-endpoint-host-suffixes: fcm.googleapis.com,push.services.mozilla.com,notify.windows.com,push.apple.com

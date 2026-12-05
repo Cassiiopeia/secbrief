@@ -1,29 +1,23 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { SbBriefParagraph, SbCapsLabel, type SbColors, SbNoticeMark, SbNumberedList, SbText, sbRadius, sbSpacing, useSbStyles, useSbTheme } from '@/design';
+import { SbBriefParagraph, type SbColors, SbNumberedList, SbSourceCheckNote, SbText, sbRadius, sbSpacing, useSbStyles, useSbTheme } from '@/design';
 
 import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
 import { InterestSubscribePill } from '../interests/interest-subscribe-controls';
-import { type AffectedTargetView, type ArticleBriefingView, BRIEFING_SECTION_TITLES, toProductTargetIndex } from './article-briefing-view';
+import { type AffectedTargetView, type ArticleBriefingView, BRIEFING_SECTION_TITLES, ORIGINAL_ARTICLE_LINK_LABEL, toProductTargetIndex } from './article-briefing-view';
 
 /**
- * AI 브리핑 카드 (기사 상세): 보라 띠의 한 줄 결론(AI 표시 1회) > 무슨 일이에요 > 왜 중요해요 > 영향을 받는 대상 > 이렇게 대응해요
- * 카드 안 글은 모두 AI 가 쓴 것. 값이 없는 구역(대응 포함)은 숨김
+ * AI 브리핑 카드 (기사 상세): 보라 띠의 한 줄 요약(제목 없음) > 무슨 일이 있었나요 > 왜 중요한가요 > 영향을 받는 대상 > 이렇게 대응해요 > AI 안내 한 줄 + 원문 보기
+ * 카드 안 글은 모두 AI 가 쓴 것. AI 표시는 맨 아래 한 줄로만 (#257). 값이 없는 구역(대응 포함)은 숨김
  */
-export function ArticleBriefingCard({ briefing }: { briefing: ArticleBriefingView }) {
+export function ArticleBriefingCard({ briefing, onOpenOriginal }: { briefing: ArticleBriefingView; onOpenOriginal: () => void }) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   return (
     <View style={styles.wrap}>
       <View style={styles.card}>
-        <View style={styles.lead}>
-          <View style={styles.leadHeader}>
-            <View style={styles.leadTitle} accessibilityRole="header">
-              <SbCapsLabel text={BRIEFING_SECTION_TITLES.oneLine} color={colors.onFeature} />
-            </View>
-            <SbNoticeMark label={briefing.aiNoticeLabel} color={colors.onFeature} />
-          </View>
+        <View style={styles.lead} accessible accessibilityLabel={briefing.oneLineAccessibilityLabel}>
           <SbText variant="briefLead" color={colors.onFeature}>
             {briefing.oneLine}
           </SbText>
@@ -52,6 +46,7 @@ export function ArticleBriefingCard({ briefing }: { briefing: ArticleBriefingVie
               <SbNumberedList items={briefing.actions} />
             </BriefingSection>
           )}
+          <SbSourceCheckNote message={briefing.aiSourceNote} action={{ label: ORIGINAL_ARTICLE_LINK_LABEL, onPress: onOpenOriginal }} />
         </View>
       </View>
     </View>
@@ -125,9 +120,7 @@ const createStyles = (colors: SbColors) =>
   StyleSheet.create({
     wrap: { paddingHorizontal: sbSpacing.tileHorizontal, paddingBottom: sbSpacing.tileGap },
     card: { borderRadius: sbRadius.tile, overflow: 'hidden', backgroundColor: colors.surface },
-    lead: { gap: sbSpacing.small, padding: sbSpacing.medium, backgroundColor: colors.feature },
-    leadHeader: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.small },
-    leadTitle: { flex: 1 },
+    lead: { padding: sbSpacing.medium, backgroundColor: colors.feature },
     sections: { gap: sbSpacing.large, padding: sbSpacing.medium },
     section: { gap: sbSpacing.small },
     callout: { gap: sbSpacing.extraSmall, padding: sbSpacing.compact, borderRadius: sbRadius.button, backgroundColor: colors.accent },

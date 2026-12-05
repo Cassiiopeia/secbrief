@@ -32,7 +32,7 @@ import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.advisory.summary.AffectedTarget;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryOutcome;
-import kr.suhsaechan.secbrief.application.ai.AiDailyBudgetGuard;
+import kr.suhsaechan.secbrief.application.ai.AiBudgetGuard;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Limit;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -55,7 +55,7 @@ class SourceTextRefetchSummaryServiceTest {
     private final ArticleRepository articleRepository = mock(ArticleRepository.class);
     private final SourceTextRefetcher sourceTextRefetcher = mock(SourceTextRefetcher.class);
     private final ArticleSummaryResultRecorder recorder = mock(ArticleSummaryResultRecorder.class);
-    private final AiDailyBudgetGuard aiDailyBudgetGuard = mock(AiDailyBudgetGuard.class);
+    private final AiBudgetGuard aiBudgetGuard = mock(AiBudgetGuard.class);
     private final MutableClock clock = new MutableClock(NOW);
 
     @Test
@@ -146,7 +146,7 @@ class SourceTextRefetchSummaryServiceTest {
     // 하루 예산은 남아 있는 상태
     private SourceTextRefetchSummaryService createService(int dailyArticleLimit) {
         return new SourceTextRefetchSummaryService(articleRepository, sourceTextRefetcher, fakeSummarizer, recorder,
-                aiDailyBudgetGuard, clock, BATCH_SIZE, dailyArticleLimit);
+                aiBudgetGuard, clock, BATCH_SIZE, dailyArticleLimit);
     }
 
     private void givenTargets(long beforeId, Article... articles) {

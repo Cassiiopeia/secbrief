@@ -1,0 +1,234 @@
+[
+ {
+  "code": "KISA",
+  "displayName": "KISA 보호나라",
+  "kind": "ADVISORY",
+  "region": "DOMESTIC",
+  "lastCollectedAt": "2026-12-01T11:36:01.070140Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "CISA_KEV",
+  "displayName": "CISA KEV",
+  "kind": "VULNERABILITY",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:55:13.107931Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "NVD",
+  "displayName": "NVD",
+  "kind": "VULNERABILITY",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T10:17:05.967745Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "DAILYSECU",
+  "displayName": "데일리시큐",
+  "kind": "NEWS",
+  "region": "DOMESTIC",
+  "lastCollectedAt": "2026-12-01T11:36:01.181756Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "THE_HACKER_NEWS",
+  "displayName": "The Hacker News",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:36:02.144760Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "BLEEPING_COMPUTER",
+  "displayName": "BleepingComputer",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:36:01.062785Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "GHSA",
+  "displayName": "GitHub 보안 권고",
+  "kind": "VULNERABILITY",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T10:17:04.108120Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "KISA_VULNERABILITY",
+  "displayName": "KISA 취약점 정보",
+  "kind": "ADVISORY",
+  "region": "DOMESTIC",
+  "lastCollectedAt": "2026-12-01T11:09:35.608301Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "KISA_REPORT",
+  "displayName": "KISA 보고서·가이드",
+  "kind": "ADVISORY",
+  "region": "DOMESTIC",
+  "lastCollectedAt": "2026-12-01T12:00:18.151729Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "KISA_ALERT_LEVEL",
+  "displayName": "KISA 경보단계",
+  "kind": "ADVISORY",
+  "region": "DOMESTIC",
+  "lastCollectedAt": "2026-12-01T11:09:35.622941Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "UBUNTU_USN",
+  "displayName": "Ubuntu 보안 공지",
+  "kind": "ADVISORY",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T09:59:40.447437Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "DEBIAN_DSA",
+  "displayName": "Debian 보안 권고",
+  "kind": "ADVISORY",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T09:59:40.145307Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "REDHAT_RHSA",
+  "displayName": "Red Hat 보안 권고",
+  "kind": "ADVISORY",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T09:59:40.273308Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "NODEJS_SECURITY",
+  "displayName": "Node.js 보안 릴리스",
+  "kind": "ADVISORY",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T09:45:35.263477Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "GHSA_HIGH",
+  "displayName": "GitHub 보안 권고 (고위험)",
+  "kind": "VULNERABILITY",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T09:59:41.772095Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "BOANNEWS",
+  "displayName": "보안뉴스",
+  "kind": "NEWS",
+  "region": "DOMESTIC",
+  "lastCollectedAt": "2026-12-01T11:55:13.105022Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "SECURITY_WEEK",
+  "displayName": "SecurityWeek",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:55:13.624235Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "DARK_READING",
+  "displayName": "Dark Reading",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:55:13.528844Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "THE_RECORD",
+  "displayName": "The Record",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:55:13.513157Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "HELP_NET_SECURITY",
+  "displayName": "Help Net Security",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:55:13.450143Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "KREBS_ON_SECURITY",
+  "displayName": "Krebs on Security",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:47:12.380947Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "CYBERSCOOP",
+  "displayName": "CyberScoop",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:55:13.207717Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "SANS_ISC",
+  "displayName": "SANS ISC",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:47:11.595050Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "THE_REGISTER_SECURITY",
+  "displayName": "The Register 보안",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:55:14.617676Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "ARS_TECHNICA_SECURITY",
+  "displayName": "Ars Technica 보안",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:47:11.892190Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "WIRED_SECURITY",
+  "displayName": "WIRED 보안",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:47:11.007367Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "CSO_ONLINE",
+  "displayName": "CSO Online",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:55:13.448435Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "INFOSECURITY_MAGAZINE",
+  "displayName": "Infosecurity Magazine",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:55:13.767565Z",
+  "lastStatus": "SUCCESS"
+ },
+ {
+  "code": "SCHNEIER_ON_SECURITY",
+  "displayName": "Schneier on Security",
+  "kind": "NEWS",
+  "region": "OVERSEAS",
+  "lastCollectedAt": "2026-12-01T11:47:11.048565Z",
+  "lastStatus": "SUCCESS"
+ }
+]

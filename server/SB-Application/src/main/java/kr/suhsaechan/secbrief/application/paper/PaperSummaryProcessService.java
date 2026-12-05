@@ -18,7 +18,7 @@ import kr.suhsaechan.secbrief.advisory.paper.summary.PaperTitleClassifier;
 import kr.suhsaechan.secbrief.advisory.paper.summary.PaperTitleClassifier.PaperTitleClassification;
 import kr.suhsaechan.secbrief.advisory.paper.summary.PaperTopicChoice;
 import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
-import kr.suhsaechan.secbrief.application.ai.AiDailyBudgetGuard;
+import kr.suhsaechan.secbrief.application.ai.AiBudgetGuard;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
 import kr.suhsaechan.secbrief.common.config.SystemConfigService;
 import lombok.extern.slf4j.Slf4j;
@@ -41,7 +41,7 @@ public class PaperSummaryProcessService {
     private final PaperSummaryResultRecorder paperSummaryResultRecorder;
     private final PaperTitleClassifier paperTitleClassifier;
     private final SystemConfigService systemConfigService;
-    private final AiDailyBudgetGuard aiDailyBudgetGuard;
+    private final AiBudgetGuard aiBudgetGuard;
     private final Clock clock;
     // 한 틱이 새 건을 시작할 수 있는 시간 (주기 작업 스레드를 오래 붙잡지 않게)
     private final Duration tickBudget;
@@ -52,7 +52,7 @@ public class PaperSummaryProcessService {
     public PaperSummaryProcessService(PaperSummarizer paperSummarizer, PaperRepository paperRepository,
                                       PaperTopicQueryService paperTopicQueryService,
                                       PaperSummaryResultRecorder paperSummaryResultRecorder,
-                                      PaperTitleClassifier paperTitleClassifier, SystemConfigService systemConfigService, AiDailyBudgetGuard aiDailyBudgetGuard,
+                                      PaperTitleClassifier paperTitleClassifier, SystemConfigService systemConfigService, AiBudgetGuard aiBudgetGuard,
                                       Clock clock, @Value("${secbrief.paper.summary-tick-budget-seconds}") long tickBudgetSeconds) {
         this.paperSummarizer = paperSummarizer;
         this.paperRepository = paperRepository;
@@ -60,14 +60,14 @@ public class PaperSummaryProcessService {
         this.paperSummaryResultRecorder = paperSummaryResultRecorder;
         this.paperTitleClassifier = paperTitleClassifier;
         this.systemConfigService = systemConfigService;
-        this.aiDailyBudgetGuard = aiDailyBudgetGuard;
+        this.aiBudgetGuard = aiBudgetGuard;
         this.clock = clock;
         this.tickBudget = Duration.ofSeconds(tickBudgetSeconds);
     }
 
     /** @return 이번 틱에 요약을 저장한 논문 수 */
     public synchronized int processPendingSummaries() {
-        if (!paperSummarizer.isAvailable() || aiDailyBudgetGuard.isBudgetExhausted()) {
+        if (!paperSummarizer.isAvailable() || aiBudgetGuard.isBudgetExhausted()) {
             return 0;
         }
         int dailyLimit = systemConfigService.getInt(ConfigKey.PAPER_SUMMARY_DAILY_LIMIT);

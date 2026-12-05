@@ -21,7 +21,7 @@ mobile/
 
 ## 화면 구성
 
-하단 탭 6개 + 탭 밖 스택 화면 10개. 기사를 누르면 브라우저가 아니라 앱 안 상세를 연다 (원문은 상세의 원문 보기 버튼).
+하단 탭 6개 + 탭 밖 스택 화면 12개. 기사를 누르면 브라우저가 아니라 앱 안 상세를 연다 (원문은 상세의 원문 보기 버튼).
 
 | 라우트 | 화면 | 역할 |
 |---|---|---|
@@ -30,7 +30,9 @@ mobile/
 | `(tabs)/vulnerability` | 취약점 | 주요만 / 악용 중 / 전체, 출처 묶음 칩(내 기술·+N), 생태계·분야 칩, 오픈소스는 주요 카드 + 그 밖 한 줄 행 (#93). `?group=&segment=&fieldCode=&ecosystemCode=&today=1` 로 열 수 있음 |
 | `(tabs)/explore` | 탐색 | 검색 들머리, 키워드 순위, 주제 동향, 행사 소식 |
 | `(tabs)/papers` | 논문 | 보안 논문 (#193): 주간 연구 흐름(많은 분야 3개 막대 + 단락, 자세히 보기) > 분야 칩(서버 분야) > 새 논문 묶음 알림 알약 > 최신 논문 무한 목록(cursor) |
-| `(tabs)/settings` | 더보기 | 알림 설정(새 논문 묶음 포함), 출처, 문의, 약관, 앱 정보 |
+| `(tabs)/settings` | 더보기 | 알림 설정(새 논문 묶음 포함) > 문의 > 앱 정보(버전·빌드, 개인정보처리방침, 이용약관, 수집 출처 요약, AI 번역 안내). 내용은 `SettingsSections` 하나 (#230) |
+| `app-settings` | 설정 | 더보기와 같은 `SettingsSections` 를 뒤로 머리 아래에. 프로필 톱니에서 여는 자리 (#127) |
+| `collect-sources` | 수집 출처 | 요약(N곳 모두 정상 / N곳 중 M곳 지연: 마지막 시도 실패·아직 못 모음) > 출처별 지역·종류·마지막 갱신 (#230) |
 | `articles/[articleId]` | 기사 상세 | AI 브리핑(한 줄 결론, 무슨 일, 왜 중요, 영향 대상, 대응 — 없으면 이전 요약 카드), 확인된 정보, 대응 모아보기(공식 대응 > 확인된 취약점 정보 > 관련 기사, 비면 함께 보면 좋은 소식), 아래 줄 원문 보기·원문 링크 복사·공유. `?focus=responseGuide` 면 대응 모아보기로 내려감 |
 | `alert-level` | 사이버위기 경보 | 지금 단계(5단계 막대, 시작일, 한 줄 뜻) > 이번 주 위협 숫자 3개(악용 중 KEV·긴급·KISA 보안공지, 누르면 목록) > 해외 지표(CIS MS-ISAC, SANS InfoCon) > 변경 이력(최근 5건 > 더 보기). KISA 경보단계 글을 누르면 기사 상세 대신 여기로 |
 | `search` | 검색 | 글자·의미 검색, 요즘 키워드 |
@@ -58,11 +60,13 @@ mobile/
 - **분류 태그(기술 분야·생태계·제품·제품 묶음)는 서버 카탈로그가 단일 원본이다 (#93).** `GET /api/v1/catalog/tags` 를 ETag 로 받아 기기에 저장(`secbrief.tagCatalog`)하고 앱 시작·앞으로 올 때 다시 묻는다 (`TagCatalogSyncEffect`). 앱에 목록·이름·묶음을 쓰지 않는다 (`tests/architecture` 가 서버 시드 이름·code 를 글자로 쓰면 막음). 모르는 code 는 그리지 않는다.
 - 관심 기술·받는 방식은 기기에 저장(`secbrief.alertInterests`, `secbrief.alertDigest`)하고 기기 등록 때 서버에도 보낸다. 서버가 돌려준 code(지워진 것은 빠짐)로 기기 값을 맞춘다. 알림을 못 쓰는 기기(웹)는 기기에만 저장해 내 기술 칩에만 쓴다.
 - 경보단계 문구(국내 5단계 이름·색조·뜻, 해외 지표 이름·단계별 뜻)는 `features/alert-level/alert-level-texts.ts` 가 단일 원본이다. 뜻은 KISA·CIS·SANS 공개 안내를 짧게 옮긴 것만 쓴다. 단계 색은 `alertLevel*` 토큰 5개(`SbLevelGauge`).
-- 기사 상세는 AI 글(요약·핵심)이 하나도 없으면 요약 카드를 숨기고 확인된 정보·원문 보기로 바로 이어진다. 서버가 `isSummaryPending: true` 를 준 기사만 그 자리에 "AI 요약을 준비하고 있어요" 카드를 보인다 (#87).
+- 기사 상세는 AI 글(요약·핵심)이 하나도 없으면 요약 카드를 숨기고 확인된 정보·원문 보기로 바로 이어진다. 서버가 `isSummaryPending: true` 를 준 기사만 그 자리에 "AI 요약을 준비하고 있어요" 카드를 보인다 (#87). `summaryPendingReason`(`DAILY_LIMIT`·`AI_BUDGET`)이 있으면 "나중에 요약해요" 안내와 카드 안 원문 보기 버튼을 보인다 (#252).
 - 원문 변경 문구(바뀐 내용 줄·철회·다시 쓰는 중 안내·EPSS 줄)는 `features/article-detail/article-source-change-view.ts` 가 단일 원본이다 (#153). 변경 라벨·값은 서버가 준 그대로, 앱은 `이전 → 지금 · 날짜`로 잇기만 한다. 목록 "업데이트" 배지는 `sourceChangedAt` 7일 안, 철회면 "철회됨".
 - 대응 모아보기 문구(구역 이름·설명·묶인 이유)는 `features/response-guide/response-guide-texts.ts` 가 단일 원본이다. 행은 `ResponseGuideRow` 하나를 기사 상세와 알림 상세가 함께 쓴다.
 - 논문 (#193): API 는 `data/sources/paper-source.ts` 한 곳, 분야 이름은 서버 `GET /api/v1/papers/topics` 만 쓴다 (앱에 분야 목록·이름을 두지 않음). 새 논문 묶음 알림 설정은 기기(`secbrief.paperDigest`)와 `PUT /api/v1/push-devices/paper-digest` 에 저장하고, 문구·켜기 규칙은 `features/papers/paper-digest-view-state.ts` 한 곳 (빈 분야 목록 = 모든 분야, 기본 꺼짐).
 - 시각 선택기는 디자인 시스템 `SbTimePickerRow` 한 곳: iOS 행 안 SwiftUI 선택기(`@expo/ui/swift-ui` `DatePicker`, 읽기 도우미 문구를 선택기에 붙임, #119), Android 시각 창(`@expo/ui/community/datetime-picker`), 웹은 글자만.
+
+- 광고 (#231, `docs/superpowers/specs/2026-12-01-admob-design.md`): 소식 탭 목록에만 네이티브 광고(앱 아이콘 `SbAdIcon` + 글, 대표 이미지 없음: 정책상 필수 아님. 앞 6건 뒤 첫 광고, 15건 간격, 최대 3개, `features/ads/feed-ad-slots.ts`). 기사 상세·전면·앱 시작 광고 없음. 시작 순서는 서버 스위치(`GET /api/v1/ads/config`, 관리자 `AD_ENABLED`, 기본 꺼짐) > UMP 동의 > iOS ATT > SDK 시작 (`AdLaunchEffect`). 광고 SDK import 는 `features/ads/ad-sdk.ts`·`feed-native-ad.tsx` 두 곳만, 둘 다 `.web` 대체 파일이 있음. 광고 단위 ID 는 `core/config/ad-config.ts`(개발 = Google 테스트 단위), 앱 ID 는 app.json 플러그인 (지금은 Google 샘플, 출시 전 교체).
 
 의존 방향: `core ← data ← features · design ← app`. 계층 밖은 `@/계층/...` 로만 import 한다.
 
@@ -102,6 +106,7 @@ python3 brand/generate_platform_assets.py   # 레포 루트에서 실행 (Python
 ## 규칙 (tests/architecture 와 ESLint 가 강제)
 
 - 화면(`app`, `features`)에 색·글꼴·글자 크기·간격·모서리·지속시간 숫자를 직접 쓰지 않는다. 토큰이 없으면 토큰을 먼저 추가한다.
+- 탭 화면 머리는 `SbMasthead` 한 줄(제목 > 날짜·건수 라벨 > 검색·알림, 높이 72, #244)이다. 폭이 모자라면 라벨만 말줄임하고 제목·44 버튼은 줄이지 않는다.
 - 움직임은 디자인 시스템 부품만 쓴다: 등장 `SbEntrance`·`SbListEntrance`, 조건부 구역 `SbReveal`, 누름 `SbPressable`, 로딩 `SbLoadingSkeleton`, 저장 확인 `showSbToast`. 화면에서 Reanimated·`withTiming`·`Easing`·`entering=` 직접 사용 금지. 값은 `sbMotion` 토큰 한 곳, 동작 줄이기가 켜져 있으면 바로 바뀐다.
 - 빈 상태·오류 그림은 `SbEmptyState`(`illustration`)·`SbErrorState`(에러 코드로 연결 끊김/문제 생김 자동 선택)로만 쓴다. 원본은 `assets/illustrations/*.webp` (408px, 밝은·어두운 바탕 공용, 40KB 이하), 목록은 `sb-state-illustration-sources.ts` 한 곳. 새 그림은 `pro-image` 로 같은 세트 그림을 참고로 그린다.
 - 소식 그림: 실제 대표 이미지 우선. 이미지가 없거나 못 불러오면 큰 카드(홈 주요 소식 레일·소식 탭 대표 카드·긴급 타일)는 주제 커버(`SbArticleCover` > `SbTopicCover`: 주제 색조 판 + 3D 주제 그림, 기사 id 로 주제당 3장 중 하나), 목록 행은 글만(제목 전체) (#125). 원본은 `assets/topic-covers/*.webp` (투명 960x480, 60KB 이하), 목록은 `sb-topic-cover-sources.ts` 한 곳, 소식 주제 > 커버 주제는 `features/articles/article-cover.ts` 한 곳.
@@ -111,6 +116,7 @@ python3 brand/generate_platform_assets.py   # 레포 루트에서 실행 (Python
 - 화면은 디자인 시스템을 `@/design` 진입점으로만 import 한다.
 - 색을 바꿀 때는 `brand/brand-colors.json`, `src/design/tokens/sb-colors.ts`, `app.json` 을 함께 바꾼다.
 - 글꼴 이름은 굵기마다 따로다 (`sbFontFamily`). `fontWeight` 로 굵기를 고르지 않는다.
+- 글자 토큰 줄높이는 글꼴 기본 줄높이 이상이다 (SecBriefSans 1.194em, Mono 1.16em). 낮으면 iOS 는 글자 위, Android 는 아래가 잘린다 (#244). 줄높이·글자 크기는 `sb-typography.ts` 에서만 정한다 (`tests/design/sb-typography-line-height.test.ts`). 촘촘한 줄 간격이 필요하면 줄높이를 낮추지 말고 부품 안에서 줄을 겹친다.
 - 글꼴 파일은 `brand/generate_font_subsets.py` 생성물이다. 손으로 바꾸지 않고 원본(`brand/fonts/source`)에서 다시 만든다. 네이티브는 앱에 내장, 웹만 실행 중에 불러온다 (첫 화면을 막지 않음).
 - 화면 문구는 한국어 해요체. 오류 화면에는 에러 코드를 함께 보여 준다.
 - 패키지는 `npx expo install <이름>` 으로만 추가한다 (SDK 에 맞는 버전).

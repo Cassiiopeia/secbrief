@@ -125,6 +125,9 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
 
     @Test
     void countsAppOpensAndUsageEventsWithoutIdentifiers() throws Exception {
+        // 앞 테스트가 메모리에 남긴 건수 비우기
+        apiUsageFlushService.flush();
+        jdbcTemplate.update("delete from api_usage_daily");
         String today = LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString();
         postJson("/api/v1/app-opens", "{\"firstOpenedOn\":\"" + today + "\",\"platform\":\"IOS\"}").andExpect(status().isNoContent());
         postJson("/api/v1/app-opens", "{\"firstOpenedOn\":\"" + today + "\",\"platform\":\"IOS\"}").andExpect(status().isNoContent());
@@ -404,7 +407,7 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         postJson("/api/v1/app-opens", "{\"firstOpenedOn\":\"" + today + "\",\"platform\":\"ANDROID\"}");
         putJson("/api/v1/articles/" + firstArticle.getId() + "/like", "{\"installationId\":\"" + UUID.randomUUID() + "\"}");
 
-        getAsAdmin("/admin/retention").andExpect(content().string(containsString(today + " 주")))
+        getAsAdmin("/admin/retention").andExpect(content().string(containsString(toCohortWeekStart(today) + " 주")))
                 .andExpect(content().string(containsString("/admin/briefings/" + firstArticle.getId())));
         getAsAdmin("/admin/retention?platform=IOS").andExpect(status().isOk());
         getAsAdmin("/admin").andExpect(content().string(containsString("어제 앱 연 기기")))
@@ -425,7 +428,7 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
                 .andExpect(flash().attribute("deletedFirebaseUid", uid));
         assertThat(accountRepository.findById(accountId)).isEmpty();
         assertThat(adminAuditLogRepository.findAll()).anySatisfy(auditLog -> {
-            assertThat(auditLog.getAction()).isEqualTo(AdminAuditAction.ACCOUNT_DELETE.name());
+            assertThat(auditLog.getAction()).isEqualTo(AdminAuditAction.ACCOUNT_DELETE);
             assertThat(auditLog.getTargetId()).isEqualTo(String.valueOf(accountId));
         });
     }
@@ -472,5 +475,10 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
 
     private JsonNode readContract(String fileName) throws Exception {
         return ContractShapes.readContract(objectMapper, fileName);
+    }
+
+    // 코호트 표의 주 표시: 그 날짜가 속한 주의 월요일
+    private static String toCohortWeekStart(String date) {
+        return LocalDate.parse(date).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)).toString();
     }
 }

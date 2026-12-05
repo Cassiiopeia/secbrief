@@ -35,11 +35,11 @@ test('긴급 아래 줄에 게시자와 날짜 (KEV 등재 글자 없음)', () =
     'NVD · 2026.11.23 09:12 · 2시간 전',
   );
 });
-test('번역된 긴급 항목은 한국어 제목과 번역 아이콘 (아래 줄에 AI 번역 글자 없음)', () => {
+test('번역된 긴급 항목은 한국어 제목, AI 번역은 읽기 도우미 문구로만 (아래 줄에 AI 번역 글자 없음)', () => {
   const urgent = toTodayViewState(createBriefing({ urgentItem: { ...nvdKevItem, translatedTitle: '원격 코드 실행 취약점' } }), NOW).urgent;
   expect(urgent?.title).toBe('원격 코드 실행 취약점');
   expect(urgent?.footerLabel).not.toMatch(/AI 번역/);
-  expect(urgent?.translatedMarkLabel).toBe('AI가 번역한 제목이에요');
+  expect(urgent?.translatedTitleAccessibilityLabel).toBe('AI가 번역한 제목이에요');
 });
 test('스트림 항목은 대표 이미지가 없으면 주제와 상관없이 썸네일 없음 (대신 보일 그림 없음)', () => {
   for (const topic of ['supplyChain', 'policy', 'general'] as const) {

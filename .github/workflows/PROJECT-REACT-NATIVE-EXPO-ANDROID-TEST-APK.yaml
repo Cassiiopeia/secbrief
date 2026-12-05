@@ -123,11 +123,38 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # 테스터에게 보내기 전에 릴리스 APK 가 실제로 열리는지 확인 (#270)
+  release-smoke:
+    name: 릴리스 실행 확인
+    needs: build-apk
+    uses: ./.github/workflows/PROJECT-REACT-NATIVE-EXPO-ANDROID-RELEASE-SMOKE.yaml
+    with:
+      apk_artifact_name: test-apk-${{ github.run_number }}
+
+  distribute-firebase:
+    name: Firebase App Distribution 배포
+    needs: [build-apk, release-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # 전체 이력: 테스터 노트가 기준 브랜치 이후 커밋을 나열함
+      - name: 레포 체크아웃
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.branch || github.ref }}
+
+      - name: APK 내려받기
+        uses: actions/download-artifact@v4
+        with:
+          name: test-apk-${{ github.run_number }}
+          path: ${{ runner.temp }}/test-apk
+
       # uses: 액션은 glob 을 못 풀어서 APK 실제 경로를 먼저 찾음
       - name: 업로드할 APK 경로 찾기
         id: apk_path
         run: |
-          APK_PATH=$(ls "$GITHUB_WORKSPACE/$APP_DIRECTORY"/android/app/build/outputs/apk/release/*.apk | head -n 1)
+          APK_PATH=$(ls "$RUNNER_TEMP"/test-apk/*.apk | head -n 1)
           echo "path=$APK_PATH" >> "$GITHUB_OUTPUT"
 
       # 키는 임시 파일로만 두고 로그에 안 찍히게 마스킹, 단계 끝에 삭제

@@ -64,6 +64,15 @@ class ArticleSummaryPolicyTest {
     }
 
     @Test
+    void tooLongSentenceProblemCarriesMeasuredLengthForRepair() {
+        // 고쳐 쓴 글도 길이를 넘겨 실패하던 1위 원인 (#252): 지금 길이와 상한을 숫자로 넘겨 줄일 양을 알게 함
+        String seventyCharacterOneLine = "가".repeat(69) + "요";
+
+        assertThat(validate(withOneLine(seventyCharacterOneLine)).problems())
+                .contains(new SummaryProblem("oneLine", "is too long", "70 characters, maximum 60"));
+    }
+
+    @Test
     void acceptsOneLineAtTheLengthLimit() {
         String sixtyCharacterOneLine = "가".repeat(ArticleSummaryPolicy.MAXIMUM_ONE_LINE_LENGTH - 1) + "요";
 

@@ -19,11 +19,12 @@ const newsBrief: ArticleBrief = { oneLine: '예시 기관이 보안 점검 안�
 const baseDetail: ArticleDetail = { article: nvdItem, keyPoints: [], isAiSummarized: false, isSummaryPending: false, facts: [], relatedItems: [], responseGuideSections: [], sourceChanges: [], isBriefRefreshPending: false, storyArticles: [] };
 
 describe('브리핑 표시 내용 (보일 구역 고르기)', () => {
-  test('값이 다 있으면 구역 5개가 모두 보인다', () => {
+  test('값이 다 있으면 한 줄 요약과 구역 4개가 모두 보인다', () => {
     const briefing = toArticleBriefingView(fullBrief);
     expect(briefing).toMatchObject({
-      aiNoticeLabel: 'AI 가 요약했어요',
+      aiSourceNote: 'AI가 원문을 읽고 정리했어요. 정확한 내용은 원문에서 확인해 주세요.',
       oneLine: fullBrief.oneLine,
+      oneLineAccessibilityLabel: `AI 요약, ${fullBrief.oneLine}`,
       whatHappened: fullBrief.whatHappened,
       whyItMatters: fullBrief.whyItMatters,
       actions: fullBrief.actions,
@@ -43,11 +44,10 @@ describe('브리핑 표시 내용 (보일 구역 고르기)', () => {
       { target: '예시 게이트웨이 8.x', detail: undefined, accessibilityLabel: '예시 게이트웨이 8.x' },
     ]);
   });
-  test('구역 제목은 해요체 짧은 글', () => {
+  test('구역 제목은 자연스러운 해요체 (한 줄 요약은 제목 없음, #257)', () => {
     expect(BRIEFING_SECTION_TITLES).toEqual({
-      oneLine: '한 줄 결론',
-      whatHappened: '무슨 일이에요',
-      whyItMatters: '왜 중요해요',
+      whatHappened: '무슨 일이 있었나요',
+      whyItMatters: '왜 중요한가요',
       affectedTargets: '영향을 받는 대상',
       actions: '이렇게 대응해요',
     });
@@ -62,12 +62,12 @@ describe('상세 표시 내용 (브리핑 / 이전 방식 / 준비 중)', () => 
   test('브리핑이 없고 이전 방식 요약이 있으면 이전 방식 그대로', () => {
     const view = toArticleDetailView({ ...baseDetail, summary: '이전 요약', keyPoints: [' 핵심 ', ''], actionGuide: '대응', isAiSummarized: true }, NOW);
     expect(view.briefing).toBeUndefined();
-    expect(view).toMatchObject({ summary: '이전 요약', keyPoints: ['핵심'], actionGuide: '대응', aiNoticeLabel: 'AI 가 요약했어요', isSummaryMissing: false });
+    expect(view).toMatchObject({ summary: '이전 요약', keyPoints: ['핵심'], actionGuide: '대응', aiSourceNote: 'AI가 원문을 읽고 정리했어요. 정확한 내용은 원문에서 확인해 주세요.', isSummaryMissing: false });
   });
   test('AI 내용이 하나도 없으면 요약 없음 안내 (제목·확인된 정보·원문 보기만)', () => {
     const view = toArticleDetailView({ ...baseDetail, article: kisaItem, facts: [{ label: '조치 버전', value: '원문에 없음' }] }, NOW);
     expect(view.briefing).toBeUndefined();
-    expect(view).toMatchObject({ summary: undefined, keyPoints: [], aiNoticeLabel: undefined, isSummaryMissing: true });
+    expect(view).toMatchObject({ summary: undefined, keyPoints: [], aiSourceNote: undefined, isSummaryMissing: true });
     expect(view.facts).toEqual([{ label: '조치 버전', value: '원문에 없음' }]);
     expect(view.isSummaryPending).toBe(false);
   });
@@ -75,6 +75,23 @@ describe('상세 표시 내용 (브리핑 / 이전 방식 / 준비 중)', () => 
     expect(toArticleDetailView({ ...baseDetail, isSummaryPending: true }, NOW).isSummaryPending).toBe(true);
     expect(toArticleDetailView({ ...baseDetail, isSummaryPending: true, summary: '이전 요약', isAiSummarized: true }, NOW).isSummaryPending).toBe(false);
     expect(toArticleDetailView({ ...baseDetail, isSummaryPending: true, brief: fullBrief }, NOW).isSummaryPending).toBe(false);
+  });
+  test('쉬는 사유가 있으면 끝없는 준비 중 대신 나중에 요약한다고 알리고 원문 보기를 권함 (#252)', () => {
+    const waitingView = toArticleDetailView({ ...baseDetail, isSummaryPending: true }, NOW);
+    expect(waitingView.summaryPendingNotice).toEqual({ text: 'AI 요약을 준비하고 있어요. 잠시 뒤에 다시 열어 주세요.', isOriginalLinkSuggested: false });
+
+    const dailyLimitView = toArticleDetailView({ ...baseDetail, isSummaryPending: true, summaryPendingReason: 'DAILY_LIMIT' }, NOW);
+    expect(dailyLimitView.summaryPendingNotice).toEqual({
+      text: '오늘 AI 요약이 많아 이 소식은 내일 요약해요. 지금은 원문에서 내용을 확인해 주세요.',
+      isOriginalLinkSuggested: true,
+    });
+    const budgetView = toArticleDetailView({ ...baseDetail, isSummaryPending: true, summaryPendingReason: 'AI_BUDGET' }, NOW);
+    expect(budgetView.summaryPendingNotice).toEqual({
+      text: 'AI 요약을 잠시 쉬고 있어요. 다시 시작하면 이 소식도 요약해요. 지금은 원문에서 내용을 확인해 주세요.',
+      isOriginalLinkSuggested: true,
+    });
+    // 대기가 아니면 안내 없음
+    expect(toArticleDetailView({ ...baseDetail, summaryPendingReason: 'DAILY_LIMIT' }, NOW).summaryPendingNotice).toBeUndefined();
   });
 });
 
