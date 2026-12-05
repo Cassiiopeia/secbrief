@@ -1,8 +1,9 @@
 /**
  * 진단 가로채기 설치 (앱 시작 때 1번): console.warn·error > 로그, 전역 JS 오류 > JS 오류 (원래 처리는 그대로 이어 부름)
- * 웹은 window error·unhandledrejection 도 받음
+ * 치명적이지 않은 전역 오류는 크래시 수집에도 보냄. 웹은 window error·unhandledrejection 도 받음
  */
 import { recordJsError, recordLog } from './app-diagnostic-recorder';
+import { reportNonFatalError } from './crash-reporter';
 
 // React Native 전역 오류 처리기 (ErrorUtils, 타입 선언이 없는 전역)
 interface ReactNativeErrorUtils {
@@ -36,6 +37,8 @@ function wrapGlobalErrorHandler(): void {
   const originalHandler = errorUtils.getGlobalHandler();
   errorUtils.setGlobalHandler((error, isFatal) => {
     recordJsError(error, isFatal === true);
+    // 치명적 오류는 Crashlytics SDK 가 크래시로 수집 (두 번 보고하지 않음)
+    if (isFatal !== true) reportNonFatalError(error);
     originalHandler(error, isFatal);
   });
 }
