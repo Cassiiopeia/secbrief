@@ -3,9 +3,9 @@
  */
 export const supportLinks = {
   contactEmail: 'chan4760@gmail.com',
-  supportPageUrl: 'https://cassiiopeia.github.io/secbrief/support.html',
-  privacyPolicyUrl: 'https://cassiiopeia.github.io/secbrief/privacy.html',
-  termsUrl: 'https://cassiiopeia.github.io/secbrief/terms.html',
+  supportPageUrl: 'https://secbrief.suhsaechan.kr/support.html',
+  privacyPolicyUrl: 'https://secbrief.suhsaechan.kr/privacy.html',
+  termsUrl: 'https://secbrief.suhsaechan.kr/terms.html',
 } as const;
 
 /** 문의 메일 주소: 받는 사람 + 제목(앱 버전 포함) */
