@@ -4,10 +4,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.List;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
 import kr.suhsaechan.secbrief.advisory.constant.FeedFormat;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
+import kr.suhsaechan.secbrief.advisory.fact.SourceFact;
+import kr.suhsaechan.secbrief.advisory.fact.SourceFactJson;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleSummaryRequest;
 import kr.suhsaechan.secbrief.advisory.summary.SummaryWritingKind;
 
@@ -18,9 +21,10 @@ import kr.suhsaechan.secbrief.advisory.summary.SummaryWritingKind;
 public record BackfillTarget(long id, String title, ArticleRegion region, ArticleKind kind, String topic,
                              String sourceCode, String sourceDisplayName, FeedFormat feedFormat, String feedUrl,
                              String originalUrl, String cveId, Instant publishedAt, String summaryStatus,
-                             String sourceText, String recoveryFailureReason) {
+                             String sourceText, String recoveryFailureReason, List<SourceFact> sourceFacts) {
 
     private static final String SOURCE_TEXT_COLUMN = "source_text";
+    private static final String SOURCE_FACTS_COLUMN = "source_facts";
     // 임시 입력 파일에만 있는 열 (DB 에 없음): 되찾지 못한 사유 (영어 고정 문구·응답 상태)
     private static final String RECOVERY_FAILURE_REASON_COLUMN = "source_text_failure_reason";
 
@@ -40,7 +44,8 @@ public record BackfillTarget(long id, String title, ArticleRegion region, Articl
                 OffsetDateTime.parse(row.path("published_at").asText()).toInstant(),
                 row.path("summary_status").asText(),
                 toTextOrNull(row.path(SOURCE_TEXT_COLUMN)),
-                toTextOrNull(row.path(RECOVERY_FAILURE_REASON_COLUMN)));
+                toTextOrNull(row.path(RECOVERY_FAILURE_REASON_COLUMN)),
+                SourceFactJson.toSourceFacts(toTextOrNull(row.path(SOURCE_FACTS_COLUMN))));
     }
 
     /** 같은 행에 요약 입력만 바꾼 JSON (되찾은 입력을 임시 파일에 적을 때) */
@@ -71,7 +76,7 @@ public record BackfillTarget(long id, String title, ArticleRegion region, Articl
     }
 
     public ArticleSummaryRequest toSummaryRequest() {
-        return new ArticleSummaryRequest(title, region, kind, writingKind(), sourceText);
+        return new ArticleSummaryRequest(title, region, kind, writingKind(), sourceText, sourceFacts);
     }
 
     private static String toTextOrNull(JsonNode textNode) {
