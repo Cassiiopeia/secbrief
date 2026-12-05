@@ -31,14 +31,14 @@ LOG_STREAM_PROCESS_ID=""
 
 EXECUTABLE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")
 
-# 가장 높은 iOS 런타임의 iPhone 시뮬레이터 1대
+# 가장 높은 iOS 런타임의 iPhone 시뮬레이터 1대 (화면 2개인 Duo 제외: screenshot 이 화면을 고르지 못함)
 DEVICE_ID=$(xcrun simctl list devices available --json | python3 -c '
 import json, re, sys
 runtimes = json.load(sys.stdin)["devices"]
 def version_of(name):
     return [int(number) for number in re.findall(r"\d+", name.split("SimRuntime.")[-1])]
 for name in sorted((n for n in runtimes if "SimRuntime.iOS" in n), key=version_of, reverse=True):
-    phones = [d for d in runtimes[name] if d["name"].startswith("iPhone")]
+    phones = [d for d in runtimes[name] if d["name"].startswith("iPhone") and "Duo" not in d["name"]]
     if phones:
         print(phones[0]["udid"])
         break

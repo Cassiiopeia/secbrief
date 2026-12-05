@@ -170,6 +170,11 @@ while [ "$SECONDS" -lt "$SEARCH_DEADLINE" ]; do
 done
 [ "$IS_AD_CONFIRMED" = "true" ] || fail "native ad not shown on screen within ${AD_SEARCH_LIMIT_SECONDS}s"
 
+# 캡처 전에 한 번 더 넘겨 광고 칸 전체가 보이게
+swipe_list 65 45
+sleep 3
+dump_ui || true
+
 adb exec-out screencap -p > "$RESULT_DIRECTORY/ad-screen.png" || true
 cp "$UI_DUMP_PATH" "$RESULT_DIRECTORY/ad-ui.xml" 2>/dev/null || true
 
