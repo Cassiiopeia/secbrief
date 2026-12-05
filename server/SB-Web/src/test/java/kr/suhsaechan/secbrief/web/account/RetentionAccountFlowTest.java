@@ -316,6 +316,40 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
     }
 
     @Test
+    void unlinksPushDeviceWithIssuedKeyWithoutSignIn() throws Exception {
+        String uid = signInNewAccount();
+        String pushToken = "ExponentPushToken[unlink-" + UUID.randomUUID() + "]";
+        withToken(put("/api/v1/me/interests").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"productCodes\":[\"fortinet\"],\"fieldCodes\":[],\"ecosystemCodes\":[]}"), uid, "google.com");
+        String registration = "{\"pushToken\":\"" + pushToken + "\",\"platform\":\"IOS\",\"enabledAlertCategories\":[\"KEV\"]}";
+        // 비로그인 등록에는 해제 키가 없고, 로그인 등록에는 새 키 (서버에는 해시만)
+        putJson("/api/v1/push-devices", registration).andExpect(jsonPath("$.data.unlinkKey").doesNotExist());
+        String unlinkKey = readData(withToken(put("/api/v1/push-devices").contentType(MediaType.APPLICATION_JSON)
+                .content(registration), uid, "google.com")).path("unlinkKey").asText();
+        assertThat(unlinkKey).isNotBlank();
+        assertThat(jdbcTemplate.queryForObject("select unlink_key_hash from push_device where push_token = ?", String.class, pushToken))
+                .isNotEqualTo(unlinkKey).hasSize(64);
+
+        postJson("/api/v1/push-devices/unlink", unlinkBody(pushToken, "wrong-key")).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("PUSH_DEVICE_UNLINK_KEY_INVALID"));
+        postJson("/api/v1/push-devices/unlink", unlinkBody(pushToken, unlinkKey)).andExpect(status().isNoContent());
+
+        PushDevice unlinkedDevice = pushDeviceRepository.findByPushToken(pushToken).orElseThrow();
+        assertThat(unlinkedDevice.isLinkedToAccount()).isFalse();
+        assertThat(unlinkedDevice.getUnlinkKeyHash()).isNull();
+        assertThat(jdbcTemplate.queryForList("select code from push_device_interest i join push_device d on d.id = i.push_device_id"
+                + " where d.push_token = ?", String.class, pushToken)).containsExactly("fortinet");
+        // 풀린 기기·없는 기기는 성공, 새 계정이 이어 씀
+        postJson("/api/v1/push-devices/unlink", unlinkBody(pushToken, unlinkKey)).andExpect(status().isNoContent());
+        withToken(put("/api/v1/push-devices").contentType(MediaType.APPLICATION_JSON).content(registration),
+                signInNewAccount(), "google.com").andExpect(status().isOk());
+    }
+
+    private static String unlinkBody(String pushToken, String unlinkKey) {
+        return "{\"pushToken\":\"" + pushToken + "\",\"unlinkKey\":\"" + unlinkKey + "\"}";
+    }
+
+    @Test
     void keepsAccountSeenWhileInactiveDeletionIsRunning() throws Exception {
         String uid = signInNewAccount();
         jdbcTemplate.update("update account set last_seen_at = now() - interval '3 years' where firebase_uid = ?", uid);

@@ -43,6 +43,20 @@ class KakaoClientAddressRateLimitTest extends PostgresContainerTestSupport {
         assertThat(isLimitReached(attempt -> "198.51.100." + attempt + ", 192.168.0.77, 172.18.0.1")).isTrue();
     }
 
+    @Test
+    void limitsPushDeviceUnlinkPerClient() throws Exception {
+        boolean isLimited = false;
+        for (int attempt = 1; attempt <= ATTEMPT_COUNT && !isLimited; attempt++) {
+            HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/push-devices/unlink"))
+                    .header("X-Forwarded-For", "203.0.113.90, 172.18.0.1")
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"pushToken\":\"ExponentPushToken[none]\",\"unlinkKey\":\"x\"}"))
+                    .build();
+            isLimited = httpClient.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() == TOO_MANY_REQUESTS;
+        }
+        assertThat(isLimited).isTrue();
+    }
+
     private boolean isLimitReached(IntFunction<String> forwardedForByAttempt) throws Exception {
         for (int attempt = 1; attempt <= ATTEMPT_COUNT; attempt++) {
             if (requestNonce(forwardedForByAttempt.apply(attempt)) == TOO_MANY_REQUESTS) {

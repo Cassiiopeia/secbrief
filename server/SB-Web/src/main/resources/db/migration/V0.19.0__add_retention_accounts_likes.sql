@@ -82,3 +82,5 @@ create table kakao_used_id_token (
 -- 로그인한 기기: 알림 판정이 계정 관심 기술·받는 방식을 읽음 (계정 삭제 때 연결만 끊김)
 alter table push_device add column account_id bigint references account (id) on delete set null;
 create index ix_push_device_account on push_device (account_id) where account_id is not null;
+-- 로그인 토큰 없이 연결을 풀 때 쓰는 해제 키 (SHA-256, 연결할 때마다 새로 발급, 풀리면 비움)
+alter table push_device add column unlink_key_hash varchar(64);

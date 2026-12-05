@@ -53,7 +53,7 @@ public class AlertSettingsService {
                 filterKnown(response.interests().fieldCodes(), CatalogTagKind.FIELD, catalog).stream().sorted().toList(),
                 filterKnown(response.interests().ecosystemCodes(), CatalogTagKind.ECOSYSTEM, catalog).stream().sorted().toList());
         return new PushDeviceResponse(response.enabledAlertCategories(), response.quietHours(), knownInterests,
-                response.digest());
+                response.digest(), response.unlinkKey());
     }
 
     /** 관심 기술 요청 > 카탈로그에 있는 code 만 */

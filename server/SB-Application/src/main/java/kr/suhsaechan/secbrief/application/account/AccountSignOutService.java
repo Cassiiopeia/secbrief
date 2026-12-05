@@ -30,9 +30,8 @@ public class AccountSignOutService {
         boolean isUnlinked = false;
         if (account.isPresent() && pushDevice.isPresent() && account.get().getId().equals(pushDevice.get().getAccountId())) {
             PushDevice linkedDevice = pushDevice.get();
-            linkedDevice.updateInterests(account.get().getAlertInterests());
-            linkedDevice.updateDigestSettings(account.get().getAlertDeliveryMode(), account.get().getDigestTime());
-            linkedDevice.unlinkAccount();
+            linkedDevice.unlinkKeeping(account.get().getAlertInterests(), account.get().getAlertDeliveryMode(),
+                    account.get().getDigestTime());
             isUnlinked = true;
         }
         log.info("[account sign out] signed out : hasAccount={}, isDeviceUnlinked={}", account.isPresent(), isUnlinked);

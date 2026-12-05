@@ -1,4 +1,5 @@
 {
+  "unlinkKey": "device-unlink-key",
   "account": {
     "id": 31,
     "provider": "GOOGLE",

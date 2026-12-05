@@ -93,6 +93,10 @@ public class PushDevice extends BaseEntity {
     // 로그인한 기기의 계정 번호 (#127, 없으면 null): 연결되면 관심 기술·받는 방식은 계정 값을 읽음
     private Long accountId;
 
+    // 연결 해제 키 SHA-256 (앱은 원문을 보안 저장소에 보관, 연결이 없으면 null)
+    @Column(length = 64)
+    private String unlinkKeyHash;
+
     public static PushDevice create(String pushToken, PushPlatform platform, Set<AlertCategory> enabledAlertCategories) {
         PushDevice pushDevice = new PushDevice();
         pushDevice.pushToken = pushToken;
@@ -204,9 +208,25 @@ public class PushDevice extends BaseEntity {
         this.accountId = accountId;
     }
 
-    /** 계정 연결 끊기 (로그아웃·계정 삭제) */
+    /** 계정 연결 끊기 (로그아웃·계정 삭제·해제 키) */
     public void unlinkAccount() {
         this.accountId = null;
+        this.unlinkKeyHash = null;
+    }
+
+    /** 계정 값을 기기에 남기고 연결 끊기 (알림이 끊기지 않게) */
+    public void unlinkKeeping(AlertInterests accountInterests, AlertDeliveryMode accountDeliveryMode, LocalTime accountDigestTime) {
+        updateInterests(accountInterests);
+        updateDigestSettings(accountDeliveryMode, accountDigestTime);
+        unlinkAccount();
+    }
+
+    public void replaceUnlinkKeyHash(String newUnlinkKeyHash) {
+        this.unlinkKeyHash = newUnlinkKeyHash;
+    }
+
+    public boolean isUnlinkKeyHashMatched(String candidateHash) {
+        return unlinkKeyHash != null && unlinkKeyHash.equals(candidateHash);
     }
 
     public boolean isLinkedToAccount() {

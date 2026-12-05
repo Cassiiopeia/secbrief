@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import kr.suhsaechan.secbrief.common.crypto.RandomSecret;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.member.account.Account;
@@ -162,9 +163,15 @@ public class PushDeviceService {
                 () -> PushDevice.create(request.pushToken(), request.platform(), enabledAlertCategories));
         pushDevice.updateAlertSettings(request.platform(), enabledAlertCategories);
         requestedQuietHours.ifPresent(pushDevice::updateQuietHours);
+        String issuedUnlinkKey = null;
         if (linkedAccount.isPresent()) {
             // 계정 값은 계정에만 둠 (기기 행 관심 기술·받는 방식은 로그아웃 때 계정 값으로 채움)
             pushDevice.linkAccount(linkedAccount.get().getId());
+            // 로그인 상태의 등록에만 해제 키 새로 발급
+            if (signedInAccountId != null) {
+                issuedUnlinkKey = RandomSecret.generate();
+                pushDevice.replaceUnlinkKeyHash(RandomSecret.toSha256Hex(issuedUnlinkKey));
+            }
         } else {
             pushDevice.updateInterests(alertInterests);
             if (request.digest() != null) {
@@ -181,7 +188,8 @@ public class PushDeviceService {
                 request.platform(), enabledAlertCategories, alertInterests.size(), savedDigest.deliveryMode(),
                 pushDevice.getQuietHours().isEnabled(), linkedAccount.isPresent());
         return new PushDeviceResponse(List.copyOf(enabledAlertCategories),
-                QuietHoursResponse.from(pushDevice.getQuietHours()), InterestsResponse.from(alertInterests), savedDigest);
+                QuietHoursResponse.from(pushDevice.getQuietHours()), InterestsResponse.from(alertInterests), savedDigest,
+                issuedUnlinkKey);
     }
 
     private static DigestSettingsResponse toDigestResponse(Account account) {

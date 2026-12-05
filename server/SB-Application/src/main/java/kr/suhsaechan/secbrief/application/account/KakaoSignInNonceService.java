@@ -1,15 +1,10 @@
 package kr.suhsaechan.secbrief.application.account;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Optional;
+import kr.suhsaechan.secbrief.common.crypto.RandomSecret;
 import kr.suhsaechan.secbrief.member.account.KakaoSignInNonceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,21 +22,17 @@ public class KakaoSignInNonceService {
     static final Duration NONCE_VALID_DURATION = Duration.ofMinutes(10);
     // 교환한 토큰 해시 보관 시간 (카카오 ID 토큰 수명보다 길게)
     static final Duration USED_TOKEN_RETENTION_DURATION = Duration.ofHours(24);
-    private static final int NONCE_BYTE_COUNT = 32;
 
     private final KakaoSignInNonceRepository kakaoSignInNonceRepository;
     private final Clock clock;
-    private final SecureRandom secureRandom = new SecureRandom();
 
     /** 만료분 정리 > 새 nonce 저장 */
     @Transactional
     public KakaoNonceResponse issue() {
         Instant now = clock.instant();
         kakaoSignInNonceRepository.deleteExpired(now);
-        byte[] randomBytes = new byte[NONCE_BYTE_COUNT];
-        secureRandom.nextBytes(randomBytes);
-        String nonce = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
-        kakaoSignInNonceRepository.save(toSha256(nonce), now.plus(NONCE_VALID_DURATION));
+        String nonce = RandomSecret.generate();
+        kakaoSignInNonceRepository.save(RandomSecret.toSha256Hex(nonce), now.plus(NONCE_VALID_DURATION));
         return new KakaoNonceResponse(nonce, NONCE_VALID_DURATION.toSeconds());
     }
 
@@ -49,18 +40,10 @@ public class KakaoSignInNonceService {
     @Transactional
     public Optional<String> consume(String nonce, String idToken) {
         Instant now = clock.instant();
-        if (!kakaoSignInNonceRepository.consume(toSha256(nonce), now)) {
+        if (!kakaoSignInNonceRepository.consume(RandomSecret.toSha256Hex(nonce), now)) {
             return Optional.of("nonce unknown or used");
         }
-        boolean isFirstUse = kakaoSignInNonceRepository.recordUsedIdToken(toSha256(idToken), now.plus(USED_TOKEN_RETENTION_DURATION));
+        boolean isFirstUse = kakaoSignInNonceRepository.recordUsedIdToken(RandomSecret.toSha256Hex(idToken), now.plus(USED_TOKEN_RETENTION_DURATION));
         return isFirstUse ? Optional.empty() : Optional.of("token reused");
-    }
-
-    private static String toSha256(String value) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException(exception);
-        }
     }
 }

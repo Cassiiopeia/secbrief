@@ -139,10 +139,7 @@ public class AccountDeletionService {
 
     // 연결 기기에 관심 기술·받는 방식 복사 후 끊기 (알림이 끊기지 않게)
     private static void handOverToDevices(Account account, List<PushDevice> linkedDevices) {
-        linkedDevices.forEach(linkedDevice -> {
-            linkedDevice.updateInterests(account.getAlertInterests());
-            linkedDevice.updateDigestSettings(account.getAlertDeliveryMode(), account.getDigestTime());
-            linkedDevice.unlinkAccount();
-        });
+        linkedDevices.forEach(linkedDevice -> linkedDevice.unlinkKeeping(account.getAlertInterests(),
+                account.getAlertDeliveryMode(), account.getDigestTime()));
     }
 }
