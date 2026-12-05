@@ -65,6 +65,8 @@ public class HealthIncidentLifecycle {
             } else {
                 incident.refresh(result.targetLabel(), result.severity(), result.summary(), result.evidence(), now);
             }
+            // 알림 대상 여부 (감시 항목·판정 둘 다 알림 대상일 때만)
+            incident.changeOperatorAlertTarget(monitor.isOperatorAlertTarget() && result.isOperatorAlertTarget());
             recordReviewSignal(monitor, incident, now);
         });
 

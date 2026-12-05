@@ -39,6 +39,12 @@ public class SourceStalledMonitor extends SourceHealthMonitor {
         return "출처 멈춤";
     }
 
+    // 평소 흐름과 견주는 판정이라 화면 표시만 (#293)
+    @Override
+    public boolean isOperatorAlertTarget() {
+        return false;
+    }
+
     @Override
     public ConfigKey thresholdConfigKey() {
         return ConfigKey.HEALTH_STALL_EXPECTED_COUNT;

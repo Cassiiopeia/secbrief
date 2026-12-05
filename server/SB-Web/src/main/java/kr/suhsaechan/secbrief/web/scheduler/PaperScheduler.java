@@ -7,7 +7,6 @@ import kr.suhsaechan.secbrief.application.paper.PaperSummaryProcessService;
 import kr.suhsaechan.secbrief.application.paper.PaperTrendService;
 import kr.suhsaechan.secbrief.web.config.SchedulingConfig;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -18,7 +17,6 @@ import org.springframework.stereotype.Component;
  * secbrief.paper.enabled=false 면 빈을 만들지 않음 (테스트), 묶음 알림은 secbrief.push.enabled 도 켜져 있어야 보냄
  * 논문 전용 실행기(paperTaskScheduler, #225)에서 돌아 기사 작업과 서로 막지 않음
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "secbrief.paper.enabled", havingValue = "true", matchIfMissing = true)
@@ -50,22 +48,14 @@ public class PaperScheduler {
             fixedDelayString = "${secbrief.paper.abstract-backfill-tick-milliseconds}",
             initialDelayString = "${secbrief.paper.abstract-backfill-initial-delay-milliseconds}")
     public void backfillPaperAbstracts() {
-        try {
-            paperAbstractBackfillService.backfillMissingAbstracts();
-        } catch (RuntimeException exception) {
-            log.warn("[paper abstract] tick failed : cause={}", exception.getClass().getSimpleName());
-        }
+        paperAbstractBackfillService.backfillMissingAbstracts();
     }
 
     @Scheduled(scheduler = SchedulingConfig.PAPER_TASK_SCHEDULER,
             fixedDelayString = "${secbrief.paper.trend-tick-milliseconds}",
             initialDelayString = "${secbrief.paper.trend-initial-delay-milliseconds}")
     public void generateLastWeekTrend() {
-        try {
-            paperTrendService.refreshLastWeek();
-        } catch (RuntimeException exception) {
-            log.warn("[paper trend] tick failed : cause={}", exception.getClass().getSimpleName());
-        }
+        paperTrendService.refreshLastWeek();
     }
 
     @Scheduled(scheduler = SchedulingConfig.PAPER_TASK_SCHEDULER,

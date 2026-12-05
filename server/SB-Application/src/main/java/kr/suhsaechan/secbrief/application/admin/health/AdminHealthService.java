@@ -98,8 +98,10 @@ public class AdminHealthService {
                 .map(monitor -> monitor.hasAdjustableThreshold()
                         ? new AdminHealthMonitorRow(monitor.monitorCode(), monitor.monitorLabel(),
                                 monitor.thresholdConfigKey().getLabel(),
-                                healthCheckRuleService.findDefaultThreshold(monitor.monitorCode()).stripTrailingZeros().toPlainString())
-                        : new AdminHealthMonitorRow(monitor.monitorCode(), monitor.monitorLabel(), NO_THRESHOLD_LABEL, "-"))
+                                healthCheckRuleService.findDefaultThreshold(monitor.monitorCode()).stripTrailingZeros().toPlainString(),
+                                monitor.isOperatorAlertTarget())
+                        : new AdminHealthMonitorRow(monitor.monitorCode(), monitor.monitorLabel(), NO_THRESHOLD_LABEL, "-",
+                                monitor.isOperatorAlertTarget()))
                 .toList();
     }
 

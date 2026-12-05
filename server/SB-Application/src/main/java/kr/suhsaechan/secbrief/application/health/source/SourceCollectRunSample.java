@@ -25,7 +25,7 @@ public record SourceCollectRunSample(Instant startedAt, Instant finishedAt, bool
         return !isSuccess && CollectRun.INTERRUPTED_ERROR_CODE.equals(errorCode);
     }
 
-    /** 수집 실패로 세는 실패 (형식 오류는 형식 변경 감시, 배포 중단은 정상 전환이라 뺌) */
+    /** 실패율에 세는 실패 (형식 오류는 형식 변경 감시, 배포 중단은 정상 전환이라 뺌. 연속 실패는 형식 오류도 셈) */
     public boolean isCountedFailure() {
         return !isSuccess && !isFormatError() && !isInterrupted();
     }

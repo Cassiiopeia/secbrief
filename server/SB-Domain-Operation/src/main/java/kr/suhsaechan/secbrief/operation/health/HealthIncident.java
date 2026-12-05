@@ -72,6 +72,10 @@ public class HealthIncident extends BaseEntity {
 
     private Instant recoveryNotifiedAt;
 
+    // 운영자 알림을 보낼 판정인지 (false: 관리자 화면 표시만, #293)
+    @Column(name = "is_operator_alert_target", nullable = false)
+    private boolean isOperatorAlertTarget = true;
+
     /**
      * 새 감지 (진행 중)
      * inheritedLastNotifiedAt: 쿨다운 안에 회복했다 다시 감지된 경우 이전 기록의 알림 시각 (깜빡임에 바로 다시 알리지 않게, 없으면 null)
@@ -99,6 +103,11 @@ public class HealthIncident extends BaseEntity {
     /** 공통 검토 큐 대상 연결 (처음 감지 때 1번) */
     public void linkReviewItem(long reviewItemId) {
         this.reviewItemId = reviewItemId;
+    }
+
+    /** 지금 판정의 알림 대상 여부 반영 */
+    public void changeOperatorAlertTarget(boolean isOperatorAlertTarget) {
+        this.isOperatorAlertTarget = isOperatorAlertTarget;
     }
 
     /** 회복 (정상이 이어짐) */
