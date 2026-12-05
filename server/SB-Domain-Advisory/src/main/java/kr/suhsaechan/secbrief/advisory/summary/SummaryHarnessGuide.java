@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 요약 작성 규칙 파일 읽기 (요약 하네스의 단일 원본): 공통 규칙 1개 + 글 종류별 안내 6개 + 고쳐 쓰기 규칙 1개
+ * 요약 작성 규칙 파일 읽기 (요약 하네스의 단일 원본): 공통 규칙 1개 + 글 종류별 안내 6개 + 고쳐 쓰기 규칙 1개 + 한 줄 결론 줄이기 규칙 1개
  * 위치: resources/summary-harness/{이름}.md, 처음 읽은 글을 보관해 다시 읽지 않음 (파일이 없으면 IllegalStateException)
  */
 public final class SummaryHarnessGuide {
@@ -18,6 +18,8 @@ public final class SummaryHarnessGuide {
     private static final String COMMON_RULES_NAME = "common-rules";
     private static final String WRITING_KIND_PREFIX = "kind-";
     private static final String REPAIR_RULES_NAME = "repair-rules";
+
+    private static final String SHORTEN_ONE_LINE_NAME = "shorten-one-line";
 
     private static final Map<String, String> GUIDE_TEXT_BY_NAME = new ConcurrentHashMap<>();
 
@@ -37,6 +39,11 @@ public final class SummaryHarnessGuide {
     /** 검증에 걸린 초안을 고쳐 쓰는 규칙: 거부 사유마다 고치는 법 */
     public static String repairRules() {
         return read(REPAIR_RULES_NAME);
+    }
+
+    /** 길이만 넘은 한 줄 결론을 핵심 구로 줄이는 규칙 */
+    public static String shortenOneLineRules() {
+        return read(SHORTEN_ONE_LINE_NAME);
     }
 
     private static String read(String guideName) {

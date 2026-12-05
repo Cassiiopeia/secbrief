@@ -83,6 +83,11 @@ class ArticleSummaryRejectionLogTextTest {
             }
 
             @Override
+            public ArticleSummaryOutcome shortenOneLine(ArticleSummaryRequest request, ArticleBrief draft) {
+                return ArticleSummaryOutcome.succeeded(draft);
+            }
+
+            @Override
             public String getProviderCode() {
                 return "test";
             }

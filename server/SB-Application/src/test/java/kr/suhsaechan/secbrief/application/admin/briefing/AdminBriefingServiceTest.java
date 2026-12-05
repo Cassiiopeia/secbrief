@@ -67,7 +67,7 @@ class AdminBriefingServiceTest {
 
     @Test
     void rejectsSourceThatDoesNotRefetch() {
-        when(articleRepository.findById(11L)).thenReturn(Optional.of(createFailedArticle(11L, SourceCode.CISA_KEV)));
+        when(articleRepository.findById(11L)).thenReturn(Optional.of(createFailedArticle(11L, SourceCode.THE_HACKER_NEWS)));
 
         assertErrorCode(11L, ErrorCode.ARTICLE_SOURCE_TEXT_REFETCH_NOT_SUPPORTED);
         verifyNoInteractions(sourceTextRefetcher, recorder);
