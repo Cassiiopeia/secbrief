@@ -1,15 +1,57 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-05T03:03:57Z",
-    "currentVersion": "0.17.0",
+    "lastUpdated": "2026-12-05T14:25:22Z",
+    "currentVersion": "0.18.0",
     "projectType": "spring",
     "projectTypes": [
       "spring",
       "react-native-expo"
     ],
-    "totalReleases": 28
+    "totalReleases": 29
   },
   "releases": [
+    {
+      "version": "0.18.0",
+      "project_type": "spring",
+      "project_types": [
+        "spring",
+        "react-native-expo"
+      ],
+      "date": "2026-12-05",
+      "pr_number": 302,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 카카오·Google·Apple 로 로그인할 수 있어요 (선택)\n  * 소식을 저장하고 좋아요·관심 있어요를 남겨요\n  * 프로필 탭에서 저장·관심 소식을 모아 봐요\n  * 계정은 앱 안에서 바로 삭제할 수 있어요\n\n* **버그 수정**\n  * 요약의 영향 대상·조치 버전을 더 정확히 보여 줘요\n  * 한 줄 결론이 길어도 요약이 빠지지 않아요\n\n* **개선**\n  * 앱이 갑자기 꺼지는 문제를 더 빨리 찾아 고쳐요\n\n* **문서**\n  * 개인정보처리방침과 계정 삭제 안내를 새로 맞췄어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "카카오·Google·Apple 로 로그인할 수 있어요 (선택)",
+            "소식을 저장하고 좋아요·관심 있어요를 남겨요",
+            "프로필 탭에서 저장·관심 소식을 모아 봐요",
+            "계정은 앱 안에서 바로 삭제할 수 있어요"
+          ]
+        },
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "요약의 영향 대상·조치 버전을 더 정확히 보여 줘요",
+            "한 줄 결론이 길어도 요약이 빠지지 않아요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "앱이 갑자기 꺼지는 문제를 더 빨리 찾아 고쳐요"
+          ]
+        },
+        "문서": {
+          "title": "문서",
+          "items": [
+            "개인정보처리방침과 계정 삭제 안내를 새로 맞췄어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.17.0",
       "project_type": "spring",
