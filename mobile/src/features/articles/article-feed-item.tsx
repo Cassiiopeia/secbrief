@@ -1,6 +1,8 @@
 import type { ArticleKind } from '@/data/models/briefing-item';
 import { type SbArticleProductChip, SbArticleRow, SbHeadlineCard, SbOneLineRow } from '@/design';
 
+import { useIsAccountFeatureAvailable } from '../account/use-sign-in-options';
+import { ArticleSaveButton } from '../article-reactions/article-reaction-buttons';
 import { type TagCatalogIndex } from '../catalog/tag-catalog-view';
 import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
 import { openProductArticles } from '../browse/open-tag-articles';
@@ -35,6 +37,7 @@ export function ArticleFeedItem({
   hasProductChip = false,
 }: ArticleFeedItemProps) {
   const openArticle = useArticleOpener();
+  const isAccountFeatureAvailable = useIsAccountFeatureAvailable();
   const isRead = useReadArticleIds().has(rowView.id);
   const catalogIndex = useTagCatalogIndex();
   const onPress = () => openArticle(rowView);
@@ -83,6 +86,8 @@ export function ArticleFeedItem({
       isRead={isRead}
       hasUnreadDot={hasUnreadDot}
       productChip={productChip}
+      // 목록 카드만 저장 (#240), 좋아요·관심은 상세에서
+      trailingAction={!isCompact && isAccountFeatureAvailable ? <ArticleSaveButton articleId={rowView.id} tone="quiet" /> : undefined}
       accessibilityLabel={rowView.accessibilityLabel}
       onPress={onPress}
     />

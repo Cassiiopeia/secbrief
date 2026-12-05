@@ -43,7 +43,6 @@ export const DEVICE_STORAGE_KEYS = {
   // 앱 열림을 마지막으로 보낸 서울 날짜 (하루 1번, 예: "2026-12-01")
   lastAppOpenReportedOn: 'secbrief.lastAppOpenReportedOn',
   // 저장한 소식 (최신 저장이 앞, 최대 300, 로그인하면 계정 값의 사본, 예: [{"articleId":"12","savedAt":"2026-12-01T01:00:00.000Z"}])
-  savedArticles: 'secbrief.savedArticles',
   // 마지막으로 로그인한 공급자 (로그아웃 뒤에도 남김, 계정 삭제 때 지움, 예: "KAKAO", #239)
   lastSignInProvider: 'secbrief.lastSignInProvider',
   // 기기 값 옮기기 답을 기다리는 중 (true 면 계정 값으로 기기를 덮어쓰지 않음, #239)

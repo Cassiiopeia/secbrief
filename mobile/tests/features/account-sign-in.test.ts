@@ -12,7 +12,6 @@ import * as accountSource from '@/data/sources/account-source';
 import * as interestStorage from '@/data/sources/alert-interest-storage';
 import * as authClient from '@/data/sources/firebase-auth-client';
 import * as readStorage from '@/data/sources/read-article-storage';
-import * as savedStorage from '@/data/sources/saved-article-storage';
 import * as deviceCopy from '@/features/account/account-device-copy';
 import { deleteSignedInAccount } from '@/features/account/account-deletion-flow';
 import * as accountSession from '@/features/account/account-session';
@@ -33,7 +32,6 @@ jest.mock('@/data/sources/account-source', () => ({ answerDeviceStateMerge: jest
 jest.mock('@/data/sources/alert-interest-storage', () => ({ readStoredAlertInterests: jest.fn(), readStoredAlertDigestSettings: jest.fn() }));
 jest.mock('@/data/sources/firebase-auth-client', () => ({ signInWithProvider: jest.fn(), signOutFirebase: jest.fn() }));
 jest.mock('@/data/sources/read-article-storage', () => ({ readReadArticleIds: jest.fn() }));
-jest.mock('@/data/sources/saved-article-storage', () => ({ readStoredSavedArticles: jest.fn() }));
 jest.mock('@/features/notifications/push-unlink-service', () => ({
   forgetCurrentPushUnlinkKey: jest.fn(),
   queueCurrentPushUnlink: jest.fn(),
@@ -70,7 +68,6 @@ function useDeviceState(state: AccountSyncedState) {
   jest.mocked(interestStorage.readStoredAlertInterests).mockResolvedValue(state.interests);
   jest.mocked(interestStorage.readStoredAlertDigestSettings).mockResolvedValue(state.digest);
   jest.mocked(readStorage.readReadArticleIds).mockResolvedValue(state.readArticleIds);
-  jest.mocked(savedStorage.readStoredSavedArticles).mockResolvedValue(state.savedArticles);
 }
 
 function useSignInResult(isDeviceStateMergeAnswered: boolean, mergedState: AccountSyncedState = EMPTY_STATE) {

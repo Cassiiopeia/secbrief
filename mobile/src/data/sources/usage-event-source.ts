@@ -1,7 +1,7 @@
 import { sendApiRequestWithoutResponse } from './secbrief-api-client';
 
 /**
- * 사용 이벤트 종류 7개 (#127 §6.1, 서버 ApiUsageGroup 이름): 저장·풀기, 구독 알약 보임·누름, 로그인 안내 보임·닫기, iOS Apple 토큰 철회 실패(§3.4)
+ * 사용 이벤트 종류 10개 (#127 §6.1, 서버 ApiUsageGroup 이름): 저장·풀기, 구독 알약 보임·누름, 로그인 안내 보임(전체 + 누른 동작별)·닫기, iOS Apple 토큰 철회 실패(§3.4)
  */
 export type UsageEventType =
   | 'ARTICLE_SAVE'
@@ -9,6 +9,9 @@ export type UsageEventType =
   | 'SUBSCRIBE_PILL_SHOWN'
   | 'SUBSCRIBE_PILL_TAPPED'
   | 'LOGIN_PROMPT_SHOWN'
+  | 'LOGIN_PROMPT_SHOWN_FROM_SAVE'
+  | 'LOGIN_PROMPT_SHOWN_FROM_LIKE'
+  | 'LOGIN_PROMPT_SHOWN_FROM_FOLLOW'
   | 'LOGIN_PROMPT_DISMISSED'
   | 'ACCOUNT_APPLE_REVOKE_FAILED';
 

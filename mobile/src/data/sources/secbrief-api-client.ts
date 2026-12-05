@@ -22,7 +22,8 @@ interface ApiErrorBody {
 // 오류 본문이 없는 HTTP 실패 코드 접두사 (예: HTTP_502)
 const HTTP_ERROR_CODE_PREFIX = 'HTTP_';
 // 로그인 토큰을 붙이는 경로 4종 (#127): 로그인·계정, 좋아요(필수), 기기 등록(있으면 계정 값으로)
-const AUTHENTICATED_PATH_PATTERNS = [/^\/api\/v1\/auth\//, /^\/api\/v1\/me(\/|$)/, /^\/api\/v1\/articles\/\d+\/like$/, /^\/api\/v1\/push-devices(\/|$)/];
+// 기사 상세는 인증 선택: 로그인 중이면 토큰을 붙여 viewer 를 받음 (#240)
+const AUTHENTICATED_PATH_PATTERNS = [/^\/api\/v1\/auth\//, /^\/api\/v1\/me(\/|$)/, /^\/api\/v1\/articles\/\d+(\/like)?$/, /^\/api\/v1\/push-devices(\/|$)/];
 
 /** 로그인 토큰 꺼내기 (로그인 안 됨 > undefined). 계정 기능이 앱 시작 때 한 번 등록 */
 export type ApiAuthTokenProvider = () => Promise<string | undefined>;

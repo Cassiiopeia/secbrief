@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing } from '../tokens';
+import type { SbIconName } from './sb-bottom-tab-bar';
 import { playSbHaptic } from './sb-haptics';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
@@ -14,6 +15,9 @@ interface SbSubscribePillProps {
   /** 읽기 도우미 문구 (무엇의 알림인지 포함) */
   accessibilityLabel: string;
   onPress: () => void;
+  /** 꺼짐·켜짐 아이콘 (기본: 알림 종) */
+  iconName?: SbIconName;
+  activeIconName?: SbIconName;
 }
 
 const ICON_SIZE = 16;
@@ -22,7 +26,14 @@ const ICON_SIZE = 16;
  * 알림 받기 알약 (#128): 종 아이콘 + 글자. 꺼짐은 회색 바탕, 켜짐은 본문색 채움(켠 상태가 그대로 보이게)
  * 분야·생태계·제품 화면 머리, 기사 상세 영향 대상, 취약점 탭 분야 줄이 함께 씀
  */
-export function SbSubscribePill({ label, isOn, accessibilityLabel, onPress }: SbSubscribePillProps) {
+export function SbSubscribePill({
+  label,
+  isOn,
+  accessibilityLabel,
+  onPress,
+  iconName = 'notifications-none',
+  activeIconName = 'notifications-active',
+}: SbSubscribePillProps) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   const foregroundColor = isOn ? colors.background : colors.label;
@@ -37,7 +48,7 @@ export function SbSubscribePill({ label, isOn, accessibilityLabel, onPress }: Sb
       accessibilityState={{ checked: isOn }}
       onPress={onPillPressed}>
       <View style={[styles.pill, isOn && styles.onPill]}>
-        <MaterialIcons name={isOn ? 'notifications-active' : 'notifications-none'} size={ICON_SIZE} color={foregroundColor} />
+        <MaterialIcons name={isOn ? activeIconName : iconName} size={ICON_SIZE} color={foregroundColor} />
         <SbText variant="button" color={foregroundColor} numberOfLines={sbMaximumLines.singleLine}>
           {label}
         </SbText>

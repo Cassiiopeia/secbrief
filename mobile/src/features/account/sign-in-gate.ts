@@ -9,6 +9,13 @@ import { openLoginSheet } from './login-sheet-store';
 
 export type PendingSignInActionKind = 'SAVE' | 'LIKE' | 'FOLLOW';
 
+// 누른 동작별 로그인 안내 지표
+const LOGIN_PROMPT_EVENT_BY_KIND = {
+  SAVE: 'LOGIN_PROMPT_SHOWN_FROM_SAVE',
+  LIKE: 'LOGIN_PROMPT_SHOWN_FROM_LIKE',
+  FOLLOW: 'LOGIN_PROMPT_SHOWN_FROM_FOLLOW',
+} as const;
+
 export interface PendingSignInAction {
   kind: PendingSignInActionKind;
   articleId: string;
@@ -26,6 +33,7 @@ export function runWhenSignedIn(action: PendingSignInAction): void {
   }
   pendingSignInAction = action;
   sendUsageEvent('LOGIN_PROMPT_SHOWN');
+  sendUsageEvent(LOGIN_PROMPT_EVENT_BY_KIND[action.kind]);
   openLoginSheet(action.kind);
 }
 

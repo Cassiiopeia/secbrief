@@ -33,7 +33,7 @@ mobile/
 | `(tabs)/settings` | 더보기 | 알림 설정(새 논문 묶음 포함) > 문의 > 앱 정보(버전·빌드, 개인정보처리방침, 이용약관, 수집 출처 요약, AI 번역 안내). 내용은 `SettingsSections` 하나 (#230) |
 | `app-settings` | 설정 | 더보기와 같은 `SettingsSections` 를 뒤로 머리 아래에. 프로필 톱니에서 여는 자리 (#127) |
 | `collect-sources` | 수집 출처 | 요약(N곳 모두 정상 / N곳 중 M곳 지연: 마지막 시도 실패·아직 못 모음) > 출처별 지역·종류·마지막 갱신 (#230) |
-| `articles/[articleId]` | 기사 상세 | AI 브리핑(한 줄 결론, 무슨 일, 왜 중요, 영향 대상, 대응 — 없으면 이전 요약 카드), 확인된 정보, 대응 모아보기(공식 대응 > 확인된 취약점 정보 > 관련 기사, 비면 함께 보면 좋은 소식), 아래 줄 원문 보기·원문 링크 복사·공유. `?focus=responseGuide` 면 대응 모아보기로 내려감 |
+| `articles/[articleId]` | 기사 상세 | AI 브리핑(한 줄 결론, 무슨 일, 왜 중요, 영향 대상, 대응 — 없으면 이전 요약 카드), 확인된 정보, 대응 모아보기(공식 대응 > 확인된 취약점 정보 > 관련 기사, 비면 함께 보면 좋은 소식), 아래 줄 원문 보기·원문 링크 복사·공유 (계정 기능이 열리면 아래 로그인 절 #240). `?focus=responseGuide` 면 대응 모아보기로 내려감 |
 | `alert-level` | 사이버위기 경보 | 지금 단계(5단계 막대, 시작일, 한 줄 뜻) > 이번 주 위협 숫자 3개(악용 중 KEV·긴급·KISA 보안공지, 누르면 목록) > 해외 지표(CIS MS-ISAC, SANS InfoCon) > 변경 이력(최근 5건 > 더 보기). KISA 경보단계 글을 누르면 기사 상세 대신 여기로 |
 | `search` | 검색 | 글자·의미 검색, 요즘 키워드 |
 | `browse/[browseKey]` | 모아 보기 | 주제·출처·키워드별 목록 |
@@ -88,6 +88,7 @@ mobile/
 - 공급자: 카카오(서버 1회용 nonce > SDK ID 토큰 > 서버 커스텀 토큰 > `signInWithCustomToken`), Apple, Google. 보일 공급자·계정 기능 여부는 `GET /api/v1/auth/providers`.
 - 카카오 네이티브 앱 키: `mobile/.env` 의 `EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY` (빌드 워크플로는 `ENV_FILE` Secret). 없으면 URL 스킴 plugin 을 빼고 카카오 버튼을 숨긴다.
 - 로그아웃 상태에서 저장·좋아요·관심 있어요는 `runWhenSignedIn`(`features/account/sign-in-gate`)으로만 부른다. 버튼을 보일지는 `useIsAccountFeatureAvailable()`.
+- 저장·좋아요·관심 있어요 (#240): 기기에 저장하지 않고 계정 값만 (저장 목록은 화면 캐시, 좋아요·관심은 상세 캐시의 `viewer`), 낙관적 갱신 > 실패하면 되돌림 + 에러 코드 토스트. 부품은 `features/article-reactions`. 계정 기능이 열리면 상세 아래 줄은 원문 보기·좋아요(0이면 숫자 숨김)·저장·공유, 원문 링크 복사는 상세 머리 출처 줄, 관심 있어요 알약은 같은 사건 보도 머리(묶음이 없으면 CVE 기사에만 "CVE 소식" 머리), 목록 카드에는 저장만.
 - 푸시 연결 해제: 로그인 상태 등록·로그인 응답의 `unlinkKey` 를 SecureStore 에 두고(`push-unlink-service`), 로그아웃은 대기 목록에 넣은 뒤 `POST /api/v1/push-devices/unlink`. 실패하면 다음 앱 실행·기기 등록·로그인 전에 다시, 성공하면 폐기(서버는 틀린 키에도 204), 계정 삭제는 지금 키 폐기.
 - 옮기기 답을 받기 전(`isDeviceStateDecisionPending`)에는 계정 값으로 기기를 덮거나 기기 값을 계정에 보내지 않는다.
 

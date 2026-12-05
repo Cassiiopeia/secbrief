@@ -14,6 +14,8 @@ import {
   sbSpacing,
 } from '@/design';
 
+import { useIsAccountFeatureAvailable } from '../account/use-sign-in-options';
+import { ArticleFollowHeader } from '../article-reactions/article-follow-header';
 import { ArticleFeedItem } from '../articles/article-feed-item';
 import { openOriginalArticle } from '../articles/open-original-article';
 import type { ArticleRowView } from '../articles/article-row-view';
@@ -49,6 +51,7 @@ export function ArticleDetailBrief({
   onResponseGuideLayout?: (event: LayoutChangeEvent) => void;
 }) {
   const { briefing } = detail;
+  const isAccountFeatureAvailable = useIsAccountFeatureAvailable();
   const factOrder = briefing === undefined ? SUMMARY_CARD_COUNT : BRIEFING_CARD_COUNT;
   return (
     <View>
@@ -77,7 +80,13 @@ export function ArticleDetailBrief({
       )}
       {detail.storyArticles.length > 0 && (
         <SbEntrance order={factOrder + 2}>
-          <StoryArticleSection storyArticles={detail.storyArticles} />
+          <StoryArticleSection articleId={detail.article.id} viewer={detail.viewer} storyArticles={detail.storyArticles} />
+        </SbEntrance>
+      )}
+      {/* 묶음이 없어도 CVE 가 있으면 사안으로 따라갈 수 있음 (#240) */}
+      {detail.storyArticles.length === 0 && detail.cveId !== undefined && isAccountFeatureAvailable && (
+        <SbEntrance order={factOrder + 2}>
+          <ArticleFollowHeader articleId={detail.article.id} viewer={detail.viewer} title={`${detail.cveId} 소식`} />
         </SbEntrance>
       )}
       {/* 브리프 구역 바로 아래 자식이라 위치가 브리프 구역 기준 */}

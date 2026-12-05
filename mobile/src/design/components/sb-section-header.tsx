@@ -1,4 +1,5 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbTheme } from '../theme/use-sb-theme';
@@ -18,12 +19,14 @@ interface SbSectionHeaderProps {
   /** 제목 아래 한 줄 설명 */
   caption?: string;
   action?: SbSectionAction;
+  /** 제목 오른쪽 조작 부품 (예: 관심 있어요 알약) */
+  accessory?: ReactNode;
 }
 
 const ACTION_ICON_SIZE = 18;
 
 /** 구역 제목: 모든 탭에서 같은 크기·여백 (제목 + (설명) + 오른쪽 이동 버튼) */
-export function SbSectionHeader({ title, caption, action }: SbSectionHeaderProps) {
+export function SbSectionHeader({ title, caption, action, accessory }: SbSectionHeaderProps) {
   const { colors } = useSbTheme();
   return (
     <View style={styles.header}>
@@ -39,6 +42,7 @@ export function SbSectionHeader({ title, caption, action }: SbSectionHeaderProps
           </SbText>
         )}
       </View>
+      {accessory}
       {action !== undefined && (
         <SbPressable accessibilityLabel={action.accessibilityLabel} onPress={action.onPress} feedback="dim">
           <View style={styles.action}>
