@@ -40,6 +40,11 @@ public class SourceChangeCheck {
 
     private Instant windowEnd;
 
+    // 이어 읽을 위치: 읽던 기간의 시작, 그 안의 다음 페이지 번호 (이어 읽기를 안 하는 종류는 null)
+    private Instant resumeWindowStart;
+
+    private Integer resumeStartIndex;
+
     @Column(nullable = false)
     private int readCount;
 
@@ -75,6 +80,11 @@ public class SourceChangeCheck {
         check.windowEnd = windowEnd;
         check.startedAt = startedAt;
         return check;
+    }
+
+    public void keepCheckpoint(Instant resumeWindowStart, int resumeStartIndex) {
+        this.resumeWindowStart = resumeWindowStart;
+        this.resumeStartIndex = resumeStartIndex;
     }
 
     public void finishSuccess(SourceChangeCheckCounts counts, Instant finishedAt) {
