@@ -310,5 +310,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 - 출처 감시 4종(`SOURCE_STALLED`, `SOURCE_COLLECT_FAILING`, `SOURCE_FORMAT_CHANGED`, `SOURCE_SURGE`)은 기사 게시 시각 최근 8주 기준선(요일 평균 + 시간대 비중)과 `collect_run` 항목 수·응답 코드(V0.18.3, 이전 기록은 null 이라 판정에서 뺌)로 판정한다.
 - 감지 기록(`health_incident`, 이상 1번 = 1행)은 감지 원천 데이터다 (처음·마지막 감지, 회복, 알림 시각). 운영자 처리는 공통 검토 큐 종류 `OPERATION_HEALTH`(V0.18.3 review_kind 행, `HealthReviewKindHandler`: 확인·무시 1일)이고, 감지 기록 1건이 검토 대상 1개다. 정상이 20분 이어지면 회복이고, 대기로 남은 대상은 시스템이 `recover` 로 처리한다.
 - 운영자 알림은 관리자 웹 알림(Web Push)이다. 서버 키(VAPID)는 설정 저장소 비밀값(`OPERATOR_ALERT_VAPID_KEY_PAIR`, 마스터 키로 암호화)에 처음 등록 때 만들어 둔다. 새 외부 비밀값은 없다. 구독 주소는 허용한 푸시 서비스 호스트만 받는다.
+- 운영자 알림 채널은 2개예요: 관리자 웹 알림, 관제소 알림 허브(`ControlTowerOperatorAlertChannel` > 관제소가 디스코드로 전달, #267). 토큰은 운영 설정 `secbrief.operator-alert.control-tower.token` 에만 둬요.
 - 과다 알림 방지: 한 판정의 항목은 한 통으로 묶고, 같은 항목은 쿨다운(기본 360분)마다 1번, 한 시간 상한(기본 6통)을 넘으면 다음 판정으로 미룬다. 확인·무시한 대상(검토 큐 대기 아님)은 보내지 않는다. NVD 원문 변경 추적 실패(#153)도 감시 항목 `SOURCE_CHANGE_TRACKING_FAILING` 으로 같은 판정을 재사용한다.
+- 서버 오류 감시 4종(#267): `SERVER_ERROR_SURGE`(ERROR 로그), `SERVER_HTTP_5XX`, `AI_FAILURE_SURGE`, `COLLECT_ALL_FAILING`. ERROR 로그는 루트 appender(`ServerErrorLogAppender`), 5xx 는 `ServerErrorStatusFilter` 가 세고 `server_error_bucket` 에 10분 구간 건수만 14일 저장해요. 로그 인자 값·예외 문구는 저장하지 않으니 ERROR 로그 메시지 틀에 값을 이어 붙이지 않아요.
 - 관리자: `/admin/health`(진행 중·최근 회복 기록·알림 기기·시험 알림), 확인·무시는 `/admin/reviews/OPERATION_HEALTH`(대시보드 "검토할 일"에 함께 셈), `/admin/sources/{code}/health`(14일 그래프·요일별 기준선·지금 판정·출처별 기준 조정), 출처 표 배지. 서비스 워커는 `/admin/js/operator-alert-worker.js`(범위 `/admin/`).
