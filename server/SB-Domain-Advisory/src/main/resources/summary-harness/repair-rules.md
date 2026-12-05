@@ -36,6 +36,7 @@ How to fix each problem:
 - "does not match the source version bounds": fragment is an affected item followed by the version ranges the source gives.
   Write affected.detail with every bound of the range you mention ("8.5.0 이상 8.24.10 미만" for ">= 8.5.0, < 8.24.10").
   Never drop an upper bound, never swap "이하" and "미만", never write that all versions are affected. Use null when no short value fits.
+  The upper bound is written as its number from the ranges, never as words such as "패치 버전 미만".
 - "is not a 해요체 sentence": that field or list item does not end in "~요.". Rewrite it as a full polite sentence
   ("Example Corp, 보안 서밋 개최" becomes "Example Corp가 보안 서밋을 열어요."). An action ends in "~하세요.".
 - "repeats whatHappened": fragment is a whyItMatters sentence that says the same as a whatHappened sentence.
