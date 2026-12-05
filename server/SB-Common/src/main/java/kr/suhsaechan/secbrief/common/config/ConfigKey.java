@@ -170,7 +170,12 @@ public enum ConfigKey {
     // KCI 학술지 ID (sereId, 쉼표 구분): KCI 기관정보 서비스의 기관학술지 조회로 확인
     KCI_JOURNAL_IDS(ConfigGroup.PAPER, "KCI 학술지 ID 목록",
             "수집할 국내 보안 학술지의 KCI 학술지 ID(sereId)를 쉼표로 적어 주세요. 비어 있으면 KCI 출처는 수집하지 않아요.",
-            ConfigValueRule.optionalText(500), "", null, false);
+            ConfigValueRule.optionalText(500), "", null, false),
+
+    // 로그인 (#127): Android Apple 은 Firebase 웹 흐름 (Apple Services ID·키·Firebase Apple 설정이 끝난 뒤 켬)
+    AUTH_APPLE_ON_ANDROID_ENABLED(ConfigGroup.ACCOUNT, "Android 에서 Apple 로그인 보이기",
+            "켜면 Android 앱 로그인 시트에 Apple 버튼이 보여요. Apple Services ID·키를 Firebase 에 넣고 테스트 빌드에서 로그인을 확인한 뒤에 켜 주세요. iOS 는 늘 보여요.",
+            ConfigValueRule.toggle(), "false", null, false);
 
     private final ConfigGroup group;
     // 화면 표시 이름·설명 (해요체)

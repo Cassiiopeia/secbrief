@@ -2,6 +2,7 @@ package kr.suhsaechan.secbrief.application.notification;
 
 import java.util.EnumSet;
 import java.util.Set;
+import kr.suhsaechan.secbrief.member.account.AccountAlertSettings;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.AlertDeliveryMode;
 import kr.suhsaechan.secbrief.member.entity.AlertInterests;
@@ -22,5 +23,16 @@ public record DeviceAlertSettings(Set<AlertCategory> enabledAlertCategories, Ale
     public static DeviceAlertSettings from(PushDevice pushDevice) {
         return new DeviceAlertSettings(pushDevice.getEnabledAlertCategories(), pushDevice.getAlertInterests(),
                 pushDevice.getAlertDeliveryMode());
+    }
+
+    /**
+     * 계정이 연결된 기기 (#127): 켠 종류는 기기, 관심 기술·받는 방식은 계정 (accountSettings 가 null 이면 기기 값)
+     */
+    public static DeviceAlertSettings from(PushDevice pushDevice, AccountAlertSettings accountSettings) {
+        if (accountSettings == null) {
+            return from(pushDevice);
+        }
+        return new DeviceAlertSettings(pushDevice.getEnabledAlertCategories(), accountSettings.interests(),
+                accountSettings.deliveryMode());
     }
 }

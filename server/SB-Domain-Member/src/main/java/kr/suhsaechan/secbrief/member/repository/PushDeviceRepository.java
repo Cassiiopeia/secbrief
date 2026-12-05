@@ -21,4 +21,11 @@ public interface PushDeviceRepository extends JpaRepository<PushDevice, Long> {
     @Query("select distinct d from PushDevice d left join fetch d.paperTopicCodes "
             + "where d.paperDigestSettings.cadence <> kr.suhsaechan.secbrief.member.constant.PaperDigestCadence.OFF")
     List<PushDevice> findAllWithPaperDigestEnabled();
+
+    // 계정에 연결된 기기 (#127: 로그아웃·삭제 때 연결 끊기, 관리자 상세)
+    List<PushDevice> findAllByAccountId(Long accountId);
+
+    long countByAccountId(Long accountId);
+
+    long countByAccountIdIsNotNull();
 }

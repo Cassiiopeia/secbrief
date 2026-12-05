@@ -10,6 +10,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import kr.suhsaechan.secbrief.member.account.AccountRepository;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.AlertDeliveryMode;
 import kr.suhsaechan.secbrief.member.constant.PushPlatform;
@@ -38,7 +39,7 @@ class PushDeviceServiceUnregisterTest {
     private final PushDeviceRepository pushDeviceRepository = mock(PushDeviceRepository.class);
     // 트랜잭션은 가짜 관리자 (getTransaction 이 null 상태를 돌려줘도 TransactionTemplate 은 그대로 실행)
     private final PushDeviceService pushDeviceService =
-            new PushDeviceService(pushDeviceRepository, mock(PlatformTransactionManager.class));
+            new PushDeviceService(pushDeviceRepository, mock(AccountRepository.class), mock(PlatformTransactionManager.class));
 
     @Test
     void keepsRequestedQuietHoursWhenEveryAlertIsTurnedOff() {

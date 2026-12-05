@@ -90,6 +90,9 @@ public class PushDevice extends BaseEntity {
     @Column(name = "topic_code", nullable = false, length = 32)
     private Set<String> paperTopicCodes = new LinkedHashSet<>();
 
+    // 로그인한 기기의 계정 번호 (#127, 없으면 null): 연결되면 관심 기술·받는 방식은 계정 값을 읽음
+    private Long accountId;
+
     public static PushDevice create(String pushToken, PushPlatform platform, Set<AlertCategory> enabledAlertCategories) {
         PushDevice pushDevice = new PushDevice();
         pushDevice.pushToken = pushToken;
@@ -130,8 +133,15 @@ public class PushDevice extends BaseEntity {
      * 아침 요약을 보낼 때인지: 기기 시각이 요약 시각 이후 + 오늘 아직 안 보냄 + 방해 금지 시간 아님
      */
     public boolean isDigestDueAt(Instant now) {
+        return isDigestDueAt(now, digestTime);
+    }
+
+    /**
+     * 아침 요약을 보낼 때인지 (요약 시각을 따로 줌: 계정이 연결된 기기는 계정의 요약 시각, #127)
+     */
+    public boolean isDigestDueAt(Instant now, LocalTime effectiveDigestTime) {
         ZonedDateTime deviceNow = now.atZone(ZoneId.of(quietHours.getTimeZone()));
-        return !deviceNow.toLocalTime().isBefore(digestTime)
+        return !deviceNow.toLocalTime().isBefore(effectiveDigestTime)
                 && !deviceNow.toLocalDate().equals(lastDigestDate)
                 && !quietHours.isActiveAt(now);
     }
@@ -177,5 +187,19 @@ public class PushDevice extends BaseEntity {
     /** 관심 기술 1개 빼기 (없으면 그대로, 나머지 관심 기술 유지, #128) */
     public void removeInterest(PushDeviceInterest interest) {
         this.interests.remove(interest);
+    }
+
+    /** 계정 연결 (로그인, #127) */
+    public void linkAccount(long accountId) {
+        this.accountId = accountId;
+    }
+
+    /** 계정 연결 끊기 (로그아웃·계정 삭제) */
+    public void unlinkAccount() {
+        this.accountId = null;
+    }
+
+    public boolean isLinkedToAccount() {
+        return accountId != null;
     }
 }

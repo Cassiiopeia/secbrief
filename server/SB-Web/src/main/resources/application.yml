@@ -304,6 +304,21 @@ secbrief:
     global-hourly-limit: 300
     # 사진 저장본 긴 변 최대 크기 (픽셀, 글자가 읽히는 크기)
     image-long-side-pixels: 1600
+  auth:
+    firebase:
+      # Firebase 프로젝트 ID (공개 값, #127): 토큰 aud·iss 기대값. Android FCM 과 같은 프로젝트 하나
+      project-id: secbrief-515308
+      # Firebase ID 토큰 공개키 (securetoken, JWK 형식)
+      jwk-set-uri: https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com
+      # 공개키 캐시 (60분, 모르는 kid 가 오면 그 전에 다시 받음)
+      jwk-cache-minutes: 60
+  account:
+    # 장기 미사용 계정 삭제 틱 켜기 (#127: 마지막 접속 2년 지난 계정)
+    cleanup-enabled: true
+    # 삭제 틱 (하루)
+    cleanup-tick-milliseconds: 86400000
+    # 기동 후 첫 틱까지 대기 (20분)
+    cleanup-initial-delay-milliseconds: 1200000
   health:
     # 이상 감지 틱 켜기 (출처 수집 이상 판정·운영자 알림, #167. 관리자 설정 HEALTH_CHECK_ENABLED 로도 쉼)
     enabled: true

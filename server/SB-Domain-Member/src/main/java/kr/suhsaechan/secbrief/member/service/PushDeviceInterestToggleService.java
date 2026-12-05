@@ -2,6 +2,8 @@ package kr.suhsaechan.secbrief.member.service;
 
 import java.util.EnumSet;
 import java.util.Optional;
+import kr.suhsaechan.secbrief.member.account.Account;
+import kr.suhsaechan.secbrief.member.account.AccountRepository;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.dto.DigestSettingsResponse;
 import kr.suhsaechan.secbrief.member.dto.InterestToggleRequest;
@@ -26,11 +28,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class PushDeviceInterestToggleService {
 
     private final PushDeviceRepository pushDeviceRepository;
+    private final AccountRepository accountRepository;
     private final TransactionTemplate transactionTemplate;
 
-    public PushDeviceInterestToggleService(PushDeviceRepository pushDeviceRepository,
+    public PushDeviceInterestToggleService(PushDeviceRepository pushDeviceRepository, AccountRepository accountRepository,
                                            PlatformTransactionManager transactionManager) {
         this.pushDeviceRepository = pushDeviceRepository;
+        this.accountRepository = accountRepository;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -48,9 +52,23 @@ public class PushDeviceInterestToggleService {
 
     private PushDeviceResponse applyInterestToggle(InterestToggleRequest request) {
         Optional<PushDevice> existingDevice = pushDeviceRepository.findByPushToken(request.pushToken());
+        Optional<Account> linkedAccount = existingDevice.map(PushDevice::getAccountId).flatMap(accountRepository::findById);
+        if (linkedAccount.isPresent()) {
+            return toggleAccountInterest(request, existingDevice.get(), linkedAccount.get());
+        }
         return Boolean.TRUE.equals(request.isSubscribed())
                 ? subscribe(request, existingDevice)
                 : unsubscribe(request, existingDevice);
+    }
+
+    // 계정이 연결된 기기 (#127): 관심 기술은 계정에만 (기기 행은 지우지 않음)
+    private PushDeviceResponse toggleAccountInterest(InterestToggleRequest request, PushDevice pushDevice, Account account) {
+        pushDevice.updatePlatform(request.platform());
+        account.toggleInterest(request.kind(), request.code(), Boolean.TRUE.equals(request.isSubscribed()));
+        logToggled(request, account.getInterests().size());
+        return new PushDeviceResponse(pushDevice.getEnabledAlertCategories().stream().sorted().toList(),
+                QuietHoursResponse.from(pushDevice.getQuietHours()), InterestsResponse.from(account.getAlertInterests()),
+                new DigestSettingsResponse(account.getAlertDeliveryMode(), account.getDigestTime()));
     }
 
     // 켬: 없는 기기는 켠 종류 없이 새로 만듦 (방해 금지 시간·받는 방식 기본값)

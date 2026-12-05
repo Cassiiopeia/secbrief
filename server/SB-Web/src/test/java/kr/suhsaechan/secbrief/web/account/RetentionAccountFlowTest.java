@@ -1,0 +1,476 @@
+package kr.suhsaechan.secbrief.web.account;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nimbusds.jose.jwk.source.JWKSource;
+import com.nimbusds.jose.proc.SecurityContext;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.UUID;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
+import kr.suhsaechan.secbrief.advisory.entity.Article;
+import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
+import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
+import kr.suhsaechan.secbrief.application.account.AccountDeletionService;
+import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageFlushService;
+import kr.suhsaechan.secbrief.common.audit.AdminAuditAction;
+import kr.suhsaechan.secbrief.common.audit.AdminAuditLogRepository;
+import kr.suhsaechan.secbrief.common.config.ConfigKey;
+import kr.suhsaechan.secbrief.common.config.SystemConfigService;
+import kr.suhsaechan.secbrief.member.account.AccountRepository;
+import kr.suhsaechan.secbrief.member.constant.AlertCategory;
+import kr.suhsaechan.secbrief.member.constant.PushPlatform;
+import kr.suhsaechan.secbrief.member.entity.PushDevice;
+import kr.suhsaechan.secbrief.member.repository.PushDeviceRepository;
+import kr.suhsaechan.secbrief.web.auth.FirebaseAuthConfig;
+import kr.suhsaechan.secbrief.web.support.AdminTestAccounts;
+import kr.suhsaechan.secbrief.web.support.ArticleTestWriter;
+import kr.suhsaechan.secbrief.web.support.ContractShapes;
+import kr.suhsaechan.secbrief.web.support.FirebaseTestTokens;
+import kr.suhsaechan.secbrief.web.support.PostgresContainerTestSupport;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.convention.TestBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * 리텐션·계정 흐름 (DB, #127): 앱 열림·사용 이벤트 > 기사 묶음 > 좋아요(멱등·속도 제한) > 공급자 목록(설정) > 로그인 합치기(새·쓰던 계정)
+ * > /me 상태·저장·읽음·관심 기술 > 기기 연결·로그아웃 > 계정 삭제·장기 미사용 > 관리자 화면·관리자 삭제(감사 기록)
+ * 토큰은 테스트 RSA 키로 서명 (공개키 출처 빈을 테스트 키로 바꿈), 응답 모양은 계약 예시(contract/*.json)와 같은지
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class RetentionAccountFlowTest extends PostgresContainerTestSupport {
+
+    private static final String ADMIN_USERNAME = AdminTestAccounts.randomUsername();
+
+    @TestBean(name = FirebaseAuthConfig.FIREBASE_JWK_SOURCE_BEAN, methodName = "testJwkSource")
+    private JWKSource<SecurityContext> firebaseJwkSource;
+
+    @Autowired
+    private MockMvc mockMvc;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private ArticleRepository articleRepository;
+    @Autowired
+    private SourceRepository sourceRepository;
+    @Autowired
+    private PushDeviceRepository pushDeviceRepository;
+    @Autowired
+    private AccountRepository accountRepository;
+    @Autowired
+    private AccountDeletionService accountDeletionService;
+    @Autowired
+    private SystemConfigService systemConfigService;
+    @Autowired
+    private ApiUsageFlushService apiUsageFlushService;
+    @Autowired
+    private AdminAuditLogRepository adminAuditLogRepository;
+
+    private Article firstArticle;
+    private Article secondArticle;
+
+    static JWKSource<SecurityContext> testJwkSource() {
+        return FirebaseTestTokens.jwkSource();
+    }
+
+    @BeforeEach
+    void saveArticlesAndClearAccounts() {
+        jdbcTemplate.update("delete from account");
+        jdbcTemplate.update("delete from article_like");
+        jdbcTemplate.update("delete from app_open_daily");
+        jdbcTemplate.update("delete from api_usage_daily");
+        pushDeviceRepository.deleteAll();
+        ArticleTestWriter articleTestWriter = new ArticleTestWriter(articleRepository, sourceRepository);
+        firstArticle = articleTestWriter.saveArticle(Instant.now(), ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS,
+                "VULNERABILITY", true);
+        secondArticle = articleTestWriter.saveArticle(Instant.now(), ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
+    }
+
+    @AfterEach
+    void restoreAppleOnAndroidSetting() {
+        systemConfigService.resetToDefault(ConfigKey.AUTH_APPLE_ON_ANDROID_ENABLED, "test", "restore");
+    }
+
+    @Test
+    void countsAppOpensAndUsageEventsWithoutIdentifiers() throws Exception {
+        String today = LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString();
+        postJson("/api/v1/app-opens", "{\"firstOpenedOn\":\"" + today + "\",\"platform\":\"IOS\"}").andExpect(status().isNoContent());
+        postJson("/api/v1/app-opens", "{\"firstOpenedOn\":\"" + today + "\",\"platform\":\"IOS\"}").andExpect(status().isNoContent());
+        // 미래·옛 날짜·모르는 플랫폼은 세지 않고 204
+        postJson("/api/v1/app-opens", "{\"firstOpenedOn\":\"2999-01-01\",\"platform\":\"IOS\"}").andExpect(status().isNoContent());
+        postJson("/api/v1/app-opens", "{\"firstOpenedOn\":\"2019-01-01\",\"platform\":\"IOS\"}").andExpect(status().isNoContent());
+        postJson("/api/v1/app-opens", "{\"firstOpenedOn\":\"" + today + "\",\"platform\":\"TV\"}").andExpect(status().isNoContent());
+        postJson("/api/v1/usage-events", "{\"type\":\"ARTICLE_SAVE\"}").andExpect(status().isNoContent());
+        postJson("/api/v1/usage-events", "{\"type\":\"PUSH_ACCEPTED\"}").andExpect(status().isNoContent());
+        postJson("/api/v1/usage-events", "{\"type\":\"UNKNOWN\"}").andExpect(status().isNoContent());
+        apiUsageFlushService.flush();
+
+        assertThat(jdbcTemplate.queryForList("select open_count from app_open_daily", Long.class)).containsExactly(2L);
+        assertThat(jdbcTemplate.queryForList("select usage_group from api_usage_daily", String.class))
+                .containsExactly("ARTICLE_SAVE");
+    }
+
+    @Test
+    void returnsArticleCardsInRequestOrderWithoutMissingOrWithdrawn() throws Exception {
+        Article withdrawnArticle = new ArticleTestWriter(articleRepository, sourceRepository)
+                .saveArticle(Instant.now(), ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
+        jdbcTemplate.update("update article set withdrawn_at = now() where id = ?", withdrawnArticle.getId());
+
+        JsonNode data = readData(mockMvc.perform(get("/api/v1/articles/by-ids").param("ids",
+                secondArticle.getId() + "," + withdrawnArticle.getId() + ",999999999," + firstArticle.getId())));
+
+        assertThat(data.path("articles").findValuesAsText("id"))
+                .containsExactly(secondArticle.getId().toString(), firstArticle.getId().toString());
+        ContractShapes.assertSameShape(data, readContract("articles-by-ids.json"));
+    }
+
+    @Test
+    void likesAreIdempotentPerOwnerCountedOnDetailAndRateLimited() throws Exception {
+        String installationId = UUID.randomUUID().toString();
+        String likePath = "/api/v1/articles/" + firstArticle.getId() + "/like";
+        String body = "{\"installationId\":\"" + installationId + "\"}";
+
+        JsonNode liked = readData(putJson(likePath, body));
+        putJson(likePath, body).andExpect(jsonPath("$.data.likeCount").value(1));
+        putJson(likePath, "{\"installationId\":\"" + UUID.randomUUID() + "\"}").andExpect(jsonPath("$.data.likeCount").value(2));
+        ContractShapes.assertSameShape(liked, readContract("article-like.json"));
+        assertThat(liked.path("isLiked").asBoolean()).isTrue();
+        mockMvc.perform(get("/api/v1/articles/" + firstArticle.getId())).andExpect(jsonPath("$.data.likeCount").value(2));
+
+        JsonNode state = readData(postJson("/api/v1/articles/likes/state", "{\"installationId\":\"" + installationId
+                + "\",\"articleIds\":[" + secondArticle.getId() + "," + firstArticle.getId() + "]}"));
+        ContractShapes.assertSameShape(state, readContract("article-like-state.json"));
+        assertThat(state.path("likedArticleIds").get(0).asLong()).isEqualTo(firstArticle.getId());
+
+        mockMvc.perform(delete(likePath).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(jsonPath("$.data.isLiked").value(false)).andExpect(jsonPath("$.data.likeCount").value(1));
+        // 입력 오류: 설치 id 모양, 없는 기사
+        putJson(likePath, "{\"installationId\":\"bad\"}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INSTALLATION_ID_INVALID"));
+        putJson("/api/v1/articles/999999999/like", body).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.errorCode").value("ARTICLE_NOT_FOUND"));
+
+        // 주인당 1분 30번 (위에서 이 주인이 3번 셈)
+        String limitedBody = "{\"installationId\":\"" + UUID.randomUUID() + "\"}";
+        for (int pressCount = 0; pressCount < 30; pressCount++) {
+            putJson(likePath, limitedBody).andExpect(status().isOk());
+        }
+        putJson(likePath, limitedBody).andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.errorCode").value("REACTION_RATE_LIMITED"));
+    }
+
+    @Test
+    void listsProvidersByPlatformAndAndroidAppleSetting() throws Exception {
+        JsonNode iosProviders = readData(mockMvc.perform(get("/api/v1/auth/providers").param("platform", "IOS")));
+        ContractShapes.assertSameShape(iosProviders, readContract("auth-providers.json"));
+        assertThat(iosProviders.path("providers").toString()).isEqualTo("[\"APPLE\",\"GOOGLE\"]");
+        mockMvc.perform(get("/api/v1/auth/providers").param("platform", "ANDROID"))
+                .andExpect(content().json("{\"data\":{\"providers\":[\"GOOGLE\"]}}"));
+
+        systemConfigService.update(ConfigKey.AUTH_APPLE_ON_ANDROID_ENABLED, "true", "test", "apple on android");
+
+        mockMvc.perform(get("/api/v1/auth/providers").param("platform", "ANDROID"))
+                .andExpect(content().json("{\"data\":{\"providers\":[\"APPLE\",\"GOOGLE\"]}}"));
+    }
+
+    @Test
+    void rejectsMissingAndInvalidTokens() throws Exception {
+        mockMvc.perform(get("/api/v1/me/state")).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("AUTH_TOKEN_MISSING"));
+        mockMvc.perform(get("/api/v1/me/state").header(HttpHeaders.AUTHORIZATION, "Bearer nope"))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.errorCode").value("AUTH_TOKEN_INVALID"));
+        mockMvc.perform(get("/api/v1/me/state").header(HttpHeaders.AUTHORIZATION,
+                        "Bearer " + FirebaseTestTokens.createToken("uid-password", "password", Instant.now())))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value("AUTH_PROVIDER_NOT_SUPPORTED"));
+        // 계정 없는 uid
+        withToken(get("/api/v1/me/state"), "uid-without-account", "google.com").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.errorCode").value("ACCOUNT_NOT_FOUND"));
+    }
+
+    @Test
+    void signInMergesDeviceStateMovesLikesAndLinksPushDevice() throws Exception {
+        String uid = "uid-" + UUID.randomUUID();
+        String installationId = UUID.randomUUID().toString();
+        String pushToken = "ExponentPushToken[account-" + UUID.randomUUID() + "]";
+        pushDeviceRepository.save(PushDevice.create(pushToken, PushPlatform.IOS, EnumSet.of(AlertCategory.KEV)));
+        putJson("/api/v1/articles/" + firstArticle.getId() + "/like", "{\"installationId\":\"" + installationId + "\"}");
+
+        // 첫 기기: 새 계정 (모르는 code·없는 기사는 빠짐)
+        JsonNode firstSignIn = readData(withToken(post("/api/v1/auth/sign-in").contentType(MediaType.APPLICATION_JSON)
+                .content(signInBody(installationId, pushToken, "[\"fortinet\",\"not-in-catalog\"]", "IMMEDIATE", "07:30",
+                        "[{\"articleId\":" + firstArticle.getId() + ",\"savedAt\":\"2026-11-30T01:00:00Z\"},{\"articleId\":999999999}]",
+                        "[" + firstArticle.getId() + "]")), uid, "google.com"));
+
+        ContractShapes.assertSameShape(firstSignIn, readContract("auth-sign-in.json"));
+        assertThat(firstSignIn.path("account").path("isNewAccount").asBoolean()).isTrue();
+        assertThat(firstSignIn.path("account").path("provider").asText()).isEqualTo("GOOGLE");
+        assertThat(firstSignIn.at("/mergedState/interests/productCodes").toString()).isEqualTo("[\"fortinet\"]");
+        assertThat(firstSignIn.at("/mergedState/digest/deliveryMode").asText()).isEqualTo("IMMEDIATE");
+        assertThat(firstSignIn.at("/mergedState/savedArticles").size()).isEqualTo(1);
+        assertThat(firstSignIn.at("/mergedState/savedArticles/0/savedAt").asText()).isEqualTo("2026-11-30T01:00:00Z");
+        long accountId = firstSignIn.path("account").path("id").asLong();
+        assertThat(jdbcTemplate.queryForObject("select count(*) from article_like where account_id = ?", Long.class, accountId))
+                .isEqualTo(1L);
+        assertThat(jdbcTemplate.queryForObject("select count(*) from article_like where installation_id_hash is not null",
+                Long.class)).isZero();
+        assertThat(pushDeviceRepository.findByPushToken(pushToken).orElseThrow().getAccountId()).isEqualTo(accountId);
+        // 이메일 클레임은 저장하지 않음
+        assertThat(jdbcTemplate.queryForObject("select count(*) from account where firebase_uid = ?", Long.class, uid)).isEqualTo(1L);
+
+        // 둘째 기기: 쓰던 계정 (관심 기술·저장·읽음 합집합, 받는 방식은 계정 값)
+        JsonNode secondSignIn = readData(withToken(post("/api/v1/auth/sign-in").contentType(MediaType.APPLICATION_JSON)
+                .content(signInBody(UUID.randomUUID().toString(), null, "[]", "DIGEST", "09:00",
+                        "[{\"articleId\":" + secondArticle.getId() + ",\"savedAt\":\"2026-12-01T01:00:00Z\"}]",
+                        "[" + secondArticle.getId() + "]")), uid, "apple.com"));
+        assertThat(secondSignIn.path("account").path("isNewAccount").asBoolean()).isFalse();
+        assertThat(secondSignIn.path("account").path("provider").asText()).isEqualTo("APPLE");
+        assertThat(secondSignIn.at("/mergedState/interests/productCodes").toString()).isEqualTo("[\"fortinet\"]");
+        assertThat(secondSignIn.at("/mergedState/digest/deliveryMode").asText()).isEqualTo("IMMEDIATE");
+        assertThat(secondSignIn.at("/mergedState/savedArticles").findValuesAsText("articleId"))
+                .containsExactly(secondArticle.getId().toString(), firstArticle.getId().toString());
+        assertThat(secondSignIn.at("/mergedState/readArticleIds").toString())
+                .isEqualTo("[" + secondArticle.getId() + "," + firstArticle.getId() + "]");
+        apiUsageFlushService.flush();
+        assertThat(jdbcTemplate.queryForList("select usage_group from api_usage_daily order by usage_group", String.class))
+                .contains("ACCOUNT_SIGN_IN", "ACCOUNT_SIGN_UP");
+    }
+
+    @Test
+    void meEndpointsKeepStateOnAccount() throws Exception {
+        String uid = signInNewAccount();
+
+        // 저장: 멱등, 목록 카드, 풀기, 300개 한도, 없는 기사
+        JsonNode saved = readData(withToken(put("/api/v1/me/saved-articles/" + firstArticle.getId()), uid, "google.com"));
+        withToken(put("/api/v1/me/saved-articles/" + firstArticle.getId()), uid, "google.com")
+                .andExpect(jsonPath("$.data.savedAt").value(saved.path("savedAt").asText()));
+        JsonNode savedList = readData(withToken(get("/api/v1/me/saved-articles"), uid, "google.com"));
+        ContractShapes.assertSameShape(savedList, readContract("me-saved-articles.json"));
+        withToken(delete("/api/v1/me/saved-articles/" + firstArticle.getId()), uid, "google.com").andExpect(status().isNoContent());
+        withToken(put("/api/v1/me/saved-articles/999999999"), uid, "google.com").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.errorCode").value("ARTICLE_NOT_FOUND"));
+        long accountId = accountRepository.findByFirebaseUid(uid).orElseThrow().getId();
+        jdbcTemplate.update("""
+                insert into account_saved_article (account_id, article_id, saved_at)
+                select ?, id, now() from article order by id limit 300
+                """, accountId);
+        long savedCount = jdbcTemplate.queryForObject("select count(*) from account_saved_article where account_id = ?",
+                Long.class, accountId);
+        if (savedCount >= 300) {
+            Article extraArticle = new ArticleTestWriter(articleRepository, sourceRepository)
+                    .saveArticle(Instant.now(), ArticleKind.NEWS, ArticleRegion.DOMESTIC, "GENERAL", false);
+            withToken(put("/api/v1/me/saved-articles/" + extraArticle.getId()), uid, "google.com").andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.errorCode").value("SAVED_ARTICLE_LIMIT_EXCEEDED"));
+        }
+        jdbcTemplate.update("delete from account_saved_article where account_id = ?", accountId);
+
+        // 읽음 더하기, 관심 기술·단건·받는 방식
+        withToken(post("/api/v1/me/read-articles").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"articleIds\":[" + secondArticle.getId() + "]}"), uid, "google.com").andExpect(status().isNoContent());
+        withToken(put("/api/v1/me/interests").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"productCodes\":[\"fortinet\",\"not-in-catalog\"],\"fieldCodes\":[],\"ecosystemCodes\":[\"pypi\"]}"),
+                uid, "google.com").andExpect(content().json("{\"data\":{\"productCodes\":[\"fortinet\"],\"ecosystemCodes\":[\"pypi\"]}}"));
+        withToken(put("/api/v1/me/interests/toggle").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kind\":\"FIELD\",\"code\":\"network\",\"isSubscribed\":true}"), uid, "google.com")
+                .andExpect(jsonPath("$.data.interests.fieldCodes[0]").value("network"))
+                .andExpect(jsonPath("$.data.enabledAlertCategories").isEmpty());
+        withToken(put("/api/v1/me/interests/toggle").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kind\":\"FIELD\",\"code\":\"not-in-catalog\",\"isSubscribed\":true}"), uid, "google.com")
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.errorCode").value("INTEREST_TAG_NOT_FOUND"));
+        withToken(put("/api/v1/me/digest").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"deliveryMode\":\"IMMEDIATE\",\"digestTime\":\"06:30\"}"), uid, "google.com")
+                .andExpect(content().json("{\"data\":{\"deliveryMode\":\"IMMEDIATE\",\"digestTime\":\"06:30\"}}"));
+
+        JsonNode state = readData(withToken(get("/api/v1/me/state"), uid, "google.com"));
+        assertThat(state.path("readArticleIds").get(0).asLong()).isEqualTo(secondArticle.getId());
+        assertThat(state.path("deletionScheduledOn").isNull()).isTrue();
+
+        // 23개월 넘게 안 쓴 계정: 삭제 예정일 1번 안내 (계약 예시와 같은 모양)
+        jdbcTemplate.update("update account set last_seen_at = now() - interval '2 years' + interval '10 days' where id = ?", accountId);
+        JsonNode noticeState = readData(withToken(get("/api/v1/me/state"), uid, "google.com"));
+        ContractShapes.assertSameShape(noticeState, readContract("me-state.json"));
+        assertThat(noticeState.path("deletionScheduledOn").asText()).matches("\\d{4}-\\d{2}-\\d{2}");
+        assertThat(readData(withToken(get("/api/v1/me/state"), uid, "google.com")).path("deletionScheduledOn").isNull()).isTrue();
+    }
+
+    @Test
+    void linkedPushDeviceUsesAccountValuesAndSignOutCopiesThemBack() throws Exception {
+        String uid = signInNewAccount();
+        String pushToken = "ExponentPushToken[link-" + UUID.randomUUID() + "]";
+        withToken(put("/api/v1/me/interests").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"productCodes\":[\"fortinet\"],\"fieldCodes\":[],\"ecosystemCodes\":[]}"), uid, "google.com");
+
+        // 로그인 토큰과 함께 기기 등록: 요청 관심 기술은 무시하고 계정 값
+        withToken(put("/api/v1/push-devices").contentType(MediaType.APPLICATION_JSON).content("""
+                {"pushToken":"%s","platform":"ANDROID","enabledAlertCategories":["KEV"],
+                 "interests":{"productCodes":[],"fieldCodes":["web-app"],"ecosystemCodes":[]},
+                 "digest":{"deliveryMode":"DIGEST","digestTime":"08:00"}}
+                """.formatted(pushToken)), uid, "google.com")
+                .andExpect(jsonPath("$.data.interests.productCodes[0]").value("fortinet"))
+                .andExpect(jsonPath("$.data.interests.fieldCodes").isEmpty());
+        PushDevice linkedDevice = pushDeviceRepository.findByPushToken(pushToken).orElseThrow();
+        assertThat(linkedDevice.isLinkedToAccount()).isTrue();
+
+        withToken(post("/api/v1/auth/sign-out").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pushToken\":\"" + pushToken + "\"}"), uid, "google.com").andExpect(status().isNoContent());
+
+        assertThat(jdbcTemplate.queryForObject("select account_id from push_device where push_token = ?", Long.class, pushToken))
+                .isNull();
+        assertThat(jdbcTemplate.queryForList("select code from push_device_interest i join push_device d on d.id = i.push_device_id"
+                + " where d.push_token = ?", String.class, pushToken)).containsExactly("fortinet");
+    }
+
+    @Test
+    void deletesAccountDataFromAppAndKeepsDeviceRow() throws Exception {
+        String uid = signInNewAccount();
+        long accountId = accountRepository.findByFirebaseUid(uid).orElseThrow().getId();
+        String pushToken = "ExponentPushToken[delete-" + UUID.randomUUID() + "]";
+        PushDevice pushDevice = PushDevice.create(pushToken, PushPlatform.IOS, EnumSet.of(AlertCategory.KEV));
+        pushDevice.linkAccount(accountId);
+        pushDeviceRepository.save(pushDevice);
+        withToken(put("/api/v1/me/saved-articles/" + firstArticle.getId()), uid, "google.com");
+        withToken(put("/api/v1/articles/" + firstArticle.getId() + "/like").contentType(MediaType.APPLICATION_JSON).content("{}"),
+                uid, "google.com").andExpect(jsonPath("$.data.likeCount").value(1));
+
+        withToken(delete("/api/v1/me"), uid, "google.com").andExpect(status().isNoContent());
+        withToken(delete("/api/v1/me"), uid, "google.com").andExpect(status().isNoContent());
+
+        assertThat(accountRepository.findByFirebaseUid(uid)).isEmpty();
+        for (String table : List.of("account_saved_article", "account_read_article", "account_interest")) {
+            assertThat(jdbcTemplate.queryForObject("select count(*) from " + table + " where account_id = ?", Long.class, accountId))
+                    .as(table).isZero();
+        }
+        assertThat(jdbcTemplate.queryForObject("select count(*) from article_like", Long.class)).isZero();
+        assertThat(pushDeviceRepository.findByPushToken(pushToken).orElseThrow().getAccountId()).isNull();
+        withToken(get("/api/v1/me/state"), uid, "google.com").andExpect(jsonPath("$.errorCode").value("ACCOUNT_NOT_FOUND"));
+    }
+
+    @Test
+    void deletesOnlyAccountsUnseenForTwoYears() throws Exception {
+        String inactiveUid = signInNewAccount();
+        String activeUid = signInNewAccount();
+        jdbcTemplate.update("update account set last_seen_at = now() - interval '2 years' - interval '1 day' where firebase_uid = ?",
+                inactiveUid);
+        jdbcTemplate.update("update account set last_seen_at = now() - interval '2 years' + interval '1 day' where firebase_uid = ?",
+                activeUid);
+
+        assertThat(accountDeletionService.deleteInactiveAccounts()).isEqualTo(1);
+
+        assertThat(accountRepository.findByFirebaseUid(inactiveUid)).isEmpty();
+        assertThat(accountRepository.findByFirebaseUid(activeUid)).isPresent();
+    }
+
+    @Test
+    void adminPagesRenderAndAdminDeletesAccountWithAudit() throws Exception {
+        getAsAdmin("/admin/retention").andExpect(status().isOk())
+                .andExpect(content().string(containsString("아직 앱 열림 기록이 없어요")))
+                .andExpect(content().string(containsString("최근 7일 동안 누른 좋아요가 없어요")));
+        getAsAdmin("/admin/accounts").andExpect(status().isOk()).andExpect(content().string(containsString("계정 번호로 찾기")));
+
+        String uid = signInNewAccount();
+        long accountId = accountRepository.findByFirebaseUid(uid).orElseThrow().getId();
+        String today = LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString();
+        postJson("/api/v1/app-opens", "{\"firstOpenedOn\":\"" + today + "\",\"platform\":\"ANDROID\"}");
+        putJson("/api/v1/articles/" + firstArticle.getId() + "/like", "{\"installationId\":\"" + UUID.randomUUID() + "\"}");
+
+        getAsAdmin("/admin/retention").andExpect(content().string(containsString(today + " 주")))
+                .andExpect(content().string(containsString("/admin/briefings/" + firstArticle.getId())));
+        getAsAdmin("/admin/retention?platform=IOS").andExpect(status().isOk());
+        getAsAdmin("/admin").andExpect(content().string(containsString("어제 앱 연 기기")))
+                .andExpect(content().string(containsString("href=\"/admin/accounts\"")));
+        getAsAdmin("/admin/accounts/search?accountId=" + accountId)
+                .andExpect(status().is3xxRedirection());
+        getAsAdmin("/admin/accounts/" + accountId).andExpect(status().isOk())
+                .andExpect(content().string(containsString(uid)));
+        getAsAdmin("/admin/accounts/999999999").andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("flashError", containsString("ACCOUNT_NOT_FOUND")));
+
+        // 사유 없으면 거부, 있으면 삭제 + uid 안내 + 감사 기록
+        mockMvc.perform(post("/admin/accounts/" + accountId + "/delete").with(user(ADMIN_USERNAME).roles("ADMIN")).with(csrf()))
+                .andExpect(flash().attribute("flashError", containsString("INVALID_REQUEST")));
+        mockMvc.perform(post("/admin/accounts/" + accountId + "/delete").param("reason", "이메일 삭제 요청")
+                        .with(user(ADMIN_USERNAME).roles("ADMIN")).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("deletedFirebaseUid", uid));
+        assertThat(accountRepository.findById(accountId)).isEmpty();
+        assertThat(adminAuditLogRepository.findAll()).anySatisfy(auditLog -> {
+            assertThat(auditLog.getAction()).isEqualTo(AdminAuditAction.ACCOUNT_DELETE.name());
+            assertThat(auditLog.getTargetId()).isEqualTo(String.valueOf(accountId));
+        });
+    }
+
+    private String signInNewAccount() throws Exception {
+        String uid = "uid-" + UUID.randomUUID();
+        withToken(post("/api/v1/auth/sign-in").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"installationId\":\"" + UUID.randomUUID() + "\",\"platform\":\"IOS\",\"pushToken\":null,\"deviceState\":{}}"),
+                uid, "google.com").andExpect(status().isOk());
+        return uid;
+    }
+
+    private static String signInBody(String installationId, String pushToken, String productCodes, String deliveryMode,
+                                     String digestTime, String savedArticles, String readArticleIds) {
+        return """
+                {"installationId":"%s","platform":"IOS","pushToken":%s,
+                 "deviceState":{"interests":{"productCodes":%s,"fieldCodes":["network"],"ecosystemCodes":[]},
+                 "digest":{"deliveryMode":"%s","digestTime":"%s"},"savedArticles":%s,"readArticleIds":%s}}
+                """.formatted(installationId, pushToken == null ? "null" : "\"" + pushToken + "\"", productCodes,
+                deliveryMode, digestTime, savedArticles, readArticleIds);
+    }
+
+    private ResultActions withToken(MockHttpServletRequestBuilder request, String uid, String signInProvider) throws Exception {
+        return mockMvc.perform(request.header(HttpHeaders.AUTHORIZATION,
+                "Bearer " + FirebaseTestTokens.createToken(uid, signInProvider, Instant.now().truncatedTo(ChronoUnit.SECONDS))));
+    }
+
+    private ResultActions postJson(String path, String body) throws Exception {
+        return mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private ResultActions putJson(String path, String body) throws Exception {
+        return mockMvc.perform(put(path).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private ResultActions getAsAdmin(String path) throws Exception {
+        return mockMvc.perform(get(path).with(user(ADMIN_USERNAME).roles("ADMIN")));
+    }
+
+    private JsonNode readData(ResultActions resultActions) throws Exception {
+        String responseBody = resultActions.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(responseBody).path("data");
+    }
+
+    private JsonNode readContract(String fileName) throws Exception {
+        return ContractShapes.readContract(objectMapper, fileName);
+    }
+}

@@ -6,6 +6,9 @@ import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalog;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalogProvider;
 import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
+import kr.suhsaechan.secbrief.application.account.SignedInUser;
+import kr.suhsaechan.secbrief.member.account.Account;
+import kr.suhsaechan.secbrief.member.account.AccountRepository;
 import kr.suhsaechan.secbrief.member.dto.InterestsRequest;
 import kr.suhsaechan.secbrief.member.dto.InterestsResponse;
 import kr.suhsaechan.secbrief.member.dto.PushDeviceRegisterRequest;
@@ -24,13 +27,23 @@ public class AlertSettingsService {
 
     private final PushDeviceService pushDeviceService;
     private final TagCatalogProvider tagCatalogProvider;
+    private final AccountRepository accountRepository;
 
     public PushDeviceResponse register(PushDeviceRegisterRequest request) {
+        return register(request, null);
+    }
+
+    /**
+     * 로그인한 기기(#127): 토큰의 계정이 있으면 기기를 계정에 연결 (응답 관심 기술·받는 방식은 계정 값)
+     */
+    public PushDeviceResponse register(PushDeviceRegisterRequest request, SignedInUser signedInUser) {
         TagCatalog catalog = tagCatalogProvider.getCatalog();
         PushDeviceRegisterRequest sanitizedRequest = request.interests() == null
                 ? request
                 : request.withInterests(toKnownInterests(request.interests(), catalog));
-        return toKnownInterestsResponse(pushDeviceService.register(sanitizedRequest), catalog);
+        Long signedInAccountId = signedInUser == null ? null
+                : accountRepository.findByFirebaseUid(signedInUser.firebaseUid()).map(Account::getId).orElse(null);
+        return toKnownInterestsResponse(pushDeviceService.register(sanitizedRequest, signedInAccountId), catalog);
     }
 
     /** 저장 결과 > 관심 기술을 카탈로그에 있는 code 만 남긴 결과 (글자순, 나머지 값 그대로) */

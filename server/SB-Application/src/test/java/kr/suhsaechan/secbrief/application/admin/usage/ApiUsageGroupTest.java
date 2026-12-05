@@ -35,7 +35,9 @@ class ApiUsageGroupTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/health", "/api/v1/", "/api/v1/unknown", "/api/v1/articles/1/image/extra",
-            "/api/v1/today/extra", "/api/v1/notifications/latest", "/api/v1/notifications/42/opens", "/api/v1/share-events", "/admin", "/actuator/health", ""})
+            "/api/v1/today/extra", "/api/v1/notifications/latest", "/api/v1/notifications/42/opens", "/api/v1/share-events",
+            "/api/v1/articles/by-ids", "/api/v1/articles/12/like", "/api/v1/articles/likes/state", "/api/v1/app-opens",
+            "/api/v1/usage-events", "/api/v1/auth/sign-in", "/api/v1/me/state", "/admin", "/actuator/health", ""})
     void ignoresPathsOutsideUsageGroups(String requestPath) {
         assertThat(ApiUsageGroup.fromRequestPath(requestPath)).isEmpty();
     }
@@ -51,6 +53,15 @@ class ApiUsageGroupTest {
                 .hasSize(10)
                 .doesNotContain(ApiUsageGroup.ARTICLE_IMAGE, ApiUsageGroup.SHARE_PAGE_VIEW, ApiUsageGroup.NOTIFICATION_OPEN,
                         ApiUsageGroup.PUSH_ACCEPTED);
+    }
+
+    // 리텐션 이벤트 7개 · 계정 5개 (#127): 화면 요청 수에 섞이지 않음
+    @Test
+    void retentionAndAccountGroupsAreSeparateKinds() {
+        assertThat(ApiUsageGroup.groupsOf(ApiUsageKind.RETENTION)).hasSize(7).contains(ApiUsageGroup.ARTICLE_SAVE,
+                ApiUsageGroup.REACTION_RATE_LIMITED);
+        assertThat(ApiUsageGroup.groupsOf(ApiUsageKind.ACCOUNT)).hasSize(5).contains(ApiUsageGroup.ACCOUNT_SIGN_UP,
+                ApiUsageGroup.ACCOUNT_APPLE_REVOKE_FAILED);
     }
 
     // api_usage_daily.usage_group varchar(32)

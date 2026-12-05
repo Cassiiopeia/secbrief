@@ -24,6 +24,7 @@ import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.fact.SourceFact;
 import kr.suhsaechan.secbrief.advisory.policy.ArticleDraft;
 import kr.suhsaechan.secbrief.advisory.service.ArticleDetailQueryService;
+import kr.suhsaechan.secbrief.application.reaction.ArticleLikeService;
 import kr.suhsaechan.secbrief.advisory.summary.AffectedTarget;
 import kr.suhsaechan.secbrief.advisory.summary.ArticleBrief;
 import kr.suhsaechan.secbrief.advisory.support.LegacySummaryFixtures;
@@ -52,6 +53,9 @@ class ArticleDetailControllerTest {
     private MockMvc mockMvc;
     @MockitoBean
     private ArticleDetailQueryService articleDetailQueryService;
+    // 좋아요 수 (#127): 대역은 0 을 돌려줌
+    @MockitoBean
+    private ArticleLikeService articleLikeService;
 
     @Test
     void returnsBriefLegacyFieldsFactsAndRelatedItemsWrappedInData() throws Exception {

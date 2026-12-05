@@ -4,9 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import kr.suhsaechan.secbrief.member.constant.InterestKind;
 
+import java.time.LocalTime;
 import java.util.EnumSet;
 import java.util.Set;
+import kr.suhsaechan.secbrief.member.account.AccountAlertSettings;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
+import kr.suhsaechan.secbrief.member.constant.PushPlatform;
+import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.constant.AlertDeliveryMode;
 import kr.suhsaechan.secbrief.member.entity.AlertInterests;
 import org.junit.jupiter.api.Test;
@@ -76,6 +80,25 @@ class AlertRoutingPolicyTest {
         // 뉴스는 관심 알림에 넣지 않음
         AlertCandidate news = new AlertCandidate(null, null, false, true, "fortinet", "network", null, true);
         assertThat(AlertRoutingPolicy.route(news, INTERESTED_IMMEDIATE)).isEqualTo(AlertRouteDecision.NONE);
+    }
+
+    // 계정이 연결된 기기 (#127): 켠 종류는 기기, 관심 기술·받는 방식은 계정 값으로 판정
+    @Test
+    void routesAccountLinkedDeviceWithAccountInterestsAndDeliveryMode() {
+        PushDevice linkedDevice = PushDevice.create("ExponentPushToken[linked]", PushPlatform.IOS,
+                EnumSet.of(AlertCategory.KEV));
+        linkedDevice.updateInterests(AlertInterests.none());
+        AccountAlertSettings accountSettings = new AccountAlertSettings(FORTINET_AND_NETWORK_AND_MAVEN,
+                AlertDeliveryMode.IMMEDIATE, LocalTime.of(7, 0));
+
+        DeviceAlertSettings linkedSettings = DeviceAlertSettings.from(linkedDevice, accountSettings);
+
+        assertThat(linkedSettings.enabledAlertCategories()).containsExactly(AlertCategory.KEV);
+        assertThat(AlertRoutingPolicy.route(candidate(null, false, "fortinet", "network", null, false), linkedSettings))
+                .isEqualTo(AlertRouteDecision.immediate(AlertCategory.INTEREST));
+        // 연결 안 된 기기는 기기 값 (관심 기술 없음 > 안 알림)
+        assertThat(AlertRoutingPolicy.route(candidate(null, false, "fortinet", "network", null, false),
+                DeviceAlertSettings.from(linkedDevice, null))).isEqualTo(AlertRouteDecision.NONE);
     }
 
     private static AlertCandidate candidate(AlertCategory urgentCategory, boolean isUrgent, String productCode,

@@ -1,0 +1,100 @@
+package kr.suhsaechan.secbrief.web.controller;
+
+import jakarta.validation.Valid;
+import kr.suhsaechan.secbrief.application.account.AccountAlertSettingsService;
+import kr.suhsaechan.secbrief.application.account.AccountDeletionService;
+import kr.suhsaechan.secbrief.application.account.AccountInterestToggleRequest;
+import kr.suhsaechan.secbrief.application.account.AccountReadArticleService;
+import kr.suhsaechan.secbrief.application.account.AccountSavedArticleService;
+import kr.suhsaechan.secbrief.application.account.AccountStateService;
+import kr.suhsaechan.secbrief.application.account.MeStateResponse;
+import kr.suhsaechan.secbrief.application.account.ReadArticlesRequest;
+import kr.suhsaechan.secbrief.application.account.SavedArticleCardListResponse;
+import kr.suhsaechan.secbrief.application.account.SavedArticleResponse;
+import kr.suhsaechan.secbrief.application.account.SignedInUser;
+import kr.suhsaechan.secbrief.common.response.ApiResponse;
+import kr.suhsaechan.secbrief.member.dto.DigestSettingsRequest;
+import kr.suhsaechan.secbrief.member.dto.DigestSettingsResponse;
+import kr.suhsaechan.secbrief.member.dto.InterestsRequest;
+import kr.suhsaechan.secbrief.member.dto.InterestsResponse;
+import kr.suhsaechan.secbrief.member.dto.PushDeviceResponse;
+import kr.suhsaechan.secbrief.web.auth.SignedInFirebaseUser;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 내 계정 API (인증 필수, #127): 상태, 저장한 소식, 읽은 소식, 관심 기술·받는 방식, 계정 삭제
+ * 계정이 없으면 ACCOUNT_NOT_FOUND (삭제만 계정이 없어도 204)
+ */
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/v1/me")
+public class MeController {
+
+    private final AccountStateService accountStateService;
+    private final AccountSavedArticleService accountSavedArticleService;
+    private final AccountReadArticleService accountReadArticleService;
+    private final AccountAlertSettingsService accountAlertSettingsService;
+    private final AccountDeletionService accountDeletionService;
+
+    @GetMapping("/state")
+    public ApiResponse<MeStateResponse> findState(@SignedInFirebaseUser SignedInUser signedInUser) {
+        return ApiResponse.of(accountStateService.findState(signedInUser));
+    }
+
+    @PutMapping("/saved-articles/{articleId:\\d+}")
+    public ApiResponse<SavedArticleResponse> saveArticle(@SignedInFirebaseUser SignedInUser signedInUser,
+                                                         @PathVariable long articleId) {
+        return ApiResponse.of(accountSavedArticleService.saveArticle(signedInUser, articleId));
+    }
+
+    @DeleteMapping("/saved-articles/{articleId:\\d+}")
+    public ResponseEntity<Void> unsaveArticle(@SignedInFirebaseUser SignedInUser signedInUser, @PathVariable long articleId) {
+        accountSavedArticleService.unsaveArticle(signedInUser, articleId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/saved-articles")
+    public ApiResponse<SavedArticleCardListResponse> findSavedArticles(@SignedInFirebaseUser SignedInUser signedInUser) {
+        return ApiResponse.of(accountSavedArticleService.findSavedArticles(signedInUser));
+    }
+
+    @PostMapping("/read-articles")
+    public ResponseEntity<Void> addReadArticles(@SignedInFirebaseUser SignedInUser signedInUser,
+                                                @RequestBody(required = false) ReadArticlesRequest request) {
+        accountReadArticleService.addReadArticles(signedInUser, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/interests")
+    public ApiResponse<InterestsResponse> replaceInterests(@SignedInFirebaseUser SignedInUser signedInUser,
+                                                           @Valid @RequestBody InterestsRequest request) {
+        return ApiResponse.of(accountAlertSettingsService.replaceInterests(signedInUser, request));
+    }
+
+    @PutMapping("/interests/toggle")
+    public ApiResponse<PushDeviceResponse> toggleInterest(@SignedInFirebaseUser SignedInUser signedInUser,
+                                                          @Valid @RequestBody AccountInterestToggleRequest request) {
+        return ApiResponse.of(accountAlertSettingsService.toggleInterest(signedInUser, request));
+    }
+
+    @PutMapping("/digest")
+    public ApiResponse<DigestSettingsResponse> updateDigest(@SignedInFirebaseUser SignedInUser signedInUser,
+                                                            @Valid @RequestBody DigestSettingsRequest request) {
+        return ApiResponse.of(accountAlertSettingsService.updateDigest(signedInUser, request));
+    }
+
+    @DeleteMapping
+    public ResponseEntity<Void> deleteAccount(@SignedInFirebaseUser SignedInUser signedInUser) {
+        accountDeletionService.deleteSignedInAccount(signedInUser);
+        return ResponseEntity.noContent().build();
+    }
+}

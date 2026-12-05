@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('앱 계정 상세', 'accounts', ~{::content})}">
+<body>
+
+<!--/* 앱 계정 1개 (#127): 개수 카드 > 정보 > 이메일 요청 삭제 (사유 필수, 감사 기록) */-->
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader(|계정 ${account.accountId}번|,
+         '이메일로 삭제를 요청받았을 때만 열어요. 내용은 개수만 보여요.')}"></div>
+    <a class="btn btn-ghost btn-sm" th:href="@{/admin/accounts}"><i data-lucide="arrow-left" class="size-4"></i>앱 계정</a>
+  </div>
+
+  <section class="grid grid-cols-2 gap-3 xl:grid-cols-5" aria-label="계정 데이터 개수">
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('저장한 소식', ${account.savedArticleCount} + '개', '', 'bookmark')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('관심 기술', ${account.interestCount} + '개', '', 'tags')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('읽은 소식', ${account.readArticleCount} + '개', '', 'book-open')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('좋아요', ${account.likeCount} + '개', '', 'thumbs-up')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('연결 기기', ${account.linkedPushDeviceCount} + '대', '', 'smartphone')}"></div>
+  </section>
+
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="accountInfoTitle">
+      <div class="card-body gap-3 p-0 py-4">
+        <div class="px-4" id="accountInfoTitle">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader('정보', '시각은 서울 기준이에요')}"></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="table table-sm admin-stack-table">
+            <tbody>
+            <tr><th scope="row">공급자</th><td data-label="공급자" th:text="|${account.provider.label} (마지막 로그인)|">Google</td></tr>
+            <tr><th scope="row">가입</th><td data-label="가입" th:text="${@adminDateTimeFormatter.format(account.createdAt)}">-</td></tr>
+            <tr><th scope="row">마지막 접속</th><td data-label="마지막 접속" th:text="${@adminDateTimeFormatter.format(account.lastSeenAt)}">-</td></tr>
+            <tr><th scope="row">미접속 삭제 예정</th><td data-label="미접속 삭제 예정" th:text="${#temporals.format(account.scheduledDeletionDate, 'yyyy-MM-dd')}">-</td></tr>
+            <tr><th scope="row">Firebase uid</th><td data-label="Firebase uid" class="font-mono text-sm break-all" th:text="${account.firebaseUid}">uid</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card border border-error/40 bg-base-100" aria-labelledby="accountDeleteTitle">
+      <form method="post" class="card-body gap-3" th:action="@{/admin/accounts/{accountId}/delete(accountId=${account.accountId})}"
+            data-confirm-title="계정을 삭제할까요?" data-confirm-label="삭제하기" data-confirm-tone="error"
+            data-confirm-message="저장한 소식, 관심 기술, 읽은 기록, 좋아요를 서버에서 바로 지워요. 되돌릴 수 없어요.">
+        <div id="accountDeleteTitle">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader('계정 삭제',
+               '서버 데이터를 지운 뒤 Firebase uid 를 보여 줘요. Firebase 사용자는 콘솔에서 지워 주세요. 사유는 관리자 기록에 남아요.')}"></div>
+        </div>
+        <label class="flex flex-col gap-1">
+          <span class="text-sm font-medium">사유</span>
+          <input type="text" name="reason" required maxlength="200" class="input w-full" placeholder="예: 이메일 삭제 요청 (받은 날)"/>
+        </label>
+        <div class="card-actions justify-end">
+          <button type="submit" class="btn btn-error"><i data-lucide="trash-2" class="size-4"></i>계정 삭제</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+
+</body>
+</html>
