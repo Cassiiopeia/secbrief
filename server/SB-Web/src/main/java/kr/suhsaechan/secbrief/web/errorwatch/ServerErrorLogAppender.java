@@ -11,6 +11,7 @@ import jakarta.annotation.PreDestroy;
 import java.util.Arrays;
 import kr.suhsaechan.secbrief.application.errorwatch.ServerErrorCounter;
 import kr.suhsaechan.secbrief.application.errorwatch.ServerErrorKind;
+import kr.suhsaechan.secbrief.application.errorwatch.ServerErrorLogSummary;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -61,9 +62,9 @@ public class ServerErrorLogAppender {
                 .map(proxy -> proxy.getStackTraceElement())
                 .filter(element -> element.getClassName().startsWith(OWN_PACKAGE_PREFIX))
                 .findFirst()
-                .map(element -> " @" + toSimpleName(element.getClassName()) + ":" + element.getLineNumber())
-                .orElse("");
-        return toSimpleName(throwable.getClassName()) + location + " | " + event.getMessage();
+                .map(element -> toSimpleName(element.getClassName()) + ":" + element.getLineNumber())
+                .orElse(null);
+        return ServerErrorLogSummary.ofThrowable(toSimpleName(throwable.getClassName()), location, event.getMessage());
     }
 
     private static String toSimpleName(String qualifiedName) {

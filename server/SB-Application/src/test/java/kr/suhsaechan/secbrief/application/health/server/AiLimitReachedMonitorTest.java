@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -49,6 +50,13 @@ class AiLimitReachedMonitorTest {
         usageBoard.publish(new ArticleSummaryDailyUsage(TODAY.minusDays(1), 100, 100, 0, null, NOW, false));
 
         assertThat(findAbnormalTargetKeys()).isEmpty();
+    }
+
+    @Test
+    void alertsOncePerSeoulDay() {
+        // 서울 12-05 12:00 알림 > 같은 날 23:59 는 막고 다음 날 00:00 부터 허용
+        assertThat(monitor.isRenotificationBlocked(NOW, Instant.parse("2026-12-05T14:59:00Z"), Duration.ofMinutes(360))).isTrue();
+        assertThat(monitor.isRenotificationBlocked(NOW, Instant.parse("2026-12-05T15:00:00Z"), Duration.ofMinutes(360))).isFalse();
     }
 
     private List<String> findAbnormalTargetKeys() {
