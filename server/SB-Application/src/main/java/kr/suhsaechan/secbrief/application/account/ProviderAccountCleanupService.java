@@ -43,6 +43,14 @@ public class ProviderAccountCleanupService {
         return isFirebaseUserDeleted;
     }
 
+    /** 정리를 시작도 못 끝낸 계정: 남은 작업을 시도 0번으로 기록 (관리자 다시 시도) */
+    public void recordUnfinished(String firebaseUid) {
+        if (KakaoFirebaseUid.isKakaoUid(firebaseUid)) {
+            recordFailure(firebaseUid, ProviderCleanupTask.KAKAO_UNLINK, 0);
+        }
+        recordFailure(firebaseUid, ProviderCleanupTask.FIREBASE_USER_DELETE, 0);
+    }
+
     /** 관리자 다시 시도: 성공하면 기록 삭제 > 성공했는지 (없는 번호 PROVIDER_CLEANUP_FAILURE_NOT_FOUND) */
     public boolean retry(long failureId) {
         ProviderCleanupFailure failure = providerCleanupFailureRepository.findById(failureId)

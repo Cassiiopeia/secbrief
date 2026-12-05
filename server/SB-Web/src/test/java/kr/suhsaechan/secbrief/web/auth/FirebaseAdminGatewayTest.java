@@ -29,6 +29,17 @@ class FirebaseAdminGatewayTest {
     }
 
     @Test
+    void limitsFirebaseCallTime() throws Exception {
+        FirebaseAdminGateway gateway = new FirebaseAdminGateway(properties(createServiceAccountJson()), KAKAO);
+
+        assertThat(gateway.findOptions()).hasValueSatisfying(options -> {
+            assertThat(options.getConnectTimeout()).isEqualTo(FirebaseAdminGateway.CALL_TIMEOUT_MILLISECONDS);
+            assertThat(options.getReadTimeout()).isEqualTo(FirebaseAdminGateway.CALL_TIMEOUT_MILLISECONDS);
+        });
+        gateway.destroy();
+    }
+
+    @Test
     void staysOffWithoutReadableServiceAccount() {
         assertThat(new FirebaseAdminGateway(properties(""), KAKAO).isConfigured()).isFalse();
         assertThat(new FirebaseAdminGateway(properties("bm90LWpzb24="), KAKAO).isKakaoLoginConfigured()).isFalse();

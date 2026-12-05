@@ -28,6 +28,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class FirebaseAdminGateway implements FirebaseUserRemover, KakaoLoginReadiness, DisposableBean {
 
+    // Firebase 호출 연결·읽기 상한 (10초)
+    static final int CALL_TIMEOUT_MILLISECONDS = 10_000;
+
     private final Optional<FirebaseApp> firebaseApp;
     private final KakaoAuthProperties kakaoAuthProperties;
 
@@ -69,6 +72,11 @@ public class FirebaseAdminGateway implements FirebaseUserRemover, KakaoLoginRead
         }
     }
 
+    /** 만든 앱의 설정 (서비스 계정 없으면 빈 값) */
+    Optional<FirebaseOptions> findOptions() {
+        return firebaseApp.map(FirebaseApp::getOptions);
+    }
+
     @Override
     public void destroy() {
         firebaseApp.ifPresent(FirebaseApp::delete);
@@ -89,6 +97,8 @@ public class FirebaseAdminGateway implements FirebaseUserRemover, KakaoLoginRead
             FirebaseOptions options = FirebaseOptions.builder()
                     .setCredentials(GoogleCredentials.fromStream(new ByteArrayInputStream(serviceAccountJson)))
                     .setProjectId(properties.projectId())
+                    .setConnectTimeout(CALL_TIMEOUT_MILLISECONDS)
+                    .setReadTimeout(CALL_TIMEOUT_MILLISECONDS)
                     .build();
             return Optional.of(FirebaseApp.initializeApp(options, "secbrief-auth-" + UUID.randomUUID()));
         } catch (IOException | IllegalArgumentException exception) {

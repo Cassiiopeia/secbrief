@@ -259,7 +259,11 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 
 설계: [docs/superpowers/specs/2026-12-01-login-and-personal-features-design.md](../docs/superpowers/specs/2026-12-01-login-and-personal-features-design.md)
 
-- 로그인은 Firebase ID 토큰 하나(`Authorization: Bearer`, `@SignedInFirebaseUser`)예요. 공급자는 Apple·Google·카카오 3개이고, 카카오는 `POST /api/v1/auth/kakao/firebase-token {idToken, rawNonce}` 로 카카오 ID 토큰을 Firebase 커스텀 토큰(uid `kakao:<회원번호>`, claim `provider=KAKAO`)으로 바꿔요. 이름·이메일은 저장하지 않아요.
+- 로그인은 Firebase ID 토큰 하나(`Authorization: Bearer`, `@SignedInFirebaseUser`)예요. 공급자는 Apple·Google·카카오 3개이고, 카카오는 `POST /api/v1/auth/kakao/nonce`(1회용 nonce, 10분) > 앱 카카오 로그인(`nonce`) > `POST /api/v1/auth/kakao/firebase-token {idToken, rawNonce}` 로 카카오 ID 토큰을 Firebase 커스텀 토큰(uid `kakao:<회원번호>`, claim `provider=KAKAO`)으로 바꿔요. 이름·이메일은 저장하지 않아요.
+- nonce 와 교환한 ID 토큰은 한 번만 써요(`kakao_sign_in_nonce`, `kakao_used_id_token`, SHA-256 만 저장). 카카오 로그인 API 는 접속 주소당 1분 20번(nonce·교환 합산), 좋아요는 계정당 1분 20번, 둘 다 서버 전체 600번이고 주소·계정 상한에 걸린 요청은 전체에 세지 않아요.
+- 접속 주소는 `server.forward-headers-strategy: native` 로 읽어요(DSM > Traefik 내부 대역 프록시 기준). 컨트롤러에서 `X-Forwarded-For` 를 직접 읽지 않아요.
+- 푸시 기기: 로그인(`/auth/sign-in`)은 다른 계정에 연결된 기기를 가져오지 않아요. 계정이 옮겨지는 길은 로그인 토큰을 단 기기 등록(`PUT /api/v1/push-devices`)뿐이에요.
+- 장기 미사용(2년) 삭제는 500건씩 지우고 DB advisory lock 으로 서버 1대만 돌아요. 정리 30일 전 구간에 앱을 열면 계정이 유지되고 `GET /me/state` 가 `cancelledDeletionOn`(취소된 정리 예정일)을 1번 줘요.
 - 좋아요는 로그인 필수예요. 계정 기능 전체는 설정 `ACCOUNT_FEATURES_ENABLED`(기본 꺼짐), 카카오는 `AUTH_KAKAO_ENABLED` 로 앱에서 숨겨요.
 - 운영 설정(`application-prod.yml`)에만 두는 값: `secbrief.auth.kakao.native-app-key`, `secbrief.auth.firebase.service-account-json`(base64). 없으면 카카오 로그인이 보이지 않고 Firebase 사용자 삭제가 실패 목록에 남아요. 서버는 정상 기동해요.
 - 계정 삭제: DB 삭제 커밋 뒤 Firebase 사용자를 지워요(3번 시도). 실패는 `provider_cleanup_failure` 에 남고 `/admin/accounts` 에서 다시 시도해요. 카카오 연결 끊기 호출은 아직 없고(#273 어드민 키 교체 뒤) 대기 항목 `KAKAO_UNLINK` 로만 남아요.

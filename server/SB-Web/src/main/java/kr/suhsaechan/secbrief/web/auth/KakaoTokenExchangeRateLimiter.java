@@ -8,13 +8,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * 카카오 토큰 교환 속도 제한 2개: 접속 주소당 1분 30번, 서버 전체 1분 600번 > AUTH_RATE_LIMITED (429)
+ * 카카오 로그인 API(nonce 발급·토큰 교환 합산) 속도 제한 2개: 접속 주소당 1분 20번, 서버 전체 1분 600번 > AUTH_RATE_LIMITED (429)
  */
 @Slf4j
 @Component
 public class KakaoTokenExchangeRateLimiter {
 
-    static final int PER_CLIENT_MINUTE_LIMIT = 30;
+    static final int PER_CLIENT_MINUTE_LIMIT = 20;
     static final int GLOBAL_MINUTE_LIMIT = 600;
 
     private final MinuteWindowRateLimit rateLimit;

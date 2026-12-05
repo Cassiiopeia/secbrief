@@ -6,14 +6,14 @@ import kr.suhsaechan.secbrief.member.dto.DigestSettingsResponse;
 import kr.suhsaechan.secbrief.member.dto.InterestsResponse;
 
 /**
- * GET /api/v1/me/state: 계정 상태 + 장기 미사용 삭제 예정일 (안내할 때 1번만, 아니면 null)
+ * GET /api/v1/me/state: 계정 상태 + 이번 방문으로 취소된 장기 미사용 정리 예정일 (정리 30일 전 구간에 연 경우 1번만, 아니면 null)
  */
 public record MeStateResponse(InterestsResponse interests, DigestSettingsResponse digest,
                               List<SavedArticleResponse> savedArticles, List<Long> readArticleIds,
-                              LocalDate deletionScheduledOn) {
+                              LocalDate cancelledDeletionOn) {
 
-    public static MeStateResponse of(AccountStateResponse state, LocalDate deletionScheduledOn) {
+    public static MeStateResponse of(AccountStateResponse state, LocalDate cancelledDeletionOn) {
         return new MeStateResponse(state.interests(), state.digest(), state.savedArticles(), state.readArticleIds(),
-                deletionScheduledOn);
+                cancelledDeletionOn);
     }
 }

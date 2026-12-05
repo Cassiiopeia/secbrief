@@ -85,7 +85,8 @@
 Apple·Google (v1 그대로):
   앱: 공급자 로그인 > Firebase signInWithCredential > Firebase ID 토큰
 카카오 (새 경로):
-  앱: 카카오 SDK login({ nonce: rawNonce }) > 카카오 ID 토큰
+  앱 > 서버: POST /api/v1/auth/kakao/nonce > { nonce, expiresInSeconds } (1회용, 10분)
+  앱: 카카오 SDK login({ nonce: rawNonce = 서버 nonce }) > 카카오 ID 토큰
   앱 > 서버: POST /api/v1/auth/kakao/firebase-token { idToken, rawNonce }
   서버: 카카오 공개키로 검증 > uid "kakao:<회원번호>" 로 Firebase 커스텀 토큰 발급 (claims {"provider":"KAKAO"})
   앱: Firebase signInWithCustomToken(customToken) > Firebase ID 토큰
@@ -105,13 +106,13 @@ Apple·Google (v1 그대로):
 | `iss` | `https://kauth.kakao.com` (고정) |
 | `aud` | **네이티브 앱 키** (카카오 문서: "Kakao SDK를 사용한 카카오 로그인의 경우, 해당 SDK 초기화 시 사용된 앱 키") |
 | `alg` | RS256, `kid` 로 키 고르기, 모르는 `kid` 면 1번 다시 받기 |
-| nonce | 토큰 `nonce` = 앱이 보낸 rawNonce (카카오는 받은 값을 그대로 넣음, 구현 때 실기기로 확인) |
+| nonce | 토큰 `nonce` = 서버가 발급한 rawNonce (카카오는 받은 값을 그대로 넣음, 구현 때 실기기로 확인). 교환 때 소비, 교환한 토큰 해시도 다시 받지 않음 |
 | `exp`·`iat` | 미래·과거 (시계 오차 60초) |
 | `sub` | 카카오 회원번호 (숫자 문자열) |
 
 - 구현: `spring-security-oauth2-jose` `NimbusJwtDecoder.withJwkSetUri(...)` (v1 S7 에서 이미 넣음) + 카카오 validator.
 - 실패: 401 `AUTH_PROVIDER_TOKEN_INVALID`, 서버 로그 `[auth kakao] rejected 401 : reason=AUD_MISMATCH` (토큰·회원번호 원문 없음).
-- 속도 제한: IP·전체 기준 1분 30·600번 (v1 `ArticleLikeRateLimiter` 방식) > 429 `AUTH_RATE_LIMITED`.
+- 속도 제한: 접속 주소·전체 기준 1분 20·600번 (nonce·교환 합산, 주소 상한에 걸린 요청은 전체에 안 셈) > 429 `AUTH_RATE_LIMITED`. 접속 주소는 내부 대역 프록시 기준(`forward-headers-strategy: native`).
 
 ### 5.3 Firebase 커스텀 토큰 · 서비스 계정
 
@@ -245,6 +246,7 @@ alter table account add column is_followed_story_alert_enabled boolean not null 
 | API | 인증 | 요청 | 응답 |
 |---|---|---|---|
 | `GET /api/v1/auth/providers?platform=` | 없음 | - | `{"providers":["KAKAO","APPLE","GOOGLE"],"isAccountFeatureEnabled":true}` 표시 순서. 서비스 계정·카카오 키 없거나 `authKakaoEnabled=0` 이면 KAKAO 빠짐 |
+| **`POST /api/v1/auth/kakao/nonce`** | 없음 | - | `{"nonce":"…","expiresInSeconds":600}` |
 | **`POST /api/v1/auth/kakao/firebase-token`** | 없음 | `{"idToken":"…","rawNonce":"…"}` | `{"customToken":"…"}` |
 | `POST /api/v1/auth/sign-in` | Firebase ID 토큰 | v1 에서 `deviceState` 를 **선택**으로 | v1 + `account.provider` 에 `KAKAO`, `account.isDeviceStateMergeAnswered` |
 | `POST /api/v1/me/device-state-merge` | 필수 | v1 `deviceState` | v1 `mergedState` |

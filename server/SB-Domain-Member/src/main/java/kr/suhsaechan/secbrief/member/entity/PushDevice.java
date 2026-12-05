@@ -189,6 +189,16 @@ public class PushDevice extends BaseEntity {
         this.interests.remove(interest);
     }
 
+    /** 로그인으로 연결할 수 있는지: 연결이 없거나 이미 그 계정 */
+    public boolean isLinkableTo(long candidateAccountId) {
+        return accountId == null || accountId == candidateAccountId;
+    }
+
+    /** 이 계정에 연결된 기기인지 */
+    public boolean isLinkedTo(long candidateAccountId) {
+        return accountId != null && accountId == candidateAccountId;
+    }
+
     /** 계정 연결 (로그인, #127) */
     public void linkAccount(long accountId) {
         this.accountId = accountId;

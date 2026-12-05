@@ -67,6 +67,18 @@ create table provider_cleanup_failure (
     unique (firebase_uid, task)
 );
 
+-- 카카오 로그인 1회용 nonce (SHA-256, 교환 때 삭제, 만료분은 다음 발급 때 정리)
+create table kakao_sign_in_nonce (
+    nonce_hash  char(64)    primary key,
+    expires_at  timestamptz not null
+);
+
+-- 이미 교환한 카카오 ID 토큰 (SHA-256, 다시 쓰기 차단)
+create table kakao_used_id_token (
+    token_hash  char(64)    primary key,
+    expires_at  timestamptz not null
+);
+
 -- 로그인한 기기: 알림 판정이 계정 관심 기술·받는 방식을 읽음 (계정 삭제 때 연결만 끊김)
 alter table push_device add column account_id bigint references account (id) on delete set null;
 create index ix_push_device_account on push_device (account_id) where account_id is not null;

@@ -44,7 +44,7 @@ public class AccountAlertSettingsService {
 
     /**
      * 관심 기술 1개 켜고 끄기: 켤 때 카탈로그에 없으면 INTEREST_TAG_NOT_FOUND, 끌 때는 없는 code 도 받음
-     * 응답의 알림 종류·방해 금지 시간은 pushToken 기기 값 (없으면 빈 목록·기본값)
+     * 응답의 알림 종류·방해 금지 시간은 pushToken 기기 값 (내 계정에 연결된 기기만, 아니면 빈 목록·기본값)
      */
     @Transactional
     public PushDeviceResponse toggleInterest(SignedInUser signedInUser, AccountInterestToggleRequest request) {
@@ -55,7 +55,8 @@ public class AccountAlertSettingsService {
         Account account = signedInAccountFinder.requireAccount(signedInUser);
         account.toggleInterest(request.kind(), request.code(), isSubscribed);
         Optional<PushDevice> pushDevice = request.pushToken() == null ? Optional.empty()
-                : pushDeviceRepository.findByPushToken(request.pushToken());
+                : pushDeviceRepository.findByPushToken(request.pushToken())
+                        .filter(device -> device.isLinkedTo(account.getId()));
         return new PushDeviceResponse(
                 pushDevice.map(device -> device.getEnabledAlertCategories().stream().sorted().toList()).orElse(List.of()),
                 QuietHoursResponse.from(pushDevice.map(PushDevice::getQuietHours).orElseGet(QuietHours::disabledByDefault)),

@@ -22,12 +22,18 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.sql.Connection;
+import java.sql.Statement;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
+import javax.sql.DataSource;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
@@ -40,6 +46,7 @@ import kr.suhsaechan.secbrief.common.audit.AdminAuditLogRepository;
 import kr.suhsaechan.secbrief.common.config.ConfigKey;
 import kr.suhsaechan.secbrief.common.config.SystemConfigService;
 import kr.suhsaechan.secbrief.member.account.AccountRepository;
+import kr.suhsaechan.secbrief.member.account.KakaoSignInNonceRepository;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.PushPlatform;
 import kr.suhsaechan.secbrief.member.entity.PushDevice;
@@ -111,6 +118,13 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
     private ApiUsageFlushService apiUsageFlushService;
     @Autowired
     private AdminAuditLogRepository adminAuditLogRepository;
+
+    @Autowired
+    private KakaoSignInNonceRepository kakaoSignInNonceRepository;
+    @Autowired
+    private DataSource dataSource;
+
+    private static final String KAKAO_EXCHANGE_PATH = "/api/v1/auth/kakao/firebase-token";
 
     private Article firstArticle;
     private Article secondArticle;
@@ -200,9 +214,9 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         withToken(put("/api/v1/articles/999999999/like"), uid, "google.com").andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.errorCode").value("ARTICLE_NOT_FOUND"));
 
-        // 계정당 1분 30번
+        // 계정당 1분 20번
         String limitedUid = signInNewAccount();
-        for (int pressCount = 0; pressCount < 30; pressCount++) {
+        for (int pressCount = 0; pressCount < 20; pressCount++) {
             withToken(put(likePath), limitedUid, "google.com").andExpect(status().isOk());
         }
         withToken(put(likePath), limitedUid, "google.com").andExpect(status().isTooManyRequests())
@@ -232,29 +246,91 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
     }
 
     @Test
-    void exchangesKakaoIdTokenForCustomTokenAndLimitsRate() throws Exception {
-        String body = "{\"idToken\":\"" + KakaoTestTokens.createToken("12345", Instant.now(), claims -> claims)
-                + "\",\"rawNonce\":\"" + KakaoTestTokens.NONCE + "\"}";
-        String path = "/api/v1/auth/kakao/firebase-token";
-        postJson(path, body).andExpect(status().isServiceUnavailable())
+    void exchangesKakaoIdTokenOnceWithServerIssuedNonce() throws Exception {
+        String noncePath = "/api/v1/auth/kakao/nonce";
+        mockMvc.perform(post(noncePath)).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.errorCode").value("AUTH_PROVIDER_DISABLED"));
-
         when(firebaseAdminGateway.isKakaoLoginConfigured()).thenReturn(true);
         when(firebaseAdminGateway.createKakaoCustomToken("12345")).thenReturn("firebase-custom-token");
-        JsonNode exchanged = readData(postJson(path, body));
+
+        JsonNode issued = readData(mockMvc.perform(post(noncePath)));
+        ContractShapes.assertSameShape(issued, readContract("auth-kakao-nonce.json"));
+        String nonce = issued.path("nonce").asText();
+        String body = kakaoExchangeBody(nonce);
+        JsonNode exchanged = readData(postJson(KAKAO_EXCHANGE_PATH, body));
         ContractShapes.assertSameShape(exchanged, readContract("auth-kakao-firebase-token.json"));
         assertThat(exchanged.path("customToken").asText()).isEqualTo("firebase-custom-token");
-        postJson(path, "{\"idToken\":\"nope\",\"rawNonce\":\"x\"}").andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.errorCode").value("AUTH_PROVIDER_TOKEN_INVALID"));
 
-        // 접속 주소당 1분 30번 (프록시가 넣은 주소 기준)
-        for (int requestCount = 0; requestCount < 30; requestCount++) {
-            mockMvc.perform(post(path).header("X-Forwarded-For", "203.0.113.7, 10.0.0.1")
-                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
+        // 같은 토큰 다시: nonce 소비됨
+        expectKakaoTokenRejected(body);
+        // nonce 가 되살아나도 교환한 토큰은 거부
+        kakaoSignInNonceRepository.save(toSha256(nonce), Instant.now().plusSeconds(60));
+        expectKakaoTokenRejected(body);
+        // 서버가 발급하지 않은 nonce, 만료된 nonce
+        expectKakaoTokenRejected(kakaoExchangeBody("app-made-nonce"));
+        String expiredNonce = readData(mockMvc.perform(post(noncePath))).path("nonce").asText();
+        jdbcTemplate.update("update kakao_sign_in_nonce set expires_at = now() - interval '1 second'");
+        expectKakaoTokenRejected(kakaoExchangeBody(expiredNonce));
+        expectKakaoTokenRejected("{\"idToken\":\"nope\",\"rawNonce\":\"x\"}");
+    }
+
+    @Test
+    void doesNotTakeOverPushDeviceLinkedToAnotherAccount() throws Exception {
+        String ownerUid = signInNewAccount();
+        long ownerId = accountRepository.findByFirebaseUid(ownerUid).orElseThrow().getId();
+        String pushToken = "ExponentPushToken[owned-" + UUID.randomUUID() + "]";
+        PushDevice ownedDevice = PushDevice.create(pushToken, PushPlatform.IOS, EnumSet.of(AlertCategory.KEV));
+        ownedDevice.linkAccount(ownerId);
+        pushDeviceRepository.save(ownedDevice);
+
+        // 다른 계정이 토큰만 알고 로그인: 연결 그대로
+        String otherUid = "uid-" + UUID.randomUUID();
+        withToken(post("/api/v1/auth/sign-in").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"platform\":\"IOS\",\"pushToken\":\"" + pushToken + "\"}"), otherUid, "google.com")
+                .andExpect(status().isOk());
+        assertThat(pushDeviceRepository.findByPushToken(pushToken).orElseThrow().getAccountId()).isEqualTo(ownerId);
+
+        // 단건 켜기 응답에 남의 기기 설정이 담기지 않음
+        String toggle = "{\"kind\":\"FIELD\",\"code\":\"network\",\"isSubscribed\":true,\"pushToken\":\"" + pushToken + "\"}";
+        withToken(put("/api/v1/me/interests/toggle").contentType(MediaType.APPLICATION_JSON).content(toggle), otherUid, "google.com")
+                .andExpect(jsonPath("$.data.enabledAlertCategories").isEmpty());
+        withToken(put("/api/v1/me/interests/toggle").contentType(MediaType.APPLICATION_JSON).content(toggle), ownerUid, "google.com")
+                .andExpect(jsonPath("$.data.enabledAlertCategories[0]").value("KEV"));
+
+        // 기기 자신의 등록 요청(로그인 토큰 포함)은 계정을 옮김
+        withToken(put("/api/v1/push-devices").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pushToken\":\"" + pushToken + "\",\"platform\":\"IOS\",\"enabledAlertCategories\":[\"KEV\"]}"),
+                otherUid, "google.com").andExpect(status().isOk());
+        assertThat(pushDeviceRepository.findByPushToken(pushToken).orElseThrow().getAccountId())
+                .isEqualTo(accountRepository.findByFirebaseUid(otherUid).orElseThrow().getId());
+    }
+
+    @Test
+    void deletesInactiveAccountsInBatches() {
+        // 한 묶음(500)보다 1개 많게
+        jdbcTemplate.update("""
+                insert into account (firebase_uid, provider, last_seen_at)
+                select 'bulk-' || n, 'GOOGLE', now() - interval '3 years' from generate_series(1, 501) as n
+                """);
+
+        assertThat(accountDeletionService.deleteInactiveAccounts()).isEqualTo(501);
+
+        assertThat(accountRepository.count()).isZero();
+    }
+
+    @Test
+    void skipsInactiveDeletionWhileAnotherServerHoldsTheLock() throws Exception {
+        String uid = signInNewAccount();
+        jdbcTemplate.update("update account set last_seen_at = now() - interval '3 years' where firebase_uid = ?", uid);
+        try (Connection otherServer = dataSource.getConnection()) {
+            otherServer.setAutoCommit(false);
+            try (Statement statement = otherServer.createStatement()) {
+                statement.execute("select pg_advisory_xact_lock(127000001)");
+            }
+            assertThat(accountDeletionService.deleteInactiveAccounts()).isZero();
+            otherServer.rollback();
         }
-        mockMvc.perform(post(path).header("X-Forwarded-For", "203.0.113.7")
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.errorCode").value("AUTH_RATE_LIMITED"));
+        assertThat(accountDeletionService.deleteInactiveAccounts()).isEqualTo(1);
     }
 
     @Test
@@ -386,14 +462,17 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
 
         JsonNode state = readData(withToken(get("/api/v1/me/state"), uid, "google.com"));
         assertThat(state.path("readArticleIds").get(0).asLong()).isEqualTo(secondArticle.getId());
-        assertThat(state.path("deletionScheduledOn").isNull()).isTrue();
+        assertThat(state.path("cancelledDeletionOn").isNull()).isTrue();
 
-        // 23개월 넘게 안 쓴 계정: 삭제 예정일 1번 안내 (계약 예시와 같은 모양)
+        // 23개월 넘게 안 쓴 계정: 이번 방문으로 취소된 정리 예정일(이전 접속 + 2년) 1번 안내, 마지막 접속은 갱신
         jdbcTemplate.update("update account set last_seen_at = now() - interval '2 years' + interval '10 days' where id = ?", accountId);
         JsonNode noticeState = readData(withToken(get("/api/v1/me/state"), uid, "google.com"));
         ContractShapes.assertSameShape(noticeState, readContract("me-state.json"));
-        assertThat(noticeState.path("deletionScheduledOn").asText()).matches("\\d{4}-\\d{2}-\\d{2}");
-        assertThat(readData(withToken(get("/api/v1/me/state"), uid, "google.com")).path("deletionScheduledOn").isNull()).isTrue();
+        assertThat(noticeState.path("cancelledDeletionOn").asText())
+                .isEqualTo(LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).plusDays(10).toString());
+        assertThat(jdbcTemplate.queryForObject("select last_seen_at > now() - interval '1 minute' from account where id = ?",
+                Boolean.class, accountId)).isTrue();
+        assertThat(readData(withToken(get("/api/v1/me/state"), uid, "google.com")).path("cancelledDeletionOn").isNull()).isTrue();
     }
 
     @Test
@@ -545,6 +624,20 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
             assertThat(auditLog.getAction()).isEqualTo(AdminAuditAction.ACCOUNT_DELETE);
             assertThat(auditLog.getTargetId()).isEqualTo(String.valueOf(accountId));
         });
+    }
+
+    private static String kakaoExchangeBody(String nonce) {
+        return "{\"idToken\":\"" + KakaoTestTokens.createToken("12345", Instant.now(), claims -> claims.claim("nonce", nonce))
+                + "\",\"rawNonce\":\"" + nonce + "\"}";
+    }
+
+    private void expectKakaoTokenRejected(String body) throws Exception {
+        postJson(KAKAO_EXCHANGE_PATH, body).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("AUTH_PROVIDER_TOKEN_INVALID"));
+    }
+
+    private static String toSha256(String value) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
     }
 
     private String signInNewAccount() throws Exception {

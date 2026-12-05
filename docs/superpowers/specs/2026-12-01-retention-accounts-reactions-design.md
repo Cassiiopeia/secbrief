@@ -179,7 +179,7 @@
 - **Android 에서 Apple 계정을 지울 때는 Apple 토큰 철회를 앱에서 할 수 없다** (RNFirebase 27 `revokeToken` 은 Android 에서 동작하지 않음: 네이티브 코드 "Revocation is not implemented on Android"). 결과 화면에 "Apple ID 설정 > Apple로 로그인에서 시큐브리프 연결을 끊을 수 있어요" 한 줄을 더한다. iOS 앱(심사 대상)에서는 철회한다.
 - 관리자 삭제(이메일 요청): `/admin/accounts` 에서 계정 번호로 삭제 > 서버 데이터 삭제 + 감사 기록 + 화면에 Firebase uid 를 보여 주고 "Firebase 콘솔에서 이 uid 를 지워 주세요" 안내 (Admin SDK 없음).
 - `site/delete-data.html` 을 계정 기준으로 고친다 (앱 안 삭제 경로 + 이메일 요청).
-- 장기 미사용: 매일 1번, `last_seen_at` 2년 지난 계정 삭제. 23개월 지난 계정이 앱을 열면 `GET /api/v1/me/state` 응답 `deletionScheduledOn` 으로 안내 1번.
+- 장기 미사용: 매일 1번, `last_seen_at` 2년 지난 계정 삭제. 23개월 지난 계정이 앱을 열면 계정은 유지하고, `GET /api/v1/me/state` 응답 `cancelledDeletionOn`(이번 방문으로 취소된 정리 예정일)으로 안내 1번.
 
 ## 6. 서버 <-> 앱 API 계약 (확정)
 
@@ -210,7 +210,7 @@
 | `POST /api/v1/articles/likes/state` | `{"installationId":"<uuid>","articleIds":[12,15]}` (≤50) | `{"likedArticleIds":[12]}` |
 
 - 주인: 토큰이 있으면 계정, 없으면 `SHA-256(installationId)` (#149 와 같은 해시, `FeedbackSubmissionPolicy` 의 해시를 공통으로 뺌).
-- 속도 제한: 주인당 1분 30번, 서버 전체 1분 600번 > 429 `REACTION_RATE_LIMITED`. 없는 기사 404 `ARTICLE_NOT_FOUND`(기존).
+- 속도 제한: 주인당 1분 20번, 서버 전체 1분 600번 > 429 `REACTION_RATE_LIMITED`. 없는 기사 404 `ARTICLE_NOT_FOUND`(기존).
 
 ### 6.3 로그인 · 계정 (인증 필수)
 
@@ -246,7 +246,7 @@
 |---|---|---|
 | `GET /api/v1/auth/providers?platform=ANDROID` (인증 없음) | - | `{"providers":["GOOGLE"]}` (§3.6, 표시 순서) |
 | `POST /api/v1/auth/sign-out` | `{"pushToken":"... 또는 null"}` | 204 (기기 연결 끊고 계정 값을 기기 행에 복사) |
-| `GET /api/v1/me/state` | - | `mergedState` 와 같은 모양 + `"deletionScheduledOn": null 또는 "2027-01-01"`. 부를 때 `last_seen_at` 갱신 |
+| `GET /api/v1/me/state` | - | `mergedState` 와 같은 모양 + `"cancelledDeletionOn": null 또는 "2027-01-01"`. 부를 때 `last_seen_at` 갱신 |
 | `PUT /api/v1/me/saved-articles/{articleId}` | - | `{"articleId":12,"savedAt":"..."}` (이미 있으면 같은 응답). 300개면 409 `SAVED_ARTICLE_LIMIT_EXCEEDED` |
 | `DELETE /api/v1/me/saved-articles/{articleId}` | - | 204 |
 | `GET /api/v1/me/saved-articles` | - | `{"articles":[{ "savedAt":"...", "article":{목록 카드 모양} }]}` 최신 저장순, 최대 300 (지워진 기사는 빠짐) |

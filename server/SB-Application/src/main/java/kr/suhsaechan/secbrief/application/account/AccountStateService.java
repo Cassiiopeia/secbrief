@@ -10,7 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 계정 상태 조회 (앱 시작·앞으로 올 때): 삭제 예정 안내 판정(이전 마지막 접속 기준, 1번) > 마지막 접속 갱신 > 상태
+ * 계정 상태 조회 (앱 시작·앞으로 올 때): 정리 예정 안내 판정(이전 마지막 접속 기준, 1번) > 마지막 접속 갱신 > 상태
+ * 앱을 열면 계정 유지 > 응답 날짜는 "이번 방문으로 취소된 정리 예정일" (cancelledDeletionOn)
  */
 @Service
 @RequiredArgsConstructor

@@ -44,6 +44,8 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # 접속 주소: 내부 대역 프록시(DSM > Traefik)가 붙인 X-Forwarded-For 를 오른쪽부터 읽음 > 요청자가 앞에 넣은 값은 무시
+  forward-headers-strategy: native
   # 응답 gzip (#134): JSON·HTML·글만, 이미지(JPEG)는 이미 압축이라 제외. 앞단 DSM nginx·Traefik 은 압축하지 않음 (Content-Encoding 있는 응답은 그대로 전달)
   compression:
     enabled: true
