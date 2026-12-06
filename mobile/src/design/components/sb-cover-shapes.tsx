@@ -13,7 +13,7 @@ export const COVER_VIEW_BOX = '0 0 160 100';
 const VIEW_WIDTH = 160;
 const VIEW_HEIGHT = 100;
 
-const Backdrop = ({ color }: { color: string }) => <Rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill={color} />;
+export const Backdrop = ({ color }: { color: string }) => <Rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill={color} />;
 
 // 과녁: 점 격자 12 x 5, 바깥 옅은 고리 반지름·불투명도
 const DOT_COLUMN_COUNT = 12;

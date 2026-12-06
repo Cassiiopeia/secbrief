@@ -7,7 +7,7 @@ import * as path from 'path';
 const COVER_FOLDER = path.join(__dirname, '../../assets/topic-covers');
 const SOURCES_FILE = path.join(__dirname, '../../src/design/components/sb-topic-cover-sources.ts');
 const SOURCE_ROOT = path.join(__dirname, '../../src');
-// 커버 한 장 최대 크기 (60KB: 27장 합쳐 1.6MB 안쪽)
+// 커버 한 장 최대 크기 (60KB: 45장 합쳐 2.7MB 안쪽)
 const MAXIMUM_COVER_BYTES = 60 * 1024;
 // 커버 한 장 픽셀 크기 (2:1, 큰 카드 그림 자리 3배 안팎)
 const COVER_WIDTH_PIXELS = 960;
@@ -15,6 +15,8 @@ const COVER_HEIGHT_PIXELS = 480;
 // 주제 하나당 장 수 범위 (이웃 기사끼리 같은 그림이 겹치지 않게)
 const MINIMUM_VARIANTS_PER_TOPIC = 2;
 const MAXIMUM_VARIANTS_PER_TOPIC = 3;
+// 주제 수 (기존 9개 + 신규 6개, #318)
+const TOPIC_COUNT = 15;
 
 const sourcesFileText = fs.readFileSync(SOURCES_FILE, 'utf-8');
 const requiredFileNames = [...sourcesFileText.matchAll(/require\('@\/assets\/topic-covers\/([^']+)'\)/g)].map((match) => match[1]);
@@ -31,7 +33,7 @@ describe('주제 커버 자산', () => {
 
   test('주제마다 2~3장이고 같은 그림을 두 번 적지 않는다', () => {
     const topicBlocks = [...sourcesFileText.matchAll(/^ {2}(\w+): \[([\s\S]*?)\],$/gm)];
-    expect(topicBlocks).toHaveLength(9);
+    expect(topicBlocks).toHaveLength(TOPIC_COUNT);
     for (const [, , blockText] of topicBlocks) {
       const fileCount = [...blockText.matchAll(/require\(/g)].length;
       expect(fileCount).toBeGreaterThanOrEqual(MINIMUM_VARIANTS_PER_TOPIC);
