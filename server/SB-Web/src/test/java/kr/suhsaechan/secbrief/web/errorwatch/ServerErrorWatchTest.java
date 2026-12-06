@@ -29,6 +29,7 @@ import kr.suhsaechan.secbrief.application.health.server.CollectAllFailingMonitor
 import kr.suhsaechan.secbrief.application.health.server.ScheduledTaskFailureMonitor;
 import kr.suhsaechan.secbrief.application.health.server.ServerErrorSurgeMonitor;
 import kr.suhsaechan.secbrief.web.support.PostgresContainerTestSupport;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -71,6 +72,13 @@ class ServerErrorWatchTest extends PostgresContainerTestSupport {
     private JdbcTemplate jdbcTemplate;
     @Autowired
     private Clock clock;
+
+    // 이상 기록·검토 대상 정리 (다른 시험의 review_item 전체 삭제가 외래키에 걸리지 않게)
+    @AfterEach
+    void clearHealthIncidents() {
+        jdbcTemplate.update("delete from health_incident");
+        jdbcTemplate.update("delete from review_item where kind_code = 'OPERATION_HEALTH'");
+    }
 
     @Test
     void errorLogsAreSavedWithoutArgumentValuesAndJudged() {

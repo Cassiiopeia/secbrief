@@ -16,6 +16,11 @@ public record AdminHealthIncidentRow(long id, String monitorCode, String monitor
         return severity == HealthSeverity.CRITICAL;
     }
 
+    /** 참고 등급 (조용함 등, 확인할 일 없이 표시만) */
+    public boolean isNotice() {
+        return severity == HealthSeverity.NOTICE;
+    }
+
     public boolean isActive() {
         return resolvedAt == null;
     }

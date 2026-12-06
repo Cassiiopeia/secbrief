@@ -76,7 +76,7 @@
               <div class="flex flex-col items-end gap-1 sm:items-start">
                 <th:block th:if="${activeAlerts != null}" th:each="activeAlert : ${activeAlerts}">
                   <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${activeAlert.isReviewPending()} ? 'error' : 'ghost',
-                       |${activeAlert.monitorLabel} · ${activeAlert.reviewStatusLabel}|)}"></span>
+                       |${activeAlert.monitorLabel} · ${activeAlert.isNotice() ? '조용함(참고)' : activeAlert.reviewStatusLabel}|)}"></span>
                 </th:block>
                 <th:block th:if="${activeAlerts == null and sourceRow.isEnabled()}">
                   <span th:replace="~{admin/fragments/admin-ui :: toneBadge('success', '이상 없음')}"></span>
