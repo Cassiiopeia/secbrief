@@ -1,7 +1,6 @@
 # 05. 채널 계획과 2주 일정
 
-> 기준: iOS App Store 출시(0.9.1), Android 비공개 테스트 > 프로덕션 신청 12-10 전후 (비공개 테스트 테스터 모집·관리는 오너가 직접 해서 이 일정에서 뺐어요).
-> 프로덕션 신청 후 Google 검토 기간은 `[확인 필요]`라 "Play 출시일"은 승인 날(D)로 두고 상대 일정으로 적었어요.
+> iOS는 App Store에서 설치할 수 있어요. Android 일정의 D는 한국 Play 스토어에서 일반 사용자 설치가 열렸음을 확인한 날이에요.
 > 게시는 모두 오너 계정으로. 이 일정의 "게시"는 오너 승인 후 오너가 올리는 것을 뜻해요.
 
 ## 채널 우선순위
@@ -18,22 +17,20 @@
 | 8 | 보안 실무자·CPO·학생 커뮤니티 | 대상별 | 대상별 | 핵심 사용자 | 03 §9 |
 | 9 | Reddit | 영어권 | 담백형 | 선택 (한국어 전용이라 낮음) | 03 §8 |
 
-## 2주 일정 (12-02 ~ 12-15)
+## 출시 전과 첫 2주
 
 | 날짜 | 단계 | 할 일 | 채널 | 자산 |
 |---|---|---|---|---|
-| 12-04 (금) | 사전 | iOS 출시 알림 겸 첫 소개 (iOS 링크만) | X/Threads | `sq-launch.png` |
-| 12-08 (화) | 주간 | **주간 KEV 카드 1회차** (지난주 실측) | X/Threads, LinkedIn | `weekly-kev-*.png` |
-| 12-09 (수) | 사전 | 데모 영상 완성 (06 대본) | - | 영상 |
-| 12-10 (목) | 신청 | Play 프로덕션 신청 (오너/총괄 세션), Play 등록정보 새 문구 적용 | Play Console | 02-aso |
-| D (승인일) | 출시 | Android 출시 공지: LinkedIn 본글 + X/Threads 3연글 | LinkedIn, X/Threads | `sq-exploited.png`, 영상 |
+| 출시 전 | 사전 | iOS 소개 초안과 데모 영상 촬영 준비 | X/Threads | `sq-launch.png`, 06 대본 |
+| 매주 화 | 주간 | 공개 데이터로 주간 KEV 카드 생성 | X/Threads, LinkedIn | `weekly-kev-*.png` |
+| 신청 전 | 신청 | 오너가 Play 등록정보 문구를 확인 | Play Console | 02-aso |
+| D | 출시 | Android 설치 확인 후 LinkedIn 본글과 X/Threads 3연글 | LinkedIn, X/Threads | `sq-exploited.png`, 영상 |
 | D+1 | 출시 | Show GN, 디스콰이엇 제품 등록 | GeekNews, 디스콰이엇 | `og-launch.png` |
 | D+2 | 출시 | 커리어리, OKKY 피드백 요청 글 | 커리어리, OKKY | `sq-interest.png` |
 | D+3 | 후속 | velog 런칭 글 (검색 자산) | velog | 스크린샷 3장 |
 | D+4 | 후속 | 대상별 커뮤니티 (CPO, 보안 실무자, 학생) | 03 §9 | `sq-papers.png` 등 |
-| 12-15 (화) | 주간 | **주간 KEV 카드 2회차** + 첫 주 반응 정리 (07 지표) | X/Threads, LinkedIn | `weekly-kev-*.png` |
-
-Play 승인이 12-15 를 넘기면 D 이후 일정만 밀고, 12-08·12-15 주간 카드와 iOS 링크 글은 그대로 해요.
+| D+7 | 후속 | 첫 주 유입과 설치 전환 확인 (07 지표) | App Store Connect, Play Console | 지표 표 |
+| D+14 | 후속 | 채널별 실적과 받은 의견 정리 | 오너 | 지표 표 |
 
 ## 주간 콘텐츠 (앱 데이터 재사용)
 

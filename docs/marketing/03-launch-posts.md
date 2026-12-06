@@ -1,16 +1,16 @@
 # 03. 채널별 런칭 글 (붙여 넣기용 초안)
 
 > **모두 초안이에요. 게시는 오너가 직접 하거나 승인한 뒤에만 해요.**
-> 링크 `{IOS_LINK_채널}`·`{PLAY_LINK_채널}` 은 `07-measurement-utm.md` 표의 채널별 주소로 바꿔요.
-> Play 정식 출시(12-10 전후) 전에는 Android 링크 대신 테스터 모집 문장을 써요.
+> 링크 `{IOS_LINK_채널}`·`{PLAY_LINK_채널}`은 [채널별 주소](07-measurement-utm.md)로 바꿔요.
+> Play 등록정보가 공개되면 Android 준비 문구를 해당 채널의 Play 링크로 바꿔요. X 초안을 Threads에 쓸 때는 Threads 링크를 골라요.
 > 톤: 자극형은 LinkedIn·X/Threads·디스콰이엇·카드에만. GeekNews·OKKY·Reddit 은 담백하게(과장 싫어하는 곳이라 역효과). 각 글 머리에 표시했어요.
 
 ---
 
-## 0. Android 테스터 모집 (지금 바로, 12-10 전까지)
+## 0. Android 테스터 모집 참고 문안
 
 > 오너가 직접 진행해요. 아래는 쓸 때 참고할 문안이에요.
-> 목적: 비공개 테스트 참여 테스터가 딱 12명이라 한 명만 빠져도 프로덕션 신청 조건이 깨져요. **여유분 5~8명** 더 모아요.
+> 모집이 필요할 때 Play Console의 참여 현황을 먼저 확인해요.
 > 절차: 구글 계정 메일 받기 > 오너가 Play Console 테스터 이메일 목록에 추가 > 참여 링크 `https://play.google.com/apps/testing/kr.suhsaechan.secbrief` 안내 > 설치 후 14일 유지 부탁.
 
 **짧은 버전 (카톡·오픈채팅·DM)**
@@ -51,13 +51,14 @@ iOS 는 App Store 에 나왔고, Android 는 구글 플레이 정식 출시 조�
 ✔ 모든 글에 원문 링크. 영향 버전·조치 버전은 원문에 있는 값만 보여 줘요
 ✔ 같은 사건 보도는 묶어서, 새 보안 논문은 한국어 요약으로
 
-지난 한 주(11.24~12.01)에만 CISA KEV 에 12건이 새로 올라왔어요. 이런 건 놓치면 안 되니까요.
+매주 CISA KEV 소식을 모아 봐요. 카드에 표시한 기간의 취약점과 원문을 앱에서 확인할 수 있어요.
 
 iOS: {IOS_LINK_linkedin}
-Android: 정식 출시 준비 중이에요. 먼저 써 보실 분은 댓글로 알려 주세요.
+Android는 정식 출시를 준비하고 있어요.
 
 #보안 #취약점 #CVE #정보보호 #개발자 #사이드프로젝트
 ```
+Play 공개 후 Android 줄은 `Android에서도 시큐브리프를 설치할 수 있어요. {PLAY_LINK_linkedin}`으로 바꿔요.
 이미지: `sq-launch.png` 또는 `sq-exploited.png` (정사각이 LinkedIn 피드에서 크게 보여요)
 
 ---
@@ -74,8 +75,9 @@ KISA, CISA KEV, NVD, GitHub 권고, 제조사 공지… 따로 보니까요.
 
 3/ 무료, 가입 없이 바로 써요.
 iOS {IOS_LINK_x}
-Android 는 12월 정식 출시 예정이에요.
+Android는 정식 출시를 준비하고 있어요.
 ```
+Play 공개 후 3/의 Android 줄은 `Android {PLAY_LINK_x}`로 바꿔요. Threads에서는 `{PLAY_LINK_threads}`를 써요.
 이미지: 1/ 에 `sq-launch.png`, 2/ 에 `sq-interest.png`
 
 ---
@@ -106,7 +108,7 @@ Android 는 12월 정식 출시 예정이에요.
 - 기사 본문은 싣지 않아요(제목·링크·직접 쓴 요약만)
 
 iOS: {IOS_LINK_geeknews}
-Android: 12월 중 정식 출시 예정
+Android는 정식 출시를 준비하고 있어요.
 
 피드백 환영해요. 특히 "이 출처도 넣어 달라"는 의견이 가장 도움이 돼요.
 ```
@@ -134,9 +136,9 @@ Android: 12월 중 정식 출시 예정
 • AI 요약이 버전 숫자를 지어내지 않게 저장 검증 + 품질 점검 큐를 만들었어요
 
 다음
-• Android 정식 출시 (12월), 로그인·저장 기능
+• Android 정식 출시 준비
 
-iOS {IOS_LINK_disquiet} · Android 테스터 모집 중 (댓글 주세요)
+iOS {IOS_LINK_disquiet} · Android는 정식 출시를 준비하고 있어요.
 ```
 
 ---
@@ -158,7 +160,8 @@ iOS {IOS_LINK_disquiet} · Android 테스터 모집 중 (댓글 주세요)
 1. 실무에서 꼭 봐야 하는데 빠진 출처가 있을까요?
 2. 알림은 바로 받는 게 좋을까요, 아침에 모아 받는 게 좋을까요?
 
-iOS: {IOS_LINK_okky} (Android 는 12월 출시 예정)
+iOS: {IOS_LINK_okky}
+Android는 정식 출시를 준비하고 있어요.
 ```
 
 ---
@@ -211,10 +214,10 @@ KISA 보호나라 → CISA KEV → NVD → GitHub 보안 권고 → 제조사 �
 
 ## 출시 과정
 - 구글 플레이 뉴스 정책 거절 > 실제 콘텐츠로 재제출
-- 비공개 테스트 14일, 테스터 12명 조건 (테스터 모집 링크)
+- Android 비공개 테스트 이후 프로덕션 출시 준비
 
 ## 써 보기
-- iOS {IOS_LINK_velog} / Android 12월 / 의견: 앱 더보기 > 의견 보내기
+- iOS {IOS_LINK_velog} / 의견: 앱 더보기 > 의견 보내기
 ```
 
 ---
@@ -232,7 +235,7 @@ SecBrief collects those public sources and shows a one-line takeaway, what happe
 Affected/fixed versions are only shown when they appear in the source; summaries that introduce numbers not in the source are rejected at save time.
 KEV additions and KISA urgent notices are pushed immediately; other matches for the products/ecosystems you pick are bundled into a morning digest.
 
-It is Korean-only for now (iOS live, Android in December). Happy to hear which sources you would add.
+The app is available in Korean on iOS. The Android release is in preparation. I’d like to hear which sources you would add.
 {IOS_LINK_reddit}
 ```
 
