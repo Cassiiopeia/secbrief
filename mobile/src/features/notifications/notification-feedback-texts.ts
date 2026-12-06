@@ -2,13 +2,12 @@ import type { NotificationFeedbackResult } from '@/data/models/notification-feed
 
 import { ALERT_CATEGORY_TEXTS } from './alert-category-texts';
 
-/** 알림 피드백 문구 단일 원본 (#165): 상세 아래 줄, 알림함 행 버튼, 시트, 알림 막대 */
+/** 알림 피드백 문구 단일 원본 (#165): 상세 아래 줄, 알림함 더보기의 사유 시트, 알림 막대 */
 export const NOTIFICATION_FEEDBACK_TEXTS = {
   barTitle: '이 알림이 도움이 됐나요?',
   helpfulLabel: '도움됐어요',
   notRelevantLabel: '관련 없어요',
   helpfulSavedMessage: '알려 줘서 고마워요',
-  inboxButtonAccessibilityLabel: (title: string) => `${title}, 관련 없어요 알리기`,
   reasonSheetTitle: '어떤 점이 관련 없었나요?',
   resultSheetTitle: '알려 줘서 고마워요',
   closeLabel: '닫기',

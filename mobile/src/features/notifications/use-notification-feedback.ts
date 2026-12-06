@@ -2,19 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { toAppFailure } from '@/core/error/app-failure';
-import {
-  type NotificationFeedbackKind,
-  type NotificationFeedbackResult,
-  toInterestsWithSubscribedLinks,
-} from '@/data/models/notification-feedback';
-import { readStoredAlertInterests, saveStoredAlertInterests } from '@/data/sources/alert-interest-storage';
+import type { NotificationFeedbackKind, NotificationFeedbackResult } from '@/data/models/notification-feedback';
 import { fetchNotificationFeedbackReasons, sendNotificationFeedback } from '@/data/sources/notification-feedback-source';
 import { showSbToast } from '@/design';
 
-import { ALERT_INTERESTS_QUERY_KEY } from '../interests/use-alert-interests';
 import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 import { NOTIFICATION_FEEDBACK_TEXTS, toFeedbackFailedMessage } from './notification-feedback-texts';
 import { findPushTokenWithoutAsking } from './push-registration-service';
+import { syncSubscribedInterestLinks } from './sync-subscribed-interest-links';
 
 // React Query 캐시 키: 관련 없어요 사유 (서버 데이터, 앱이 켜져 있는 동안)
 const FEEDBACK_REASONS_QUERY_KEY = ['notification-feedback-reasons'] as const;
@@ -40,15 +35,6 @@ export function useNotificationFeedback(notificationId: number, isReasonSheetOpe
   });
 
   const queryClient = useQueryClient();
-  // 서버가 받는 중이라고 한 연결을 기기 관심 기술에 맞춤 (결과 시트 알약 = 관심 기술 캐시 한 곳, 기기에 없던 것만 더함)
-  const syncSubscribedLinks = async (feedbackResult: NotificationFeedbackResult) => {
-    const storedInterests = await readStoredAlertInterests();
-    const syncedInterests = toInterestsWithSubscribedLinks(storedInterests, feedbackResult.interestLinks);
-    if (syncedInterests === storedInterests) return;
-    await saveStoredAlertInterests(syncedInterests);
-    queryClient.setQueryData(ALERT_INTERESTS_QUERY_KEY, syncedInterests);
-  };
-
   const sendMutation = useMutation({
     mutationFn: async ({ kind, reasonCode }: { kind: NotificationFeedbackKind; reasonCode?: string }) => {
       const feedbackResult = await sendNotificationFeedback(notificationId, {
@@ -56,7 +42,7 @@ export function useNotificationFeedback(notificationId: number, isReasonSheetOpe
         reasonCode,
         pushToken: await findPushTokenWithoutAsking(),
       });
-      await syncSubscribedLinks(feedbackResult);
+      await syncSubscribedInterestLinks(queryClient, feedbackResult.interestLinks); // (결과 시트 알약 = 관심 기술 캐시)
       return feedbackResult;
     },
     onMutate: ({ kind }) => {

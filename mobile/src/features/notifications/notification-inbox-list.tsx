@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import type { InboxNotificationKind, AppNotificationSummary } from '@/data/models/app-notification';
@@ -12,9 +11,11 @@ import { NotificationInboxFeedbackSheet } from './notification-inbox-feedback-sh
 import { NotificationInboxListFooter, NotificationInboxListState } from './notification-inbox-list-states';
 import { reportNotificationOpenedOnce } from './notification-open-reporter';
 import { NotificationInboxRow } from './notification-inbox-row';
+import { NotificationRowActionSheet } from './notification-row-action-sheet';
 import { type NotificationInboxRowView, toNotificationInboxListItems, toNotificationInboxSections } from './notification-inbox-view';
 import { useInboxRowViews } from './use-inbox-row-views';
 import { useNotificationPages } from './use-notification-pages';
+import { useNotificationRowActions } from './use-notification-row-actions';
 import { LATEST_NOTIFICATION_IDS_QUERY_KEY } from './use-unseen-notification-dots';
 
 /**
@@ -39,10 +40,7 @@ export function NotificationInboxList({ kind }: { kind: InboxNotificationKind })
     router.push(kind === 'NOTICE' ? toNoticeDetailRoute(String(rowView.id)) : toNotificationDetailRoute(String(rowView.id)));
   };
 
-  // 관련 없어요를 누른 긴급 알림 (시트 1개를 목록이 가짐, 누를 때마다 새로 열리게 순번, #165)
-  const [feedbackTarget, setFeedbackTarget] = useState<{ notificationId: number; requestNumber: number } | undefined>(undefined);
-  const openFeedback = (rowView: NotificationInboxRowView) =>
-    setFeedbackTarget((current) => ({ notificationId: rowView.id, requestNumber: (current?.requestNumber ?? 0) + 1 }));
+  const rowActions = useNotificationRowActions();
 
   const onEndReached = () => {
     // 이미 불러오는 중이면 다시 부르지 않음
@@ -63,7 +61,7 @@ export function NotificationInboxList({ kind }: { kind: InboxNotificationKind })
               <NotificationInboxRow
                 rowView={listItem.rowView}
                 onPress={() => openNotification(listItem.rowView)}
-                onFeedbackPress={kind === 'ALERT' ? () => openFeedback(listItem.rowView) : undefined}
+                onMorePress={kind === 'ALERT' ? () => rowActions.openSheet(listItem.rowView) : undefined}
               />
             </SbListEntrance>
           )
@@ -87,8 +85,18 @@ export function NotificationInboxList({ kind }: { kind: InboxNotificationKind })
         contentContainerStyle={styles.content}
         refreshControl={createSbRefreshControl({ colors, isRefreshing: isPullRefreshing, onRefresh: onPullRefresh })}
       />
-      {feedbackTarget !== undefined && (
-        <NotificationInboxFeedbackSheet key={feedbackTarget.requestNumber} notificationId={feedbackTarget.notificationId} />
+      {rowActions.sheetTarget !== undefined && (
+        <NotificationRowActionSheet
+          key={rowActions.sheetTarget.requestNumber}
+          rowView={rowViews.find((rowView) => rowView.id === rowActions.sheetTarget?.rowView.id) ?? rowActions.sheetTarget.rowView}
+          isVisible={rowActions.sheetTarget.isOpen}
+          onDismiss={rowActions.closeSheet}
+          onReducePressed={rowActions.reduceAlerts}
+          onMarkReadPressed={rowActions.markRead}
+        />
+      )}
+      {rowActions.reduceTarget !== undefined && (
+        <NotificationInboxFeedbackSheet key={rowActions.reduceTarget.requestNumber} notificationId={rowActions.reduceTarget.notificationId} />
       )}
     </>
   );

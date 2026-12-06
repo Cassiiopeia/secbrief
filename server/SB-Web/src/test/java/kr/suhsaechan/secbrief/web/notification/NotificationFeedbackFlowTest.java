@@ -181,6 +181,30 @@ class NotificationFeedbackFlowTest extends PostgresContainerTestSupport {
     }
 
     @Test
+    void findsInterestLinksOfThisDeviceWithoutSaving() throws Exception {
+        NotifiedInterestAlert alert = dispatchFortinetInterestAlert();
+        String path = "/api/v1/notifications/{notificationId}/interest-links";
+
+        mockMvc.perform(post(path, alert.notificationId()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pushToken\":\"" + DEVICE_TOKEN + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.interestLinks[0].kind").value("PRODUCT"))
+                .andExpect(jsonPath("$.data.interestLinks[0].code").value(FORTINET_CODE))
+                .andExpect(jsonPath("$.data.interestLinks[0].name").value("Fortinet"));
+        // 모르는 기기는 빈 목록, 토큰 없음·형식 틀림은 거부, 없는 기록은 404
+        mockMvc.perform(post(path, alert.notificationId()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pushToken\":\"ExponentPushToken[unknown]\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.interestLinks").isEmpty());
+        mockMvc.perform(post(path, alert.notificationId()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post(path, alert.notificationId() + 1000).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pushToken\":\"" + DEVICE_TOKEN + "\"}"))
+                .andExpect(status().isNotFound());
+        assertThat(jdbcTemplate.queryForObject("select count(*) from notification_feedback", Long.class)).isZero();
+    }
+
+    @Test
     void helpfulAndKnownReasonDoNotReachReviewQueue() throws Exception {
         NotifiedInterestAlert alert = dispatchFortinetInterestAlert();
 
