@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 바탕: 라이트·다크는 색 리소스(values, values-night)가 정함 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/secbrief_widget_background" />
+    <corners android:radius="22dp" />
+</shape>
