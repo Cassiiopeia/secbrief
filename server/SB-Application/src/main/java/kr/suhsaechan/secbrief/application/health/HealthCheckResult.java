@@ -18,6 +18,11 @@ public record HealthCheckResult(String targetKey, String targetLabel, boolean is
         return new HealthCheckResult(targetKey, targetLabel, true, severity, summary, evidence, true);
     }
 
+    /** 참고 등급 (확인할 일·알림 없이 화면에만 보임, 수집이 정상인 조용함 등) */
+    public static HealthCheckResult notice(String targetKey, String targetLabel, String summary, String evidence) {
+        return abnormalWithoutAlert(targetKey, targetLabel, HealthSeverity.NOTICE, summary, evidence);
+    }
+
     /** 운영자에게 알리지 않는 이상 (관리자 화면 표시만) */
     public static HealthCheckResult abnormalWithoutAlert(String targetKey, String targetLabel, HealthSeverity severity,
                                                          String summary, String evidence) {

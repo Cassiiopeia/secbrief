@@ -43,6 +43,21 @@
     </div>
   </section>
 
+  <!--/* 조용한 출처 (참고): 수집은 정상인데 평소보다 새 글이 늦음, 확인할 일·알림 없이 한 줄로 묶음 (#316) */-->
+  <section class="card border border-base-300 bg-base-100" th:if="${!#lists.isEmpty(overview.noticeRows)}" aria-labelledby="quietSourceTitle">
+    <div class="card-body gap-1 px-4 py-4">
+      <h2 id="quietSourceTitle" class="text-lg font-bold">조용한 출처 <span class="badge badge-soft badge-sm" th:text="|참고 ${#lists.size(overview.noticeRows)}곳|">참고 3곳</span></h2>
+      <p class="text-sm text-base-content/60">수집은 정상이고 평소보다 새 글이 늦을 뿐이에요. 확인할 일이나 알림으로 올리지 않아요.</p>
+      <ul class="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+        <li th:each="noticeRow : ${overview.noticeRows}">
+          <a class="link font-medium" th:if="${noticeRow.targetAdminPath != null}" th:href="@{${noticeRow.targetAdminPath}}" th:text="${noticeRow.targetLabel}">출처</a>
+          <span class="font-medium" th:if="${noticeRow.targetAdminPath == null}" th:text="${noticeRow.targetLabel}">대상</span>
+          <span class="text-base-content/50" th:text="|· ${@adminDateTimeFormatter.format(noticeRow.firstSeenAt)}부터|">시각</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
   <!--/* 최근 24시간 서버 오류 (많이 난 순, #267) */-->
   <section class="card border border-base-300 bg-base-100">
     <div class="card-body p-0 py-4">

@@ -27,16 +27,20 @@ public final class SourceCollectBaseline {
     private static final double MAXIMUM_HOUR_WEIGHT = 3;
     private static final int HOURS_PER_DAY = 24;
     private static final int DAYS_PER_WEEK = 7;
+    // 요일 평균을 믿는 최소 표본 (그 요일 날 수), 미만이면 그 요일에 걸친 판정은 쉼 (#316)
+    public static final int MINIMUM_DAY_SAMPLE_COUNT = 3;
 
     private final double[] dailyAverageByDayOfWeek;
     private final double[] hourWeights;
+    private final int[] dayCountByDayOfWeek;
     private final int observedDayCount;
     private final long articleCount;
 
-    private SourceCollectBaseline(double[] dailyAverageByDayOfWeek, double[] hourWeights, int observedDayCount,
-                                  long articleCount) {
+    private SourceCollectBaseline(double[] dailyAverageByDayOfWeek, double[] hourWeights, int[] dayCountByDayOfWeek,
+                                  int observedDayCount, long articleCount) {
         this.dailyAverageByDayOfWeek = dailyAverageByDayOfWeek;
         this.hourWeights = hourWeights;
+        this.dayCountByDayOfWeek = dayCountByDayOfWeek;
         this.observedDayCount = observedDayCount;
         this.articleCount = articleCount;
     }
@@ -71,7 +75,7 @@ public final class SourceCollectBaseline {
                     / (dayCountByDayOfWeek[index] + DAY_OF_WEEK_PRIOR_DAYS);
         }
         return new SourceCollectBaseline(dailyAverageByDayOfWeek, toHourWeights(articleCountByHour, articleCount),
-                observedDayCount, articleCount);
+                dayCountByDayOfWeek, observedDayCount, articleCount);
     }
 
     // 시간대 비중 = 24 x (그 시간 건수 + 1) / (전체 + 24), 0.2 ~ 3 (서로 다른 시각이 6개 미만이면 모두 1)
@@ -98,6 +102,20 @@ public final class SourceCollectBaseline {
 
     public boolean isLearning() {
         return observedDayCount < MINIMUM_LEARNING_DAYS;
+    }
+
+    /** 기간 [from, to) 이 걸친 서울 요일마다 기록된 날이 MINIMUM_DAY_SAMPLE_COUNT 이상인지 (부족하면 그 기간 판정을 쉼) */
+    public boolean hasEnoughDaySamples(Instant from, Instant to) {
+        if (from == null || !from.isBefore(to)) {
+            return true;
+        }
+        LocalDate lastDate = SeoulCalendar.toSeoulDate(to.minusMillis(1));
+        for (LocalDate date = SeoulCalendar.toSeoulDate(from); !date.isAfter(lastDate); date = date.plusDays(1)) {
+            if (dayCountByDayOfWeek[date.getDayOfWeek().getValue() - 1] < MINIMUM_DAY_SAMPLE_COUNT) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public int observedDayCount() {
