@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 import kr.suhsaechan.secbrief.advisory.fact.SourceFact;
 import kr.suhsaechan.secbrief.advisory.fact.SourceFactLabel;
+import kr.suhsaechan.secbrief.advisory.policy.VendorProductNamePolicy;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
@@ -119,7 +120,7 @@ public final class KevCatalogParser {
     private static List<SourceFact> toSourceFacts(JsonNode entry) {
         List<SourceFact> sourceFacts = new ArrayList<>();
         addFact(sourceFacts, SourceFactLabel.VENDOR_PRODUCT,
-                (toText(entry, "vendorProject") + " " + toText(entry, "product")).strip());
+                VendorProductNamePolicy.join(toText(entry, "vendorProject"), toText(entry, "product")));
         addFact(sourceFacts, SourceFactLabel.REQUIRED_ACTION, toText(entry, "requiredAction"));
         addFact(sourceFacts, SourceFactLabel.ACTION_DUE_DATE, toText(entry, "dueDate"));
         addFact(sourceFacts, SourceFactLabel.RANSOMWARE_USE,

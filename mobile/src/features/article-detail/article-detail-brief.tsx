@@ -17,6 +17,7 @@ import {
 import { useIsAccountFeatureAvailable } from '../account/use-sign-in-options';
 import { CveResponseCard } from '../cve-response/cve-response-card';
 import { ArticleFollowHeader } from '../article-reactions/article-follow-header';
+import { CveSubscribeHeader } from '../cve-subscription/cve-subscribe-header';
 import { ArticleFeedItem } from '../articles/article-feed-item';
 import { openOriginalArticle } from '../articles/open-original-article';
 import type { ArticleRowView } from '../articles/article-row-view';
@@ -94,6 +95,12 @@ export function ArticleDetailBrief({
       {detail.storyArticles.length === 0 && detail.cveId !== undefined && isAccountFeatureAvailable && (
         <SbEntrance order={factOrder + 2}>
           <ArticleFollowHeader articleId={detail.article.id} viewer={detail.viewer} title={`${detail.cveId} 소식`} />
+        </SbEntrance>
+      )}
+      {/* CVE 기사는 변경 알림을 켤 수 있음 (#327, 계정 기능이 닫혀 있으면 머리가 알아서 숨음) */}
+      {detail.cveId !== undefined && (
+        <SbEntrance order={factOrder + 2}>
+          <CveSubscribeHeader cveId={detail.cveId} />
         </SbEntrance>
       )}
       {/* 브리프 구역 바로 아래 자식이라 위치가 브리프 구역 기준 */}

@@ -16,15 +16,16 @@
         <meta name="twitter:card" content="summary_large_image">
     </th:block>
     <meta th:if="${report == null}" name="robots" content="noindex">
+    <style th:utext="${brandCssVariables}"></style>
     <style>
-        body { margin: 0; background: #f6f7fa; color: #15151b; font: 1rem/1.55 system-ui, sans-serif; }
+        body { margin: 0; background: var(--sb-background); color: var(--sb-label); font: 1rem/1.55 system-ui, sans-serif; }
         main { max-width: 46rem; margin: auto; padding: 2rem 1rem 3rem; }
         h1 { margin: 0; font-size: clamp(1.75rem, 5vw, 2.5rem); }
-        li { padding: 1rem; background: white; border-radius: .75rem; }
+        li { padding: 1rem; background: var(--sb-surface); border-radius: .75rem; }
         ul { display: grid; gap: .75rem; padding: 0; list-style: none; }
-        a { color: #4231a1; overflow-wrap: anywhere; }
+        a { color: var(--sb-accent); overflow-wrap: anywhere; }
         p { margin-block: .5rem; }
-        .source { color: #51505e; font-size: .9rem; }
+        .source { color: color-mix(in srgb, var(--sb-label) 62%, transparent); font-size: .9rem; }
     </style>
 </head>
 <body>
