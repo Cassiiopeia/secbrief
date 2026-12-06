@@ -12,7 +12,7 @@ import kr.suhsaechan.secbrief.advisory.policy.SourceGroundingPolicy;
 
 /**
  * AI 결과 검증 (번역, 회사·제품 이름, 키워드): 원문에 없는 숫자 표기가 생기면 버림 (버전·건수 지어내기 방지)
- * 번역을 버리는 조건 6개: 국내 항목, 빈 번역, 500자 초과, 원문에 없는 숫자 표기, 원문과 같음, 원문에 없는 한자 (#87)
+ * 번역을 버리는 조건 6개: 국내 항목, 빈 번역, 500자 초과, 원문에 없는 숫자 표기(단위·수 낱말 환산은 허용), 원문과 같음, 원문에 없는 한자 (#87)
  */
 public final class ArticleTitleAnalysisPolicy {
 
@@ -36,18 +36,33 @@ public final class ArticleTitleAnalysisPolicy {
      * 받아들일 번역 (trim) 또는 null
      */
     public static String toAcceptedTranslation(String originalTitle, ArticleRegion region, String translatedTitle) {
+        return toTranslationRejectionReason(originalTitle, region, translatedTitle) == null ? translatedTitle.strip() : null;
+    }
+
+    /**
+     * 번역을 버리는 이유 (받아들이면 null): 로그용 영어 한 줄
+     * 숫자는 단위·수 낱말을 옮긴 것(700 Million > 7억, Three > 3)이면 근거 있음, 원문에 없는 숫자만 버림
+     */
+    public static String toTranslationRejectionReason(String originalTitle, ArticleRegion region, String translatedTitle) {
         if (region != ArticleRegion.OVERSEAS || translatedTitle == null) {
-            return null;
+            return "not overseas or null";
         }
         String trimmedTranslation = translatedTitle.strip();
-        if (trimmedTranslation.isEmpty()
-                || trimmedTranslation.length() > MAXIMUM_TRANSLATED_TITLE_LENGTH
-                || trimmedTranslation.equals(originalTitle.strip())
-                || SourceGroundingPolicy.hasNumberNotInSource(originalTitle, trimmedTranslation)
-                || !findHanjaNotInOriginal(originalTitle, trimmedTranslation).isEmpty()) {
-            return null;
+        if (trimmedTranslation.isEmpty()) {
+            return "empty";
         }
-        return trimmedTranslation;
+        if (trimmedTranslation.length() > MAXIMUM_TRANSLATED_TITLE_LENGTH) {
+            return "too long";
+        }
+        if (trimmedTranslation.equals(originalTitle.strip())) {
+            return "same as original";
+        }
+        List<String> ungroundedNumbers = SourceGroundingPolicy.findUngroundedNumbersAllowingUnitConversion(originalTitle, trimmedTranslation);
+        if (!ungroundedNumbers.isEmpty()) {
+            return "number not in source " + ungroundedNumbers;
+        }
+        List<String> hanjaNotInOriginal = findHanjaNotInOriginal(originalTitle, trimmedTranslation);
+        return hanjaNotInOriginal.isEmpty() ? null : "hanja not in original " + hanjaNotInOriginal;
     }
 
     /**

@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 /**
  * AI 가 쓴 글이 원문에 근거하는지 확인 (순수 함수): 원문에 없는 숫자 표기, 원문 문장 그대로 옮기기
  * 제목 번역·키워드 검증(ArticleTitleAnalysisPolicy)과 요약 검증이 함께 씀 (버전·건수·날짜 지어내기 방지)
- * 요약 검증 전용 3개: 옮긴 숫자 허용(findUngroundedNumbers), 이름·식별자 나열을 뺀 옮겨 싣기(findCopiedProse),
+ * 요약·제목 번역 검증 전용 3개: 옮긴 숫자 허용(findUngroundedNumbers: 달 이름·수 낱말, 제목은 단위 환산도), 이름·식별자 나열을 뺀 옮겨 싣기(findCopiedProse),
  * 이름이 원문에 그대로 있는지(isWrittenInSource)
  */
 public final class SourceGroundingPolicy {
@@ -109,11 +109,28 @@ public final class SourceGroundingPolicy {
     /**
      * 쓴 글의 숫자 표기 중 원문에 근거가 없는 것 (나온 순서, 중복 제거)
      * 근거 있음 3가지: 원문에 같은 표기, 원문의 영어 달 이름을 옮긴 "N월" (October > 10월), 원문의 영어 수 낱말을 옮긴 숫자 (six > 6, zero ~ twelve)
+     * 금액·건수의 단위 환산(million > 만)은 근거로 보지 않음 (요약은 원문 표기 그대로 적게 함)
      */
     public static List<String> findUngroundedNumbers(String sourceText, String generatedText) {
         return findNumbersNotInSource(sourceText, toTextWithoutTranslatedMonthNumbers(sourceText, generatedText)).stream()
                 .filter(numberToken -> !isTranslatedNumberWord(sourceText, numberToken))
                 .toList();
+    }
+
+    /**
+     * findUngroundedNumbers + 단위 환산 허용 (제목 번역 전용): 원문과 같은 값이면 근거 있음
+     * 700 Million > 7억, 14 Million > 1,400만, $700M > 7억, 값이 다르면 근거 없음 (14 Million > 14만)
+     */
+    public static List<String> findUngroundedNumbersAllowingUnitConversion(String sourceText, String generatedText) {
+        List<String> ungroundedScaledChains = new ArrayList<>();
+        String textWithoutScaledChains = ScaledNumberGrounding.removeGroundedKoreanScaledChains(sourceText,
+                toTextWithoutTranslatedMonthNumbers(sourceText, generatedText), ungroundedScaledChains);
+        List<String> ungroundedNumbers = new ArrayList<>(findNumbersNotInSource(sourceText, textWithoutScaledChains).stream()
+                .filter(numberToken -> !isTranslatedNumberWord(sourceText, numberToken))
+                .filter(numberToken -> !ScaledNumberGrounding.isEqualToSourceValue(sourceText, numberToken))
+                .toList());
+        ungroundedScaledChains.stream().filter(chain -> !ungroundedNumbers.contains(chain)).forEach(ungroundedNumbers::add);
+        return ungroundedNumbers;
     }
 
     /**

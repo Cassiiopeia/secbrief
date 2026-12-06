@@ -117,4 +117,23 @@ class SourceGroundingPolicyTest {
         assertThat(SourceGroundingPolicy.isWrittenInSource(sourceText, "예시 엔터프라이즈 리눅스")).isFalse();
         assertThat(SourceGroundingPolicy.isWrittenInSource(sourceText, "  ")).isFalse();
     }
+
+    @Test
+    void acceptsScaledNumberWithSameValueAndRejectsDifferentValue() {
+        String source = "Retailer exposes data of 14 Million customers after a $700M deal and 1.4 billion requests; 약 3천만 건.";
+
+        // 영어 단위 > 한국어 단위 같은 값: 14 Million = 1,400만, $700M = 7억, 1.4 billion = 14억, 한국어 원문 표기 그대로
+        assertThat(SourceGroundingPolicy.findUngroundedNumbersAllowingUnitConversion(source, "고객 1,400만 명, 7억 달러 거래, 요청 14억 건, 약 3천만 건"))
+                .isEmpty();
+        // 숫자 풀어쓰기와 묶음 합도 같은 값이면 근거 있음 (14,000,000 = 1천만 + 4백만)
+        assertThat(SourceGroundingPolicy.findUngroundedNumbersAllowingUnitConversion(source, "고객 14,000,000명, 1천만 4백만 명")).isEmpty();
+        // 값이 다르면 근거 없음 (14만 = 140,000, 7천만 = 70,000,000)
+        assertThat(SourceGroundingPolicy.findUngroundedNumbersAllowingUnitConversion(source, "고객 14만 명")).containsExactly("14만");
+        assertThat(SourceGroundingPolicy.findUngroundedNumbersAllowingUnitConversion(source, "거래 7천만 달러")).containsExactly("7천만");
+        // 숫자 그대로 쓴 값은 원문에 같은 표기나 단위 값이 없으면 근거 없음, 엄격 검사(키워드)는 환산을 허용하지 않음
+        assertThat(SourceGroundingPolicy.findUngroundedNumbersAllowingUnitConversion(source, "고객 15,000,000명")).containsExactly("15,000,000");
+        assertThat(SourceGroundingPolicy.hasNumberNotInSource(source, "고객 1,400만 명")).isTrue();
+        // 요약용 검사는 환산을 근거로 보지 않음 (원문 표기 그대로 적게 함)
+        assertThat(SourceGroundingPolicy.findUngroundedNumbers(source, "고객 1,400만 명")).containsExactly("1,400");
+    }
 }

@@ -174,6 +174,24 @@ class CatalogProposalFlowTest extends PostgresContainerTestSupport {
                 .isEqualTo("DONE");
     }
 
+    @Test
+    void missingTranslationReanalysisQueuesOnlyOverseasArticlesWithoutTranslatedTitle() {
+        long untranslatedNewsId = saveNews("Retailer exposes data of 14 Million customers", "https://example.test/retailer");
+        recorder.recordSuccess(untranslatedNewsId, new ArticleTitleAnalysis("RANSOMWARE", null, ArticleImportance.ROUTINE, null));
+        long translatedNewsId = saveNews("Ransomware hits city hall", "https://example.test/city-hall");
+        recorder.recordSuccess(translatedNewsId,
+                new ArticleTitleAnalysis("RANSOMWARE", "랜섬웨어가 시청을 덮쳤어요", ArticleImportance.ROUTINE, null));
+        jdbcTemplate.update("update article set published_at = now()");
+
+        int requestedCount = adminClassificationService.requestMissingTranslationReanalysis();
+
+        assertThat(requestedCount).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject("select ai_status from article where id = ?", String.class, untranslatedNewsId))
+                .isEqualTo("PENDING");
+        assertThat(jdbcTemplate.queryForObject("select ai_status from article where id = ?", String.class, translatedNewsId))
+                .isEqualTo("DONE");
+    }
+
     private ReviewProcessOutcome process(long itemId, String actionCode, Map<String, String> values) {
         return reviewQueueService.process(itemId, actionCode, new ReviewActionInput(values), ADMIN_USERNAME);
     }
