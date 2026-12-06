@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>주간 보안 리포트 · 시큐브리프</title>
+    <th:block th:if="${report != null}">
+        <link rel="canonical" th:href="${report.shareUrl}">
+        <meta property="og:type" content="website">
+        <meta property="og:title" content="주간 보안 리포트 · 시큐브리프">
+        <meta property="og:description" content="이번 주 CISA KEV 등재와 긴급 취약점 소식을 확인해요.">
+        <meta property="og:url" th:content="${report.shareUrl}">
+        <meta property="og:image" th:content="${report.imageUrl}">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta name="twitter:card" content="summary_large_image">
+    </th:block>
+    <meta th:if="${report == null}" name="robots" content="noindex">
+    <style>
+        body { margin: 0; background: #f6f7fa; color: #15151b; font: 1rem/1.55 system-ui, sans-serif; }
+        main { max-width: 46rem; margin: auto; padding: 2rem 1rem 3rem; }
+        h1 { margin: 0; font-size: clamp(1.75rem, 5vw, 2.5rem); }
+        li { padding: 1rem; background: white; border-radius: .75rem; }
+        ul { display: grid; gap: .75rem; padding: 0; list-style: none; }
+        a { color: #4231a1; overflow-wrap: anywhere; }
+        p { margin-block: .5rem; }
+        .source { color: #51505e; font-size: .9rem; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>주간 보안 리포트</h1>
+    <section th:if="${report != null}">
+        <p th:text="|${report.weekStart} ~ ${report.weekEnd} (한국 시간)|"></p>
+        <p><a th:href="${report.imageUrl}" download>공유 카드 PNG 다운로드</a></p>
+        <p th:if="${report.entries.empty}">이 주에 모은 취약점 소식이 없어요.</p>
+        <ul th:unless="${report.entries.empty}">
+            <li th:each="entry : ${report.entries}">
+                <p class="source" th:text="|${entry.kev ? 'KEV 등재' : '긴급'} · ${entry.date} · ${entry.sourceName}|"></p>
+                <p><strong th:text="${entry.title}"></strong></p>
+                <p class="source" th:if="${entry.cveId != null}" th:text="${entry.cveId}"></p>
+                <a th:href="${entry.sourceUrl}" rel="noopener noreferrer"
+                   th:aria-label="|${entry.title} 원문 보기|">원문 보기</a>
+            </li>
+        </ul>
+    </section>
+    <p th:if="${report == null}">해당 주차의 리포트를 찾지 못했어요. (HTTP 404)</p>
+</main>
+</body>
+</html>

@@ -27,6 +27,21 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
 
     Optional<Article> findByOriginalUrl(String originalUrl);
 
+    // KEV 원문 날짜와 긴급 공지의 게시 시각은 다른 기준이므로 각 범위를 따로 비교해요.
+    @Query("""
+            select a from Article a join fetch a.source
+            where a.sourceChangeState.withdrawnAt is null and a.kind in :kinds
+              and ((a.isKev = true and a.kevAddedDate >= :weekStart and a.kevAddedDate < :weekEnd)
+                or (a.isUrgent = true and a.isPublishedAtEstimated = false
+                  and a.publishedAt >= :publishedFrom and a.publishedAt < :publishedBefore))
+            order by a.publishedAt desc, a.id desc
+            """)
+    List<Article> findWeeklySecurityReportArticles(@Param("kinds") List<ArticleKind> kinds,
+                                                    @Param("weekStart") LocalDate weekStart,
+                                                    @Param("weekEnd") LocalDate weekEnd,
+                                                    @Param("publishedFrom") Instant publishedFrom,
+                                                    @Param("publishedBefore") Instant publishedBefore);
+
     // CVE 병합용 행 잠금 조회: 두 출처가 같은 행을 동시에 병합할 때 한쪽 변경이 덮이지 않게 함 (트랜잭션 안에서만)
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Article a where a.cveId = :cveId")

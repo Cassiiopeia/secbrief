@@ -47,6 +47,11 @@ tasks.named('processResources') {
     from(new File(repositoryRoot, 'brand/brand-colors.json')) {
         into 'share'
     }
+    // 홍보 키트 원본을 복사해서 주간 카드의 배경을 한 곳에서 관리해요.
+    from(new File(repositoryRoot, 'docs/marketing/cards/backgrounds/square-light.png')) {
+        into 'share'
+        rename { 'weekly-background.png' }
+    }
     from(new File(repositoryRoot, 'mobile/assets/images/icon.png')) {
         into 'static/share'
         rename { 'app-icon.png' }
