@@ -90,7 +90,7 @@ public final class KevCatalogParser {
         }
         return Optional.of(CollectedArticle.ofVulnerability(
                 cveId + TITLE_SEPARATOR + vulnerabilityName,
-                ORIGINAL_URL_PREFIX + URLEncoder.encode(cveId, UTF_8),
+                toPublicCatalogUrl(cveId),
                 PUBLISHER_NAME,
                 addedAt.get(),
                 cveId,
@@ -99,6 +99,10 @@ public final class KevCatalogParser {
                 true,
                 toSourceText(entry),
                 toSourceFacts(entry)));
+    }
+
+    public static String toPublicCatalogUrl(String cveId) {
+        return ORIGINAL_URL_PREFIX + URLEncoder.encode(cveId, UTF_8);
     }
 
     // 요약 입력: 설명 (+ 조치 문구), 설명이 없으면 null

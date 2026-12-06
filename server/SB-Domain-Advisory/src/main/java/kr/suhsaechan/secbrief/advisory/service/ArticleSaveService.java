@@ -1,6 +1,8 @@
 package kr.suhsaechan.secbrief.advisory.service;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -77,7 +79,9 @@ public class ArticleSaveService {
         if (sameLinkArticle.isPresent()) {
             return sameLinkArticle.get().mergeSourceDetails(draft) ? SaveOutcome.MERGED : SaveOutcome.DUPLICATE;
         }
-        articleRepository.save(Article.create(source, draft, collectedAt));
+        Article article = Article.create(source, draft, collectedAt);
+        recordKevAddedDate(article, source, draft);
+        articleRepository.save(article);
         return SaveOutcome.CREATED;
     }
 
@@ -99,7 +103,15 @@ public class ArticleSaveService {
             existing.markUrgent();
             isChanged = true;
         }
+        isChanged = recordKevAddedDate(existing, source, draft) || isChanged;
         return isChanged ? SaveOutcome.MERGED : SaveOutcome.DUPLICATE;
+    }
+
+    private static boolean recordKevAddedDate(Article article, Source source, ArticleDraft draft) {
+        // 카탈로그의 날짜는 파서에서 UTC 자정으로 보존해요.
+        return SourceCode.CISA_KEV.equals(source.getCode()) && draft.isKev()
+                && !draft.isPublishedAtEstimated()
+                && article.recordKevAddedDate(LocalDate.ofInstant(draft.publishedAt(), ZoneOffset.UTC));
     }
 
     private static boolean isNvdSource(Source source) {

@@ -29,12 +29,14 @@ public class SharePageBrandColors {
     private static final Pattern CAMEL_CASE_BOUNDARY = Pattern.compile("([a-z0-9])([A-Z])");
 
     private final String cssVariables;
+    private final Map<String, String> lightHexByBrandColorKey;
     private final Map<String, String> darkHexByBrandColorKey;
 
     public SharePageBrandColors() {
         JsonNode brandColors = readBrandColors();
         this.cssVariables = toCssVariables(brandColors);
-        this.darkHexByBrandColorKey = toDarkHexByBrandColorKey(brandColors);
+        this.lightHexByBrandColorKey = toHexByBrandColorKey(brandColors, LIGHT_KEY);
+        this.darkHexByBrandColorKey = toHexByBrandColorKey(brandColors, DARK_KEY);
     }
 
     /** <style> 에 넣을 변수 선언 (밝은 + 어두운) */
@@ -44,11 +46,19 @@ public class SharePageBrandColors {
 
     /** 브랜드 색 이름 > 어두운 값 #RRGGBB (예: background > #131313) */
     public String getDarkHex(String brandColorKey) {
-        String darkHex = darkHexByBrandColorKey.get(brandColorKey);
-        if (darkHex == null) {
+        return getHex(darkHexByBrandColorKey, brandColorKey);
+    }
+
+    public String getLightHex(String brandColorKey) {
+        return getHex(lightHexByBrandColorKey, brandColorKey);
+    }
+
+    private static String getHex(Map<String, String> colors, String brandColorKey) {
+        String hex = colors.get(brandColorKey);
+        if (hex == null) {
             throw new IllegalArgumentException("[share page] brand color not found : " + brandColorKey);
         }
-        return darkHex;
+        return hex;
     }
 
     private static JsonNode readBrandColors() {
@@ -75,14 +85,14 @@ public class SharePageBrandColors {
                 + "@media (prefers-color-scheme: dark){:root{" + darkDeclarations + "}}";
     }
 
-    private static Map<String, String> toDarkHexByBrandColorKey(JsonNode brandColors) {
-        Map<String, String> darkHexByBrandColorKey = new LinkedHashMap<>();
+    private static Map<String, String> toHexByBrandColorKey(JsonNode brandColors, String theme) {
+        Map<String, String> colors = new LinkedHashMap<>();
         for (Map.Entry<String, JsonNode> field : brandColors.properties()) {
             if (isLightDarkColorPair(field.getValue())) {
-                darkHexByBrandColorKey.put(field.getKey(), field.getValue().get(DARK_KEY).asText());
+                colors.put(field.getKey(), field.getValue().get(theme).asText());
             }
         }
-        return Map.copyOf(darkHexByBrandColorKey);
+        return Map.copyOf(colors);
     }
 
     private static boolean isLightDarkColorPair(JsonNode colorPair) {
