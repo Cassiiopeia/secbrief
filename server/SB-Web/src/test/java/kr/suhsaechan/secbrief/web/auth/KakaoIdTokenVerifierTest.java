@@ -31,7 +31,9 @@ class KakaoIdTokenVerifierTest {
 
     @Test
     void returnsMemberIdOfValidToken() {
-        assertThat(verifier.verifyAndExtractMemberId(createToken(claims -> claims), KakaoTestTokens.NONCE)).isEqualTo("12345");
+        assertThat(verifier.verifyMember(createToken(claims -> claims), KakaoTestTokens.NONCE)).isEqualTo(new KakaoMember("12345", null));
+        assertThat(verifier.verifyMember(createToken(claims -> claims.claim("picture", "http://example.com/kakao.jpg")), KakaoTestTokens.NONCE))
+                .isEqualTo(new KakaoMember("12345", "https://example.com/kakao.jpg"));
     }
 
     @Test
@@ -52,7 +54,7 @@ class KakaoIdTokenVerifierTest {
     }
 
     private void assertRejected(String idToken, String rawNonce) {
-        assertThatThrownBy(() -> verifier.verifyAndExtractMemberId(idToken, rawNonce))
+        assertThatThrownBy(() -> verifier.verifyMember(idToken, rawNonce))
                 .isInstanceOfSatisfying(CustomException.class,
                         exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.AUTH_PROVIDER_TOKEN_INVALID));
     }

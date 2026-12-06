@@ -20,11 +20,14 @@ class FirebaseAdminGatewayTest {
     void createsCustomTokenWithKakaoUidAndProviderClaim() throws Exception {
         FirebaseAdminGateway gateway = new FirebaseAdminGateway(properties(createServiceAccountJson()), KAKAO);
 
-        SignedJWT customToken = SignedJWT.parse(gateway.createKakaoCustomToken("12345"));
+        SignedJWT customToken = SignedJWT.parse(gateway.createKakaoCustomToken(new KakaoMember("12345", null)));
 
         assertThat(gateway.isKakaoLoginConfigured()).isTrue();
         assertThat(customToken.getJWTClaimsSet().getStringClaim("uid")).isEqualTo("kakao:12345");
         assertThat(customToken.getJWTClaimsSet().getJSONObjectClaim("claims")).isEqualTo(Map.of("provider", "KAKAO"));
+        assertThat(SignedJWT.parse(gateway.createKakaoCustomToken(new KakaoMember("12345", "https://example.com/kakao.jpg")))
+                .getJWTClaimsSet().getJSONObjectClaim("claims"))
+                .isEqualTo(Map.of("provider", "KAKAO", "profileImageUrl", "https://example.com/kakao.jpg"));
         gateway.destroy();
     }
 

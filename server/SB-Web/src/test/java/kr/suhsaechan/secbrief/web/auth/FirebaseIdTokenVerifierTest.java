@@ -33,19 +33,31 @@ class FirebaseIdTokenVerifierTest {
     @Test
     void acceptsGoogleAndAppleTokensAndKeepsOnlyUidAndProvider() {
         assertThat(verifier.verify(FirebaseTestTokens.createToken(UID, "google.com", NOW)))
-                .isEqualTo(new SignedInUser(UID, AccountProvider.GOOGLE));
+                .isEqualTo(new SignedInUser(UID, AccountProvider.GOOGLE, null));
         assertThat(verifier.verify(FirebaseTestTokens.createToken(UID, "apple.com", NOW)))
-                .isEqualTo(new SignedInUser(UID, AccountProvider.APPLE));
+                .isEqualTo(new SignedInUser(UID, AccountProvider.APPLE, null));
     }
 
     @Test
     void acceptsOnlyKakaoCustomTokensMadeByThisServer() {
         assertThat(verifier.verify(FirebaseTestTokens.createToken("kakao:12345", "custom", NOW,
                 claims -> claims.claim("provider", "KAKAO"))))
-                .isEqualTo(new SignedInUser("kakao:12345", AccountProvider.KAKAO));
+                .isEqualTo(new SignedInUser("kakao:12345", AccountProvider.KAKAO, null));
         // provider 클레임 없음, kakao: 접두 아닌 uid
         assertNotSupported(FirebaseTestTokens.createToken("kakao:12345", "custom", NOW));
         assertNotSupported(FirebaseTestTokens.createToken(UID, "custom", NOW, claims -> claims.claim("provider", "KAKAO")));
+    }
+
+    @Test
+    void keepsProfileImageUrlOfGoogleAndKakaoButNotApple() {
+        String picture = "http://example.com/photo.jpg";
+        assertThat(verifier.verify(FirebaseTestTokens.createToken(UID, "google.com", NOW, claims -> claims.claim("picture", picture)))
+                .profileImageUrl()).isEqualTo("https://example.com/photo.jpg");
+        assertThat(verifier.verify(FirebaseTestTokens.createToken("kakao:12345", "custom", NOW,
+                claims -> claims.claim("provider", "KAKAO").claim("profileImageUrl", picture)))
+                .profileImageUrl()).isEqualTo("https://example.com/photo.jpg");
+        assertThat(verifier.verify(FirebaseTestTokens.createToken(UID, "apple.com", NOW, claims -> claims.claim("picture", picture)))
+                .profileImageUrl()).isNull();
     }
 
     @Test

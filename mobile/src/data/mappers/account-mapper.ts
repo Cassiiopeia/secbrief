@@ -48,7 +48,13 @@ export function toAccountState(response: unknown): AccountState {
   const isFollowedStoryAlertEnabled =
     isObject(response) && typeof response.isFollowedStoryAlertEnabled === 'boolean' ? response.isFollowedStoryAlertEnabled : undefined;
   const counts = isObject(response) ? toReactionCounts(response.counts) : undefined;
-  return { ...syncedState, cancelledDeletionOn, counts, isFollowedStoryAlertEnabled };
+  const profileImageUrl = isObject(response) ? toSecureImageUrl(response.profileImageUrl) : undefined;
+  return { ...syncedState, cancelledDeletionOn, counts, isFollowedStoryAlertEnabled, profileImageUrl };
+}
+
+// https 주소만 (그 밖의 값은 사진 없음)
+function toSecureImageUrl(value: unknown): string | undefined {
+  return typeof value === 'string' && value.startsWith('https://') ? value : undefined;
 }
 
 /** 좋아요한 소식 응답 > 카드 + 다음 쪽 커서 (기사 모양이 틀린 행은 버림) */

@@ -36,7 +36,7 @@ public class AccountStateService {
         deletionNoticeDate.ifPresent(noticeDate -> account.markDeletionNoticeShown(now));
         AccountStateResponse state = accountStateReader.readState(account);
         return MeStateResponse.of(state, deletionNoticeDate.orElse(null), countReactions(account.getId(), state),
-                account.isFollowedStoryAlertEnabled());
+                account.isFollowedStoryAlertEnabled(), account.getProfileImageUrl());
     }
 
     private MeReactionCountsResponse countReactions(long accountId, AccountStateResponse state) {

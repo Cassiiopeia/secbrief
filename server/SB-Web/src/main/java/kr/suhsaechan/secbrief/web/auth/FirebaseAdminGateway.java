@@ -9,6 +9,7 @@ import com.google.firebase.auth.FirebaseAuthException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -51,14 +52,22 @@ public class FirebaseAdminGateway implements FirebaseUserRemover, KakaoLoginRead
         return isConfigured() && kakaoAuthProperties.hasNativeAppKey();
     }
 
-    /** 카카오 회원번호 > Firebase 커스텀 토큰 (uid kakao:<회원번호>, claim provider=KAKAO) */
-    public String createKakaoCustomToken(String kakaoMemberId) {
+    /** 카카오 회원 > Firebase 커스텀 토큰 (uid kakao:<회원번호>, claim provider=KAKAO, 사진이 있으면 profileImageUrl) */
+    public String createKakaoCustomToken(KakaoMember kakaoMember) {
         try {
-            return requireAuth().createCustomToken(KakaoFirebaseUid.of(kakaoMemberId),
-                    Map.of(FirebaseIdTokenVerifier.CLAIM_CUSTOM_PROVIDER, AccountProvider.KAKAO.name()));
+            return requireAuth().createCustomToken(KakaoFirebaseUid.of(kakaoMember.memberId()), toKakaoClaims(kakaoMember));
         } catch (FirebaseAuthException exception) {
             throw new IllegalStateException("custom token failed", exception);
         }
+    }
+
+    static Map<String, Object> toKakaoClaims(KakaoMember kakaoMember) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put(FirebaseIdTokenVerifier.CLAIM_CUSTOM_PROVIDER, AccountProvider.KAKAO.name());
+        if (kakaoMember.profileImageUrl() != null) {
+            claims.put(FirebaseIdTokenVerifier.CLAIM_CUSTOM_PROFILE_IMAGE_URL, kakaoMember.profileImageUrl());
+        }
+        return claims;
     }
 
     @Override

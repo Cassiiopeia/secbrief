@@ -1,5 +1,6 @@
 package kr.suhsaechan.secbrief.web.account;
 
+import kr.suhsaechan.secbrief.web.auth.KakaoMember;
 import java.util.concurrent.Callable;
 import java.util.ArrayList;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -266,7 +267,7 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
         mockMvc.perform(post(noncePath)).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.errorCode").value("AUTH_PROVIDER_DISABLED"));
         when(firebaseAdminGateway.isKakaoLoginConfigured()).thenReturn(true);
-        when(firebaseAdminGateway.createKakaoCustomToken("12345")).thenReturn("firebase-custom-token");
+        when(firebaseAdminGateway.createKakaoCustomToken(new KakaoMember("12345", null))).thenReturn("firebase-custom-token");
 
         JsonNode issued = readData(mockMvc.perform(post(noncePath)));
         ContractShapes.assertSameShape(issued, readContract("auth-kakao-nonce.json"));

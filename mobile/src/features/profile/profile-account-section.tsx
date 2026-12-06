@@ -26,7 +26,8 @@ const AVATAR_PROVIDERS = { KAKAO: 'kakao', APPLE: 'apple', GOOGLE: 'google' } as
 /** 로그인 상태 프로필: 계정 머리 > 숫자 3칸 > 세그먼트 > 고른 목록 (같은 화면) */
 export function ProfileAccountSection({ account }: { account: SignedInAccount }) {
   const [segment, setSegment] = useState<ProfileSegment>('saved');
-  const counts = useAccountSummary().data?.counts;
+  const accountSummary = useAccountSummary().data;
+  const counts = accountSummary?.counts;
   const { savedArticles, isLoaded } = useSavedArticleEntries();
   const followedWithNews = counts?.followedWithNews ?? 0;
   const tallies = [
@@ -42,7 +43,7 @@ export function ProfileAccountSection({ account }: { account: SignedInAccount })
 
   return (
     <>
-      <AccountHead account={account} />
+      <AccountHead account={account} profileImageUrl={accountSummary?.profileImageUrl} />
       <View style={styles.tallies}>
         {tallies.map((tally) => {
           const valueLabel = tally.count === undefined ? PROFILE_TEXTS.unknownCountLabel : String(tally.count);
@@ -66,13 +67,13 @@ export function ProfileAccountSection({ account }: { account: SignedInAccount })
   );
 }
 
-/** 계정 머리: 공급자 로고 원 + 계정 이름 + 함께한 시기 (이름·이메일은 보이지 않음) */
-function AccountHead({ account }: { account: SignedInAccount }) {
+/** 계정 머리: 프로필 사진(없으면 공급자 로고) 원 + 계정 이름 + 함께한 시기 (이름·이메일은 보이지 않음) */
+function AccountHead({ account, profileImageUrl }: { account: SignedInAccount; profileImageUrl?: string }) {
   const { colors } = useSbTheme();
   const joinedLabel = toJoinedLabel(account.createdAt);
   return (
     <View style={styles.head} accessible>
-      <SbProviderAvatar provider={AVATAR_PROVIDERS[account.provider]} />
+      <SbProviderAvatar provider={AVATAR_PROVIDERS[account.provider]} imageUrl={profileImageUrl} />
       <View style={styles.headText}>
         <SbText variant="headline" color={colors.label}>
           {toAccountTitle(account.provider)}
