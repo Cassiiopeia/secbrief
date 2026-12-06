@@ -29,5 +29,6 @@
     "followed": 1,
     "followedWithNews": 0
   },
-  "isFollowedStoryAlertEnabled": true
+  "isFollowedStoryAlertEnabled": true,
+  "profileImageUrl": "https://example.com/profile.jpg"
 }

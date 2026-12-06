@@ -7,40 +7,42 @@ import {
   SbIconButton,
   SbKindIconTile,
   SbPressable,
+  SbSwipeRevealRow,
   SbText,
   sbMaximumLines,
   sbSize,
   sbSpacing,
+  sbTypography,
   toSbArticleTitleColor,
   useSbStyles,
   useSbTheme,
 } from '@/design';
 
-import { NOTIFICATION_FEEDBACK_TEXTS } from './notification-feedback-texts';
 import type { NotificationInboxRowView } from './notification-inbox-view';
+import { NOTIFICATION_ROW_ACTION_TEXTS } from './notification-row-action-texts';
 
 interface NotificationInboxRowProps {
   rowView: NotificationInboxRowView;
   onPress: () => void;
-  onFeedbackPress?: () => void;
+  onMorePress?: () => void;
 }
 
 /**
  * 알림함 한 줄 (#124 시안 A): 종류 아이콘 타일(새 글 점) | 제목 + 시각 > 설명 2줄 > 지표 배지(공지는 고정 + 날짜) + 아래 구분선
  * 새 글은 행 바탕을 옅게 칠하고 제목을 진하게, 본 글은 제목을 흐리게 (읽은 소식과 같은 색)
- * onFeedbackPress 가 있으면(긴급 알림) 오른쪽 아래 관련 없어요 버튼 (#165, 행 누름과 따로, 44pt)
+ * onMorePress 가 있으면(긴급 알림) 시각 옆 더보기 버튼(행 누름과 따로, 44pt) + 왼쪽으로 밀면 같은 동작 (#308)
  */
-export function NotificationInboxRow({ rowView, onPress, onFeedbackPress }: NotificationInboxRowProps) {
+export function NotificationInboxRow({ rowView, onPress, onMorePress }: NotificationInboxRowProps) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   const isNotice = rowView.kind === 'NOTICE';
-  return (
-    <View>
-      <SbPressable accessibilityLabel={rowView.accessibilityLabel} onPress={onPress} feedback="dim">
+  const renderRowContent = (handleRowPress: () => void) => (
+    <View style={styles.surface}>
+      <SbPressable accessibilityLabel={rowView.accessibilityLabel} onPress={handleRowPress} feedback="dim">
         <View style={[styles.row, rowView.isNew && styles.unreadRow]}>
           <SbKindIconTile iconName={rowView.icon.iconName} tone={rowView.icon.tone} hasUnreadDot={rowView.isNew} />
-          <View style={[styles.content, onFeedbackPress !== undefined && styles.contentWithFeedback]}>
-            <View style={styles.titleLine}>
+          <View style={styles.content}>
+            <View style={[styles.titleLine, onMorePress !== undefined && styles.titleLineWithMore]}>
               <View style={styles.title}>
                 <SbText variant="rowTitle" color={toSbArticleTitleColor(colors, !rowView.isNew)} numberOfLines={sbMaximumLines.compactTitle}>
                   {rowView.title}
@@ -70,17 +72,23 @@ export function NotificationInboxRow({ rowView, onPress, onFeedbackPress }: Noti
           </View>
         </View>
       </SbPressable>
-      {onFeedbackPress !== undefined && (
-        <View style={styles.feedbackButton}>
+      {onMorePress !== undefined && (
+        <View style={styles.moreButton}>
           <SbIconButton
-            iconName="thumb-down-off-alt"
+            iconName="more-horiz"
             tone="quiet"
-            accessibilityLabel={NOTIFICATION_FEEDBACK_TEXTS.inboxButtonAccessibilityLabel(rowView.title)}
-            onPress={onFeedbackPress}
+            accessibilityLabel={NOTIFICATION_ROW_ACTION_TEXTS.moreAccessibilityLabel(rowView.title)}
+            onPress={onMorePress}
           />
         </View>
       )}
     </View>
+  );
+  if (onMorePress === undefined) return renderRowContent(onPress);
+  return (
+    <SbSwipeRevealRow actionIconName="more-horiz" actionLabel={NOTIFICATION_ROW_ACTION_TEXTS.swipeLabel} onSwipedOpen={onMorePress}>
+      {(guardPress) => renderRowContent(guardPress(onPress))}
+    </SbSwipeRevealRow>
   );
 
   function renderTimeLabel() {
@@ -108,7 +116,9 @@ const createStyles = (colors: SbColors) =>
     title: { flex: 1 },
     metaLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: sbSpacing.extraSmall, paddingTop: sbSpacing.hairline },
     pinned: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.hairline },
-    // 관련 없어요 버튼 자리 (오른쪽 아래, 지표 배지 줄 옆)
-    contentWithFeedback: { paddingRight: sbSize.minimumTouchTarget },
-    feedbackButton: { position: 'absolute', right: 0, bottom: 0 },
+    // 밀 때 뒤의 동작 칸이 비치지 않게
+    surface: { backgroundColor: colors.background },
+    // 더보기 버튼 자리: 제목 줄 오른쪽 끝 (버튼 44pt 가운데가 제목 줄 가운데에 오도록)
+    titleLineWithMore: { paddingRight: sbSize.minimumTouchTarget - sbSpacing.pageHorizontal },
+    moreButton: { position: 'absolute', right: 0, top: sbSpacing.rowVertical - (sbSize.minimumTouchTarget - sbTypography.rowTitle.lineHeight) / 2 },
   });

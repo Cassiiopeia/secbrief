@@ -99,6 +99,16 @@ public class NotificationFeedbackService {
                 toNonInterestCategories(scopedArticles));
     }
 
+    /** 알림 1건을 보내게 한 이 기기의 관심 기술 (#308, 저장 없음): 거부 조건은 피드백과 같음 (없는 기록, 공지) */
+    @Transactional(readOnly = true)
+    public NotificationInterestLinkListResponse findInterestLinks(long notificationId, NotificationInterestLinkRequest request) {
+        NotificationFeedbackTarget target = findFeedbackTarget(notificationId);
+        List<LinkedArticle> linkedArticles = pushDeviceRepository.findByPushToken(request.pushToken())
+                .map(pushDevice -> findLinkedArticles(target.notifiedArticles(), toEffectiveInterests(pushDevice)))
+                .orElseGet(List::of);
+        return new NotificationInterestLinkListResponse(toInterestLinkResponses(linkedArticles, tagCatalogProvider.getCatalog()));
+    }
+
     // 계정이 연결된 기기는 계정 관심 기술 (#127, 알림 판정과 같은 값)
     private AlertInterests toEffectiveInterests(PushDevice pushDevice) {
         AccountAlertSettings accountSettings = accountAlertSettingsLookup.findForDevice(pushDevice);

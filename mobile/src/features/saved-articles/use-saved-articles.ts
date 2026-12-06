@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SavedArticleEntry } from '@/data/models/saved-article';
 import { playSbHaptic } from '@/design';
 
-import { useSignedInAccount } from '../account/account-session';
+import { useCanReadServerAccount, useSignedInAccount } from '../account/account-session';
 import { runWhenSignedIn } from '../account/sign-in-gate';
 import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 import { SAVED_ARTICLE_ENTRIES_QUERY_KEY, SAVED_ARTICLE_ITEMS_QUERY_KEY } from './saved-article-query-keys';
@@ -14,11 +14,12 @@ const NO_SAVED_ARTICLES: SavedArticleEntry[] = [];
 /** 계정 저장 목록 (최신 저장이 앞, 앱이 직접 바꿔 다시 묻지 않음). 로그아웃이면 빈 목록 (#240: 기기에 저장하지 않음) */
 export function useSavedArticleEntries(): { savedArticles: SavedArticleEntry[]; isLoaded: boolean } {
   const isSignedIn = useSignedInAccount() !== undefined;
+  const canReadServerAccount = useCanReadServerAccount();
   const entriesQuery = useQuery({
     queryKey: SAVED_ARTICLE_ENTRIES_QUERY_KEY,
     queryFn: fetchSavedArticleEntries,
     staleTime: QUERY_STALE_MILLISECONDS.manual,
-    enabled: isSignedIn,
+    enabled: canReadServerAccount,
   });
   if (!isSignedIn) return { savedArticles: NO_SAVED_ARTICLES, isLoaded: true };
   return { savedArticles: entriesQuery.data ?? NO_SAVED_ARTICLES, isLoaded: entriesQuery.isSuccess };
@@ -46,7 +47,7 @@ export function useSavedArticleList() {
     queryKey: SAVED_ARTICLE_ITEMS_QUERY_KEY,
     queryFn: fetchSavedArticleItems,
     staleTime: QUERY_STALE_MILLISECONDS.live,
-    enabled: useSignedInAccount() !== undefined,
+    enabled: useCanReadServerAccount(),
   });
   const itemById = new Map((itemsQuery.data ?? []).map((item) => [item.id, item]));
   const items = savedArticles.flatMap((savedArticle) => {

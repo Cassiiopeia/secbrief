@@ -1,15 +1,54 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-05T14:25:22Z",
-    "currentVersion": "0.18.0",
+    "lastUpdated": "2026-12-06T05:53:46Z",
+    "currentVersion": "0.19.0",
     "projectType": "spring",
     "projectTypes": [
       "spring",
       "react-native-expo"
     ],
-    "totalReleases": 29
+    "totalReleases": 30
   },
   "releases": [
+    {
+      "version": "0.19.0",
+      "project_type": "spring",
+      "project_types": [
+        "spring",
+        "react-native-expo"
+      ],
+      "date": "2026-12-06",
+      "pr_number": 314,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 카카오·Google 로그인 프로필 사진이 프로필 탭에 보여요\n  * 알림함 행의 ⋯ 버튼과 왼쪽 밀기로 알림 끄기·줄이기·읽음 표시를 할 수 있어요\n\n* **버그 수정**\n  * 처음 로그인할 때 계정 정보를 불러오다 오류가 나던 문제를 고쳤어요\n\n* **개선**\n  * 문의·약관 링크가 새 소개 사이트 주소로 바뀌었어요\n\n* **문서**\n  * 개인정보처리방침에 프로필 사진 주소 저장 내용을 더했어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "카카오·Google 로그인 프로필 사진이 프로필 탭에 보여요",
+            "알림함 행의 ⋯ 버튼과 왼쪽 밀기로 알림 끄기·줄이기·읽음 표시를 할 수 있어요"
+          ]
+        },
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "처음 로그인할 때 계정 정보를 불러오다 오류가 나던 문제를 고쳤어요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "문의·약관 링크가 새 소개 사이트 주소로 바뀌었어요"
+          ]
+        },
+        "문서": {
+          "title": "문서",
+          "items": [
+            "개인정보처리방침에 프로필 사진 주소 저장 내용을 더했어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.18.0",
       "project_type": "spring",

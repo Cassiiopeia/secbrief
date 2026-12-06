@@ -40,7 +40,7 @@ jest.mock('@/features/notifications/push-unlink-service', () => ({
 }));
 jest.mock('@/data/sources/usage-event-source', () => ({ sendUsageEvent: jest.fn() }));
 jest.mock('@/features/account/account-device-copy', () => ({ overwriteDeviceCopy: jest.fn() }));
-jest.mock('@/features/account/account-session', () => ({ readSignedInAccount: jest.fn() }));
+jest.mock('@/features/account/account-session', () => ({ readSignedInAccount: jest.fn(), setIsServerSignInRunning: jest.fn() }));
 jest.mock('@/features/account/app-platform', () => ({ toAppPlatform: () => 'ANDROID' }));
 jest.mock('@/features/account/use-sign-in-options', () => ({ rememberLastSignInProvider: jest.fn(async () => undefined) }));
 jest.mock('@/features/notifications/push-registration-service', () => ({

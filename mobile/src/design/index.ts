@@ -9,6 +9,8 @@ export * from './components/sb-article-secondary-line';
 export * from './components/sb-badge';
 export * from './components/sb-bottom-action-bar';
 export * from './components/sb-bottom-sheet';
+export * from './components/sb-sheet-action-row';
+export * from './components/sb-swipe-reveal-row';
 export * from './components/sb-bottom-tab-bar';
 export * from './components/sb-brief-card';
 export * from './components/sb-brief-lists';

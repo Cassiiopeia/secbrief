@@ -24,6 +24,8 @@ export interface AccountState extends AccountSyncedState {
   counts?: AccountReactionCounts;
   /** 관심 사안 새 소식 알림 켬 (계정 설정) */
   isFollowedStoryAlertEnabled?: boolean;
+  /** 로그인 공급자의 프로필 사진 주소 (https, 없으면 undefined, #309) */
+  profileImageUrl?: string;
 }
 
 /** 프로필 숫자: 저장, 좋아요, 관심 사안, 그중 새 소식이 있는 사안 */

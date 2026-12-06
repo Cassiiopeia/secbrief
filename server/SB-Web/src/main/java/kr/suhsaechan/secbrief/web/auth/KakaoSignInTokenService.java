@@ -34,10 +34,10 @@ public class KakaoSignInTokenService {
 
     public KakaoFirebaseTokenResponse exchange(KakaoFirebaseTokenRequest request, String clientAddress) {
         requireAvailable(clientAddress);
-        String kakaoMemberId = kakaoIdTokenVerifier.verifyAndExtractMemberId(request.idToken(), request.rawNonce());
+        KakaoMember kakaoMember = kakaoIdTokenVerifier.verifyMember(request.idToken(), request.rawNonce());
         // 같은 nonce·토큰 두 번째 사용 거부
         kakaoSignInNonceService.consume(request.rawNonce(), request.idToken()).ifPresent(this::reject);
-        String customToken = firebaseAdminGateway.createKakaoCustomToken(kakaoMemberId);
+        String customToken = firebaseAdminGateway.createKakaoCustomToken(kakaoMember);
         apiUsageCounter.increment(ApiUsageGroup.ACCOUNT_KAKAO_TOKEN_ISSUED);
         return new KakaoFirebaseTokenResponse(customToken);
     }
