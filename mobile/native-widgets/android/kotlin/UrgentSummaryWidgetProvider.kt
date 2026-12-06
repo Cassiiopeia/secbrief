@@ -73,6 +73,9 @@ class UrgentSummaryWidgetProvider : AppWidgetProvider() {
                 formatAsOf(summary.fetchedAtMillis))
             remoteViews.setTextViewText(R.id.secbrief_widget_status, asOfText)
         }
+        // 갱신 실패 줄은 날짜까지 붙어 길어서 2줄로 쓰고, 그만큼 제목은 1줄로 줄임
+        remoteViews.setInt(R.id.secbrief_widget_message, "setMaxLines", if (isRefreshFailed) 1 else 2)
+        remoteViews.setInt(R.id.secbrief_widget_status, "setMaxLines", if (isRefreshFailed) 2 else 1)
         remoteViews.setOnClickPendingIntent(R.id.secbrief_widget_root, createTapIntent(context, summary?.latestArticleId))
         return remoteViews
     }

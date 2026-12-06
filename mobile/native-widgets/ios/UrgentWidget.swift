@@ -31,7 +31,7 @@ enum UrgentWidgetTexts {
 
     static func asOf(_ fetchedAt: Date, isRefreshFailed: Bool) -> String {
         let asOfText = "\(formatAsOf(fetchedAt)) 기준"
-        return isRefreshFailed ? "갱신하지 못했어요 · \(asOfText)" : asOfText
+        return isRefreshFailed ? "갱신하지 못했어요\n\(asOfText)" : asOfText
     }
 
     /// 기준 시각: 오늘이면 14:30, 아니면 12월 6일 23:40 (자정 넘긴 값이 오늘로 보이지 않게)
@@ -115,7 +115,8 @@ struct UrgentWidgetView: View {
             VStack(alignment: .leading, spacing: 4) {
                 badge
                 countText
-                messageText(lineLimit: 2)
+                // 갱신 실패 줄은 날짜까지 붙어 길어서 2줄로 쓰고, 그만큼 제목은 1줄로 줄임 (소형)
+                messageText(lineLimit: entry.isRefreshFailed ? 1 : 2)
                 Spacer(minLength: 0)
                 statusText
             }
@@ -153,7 +154,7 @@ struct UrgentWidgetView: View {
         Text(statusLine)
             .font(.system(size: 11))
             .foregroundColor(palette.secondaryText)
-            .lineLimit(1)
+            .lineLimit(entry.isRefreshFailed ? 2 : 1)
     }
 
     private var statusLine: String {

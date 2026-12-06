@@ -190,7 +190,7 @@ describe('서버 응답 계약', () => {
 
 describe('문구', () => {
   test('Android·iOS 가 같은 문구를 쓴다 (해요체)', () => {
-    for (const phrase of ['지금은 긴급 소식이 없어요', '소식을 불러오지 못했어요', '갱신하지 못했어요 · ', ' 기준', '긴급 취약점']) {
+    for (const phrase of ['지금은 긴급 소식이 없어요', '소식을 불러오지 못했어요', '갱신하지 못했어요', ' 기준', '긴급 취약점']) {
       expect(androidStringsXml).toContain(phrase);
       expect(swiftWidgetText).toContain(phrase);
     }
