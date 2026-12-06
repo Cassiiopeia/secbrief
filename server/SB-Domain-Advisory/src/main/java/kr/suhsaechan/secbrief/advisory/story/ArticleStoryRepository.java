@@ -12,7 +12,7 @@ public interface ArticleStoryRepository extends JpaRepository<ArticleStory, Long
 
     // 판정 대상: 최근 게시, 판정 전, 묶는 출처, 임베딩 있음 또는 임베딩 기다림 기한 지남 > 게시 순
     @Query("select new kr.suhsaechan.secbrief.advisory.story.StorySnapshotRow(a.id, a.kind, a.source.code, a.publisherName, "
-            + "a.publishedAt, a.aiAnalysisState.subjectName, a.classificationState.productCode) from Article a "
+            + "a.publishedAt, a.aiAnalysisState.subjectName, a.classificationState.productCode, a.title) from Article a "
             + "where a.publishedAt >= :publishedSince and a.source.code not in :excludedSourceCodes "
             + "and not exists (select 1 from ArticleStoryCheck c where c.articleId = a.id) "
             + "and (exists (select 1 from ArticleEmbedding e where e.articleId = a.id) or a.collectedAt <= :embeddingWaitDeadline) "
@@ -24,7 +24,7 @@ public interface ArticleStoryRepository extends JpaRepository<ArticleStory, Long
 
     // 비교 대상: 게시 기간 안, 판정 끝난 기사
     @Query("select new kr.suhsaechan.secbrief.advisory.story.StorySnapshotRow(a.id, a.kind, a.source.code, a.publisherName, "
-            + "a.publishedAt, a.aiAnalysisState.subjectName, a.classificationState.productCode) from Article a "
+            + "a.publishedAt, a.aiAnalysisState.subjectName, a.classificationState.productCode, a.title) from Article a "
             + "where a.publishedAt between :publishedFrom and :publishedTo and a.source.code not in :excludedSourceCodes "
             + "and exists (select 1 from ArticleStoryCheck c where c.articleId = a.id)")
     List<StorySnapshotRow> findCheckedArticlesPublishedBetween(@Param("publishedFrom") Instant publishedFrom,

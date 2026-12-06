@@ -249,7 +249,7 @@ public class ArticleStoryClusterService {
 
     private static StoryArticleSnapshot toSnapshot(StorySnapshotRow row, Set<String> cveIds, float[] normalizedEmbedding) {
         return new StoryArticleSnapshot(row.articleId(), row.kind(), row.sourceCode(), row.publisherName(), row.publishedAt(),
-                CatalogNameNormalizer.normalize(row.subjectName()), row.productCode(), cveIds, normalizedEmbedding);
+                CatalogNameNormalizer.normalize(row.subjectName()), row.productCode(), row.title(), cveIds, normalizedEmbedding);
     }
 
     private static int countVulnerabilityRecords(Stream<StoryArticleSnapshot> snapshots) {
