@@ -1,4 +1,4 @@
--- 용어·별칭의 원본을 서버에 두고, 새 풀이 버전은 승인된 뒤에만 공개해요.
+-- 주간 보안 리포트 마이그레이션 이후 용어 사전과 공개 이력을 추가해요.
 create table security_glossary_term (
     code varchar(32) primary key,
     name varchar(100) not null,
