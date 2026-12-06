@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/fragments/admin-layout :: page('보안 용어 풀이', 'reviews', ~{::content})}">
+<body>
+<main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div th:replace="~{admin/fragments/admin-ui :: pageHeader('보안 용어 풀이', '공개 기관의 원문과 대조한 풀이를 앱에 보여 줘요.')}"></div>
+    <a class="btn btn-sm" th:href="@{${queuePath}}">검토 큐 열기</a>
+  </div>
+
+  <section class="card border border-base-300 bg-base-100" th:if="${draft != null}">
+    <div class="card-body">
+      <h2 class="card-title" th:text="${draft.name}">용어</h2>
+      <p th:text="${draft.definition}">풀이</p>
+      <a class="link" th:href="${draft.sourceUrl}" target="_blank" rel="noopener noreferrer">공식 출처에서 확인</a>
+      <p th:text="${draft.published} ? '공개 승인한 판이에요.' : '공개되지 않은 판이에요.'"></p>
+    </div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body">
+      <h2 class="card-title">풀이 초안 보내기</h2>
+      <form method="post" th:action="@{/admin/glossary}" class="grid max-w-2xl gap-3">
+        <label class="grid gap-1">용어
+          <select class="select w-full" name="termCode" required>
+            <option th:each="term : ${terms}" th:value="${term.code}" th:text="${term.name}"></option>
+          </select>
+        </label>
+        <label class="grid gap-1">풀이
+          <textarea class="textarea w-full" name="definition" maxlength="400" required rows="3"></textarea>
+        </label>
+        <label class="grid gap-1">공식 출처 URL
+          <input class="input w-full" name="sourceUrl" type="url" maxlength="800" required>
+          <span class="text-sm">TTA, CISA, KISA·보호나라, NIST, MITRE, FIRST, Microsoft Learn, SentinelOne의 HTTPS 주소를 써 주세요.</span>
+        </label>
+        <label class="flex items-center gap-2"><input class="checkbox" type="checkbox" name="aiDraft" value="true">AI가 작성한 초안이에요</label>
+        <button class="btn btn-primary w-fit" type="submit">검토 큐로 보내기</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body">
+      <h2 class="card-title">현재 앱에서 보는 풀이</h2>
+      <dl class="grid gap-3">
+        <div th:each="term : ${publishedTerms}">
+          <dt class="font-semibold" th:text="${term.name}"></dt>
+          <dd th:text="${term.definition}"></dd>
+          <dd><a class="link" th:href="${term.sourceUrl}" target="_blank" rel="noopener noreferrer">공식 출처</a></dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</main>
+</body>
+</html>
