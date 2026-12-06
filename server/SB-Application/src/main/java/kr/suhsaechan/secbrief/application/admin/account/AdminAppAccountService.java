@@ -16,6 +16,8 @@ import kr.suhsaechan.secbrief.application.account.InactiveAccountPolicy;
 import kr.suhsaechan.secbrief.application.admin.usage.AdminUsageCountRow;
 import kr.suhsaechan.secbrief.application.admin.usage.AdminUsageCountService;
 import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageKind;
+import kr.suhsaechan.secbrief.common.config.ConfigKey;
+import kr.suhsaechan.secbrief.common.config.SystemConfigService;
 import kr.suhsaechan.secbrief.member.account.Account;
 import kr.suhsaechan.secbrief.member.account.AccountProvider;
 import kr.suhsaechan.secbrief.member.account.AccountReadArticleRepository;
@@ -51,6 +53,8 @@ public class AdminAppAccountService {
     private final ProviderCleanupFailureRepository providerCleanupFailureRepository;
     private final KakaoLoginReadiness kakaoLoginReadiness;
     private final KakaoUnlinker kakaoUnlinker;
+    private final SystemConfigService systemConfigService;
+    private final AdminRecentAccountQuery adminRecentAccountQuery;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -97,6 +101,19 @@ public class AdminAppAccountService {
     /** 카카오 연결 끊기 운영 설정(어드민 키)이 있는지 (값은 보이지 않음) */
     public boolean isKakaoUnlinkConfigured() {
         return kakaoUnlinker.isKakaoUnlinkConfigured();
+    }
+
+    /** 최근 가입 순 계정 목록 (이름·이메일·uid 없음) */
+    public List<AdminRecentAccountRow> findRecentAccounts() {
+        return adminRecentAccountQuery.findRecentAccounts();
+    }
+
+    /** 계정 기능 스위치·운영 설정 여부 (설정 값은 읽지 않음) */
+    public AdminAccountFeatureStatus loadFeatureStatus() {
+        return new AdminAccountFeatureStatus(systemConfigService.getBoolean(ConfigKey.ACCOUNT_FEATURES_ENABLED),
+                systemConfigService.getBoolean(ConfigKey.AUTH_KAKAO_ENABLED), isKakaoLoginConfigured(),
+                isKakaoUnlinkConfigured(), systemConfigService.getBoolean(ConfigKey.FOLLOWED_STORY_ALERT_ENABLED),
+                systemConfigService.getBoolean(ConfigKey.INACTIVE_ACCOUNT_PUSH_ENABLED));
     }
 
     private AdminAppAccountDetail toDetail(Account account) {

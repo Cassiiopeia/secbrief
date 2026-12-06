@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * 앱 계정 (#127): 숫자 카드·일별 가입·로그인·삭제·인증 실패, 계정 번호로만 찾기 > 상세 > 이메일 요청 삭제(사유 필수, 감사 기록)
- * 삭제 후처리(Firebase 사용자 삭제 등) 실패는 목록에서 다시 시도
+ * 앱 계정 (#127): 기능 상태 한 줄(#317)·숫자 카드·일별 가입·로그인·삭제·인증 실패, 계정 번호로만 찾기 > 상세 > 이메일 요청 삭제(사유 필수, 감사 기록)
+ * 삭제 후처리(Firebase 사용자 삭제 등) 실패는 목록에서 다시 시도, 최근 가입 계정 목록(번호만 상세로)
  */
 @Slf4j
 @Controller
@@ -43,6 +43,8 @@ public class AdminAppAccountController {
         model.addAttribute("cleanupFailures", adminAppAccountService.findCleanupFailures());
         model.addAttribute("isKakaoLoginConfigured", adminAppAccountService.isKakaoLoginConfigured());
         model.addAttribute("isKakaoUnlinkConfigured", adminAppAccountService.isKakaoUnlinkConfigured());
+        model.addAttribute("featureStatus", adminAppAccountService.loadFeatureStatus());
+        model.addAttribute("recentAccounts", adminAppAccountService.findRecentAccounts());
         return "admin/accounts";
     }
 

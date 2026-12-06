@@ -3,7 +3,7 @@
       th:replace="~{admin/fragments/admin-layout :: page('앱 계정', 'accounts', ~{::content})}">
 <body>
 
-<!--/* 앱 계정 (#127): 남은 Firebase uid > 숫자 카드 > 계정 번호 찾기 > 일별 가입·로그인·삭제 > 삭제 후처리 실패 (이름·이메일 없음) */-->
+<!--/* 앱 계정 (#127): 남은 Firebase uid > 기능 상태 한 줄(#317) > 숫자 카드 > 계정 번호 찾기 > 일별 가입·로그인·삭제 > 삭제 후처리 실패 > 최근 가입 계정 (이름·이메일 없음) */-->
 <main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
   <div th:replace="~{admin/fragments/admin-ui :: pageHeader('앱 계정',
        '카카오·Apple·Google 로그인 계정이에요. 서버는 Firebase uid 와 공급자만 알아서 이름·이메일로는 찾을 수 없어요. 개인 찾기는 계정 번호로만 해요.')}"></div>
@@ -26,6 +26,21 @@
     <i data-lucide="info" class="size-5"></i>
     <p>카카오 어드민 키 설정이 없어 계정을 지울 때 카카오 연결을 끊지 못하고 실패 목록에 남겨요.</p>
   </div>
+
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="featureStatusTitle">
+    <div class="card-body gap-3 p-4">
+      <div id="featureStatusTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('기능 상태', '켜고 끄는 값은 설정에서 바꿔요. 키·서비스 계정 값은 보이지 않고 있는지만 알려 줘요.')}"></div>
+      </div>
+      <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+        <li th:replace="~{admin/accounts :: featureStatusItem('계정 기능 보이기', ${featureStatus.isAccountFeaturesEnabled()}, '켜짐', '꺼짐')}"></li>
+        <li th:replace="~{admin/accounts :: featureStatusItem('카카오 로그인 보이기', ${featureStatus.isKakaoLoginEnabled()}, '켜짐', '꺼짐')}"></li>
+        <li th:replace="~{admin/accounts :: featureStatusItem('카카오 키·서비스 계정', ${featureStatus.isKakaoLoginConfigured()}, '설정됨', '설정 없음')}"></li>
+        <li th:replace="~{admin/accounts :: featureStatusItem('관심 사안 후속 알림', ${featureStatus.isFollowedStoryAlertEnabled()}, '켜짐', '꺼짐')}"></li>
+        <li th:replace="~{admin/accounts :: featureStatusItem('미사용 계정 알림', ${featureStatus.isInactiveAccountPushEnabled()}, '켜짐', '꺼짐')}"></li>
+      </ul>
+    </div>
+  </section>
 
   <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="계정 숫자">
     <div th:replace="~{admin/fragments/admin-ui :: statCard('계정',
@@ -87,7 +102,52 @@
       </div>
     </div>
   </section>
+
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="recentAccountTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="recentAccountTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('최근 가입 계정', '가입 순 50개예요. 이름·이메일은 보이지 않고, 계정 번호를 누르면 상세로 가요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr><th>계정 번호</th><th>공급자</th><th>가입</th><th>마지막 접속</th>
+            <th class="text-right">저장</th><th class="text-right">좋아요</th><th class="text-right">읽음</th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="recentAccount : ${recentAccounts}">
+            <td class="admin-stack-primary font-medium">
+              <a class="link link-hover" th:href="@{/admin/accounts/{accountId}(accountId=${recentAccount.accountId})}"
+                 th:text="${recentAccount.accountId}">31</a>
+            </td>
+            <td data-label="공급자" th:text="${recentAccount.provider.name()}">KAKAO</td>
+            <td data-label="가입" th:text="${@adminDateTimeFormatter.format(recentAccount.createdAt)}">-</td>
+            <td data-label="마지막 접속" th:text="${@adminDateTimeFormatter.format(recentAccount.lastSeenAt)}">-</td>
+            <td class="admin-number text-right" data-label="저장" th:text="${#numbers.formatInteger(recentAccount.savedArticleCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="좋아요" th:text="${#numbers.formatInteger(recentAccount.likedArticleCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="읽음" th:text="${#numbers.formatInteger(recentAccount.readArticleCount, 1, 'COMMA')}">0</td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(recentAccounts)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(7, '아직 가입한 계정이 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 </main>
+
+<!--/* 기능 상태 1칸: 이름, 켜짐·꺼짐(설정됨·설정 없음) 배지, 설정 화면 링크 */-->
+<li th:fragment="featureStatusItem(label, isOn, onLabel, offLabel)"
+    class="flex min-w-0 items-center justify-between gap-2 rounded-box border border-base-300 px-3 py-2">
+  <div class="min-w-0">
+    <p class="text-sm text-base-content/60" th:text="${label}">항목</p>
+    <span th:replace="~{admin/fragments/admin-ui :: toneBadge(${isOn} ? 'success' : 'ghost', ${isOn} ? ${onLabel} : ${offLabel})}"></span>
+  </div>
+  <a class="btn btn-ghost btn-xs flex-none" th:href="@{/admin/settings}" th:attr="aria-label=|${label} 설정으로 가기|">
+    <i data-lucide="settings" class="size-4"></i>설정
+  </a>
+</li>
 
 </body>
 </html>
