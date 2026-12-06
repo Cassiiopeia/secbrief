@@ -92,6 +92,18 @@ class KevCatalogParserTest {
     }
 
     @Test
+    void doesNotRepeatVendorWhenProductNameAlreadyStartsWithVendor() {
+        String catalog = """
+                {"vulnerabilities":[{"cveID":"CVE-2026-7777","vulnerabilityName":"Backup flaw","dateAdded":"2026-11-20",
+                  "vendorProject":"Acronis","product":"Acronis Backup"}]}
+                """;
+
+        CollectedArticle article = parse(toInputStream(catalog), null).get(0);
+
+        assertThat(article.sourceFacts()).containsExactly(new SourceFact("제조사·제품", "Acronis Backup"));
+    }
+
+    @Test
     void skipsMalformedEntriesAndKeepsValidOnes() {
         String catalog = """
                 {"vulnerabilities":[

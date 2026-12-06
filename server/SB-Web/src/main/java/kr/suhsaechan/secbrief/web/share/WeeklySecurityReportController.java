@@ -31,6 +31,7 @@ class WeeklySecurityReportController {
     private final ShareLinkProperties links;
     private final WeeklySecurityReportImage image;
     private final ShareOgImageProvider fallbackImage;
+    private final SharePageBrandColors sharePageBrandColors;
 
     @GetMapping(SharePaths.WEEKLY_REPORT_API)
     @ResponseBody
@@ -40,6 +41,8 @@ class WeeklySecurityReportController {
 
     @GetMapping(SharePaths.WEEKLY_REPORT)
     public String page(@PathVariable String weekStart, Model model, HttpServletResponse response) {
+        // 색은 브랜드 변수만 씀 (찾지 못한 주차 화면도 같은 색)
+        model.addAttribute("brandCssVariables", sharePageBrandColors.getCssVariables());
         Optional<LocalDate> date = parseWeekStart(weekStart);
         if (date.isPresent()) {
             model.addAttribute("report", toReport(date.get()));
