@@ -6,6 +6,7 @@ import { SbBriefParagraph, type SbColors, SbNumberedList, SbSourceCheckNote, SbT
 import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
 import { InterestSubscribePill } from '../interests/interest-subscribe-controls';
 import { type AffectedTargetView, type ArticleBriefingView, BRIEFING_SECTION_TITLES, ORIGINAL_ARTICLE_LINK_LABEL, toProductTargetIndex } from './article-briefing-view';
+import { useBriefingGlossary } from './use-briefing-glossary';
 
 /**
  * AI 브리핑 카드 (기사 상세): 보라 띠의 한 줄 요약(제목 없음) > 무슨 일이 있었나요 > 왜 중요한가요 > 영향을 받는 대상 > 이렇게 대응해요 > AI 안내 한 줄 + 원문 보기
@@ -14,25 +15,29 @@ import { type AffectedTargetView, type ArticleBriefingView, BRIEFING_SECTION_TIT
 export function ArticleBriefingCard({ briefing, onOpenOriginal }: { briefing: ArticleBriefingView; onOpenOriginal: () => void }) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
+  const { renderText, sheet } = useBriefingGlossary();
+  const lead = renderText(briefing.oneLine);
+  const plainLead = typeof lead === 'string';
   return (
     <View style={styles.wrap}>
       <View style={styles.card}>
-        <View style={styles.lead} accessible accessibilityLabel={briefing.oneLineAccessibilityLabel}>
+        <View style={styles.lead} accessible={plainLead}
+          accessibilityLabel={plainLead ? briefing.oneLineAccessibilityLabel : undefined}>
           <SbText variant="briefLead" color={colors.onFeature}>
-            {briefing.oneLine}
+            {lead}
           </SbText>
         </View>
         <View style={styles.sections}>
           {briefing.whatHappened !== undefined && (
             <BriefingSection title={BRIEFING_SECTION_TITLES.whatHappened}>
-              <SbBriefParagraph text={briefing.whatHappened} />
+              <SbBriefParagraph text={renderText(briefing.whatHappened)} />
             </BriefingSection>
           )}
           {briefing.whyItMatters !== undefined && (
             <View style={styles.callout}>
               <BriefingSectionTitle title={BRIEFING_SECTION_TITLES.whyItMatters} color={colors.onAccent} />
               <SbText variant="reading" color={colors.onAccent}>
-                {briefing.whyItMatters}
+                {renderText(briefing.whyItMatters)}
               </SbText>
             </View>
           )}
@@ -43,12 +48,13 @@ export function ArticleBriefingCard({ briefing, onOpenOriginal }: { briefing: Ar
           )}
           {briefing.actions.length > 0 && (
             <BriefingSection title={BRIEFING_SECTION_TITLES.actions}>
-              <SbNumberedList items={briefing.actions} />
+              <SbNumberedList items={briefing.actions} renderItem={renderText} />
             </BriefingSection>
           )}
           <SbSourceCheckNote message={briefing.aiSourceNote} action={{ label: ORIGINAL_ARTICLE_LINK_LABEL, onPress: onOpenOriginal }} />
         </View>
       </View>
+      {sheet}
     </View>
   );
 }

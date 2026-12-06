@@ -50,6 +50,8 @@ public enum AdminAuditAction {
     OPERATOR_ALERT_TEST_SEND("운영자 시험 알림", "OPERATOR_ALERT"),
         LOG_DOWNLOAD("로그 내려받기", "LOG"),
     REVIEW_ITEM_IGNORE("검토 후보 무시", "REVIEW_ITEM"),
+    GLOSSARY_DEFINITION_PUBLISH("보안 용어 풀이 공개", "REVIEW_ITEM"),
+    GLOSSARY_DEFINITION_REJECT("보안 용어 풀이 반려", "REVIEW_ITEM"),
     SEARCH_QUERY_ALIAS_ADD("검색어 별칭 추가", "REVIEW_ITEM"),
     SEARCH_QUERY_PRODUCT_ADD("검색어로 제품 추가", "REVIEW_ITEM"),
     BRIEF_QUALITY_APPROVE("의심 브리핑 문제 없음", "REVIEW_ITEM"),

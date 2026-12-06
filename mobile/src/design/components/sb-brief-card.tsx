@@ -40,7 +40,7 @@ export function SbBriefCard({ title, iconName, tone = 'plain', children }: SbBri
 }
 
 /** 브리프 카드 안 긴 글 (요약·대응): 읽기 편한 줄 간격의 본문 */
-export function SbBriefParagraph({ text }: { text: string }) {
+export function SbBriefParagraph({ text }: { text: ReactNode }) {
   const { colors } = useSbTheme();
   return (
     <SbText variant="reading" color={colors.secondaryLabel}>
