@@ -15,6 +15,7 @@ import {
 } from '@/design';
 
 import { useIsAccountFeatureAvailable } from '../account/use-sign-in-options';
+import { CveResponseCard } from '../cve-response/cve-response-card';
 import { ArticleFollowHeader } from '../article-reactions/article-follow-header';
 import { ArticleFeedItem } from '../articles/article-feed-item';
 import { openOriginalArticle } from '../articles/open-original-article';
@@ -38,7 +39,7 @@ const SUMMARY_CARD_COUNT = 3;
 const KEY_POINTS_ONLY_TEXT = '아래 핵심을 확인해 주세요.';
 
 /**
- * 기사 상세의 브리프 구역 (조회가 끝난 뒤): 철회 안내 > 다시 쓰는 중 안내 > AI 브리핑 카드 > 확인된 정보 > 원문 변경 (#153) > 같은 사건 보도(#163) > 대응 모아보기
+ * 기사 상세의 브리프 구역 (조회가 끝난 뒤): 철회 안내 > 다시 쓰는 중 안내 > AI 브리핑 카드 > 확인된 정보 > 내 대응 기록 (#243) > 원문 변경 (#153) > 같은 사건 보도(#163) > 대응 모아보기
  * 대응 모아보기가 비면 함께 보면 좋은 소식, 그것도 없으면 다른 소식 보러 가기
  * 브리핑이 없는 기사는 이전 방식 카드 3개(요약·핵심·대응)로, AI 글이 하나도 없으면 요약 카드 없이
  */
@@ -69,6 +70,12 @@ export function ArticleDetailBrief({
           <SbBriefCard title="확인된 정보" iconName="fact-check">
             <SbFactTable facts={detail.facts} expandLabel="더 보기" collapseLabel="접기" />
           </SbBriefCard>
+        </SbEntrance>
+      )}
+      {/* 계정 기능이 열려 있고 대표 CVE 가 있을 때만: 상태는 CVE 번호 기준이라 다른 기사에서도 이어짐 (#243) */}
+      {detail.cveId !== undefined && isAccountFeatureAvailable && (
+        <SbEntrance order={factOrder + 1}>
+          <CveResponseCard articleId={detail.article.id} cveId={detail.cveId} />
         </SbEntrance>
       )}
       {detail.sourceChangeFacts.length > 0 && (

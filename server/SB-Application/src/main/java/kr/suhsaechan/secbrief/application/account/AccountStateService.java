@@ -3,6 +3,7 @@ package kr.suhsaechan.secbrief.application.account;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import kr.suhsaechan.secbrief.member.account.AccountCveResponseRepository;
 import kr.suhsaechan.secbrief.member.account.AccountFollowedArticleRepository;
 import kr.suhsaechan.secbrief.member.account.FollowedArticleCounts;
 import kr.suhsaechan.secbrief.member.reaction.ArticleLikeRepository;
@@ -24,6 +25,7 @@ public class AccountStateService {
     private final AccountStateReader accountStateReader;
     private final AccountFollowedArticleRepository accountFollowedArticleRepository;
     private final ArticleLikeRepository articleLikeRepository;
+    private final AccountCveResponseRepository accountCveResponseRepository;
     private final Clock clock;
 
     @Transactional
@@ -42,6 +44,7 @@ public class AccountStateService {
     private MeReactionCountsResponse countReactions(long accountId, AccountStateResponse state) {
         FollowedArticleCounts followedCounts = accountFollowedArticleRepository.countFollowed(accountId);
         return new MeReactionCountsResponse(state.savedArticles().size(), articleLikeRepository.countByAccountId(accountId),
-                followedCounts.followedCount(), followedCounts.withNewsCount());
+                followedCounts.followedCount(), followedCounts.withNewsCount(),
+                accountCveResponseRepository.countByAccountId(accountId));
     }
 }

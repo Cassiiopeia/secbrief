@@ -20,6 +20,7 @@ import kr.suhsaechan.secbrief.common.config.ConfigKey;
 import kr.suhsaechan.secbrief.common.config.SystemConfigService;
 import kr.suhsaechan.secbrief.member.account.Account;
 import kr.suhsaechan.secbrief.member.account.AccountProvider;
+import kr.suhsaechan.secbrief.member.account.AccountCveResponseRepository;
 import kr.suhsaechan.secbrief.member.account.AccountReadArticleRepository;
 import kr.suhsaechan.secbrief.member.account.AccountRepository;
 import kr.suhsaechan.secbrief.member.account.AccountSavedArticleRepository;
@@ -46,6 +47,7 @@ public class AdminAppAccountService {
     private final AccountSavedArticleRepository accountSavedArticleRepository;
     private final AccountReadArticleRepository accountReadArticleRepository;
     private final ArticleLikeRepository articleLikeRepository;
+    private final AccountCveResponseRepository accountCveResponseRepository;
     private final PushDeviceRepository pushDeviceRepository;
     private final AdminUsageCountService adminUsageCountService;
     private final AccountDeletionService accountDeletionService;
@@ -65,7 +67,8 @@ public class AdminAppAccountService {
                 accountRepository.countByProvider(AccountProvider.GOOGLE),
                 accountRepository.countByProvider(AccountProvider.KAKAO),
                 pushDeviceRepository.countByAccountIdIsNotNull(),
-                accountRepository.countByLastSeenAtBefore(deletionCutoff.plus(DELETION_SCHEDULE_WINDOW)));
+                accountRepository.countByLastSeenAtBefore(deletionCutoff.plus(DELETION_SCHEDULE_WINDOW)),
+                accountCveResponseRepository.countAllByStatus());
     }
 
     /** 일별 가입·로그인·삭제·인증 실패·Apple 연결 끊기 실패 (오늘·7일·30일) */
@@ -122,6 +125,7 @@ public class AdminAppAccountService {
                 accountSavedArticleRepository.countByAccountId(account.getId()), account.getInterests().size(),
                 accountReadArticleRepository.countByAccountId(account.getId()),
                 articleLikeRepository.countByAccountId(account.getId()),
-                pushDeviceRepository.countByAccountId(account.getId()), account.getFirebaseUid());
+                pushDeviceRepository.countByAccountId(account.getId()), account.getFirebaseUid(),
+                accountCveResponseRepository.countByAccountId(account.getId()));
     }
 }

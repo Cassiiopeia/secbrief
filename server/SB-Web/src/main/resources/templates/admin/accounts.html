@@ -50,6 +50,9 @@
          ${#numbers.formatInteger(summary.linkedPushDeviceCount, 1, 'COMMA')} + '대', '계정 관심 기술로 알림을 받는 기기예요', 'smartphone')}"></div>
     <div th:replace="~{admin/fragments/admin-ui :: statCard('삭제 예정 (30일 안)',
          ${#numbers.formatInteger(summary.deletionScheduledCount, 1, 'COMMA')} + '개', '2년 동안 접속하지 않으면 지워요', 'calendar-x')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('CVE 대응 기록',
+         ${#numbers.formatInteger(summary.cveResponseCounts.totalCount(), 1, 'COMMA')} + '건',
+         |확인함 ${#numbers.formatInteger(summary.cveResponseCounts.checkedCount(), 1, 'COMMA')} · 조치함 ${#numbers.formatInteger(summary.cveResponseCounts.actionedCount(), 1, 'COMMA')} · 해당 없음 ${#numbers.formatInteger(summary.cveResponseCounts.notApplicableCount(), 1, 'COMMA')} (건수만, 내용은 보이지 않아요)|, 'shield-check')}"></div>
     <section class="stat min-w-0 rounded-box border border-base-300 bg-base-100" aria-label="계정 번호로 찾기">
       <div class="stat-title">계정 번호로 찾기</div>
       <form method="get" th:action="@{/admin/accounts/search}" class="mt-2 flex gap-2">

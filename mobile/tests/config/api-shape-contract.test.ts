@@ -5,6 +5,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { toCveResponseEntries } from '@/data/mappers/cve-response-mapper';
 import { toTagCatalog } from '@/data/mappers/catalog-tag-mapper';
 import { toNewArticleCounts } from '@/data/mappers/new-article-counts-mapper';
 import { toNoticeModals } from '@/data/mappers/notice-modal-mapper';
@@ -89,4 +90,16 @@ test('알림 피드백 POST /api/v1/notifications/{id}/feedback: 보내게 한 �
   const feedbackResult = toNotificationFeedbackResult(readContract('notification-feedback.json'), 'NOT_RELEVANT');
   expect(feedbackResult?.interestLinks[0]).toEqual({ kind: 'PRODUCT', code: expect.any(String), name: expect.any(String), isSubscribed: true });
   expect(feedbackResult?.alertCategories).toEqual([]);
+});
+
+test('내 CVE 대응 기록 GET /api/v1/me/cve-responses: CVE 번호·상태·시각 + 그 CVE 를 다룬 최근 기사 (#243)', () => {
+  const [entry] = toCveResponseEntries(readContract('me-cve-responses.json'));
+  expect(entry).toEqual({
+    cveId: expect.stringMatching(/^CVE-\d{4}-\d{4,7}$/),
+    status: expect.stringMatching(/^(CHECKED|ACTIONED|NOT_APPLICABLE)$/),
+    updatedAt: expect.any(String),
+    articleId: expect.any(String),
+    title: expect.any(String),
+    publisherName: expect.any(String),
+  });
 });

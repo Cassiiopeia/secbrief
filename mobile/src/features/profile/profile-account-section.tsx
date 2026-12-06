@@ -6,24 +6,27 @@ import { SbProviderAvatar, SbSegmentedControl, SbTallyTile, SbText, sbSpacing, u
 
 import { toAccountTitle } from '../account/account-texts';
 import { useAccountSummary } from '../account/use-account-summary';
+import { CVE_RESPONSE_TEXTS } from '../cve-response/cve-response-texts';
 import { useSavedArticleEntries } from '../saved-articles/use-saved-articles';
+import { ProfileCveResponseList } from './profile-cve-response-list';
 import { ProfileFollowedList } from './profile-followed-list';
 import { ProfileLikedList } from './profile-liked-list';
 import { ProfileSavedList } from './profile-saved-list';
 import { PROFILE_TEXTS } from './profile-texts';
 import { toJoinedLabel } from './profile-view';
 
-type ProfileSegment = 'saved' | 'liked' | 'followed';
+type ProfileSegment = 'saved' | 'liked' | 'followed' | 'cveResponse';
 
 const SEGMENT_OPTIONS: { value: ProfileSegment; label: string }[] = [
   { value: 'saved', label: PROFILE_TEXTS.savedLabel },
   { value: 'liked', label: PROFILE_TEXTS.likedLabel },
   { value: 'followed', label: PROFILE_TEXTS.followedLabel },
+  { value: 'cveResponse', label: CVE_RESPONSE_TEXTS.segmentLabel },
 ];
 // 공급자 > 로고 모양
 const AVATAR_PROVIDERS = { KAKAO: 'kakao', APPLE: 'apple', GOOGLE: 'google' } as const;
 
-/** 로그인 상태 프로필: 계정 머리 > 숫자 3칸 > 세그먼트 > 고른 목록 (같은 화면) */
+/** 로그인 상태 프로필: 계정 머리 > 숫자 3칸 > 세그먼트(4개, 대응 기록은 숫자 칸 없이 세그먼트만) > 고른 목록 (같은 화면) */
 export function ProfileAccountSection({ account }: { account: SignedInAccount }) {
   const [segment, setSegment] = useState<ProfileSegment>('saved');
   const accountSummary = useAccountSummary().data;
@@ -63,6 +66,7 @@ export function ProfileAccountSection({ account }: { account: SignedInAccount })
       {segment === 'saved' && <ProfileSavedList />}
       {segment === 'liked' && <ProfileLikedList />}
       {segment === 'followed' && <ProfileFollowedList />}
+      {segment === 'cveResponse' && <ProfileCveResponseList />}
     </>
   );
 }
