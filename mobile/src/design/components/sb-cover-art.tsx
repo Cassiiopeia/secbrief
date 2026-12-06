@@ -15,12 +15,36 @@ import {
   TargetShape,
   TerminalShape,
 } from './sb-cover-shapes';
+import {
+  AvatarShape,
+  BrokenWallShape,
+  DialShape,
+  HookShape,
+  SparkleShape,
+  SpikeBallShape,
+} from './sb-cover-shapes-added-topics';
 
 /**
- * 커버 그림 9종 (주제 바로가기·통계 타일용 자체 도형, 기사 사진 대신 쓰지 않음): target 과녁, lock 자물쇠, fingerprint 지문, terminal 터미널, cylinder 원통,
- * calendar 달력, shield 방패, network 연결망, signal 전파
+ * 커버 그림 15종 (주제 바로가기·통계 타일용 자체 도형, 기사 사진 대신 쓰지 않음): target 과녁, lock 자물쇠, fingerprint 지문, terminal 터미널, cylinder 원통,
+ * calendar 달력, shield 방패, network 연결망, signal 전파,
+ * brokenWall 부서진 벽, spikeBall 가시 공, sparkle 반짝임, hook 낚시 바늘, avatar 사람, dial 암호 판 (#318)
  */
-export type SbCoverKind = 'target' | 'lock' | 'fingerprint' | 'terminal' | 'cylinder' | 'calendar' | 'shield' | 'network' | 'signal';
+export type SbCoverKind =
+  | 'target'
+  | 'lock'
+  | 'fingerprint'
+  | 'terminal'
+  | 'cylinder'
+  | 'calendar'
+  | 'shield'
+  | 'network'
+  | 'signal'
+  | 'brokenWall'
+  | 'spikeBall'
+  | 'sparkle'
+  | 'hook'
+  | 'avatar'
+  | 'dial';
 
 export type { SbCoverPalette };
 
@@ -47,6 +71,12 @@ export function SbCoverArt({ kind, palette }: SbCoverArtProps) {
       {kind === 'shield' && <ShieldShape palette={palette} />}
       {kind === 'network' && <NetworkShape palette={palette} />}
       {kind === 'signal' && <SignalShape palette={palette} />}
+      {kind === 'brokenWall' && <BrokenWallShape palette={palette} />}
+      {kind === 'spikeBall' && <SpikeBallShape palette={palette} />}
+      {kind === 'sparkle' && <SparkleShape palette={palette} />}
+      {kind === 'hook' && <HookShape palette={palette} />}
+      {kind === 'avatar' && <AvatarShape palette={palette} />}
+      {kind === 'dial' && <DialShape palette={palette} />}
     </Svg>
   );
 }

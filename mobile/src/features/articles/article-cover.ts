@@ -3,7 +3,7 @@ import type { BriefingItem, BriefingTopic } from '@/data/models/briefing-item';
 import type { SbCoverKind, SbTopicCoverKind, SbTopicCoverSelection } from '@/design';
 
 // 소식 주제 > 대표 커버 그림 (주제 바로가기, 통계 타일 전용. 기사 그림 대신 쓰지 않음)
-// 앱 자산 대응이라 그림이 있는 주제만, 새 주제는 일반 그림 (주제 목록·이름은 서버 카탈로그, #144)
+// 앱 자산 대응이라 그림이 있는 주제만, 그림 없는 새 주제는 일반 그림 (주제 목록·이름은 서버 카탈로그, #144)
 const COVER_KIND_BY_TOPIC: Partial<Record<BriefingTopic, SbCoverKind>> = {
   vulnerability: 'target',
   ransomware: 'lock',
@@ -14,6 +14,12 @@ const COVER_KIND_BY_TOPIC: Partial<Record<BriefingTopic, SbCoverKind>> = {
   policy: 'shield',
   event: 'calendar',
   general: 'signal',
+  breach: 'brokenWall',
+  malware: 'spikeBall',
+  aiSecurity: 'sparkle',
+  cybercrime: 'hook',
+  identity: 'avatar',
+  cryptography: 'dial',
 };
 
 // 그림이 없는 주제의 그림 (일반)
@@ -36,6 +42,12 @@ const TOPIC_COVER_KIND_BY_TOPIC: Partial<Record<BriefingTopic, SbTopicCoverKind>
   policy: 'policy',
   event: 'event',
   general: 'general',
+  breach: 'breach',
+  malware: 'malware',
+  aiSecurity: 'aiSecurity',
+  cybercrime: 'cybercrime',
+  identity: 'identity',
+  cryptography: 'cryptography',
 };
 
 /** 소식 > 큰 카드 주제 커버 (주제 그림 + 기사 id 로 고른 장, 같은 기사면 늘 같은 그림) */
