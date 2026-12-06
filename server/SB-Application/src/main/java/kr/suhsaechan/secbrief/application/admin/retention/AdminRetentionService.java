@@ -104,7 +104,7 @@ public class AdminRetentionService {
             dates.add(resultSet.getObject("open_date", LocalDate.class));
             counts.add(resultSet.getLong("device_count"));
         });
-        return toDailyCountRows(dates, counts);
+        return AdminDailyCountRow.fromCounts(dates, counts);
     }
 
     /** 최근 7일 좋아요 많은 기사 20개 */
@@ -127,7 +127,7 @@ public class AdminRetentionService {
                     dates.add(resultSet.getObject("like_date", LocalDate.class));
                     counts.add(resultSet.getLong("like_count"));
                 });
-        return toDailyCountRows(dates, counts);
+        return AdminDailyCountRow.fromCounts(dates, counts);
     }
 
     /** 알림 누름률 재료 (푸시 접수·알림 누름 오늘·7일·30일) */
@@ -179,18 +179,6 @@ public class AdminRetentionService {
         Map<ApiUsageGroup, AdminUsageCountRow> usageByGroup = new HashMap<>();
         adminUsageCountService.summarize(usageGroups).forEach(row -> usageByGroup.put(row.usageGroup(), row));
         return usageByGroup;
-    }
-
-    // 막대 길이: 기간 최댓값 대비 %
-    private static List<AdminDailyCountRow> toDailyCountRows(List<LocalDate> dates, List<Long> counts) {
-        long maximumCount = counts.stream().mapToLong(Long::longValue).max().orElse(0);
-        List<AdminDailyCountRow> dailyRows = new ArrayList<>();
-        for (int index = 0; index < dates.size(); index++) {
-            long count = counts.get(index);
-            dailyRows.add(new AdminDailyCountRow(dates.get(index), count,
-                    maximumCount == 0 ? 0 : (int) Math.round(count * (double) PERCENT / maximumCount)));
-        }
-        return dailyRows;
     }
 
     private static LocalDate toWeekStart(LocalDate date) {
