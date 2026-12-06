@@ -10,6 +10,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
+import kr.suhsaechan.secbrief.advisory.change.ArticleChangeKind;
+import kr.suhsaechan.secbrief.advisory.change.ArticleChangeRepository;
 import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
@@ -23,6 +25,7 @@ import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
 import kr.suhsaechan.secbrief.advisory.service.ArticleSaveService;
 import kr.suhsaechan.secbrief.advisory.service.SaveOutcome;
 import kr.suhsaechan.secbrief.web.support.PostgresContainerTestSupport;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +47,8 @@ class ArticleSaveServiceTest extends PostgresContainerTestSupport {
     @Autowired
     private ArticleRepository articleRepository;
     @Autowired
+    private ArticleChangeRepository articleChangeRepository;
+    @Autowired
     private SourceRepository sourceRepository;
 
     private Source kevSource;
@@ -60,6 +65,12 @@ class ArticleSaveServiceTest extends PostgresContainerTestSupport {
         dailysecuSource = sourceRepository.findByCode(SourceCode.DAILYSECU).orElseThrow();
     }
 
+    // KEV 등재 변경 이력이 다른 테스트(관리자 빈 표 화면)에 남지 않게
+    @AfterEach
+    void clearArticles() {
+        articleRepository.deleteAll();
+    }
+
     @Test
     void mergesKevFirstThenNvdIntoSingleNvdRow() {
         saveOrMerge(kevSource, createKevDraft("CVE-2026-1111"));
@@ -74,6 +85,8 @@ class ArticleSaveServiceTest extends PostgresContainerTestSupport {
         assertThat(merged.isUrgent()).isTrue();
         assertThat(merged.getCvssScore()).isEqualByComparingTo("9.8");
         assertThat(merged.getAiAnalysisState().getStatus()).isEqualTo(AiStatus.PENDING);
+        // KEV 가 먼저 만든 기사에 NVD 가 붙는 것은 등재 변경이 아님
+        assertThat(articleChangeRepository.findByArticleIdAndIsBackfillFalseAndIdGreaterThanOrderByIdAsc(merged.getId(), 0L)).isEmpty();
     }
 
     @Test
@@ -85,6 +98,9 @@ class ArticleSaveServiceTest extends PostgresContainerTestSupport {
         assertThat(outcome).isEqualTo(SaveOutcome.MERGED);
         assertThat(merged.isKev()).isTrue();
         assertThat(merged.getPublisherName()).isEqualTo("NVD");
+        // 이미 있던 기사가 KEV 에 등재되면 변경 이력 KEV_LISTED 1건 (구독 알림용, #327)
+        assertThat(articleChangeRepository.findByArticleIdAndIsBackfillFalseAndIdGreaterThanOrderByIdAsc(merged.getId(), 0L))
+                .singleElement().satisfies(change -> assertThat(change.getChangeKind()).isEqualTo(ArticleChangeKind.KEV_LISTED));
     }
 
     @Test

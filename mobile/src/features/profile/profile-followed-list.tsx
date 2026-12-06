@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { toAppFailure } from '@/core/error/app-failure';
 import { SbEmptyState, SbInlineErrorState, SbListRow, SbLoadingSkeleton, SbSwitchRow } from '@/design';
 
+import { ProfileCveSubscriptionList } from '../cve-subscription/profile-cve-subscription-list';
 import { toArticleDetailRoute } from '../navigation/app-routes';
 import { PROFILE_TEXTS } from './profile-texts';
 import { toFollowedStoryRowView } from './profile-view';
@@ -10,8 +11,18 @@ import { useFollowedStories, useFollowedStoryAlert } from './use-followed-storie
 
 const SKELETON_ROW_COUNT = 3;
 
-/** 프로필 > 관심 사안: 로딩 / 오류 / 빈 상태 / 새 소식 알림 스위치 > 사안 행 (누르면 따라간 기사) */
+/** 프로필 > 관심 사안: 사안 목록 + 아래 변경 알림 받는 CVE (#327) */
 export function ProfileFollowedList() {
+  return (
+    <>
+      <FollowedStoryList />
+      <ProfileCveSubscriptionList />
+    </>
+  );
+}
+
+/** 로딩 / 오류 / 빈 상태 / 새 소식 알림 스위치 > 사안 행 (누르면 따라간 기사) */
+function FollowedStoryList() {
   const storiesQuery = useFollowedStories();
   const { isEnabled, setIsEnabled } = useFollowedStoryAlert();
   if (storiesQuery.isPending) return <SbLoadingSkeleton variant="listRows" rowCount={SKELETON_ROW_COUNT} />;

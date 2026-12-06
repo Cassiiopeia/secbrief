@@ -22,6 +22,8 @@ import { toArticleRowView } from '../articles/article-row-view';
 import { toHashtagAccessibilityLabel, toTrendingHashtags } from '../keywords/keyword-view-state';
 import { openKeywordArticles } from '../keywords/open-keyword-articles';
 import { useTrendingKeywords } from '../keywords/use-trending-keywords';
+import { CveSubscribeHeader } from '../cve-subscription/cve-subscribe-header';
+import { toCveId } from '../cve-subscription/cve-id';
 import { goBackOrHome } from '../navigation/go-back-or-home';
 import {
   SEARCH_QUERY_MAXIMUM_LENGTH,
@@ -37,7 +39,7 @@ import { useDebouncedValue } from './use-debounced-value';
 const SEARCH_DEBOUNCE_MILLISECONDS = 350;
 
 /**
- * 검색 화면 (탭 밖): 입력창 > (한 글자면 안내) > 입력 전에는 많이 나오는 키워드 칩, 입력 뒤에는 검색 방식 안내 + 결과(조밀한 행)
+ * 검색 화면 (탭 밖): 입력창 > (한 글자면 안내) > 입력 전에는 많이 나오는 키워드 칩, 입력 뒤에는 (CVE 번호면 변경 알림 켜기) + 검색 방식 안내 + 결과(조밀한 행)
  * 검색어는 서버로만 보내고 기기에 남기지 않음
  */
 export function SearchScreen() {
@@ -79,8 +81,11 @@ export function SearchScreen() {
     if (rowViews.length === 0) {
       return <SbEmptyState illustration="searchEmpty" title="찾는 소식이 없어요" description="다른 낱말로 다시 찾아 주세요." />;
     }
+    // CVE 번호로 찾았으면 결과 맨 위에 변경 알림 켜기 (#327)
+    const searchedCveId = searchQuery === undefined ? undefined : toCveId(searchQuery);
     return (
       <>
+        {searchedCveId !== undefined && <CveSubscribeHeader cveId={searchedCveId} />}
         <SbInlineNotice message={toSearchModeNotice(searchResultQuery.data.searchMode)} />
         <View style={styles.results}>
           {rowViews.map((rowView, rowIndex) => (

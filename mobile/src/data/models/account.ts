@@ -51,6 +51,15 @@ export interface FollowedStory {
   newArticleCount: number;
 }
 
+/** 변경 알림을 받는 CVE 1건 (GET /api/v1/me/cve-subscriptions): 그 CVE 의 기사 + 마지막 변경 시각(없으면 없음) */
+export interface CveSubscription {
+  cveId: string;
+  articleId: string;
+  title: string;
+  sourceName: string;
+  lastChangedAt?: Date;
+}
+
 /** 로그인 결과 (POST /api/v1/auth/sign-in) */
 export interface AccountSignInResult {
   accountId: string;

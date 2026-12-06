@@ -7,7 +7,10 @@ import kr.suhsaechan.secbrief.application.account.FollowedStoryListResponse;
 import kr.suhsaechan.secbrief.application.account.FollowedStoryAlertResponse;
 import kr.suhsaechan.secbrief.application.account.FollowedStoryAlertRequest;
 import kr.suhsaechan.secbrief.application.account.FollowedArticleResponse;
+import kr.suhsaechan.secbrief.application.account.AccountCveSubscriptionService;
 import kr.suhsaechan.secbrief.application.account.AccountFollowedArticleService;
+import kr.suhsaechan.secbrief.application.account.CveSubscriptionListResponse;
+import kr.suhsaechan.secbrief.application.account.CveSubscriptionResponse;
 import jakarta.validation.Valid;
 import kr.suhsaechan.secbrief.application.account.AccountAlertSettingsService;
 import kr.suhsaechan.secbrief.application.account.AccountDeletionService;
@@ -57,6 +60,7 @@ public class MeController {
     private final AccountDeletionService accountDeletionService;
     private final AccountDeviceStateMergeService accountDeviceStateMergeService;
     private final AccountFollowedArticleService accountFollowedArticleService;
+    private final AccountCveSubscriptionService accountCveSubscriptionService;
     private final ArticleLikeService articleLikeService;
 
     @GetMapping("/state")
@@ -115,6 +119,23 @@ public class MeController {
     public ApiResponse<FollowedStoryAlertResponse> updateFollowedStoryAlert(
             @SignedInFirebaseUser SignedInUser signedInUser, @Valid @RequestBody FollowedStoryAlertRequest request) {
         return ApiResponse.of(accountFollowedArticleService.updateFollowedStoryAlert(signedInUser, request));
+    }
+
+    @GetMapping("/cve-subscriptions")
+    public ApiResponse<CveSubscriptionListResponse> findCveSubscriptions(@SignedInFirebaseUser SignedInUser signedInUser) {
+        return ApiResponse.of(accountCveSubscriptionService.findSubscriptions(signedInUser));
+    }
+
+    @PutMapping("/cve-subscriptions/{cveId}")
+    public ApiResponse<CveSubscriptionResponse> subscribeCve(@SignedInFirebaseUser SignedInUser signedInUser,
+                                                             @PathVariable String cveId) {
+        return ApiResponse.of(accountCveSubscriptionService.subscribe(signedInUser, cveId));
+    }
+
+    @DeleteMapping("/cve-subscriptions/{cveId}")
+    public ApiResponse<CveSubscriptionResponse> unsubscribeCve(@SignedInFirebaseUser SignedInUser signedInUser,
+                                                               @PathVariable String cveId) {
+        return ApiResponse.of(accountCveSubscriptionService.unsubscribe(signedInUser, cveId));
     }
 
     @PostMapping("/read-articles")

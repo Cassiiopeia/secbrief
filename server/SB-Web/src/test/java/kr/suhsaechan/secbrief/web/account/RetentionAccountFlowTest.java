@@ -624,6 +624,39 @@ class RetentionAccountFlowTest extends PostgresContainerTestSupport {
     }
 
     @Test
+    void subscribesToCveChangesOnlyForKnownCvesWithLimitAndShape() throws Exception {
+        String uid = signInNewAccount();
+        ArticleTestWriter articleTestWriter = new ArticleTestWriter(articleRepository, sourceRepository);
+        Article article = articleTestWriter.saveArticle(Instant.now(), ArticleKind.VULNERABILITY, ArticleRegion.OVERSEAS, "GENERAL", false);
+        jdbcTemplate.update("update article set cve_id = 'CVE-2099-0327' where id = ?", article.getId());
+        String subscribePath = "/api/v1/me/cve-subscriptions/cve-2099-0327";
+        mockMvc.perform(put(subscribePath)).andExpect(status().isUnauthorized());
+
+        // 소문자도 대문자로 정리, 두 번 눌러도 1건
+        JsonNode subscription = readData(withToken(put(subscribePath), uid, "google.com"));
+        withToken(put(subscribePath), uid, "google.com").andExpect(jsonPath("$.data.isSubscribed").value(true));
+        ContractShapes.assertSameShape(subscription, readContract("me-cve-subscription.json"));
+        assertThat(subscription.path("cveId").asText()).isEqualTo("CVE-2099-0327");
+
+        // 모르는 CVE 404, 잘못된 번호 400
+        withToken(put("/api/v1/me/cve-subscriptions/CVE-2099-9998"), uid, "google.com").andExpect(status().isNotFound());
+        withToken(put("/api/v1/me/cve-subscriptions/not-a-cve"), uid, "google.com").andExpect(status().isBadRequest());
+
+        JsonNode list = readData(withToken(get("/api/v1/me/cve-subscriptions"), uid, "google.com"));
+        assertThat(list.path("items")).hasSize(1);
+        assertThat(list.path("items").get(0).path("articleId").asLong()).isEqualTo(article.getId());
+        jdbcTemplate.update("insert into article_change (article_id, change_kind, previous_value, current_value, source_code, "
+                + "is_backfill, detected_at) values (?, 'CVSS_SCORE', '7.5', '9.8', 'NVD', false, now())", article.getId());
+        ContractShapes.assertSameShape(readData(withToken(get("/api/v1/me/cve-subscriptions"), uid, "google.com")),
+                readContract("me-cve-subscriptions.json"));
+
+        withToken(delete(subscribePath), uid, "google.com").andExpect(jsonPath("$.data.isSubscribed").value(false));
+        withToken(get("/api/v1/me/cve-subscriptions"), uid, "google.com").andExpect(jsonPath("$.data.items").isEmpty());
+        // 변경 이력이 다른 테스트(관리자 빈 표 화면)에 남지 않게 (기사를 지우면 이력도 함께)
+        jdbcTemplate.update("delete from article where id = ?", article.getId());
+    }
+
+    @Test
     void followsArticleAndCountsNewsOfSameCveOnce() throws Exception {
         String uid = signInNewAccount();
         ArticleTestWriter articleTestWriter = new ArticleTestWriter(articleRepository, sourceRepository);

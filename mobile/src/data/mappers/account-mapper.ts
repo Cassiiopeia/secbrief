@@ -9,6 +9,7 @@ import {
   type AccountSignInResult,
   type AccountState,
   type AccountSyncedState,
+  type CveSubscription,
   type FollowedStory,
   type LikedArticlePage,
   type SignInOptions,
@@ -76,6 +77,23 @@ export function toFollowedStories(response: unknown): FollowedStory[] {
         sourceName: typeof row.sourceName === 'string' ? row.sourceName : '',
         articleCount: toCount(row.articleCount),
         newArticleCount: toCount(row.newArticleCount),
+      },
+    ];
+  });
+}
+
+/** 구독 CVE 응답 > 목록 (CVE 번호·기사 번호·제목이 없는 행은 버림) */
+export function toCveSubscriptions(response: unknown): CveSubscription[] {
+  if (!isObject(response) || !Array.isArray(response.items)) return [];
+  return response.items.flatMap((row: unknown) => {
+    if (!isObject(row) || typeof row.cveId !== 'string' || typeof row.articleId !== 'number' || typeof row.title !== 'string') return [];
+    return [
+      {
+        cveId: row.cveId,
+        articleId: String(row.articleId),
+        title: row.title,
+        sourceName: typeof row.sourceName === 'string' ? row.sourceName : '',
+        lastChangedAt: toValidDate(row.lastChangedAt),
       },
     ];
   });
