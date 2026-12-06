@@ -16,6 +16,7 @@ import { findPushTokenWithoutAsking, syncPushRegistrationOnLaunch } from '../not
 import { forgetCurrentPushUnlinkKey, queueCurrentPushUnlink, rememberPushUnlinkKey, sendPendingPushUnlinks } from '../notifications/push-unlink-service';
 import { overwriteDeviceCopy } from './account-device-copy';
 import { ACCOUNT_QUERY_KEY_ROOT } from './account-query-keys';
+import { setIsServerSignInRunning } from './account-session';
 import { toAppPlatform } from './app-platform';
 import { toDeviceStateMoveLines } from './device-state-move';
 import { closeDeviceStateMoveSheet, openDeviceStateMoveSheet, type DeviceStateMoveQuestion } from './device-state-move-store';
@@ -35,6 +36,7 @@ export function isSignInFlowRunning(): boolean {
 /** 공급자 로그인 > 서버 로그인 > 옮기기 판단 (취소·실패는 AppFailure) */
 export async function signInAndPrepareDeviceState(provider: AccountProvider, queryClient: QueryClient): Promise<SignInProgress> {
   isSignInRunning = true;
+  setIsServerSignInRunning(true); // (Firebase 로그인 직후 ~ 서버 가입 끝까지 me/* 조회 보류)
   try {
     await sendPendingPushUnlinks(); // (이전 계정 연결이 남아 있으면 먼저 풂)
     await saveIsDeviceStateDecisionPending(true); // (Firebase 로그인 직후의 상태 동기화보다 먼저)
@@ -47,6 +49,7 @@ export async function signInAndPrepareDeviceState(provider: AccountProvider, que
     throw error;
   } finally {
     isSignInRunning = false; // (성공·실패 공통)
+    setIsServerSignInRunning(false);
   }
 }
 
@@ -54,10 +57,12 @@ export async function signInAndPrepareDeviceState(provider: AccountProvider, que
 export async function resumeSignIn(queryClient: QueryClient): Promise<void> {
   if (isSignInRunning) return;
   isSignInRunning = true;
+  setIsServerSignInRunning(true);
   try {
     await continueSignIn(queryClient);
   } finally {
     isSignInRunning = false;
+    setIsServerSignInRunning(false);
   }
 }
 

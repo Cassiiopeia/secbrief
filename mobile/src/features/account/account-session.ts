@@ -12,6 +12,8 @@ type AccountSessionListener = () => void;
 
 let currentSignedInAccount: SignedInAccount | undefined;
 let isSessionStarted = false;
+// 서버 가입 호출이 도는 중 (이 동안 서버에는 계정이 아직 없을 수 있음)
+let isServerSignInRunning = false;
 const sessionListeners = new Set<AccountSessionListener>();
 
 /** 세션 시작 (앱 시작 때 1번): 로그인 경로 요청에 토큰 붙이기 + 로그인 상태 구독 */
@@ -38,6 +40,23 @@ export function canUseAccountSignIn(): boolean {
 /** 지금 로그인한 계정 (로그인 안 됨 > undefined, 바뀌면 다시 그림) */
 export function useSignedInAccount(): SignedInAccount | undefined {
   return useSyncExternalStore(subscribeAccountSession, readSignedInAccount, readSignedInAccount);
+}
+
+/** 서버 가입 호출의 진행 상태 바꾸기 (끝나면 계정 조회가 시작되도록 구독자를 깨움) */
+export function setIsServerSignInRunning(isRunning: boolean): void {
+  if (isServerSignInRunning === isRunning) return;
+  isServerSignInRunning = isRunning;
+  sessionListeners.forEach((listener) => listener());
+}
+
+/** 서버 계정 값을 불러도 되는지 (화면 밖 서비스·테스트용 스냅숏) */
+export function readCanReadServerAccount(): boolean {
+  return currentSignedInAccount !== undefined && !isServerSignInRunning;
+}
+
+/** 서버 계정 값(me/*)을 불러도 되는지: 로그인했고 서버 가입 호출이 끝남 (가입 전 호출은 ACCOUNT_NOT_FOUND 404, #312) */
+export function useCanReadServerAccount(): boolean {
+  return useSyncExternalStore(subscribeAccountSession, readCanReadServerAccount, readCanReadServerAccount);
 }
 
 function subscribeAccountSession(listener: AccountSessionListener): () => void {
