@@ -47,7 +47,8 @@ public class AdminHealthService {
     private static final String NO_THRESHOLD_LABEL = "기준값 없음 (실패하면 바로 알려요)";
     // 검토 큐 처리 상태 이름 (처리 동작 code > 이름: 확인, 자동 회복)
     private static final Map<String, String> RESOLUTION_LABEL_BY_ACTION =
-            Map.of(HealthReviewKindHandler.ACKNOWLEDGE_ACTION, "확인함", HealthIncidentLifecycle.RECOVER_ACTION, "회복해 닫힘");
+            Map.of(HealthReviewKindHandler.ACKNOWLEDGE_ACTION, "확인함", HealthIncidentLifecycle.RECOVER_ACTION, "회복해 닫힘",
+                    HealthIncidentLifecycle.DOWNGRADE_TO_NOTICE_ACTION, "참고로 낮춤");
 
     private final HealthIncidentRepository healthIncidentRepository;
     private final ReviewItemRepository reviewItemRepository;
@@ -66,8 +67,10 @@ public class AdminHealthService {
         List<HealthIncident> resolvedIncidents = healthIncidentRepository.findByResolvedAtAfterOrderByResolvedAtDesc(
                 clock.instant().minus(RECENT_RESOLVED_PERIOD), Limit.of(MAXIMUM_RESOLVED_ROW_COUNT));
         Map<Long, ReviewItem> reviewItemById = findReviewItems(Stream.concat(activeIncidents.stream(), resolvedIncidents.stream()).toList());
-        List<AdminHealthIncidentRow> activeRows = toRows(activeIncidents, reviewItemById);
-        return new AdminHealthOverview(activeRows, toRows(resolvedIncidents, reviewItemById),
+        List<AdminHealthIncidentRow> allActiveRows = toRows(activeIncidents, reviewItemById);
+        List<AdminHealthIncidentRow> activeRows = allActiveRows.stream().filter(row -> !row.isNotice()).toList();
+        List<AdminHealthIncidentRow> noticeRows = allActiveRows.stream().filter(AdminHealthIncidentRow::isNotice).toList();
+        return new AdminHealthOverview(activeRows, noticeRows, toRows(resolvedIncidents, reviewItemById),
                 activeRows.stream().filter(AdminHealthIncidentRow::isReviewPending).count(),
                 ReviewKind.COMMON_ADMIN_PATH_PREFIX + HealthReviewKindHandler.KIND_CODE,
                 systemConfigService.getBoolean(ConfigKey.HEALTH_CHECK_ENABLED),

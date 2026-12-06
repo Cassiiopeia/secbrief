@@ -123,12 +123,14 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
 
         HealthIncident stalled = findActiveIncident(SourceStalledMonitor.MONITOR_CODE);
         HealthIncident failing = findActiveIncident(SourceCollectFailingMonitor.MONITOR_CODE);
+        // 출처 멈춤은 참고(조용함): 확인할 일(검토 큐) 없이 화면에만 (#316)
+        assertThat(stalled.getReviewItemId()).isNull();
+        assertThat(stalled.getSeverity()).isEqualTo(HealthSeverity.NOTICE);
         // 운영자가 처리할 대상은 공통 검토 큐에 (근거 = 이상 판정 1회)
-        ReviewItem stalledReviewItem = reviewItemRepository.findById(stalled.getReviewItemId()).orElseThrow();
-        assertThat(stalledReviewItem.getKindCode()).isEqualTo(HealthReviewKindHandler.KIND_CODE);
-        assertThat(stalledReviewItem.getStatus()).isEqualTo(ReviewItemStatus.PENDING);
-        assertThat(stalledReviewItem.getDisplayName()).isEqualTo("데일리시큐 · 출처 멈춤");
-        assertThat(stalled.getSeverity()).isEqualTo(HealthSeverity.CRITICAL);
+        ReviewItem failingReviewItem = reviewItemRepository.findById(failing.getReviewItemId()).orElseThrow();
+        assertThat(failingReviewItem.getKindCode()).isEqualTo(HealthReviewKindHandler.KIND_CODE);
+        assertThat(failingReviewItem.getStatus()).isEqualTo(ReviewItemStatus.PENDING);
+        assertThat(failingReviewItem.getDisplayName()).isEqualTo("데일리시큐 · 수집 실패 반복");
         assertThat(stalled.getSummary()).contains("18시간째");
         assertThat(failing.getSummary()).contains("3회 연속").contains("응답 403");
         // 한 판정의 감지는 한 통으로
@@ -143,11 +145,12 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
         assertThat(SENT_MESSAGES).hasSize(1);
 
         // 확인 (검토 큐 처리): 알림 멈춤, 감지 기록은 진행 중
-        reviewQueueService.process(stalled.getReviewItemId(), HealthReviewKindHandler.ACKNOWLEDGE_ACTION,
+        reviewQueueService.process(failing.getReviewItemId(), HealthReviewKindHandler.ACKNOWLEDGE_ACTION,
                 ReviewActionInput.empty(), ADMIN_USERNAME);
-        assertThat(reviewItemRepository.findById(stalled.getReviewItemId()).orElseThrow().getResolutionAction())
+        assertThat(reviewItemRepository.findById(failing.getReviewItemId()).orElseThrow().getResolutionAction())
                 .isEqualTo(HealthReviewKindHandler.ACKNOWLEDGE_ACTION);
         assertThat(healthIncidentRepository.findById(stalled.getId()).orElseThrow().isActive()).isTrue();
+        assertThat(healthIncidentRepository.findById(failing.getId()).orElseThrow().isActive()).isTrue();
 
         // 다시 수집 성공 (새 글 2건)
         Instant recoveredAt = START.plus(Duration.ofMinutes(15));
@@ -165,9 +168,9 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
         healthCheckRunner.runChecks();
         assertThat(healthIncidentRepository.findById(stalled.getId()).orElseThrow().isActive()).isFalse();
         assertThat(healthIncidentRepository.findById(failing.getId()).orElseThrow().isActive()).isFalse();
-        // 대기로 남아 있던 대상은 시스템이 회복으로 처리
+        // 이미 확인한 대상은 회복해도 확인 기록 그대로 (대기 중인 대상의 자동 회복은 아래 무시 시험이 확인)
         assertThat(reviewItemRepository.findById(failing.getReviewItemId()).orElseThrow().getResolutionAction())
-                .isEqualTo("recover");
+                .isEqualTo(HealthReviewKindHandler.ACKNOWLEDGE_ACTION);
         assertThat(SENT_MESSAGES).hasSize(2);
         assertThat(SENT_MESSAGES.get(1).title()).isEqualTo("운영 회복 1건");
         assertThat(SENT_MESSAGES.get(1).body()).doesNotContain("출처 멈춤");
@@ -227,13 +230,14 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
 
         getAsAdmin("/admin/health").andExpect(status().isOk())
                 .andExpect(content().string(containsString("데일리시큐")))
-                .andExpect(content().string(containsString("18시간째")))
+                .andExpect(content().string(containsString("조용한 출처")))
+                .andExpect(content().string(containsString("수집이 3회 연속 실패했어요")))
                 .andExpect(content().string(containsString("화면 표시만")))
                 .andExpect(content().string(containsString("이 브라우저로 받기")))
                 .andExpect(content().string(containsString("/admin/reviews/OPERATION_HEALTH")));
         // 확인·무시는 공통 검토 큐 화면
         getAsAdmin("/admin/reviews/OPERATION_HEALTH").andExpect(status().isOk())
-                .andExpect(content().string(containsString("데일리시큐 · 출처 멈춤")))
+                .andExpect(content().string(containsString("데일리시큐 · 수집 실패 반복")))
                 .andExpect(content().string(containsString("/actions/acknowledge")));
         getAsAdmin("/admin/sources/" + SOURCE_CODE + "/health").andExpect(status().isOk())
                 .andExpect(content().string(containsString("최근 14일")))
@@ -242,7 +246,7 @@ class SourceHealthMonitoringFlowTest extends PostgresContainerTestSupport {
         getAsAdmin("/admin").andExpect(status().isOk())
                 .andExpect(content().string(containsString("검토할 일이")));
         getAsAdmin("/admin/sources").andExpect(status().isOk())
-                .andExpect(content().string(containsString("출처 멈춤 · 처리 대기")));
+                .andExpect(content().string(containsString("출처 멈춤 · 조용함(참고)")));
         // 서비스 워커: /admin/ 전체를 맡도록 허용 헤더, 로그인 없이
         mockMvc.perform(get("/admin/js/operator-alert-worker.js")).andExpect(status().isOk())
                 .andExpect(header().string("Service-Worker-Allowed", "/admin/"));

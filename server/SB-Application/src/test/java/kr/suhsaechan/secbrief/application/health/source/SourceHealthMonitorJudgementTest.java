@@ -27,16 +27,39 @@ class SourceHealthMonitorJudgementTest {
     // 출처 멈춤
 
     @Test
-    void frequentSourceSilentForEighteenHoursIsCriticalStall() {
+    void frequentSourceSilentForEighteenHoursIsNoticeOnlyStall() {
         // NVD 모양: 하루 40건 이상
         SourceHealthSnapshot snapshot = snapshot(SourceHealthFixtures.uniformBaseline(48), NOW.minus(Duration.ofHours(18)),
                 List.of(success(10, 0, 0, 0)), QUIET_STATISTICS);
 
         HealthCheckResult judgement = SourceStalledMonitor.judgeStall(snapshot, 5, MINIMUM_QUIET, MAXIMUM_QUIET, NOW);
 
+        // 수집이 정상이면 심각·알림 없이 참고(조용함)로만 보임 (#316)
         assertThat(judgement.isAbnormal()).isTrue();
-        assertThat(judgement.severity()).isEqualTo(HealthSeverity.CRITICAL);
+        assertThat(judgement.severity()).isEqualTo(HealthSeverity.NOTICE);
+        assertThat(judgement.isOperatorAlertTarget()).isFalse();
         assertThat(judgement.summary()).contains("18시간째 새 글이 없어요");
+    }
+
+    @Test
+    void weekdayWithFewerThanThreeSamplesPausesStallJudgement() {
+        // 첫 게시 10일 전: 학습은 끝났지만 요일마다 기록 1~2번뿐 (토·일에 걸친 18시간 조용함)
+        List<PublishedHourCount> hourCounts = new java.util.ArrayList<>();
+        for (int day = 1; day <= 7; day++) {
+            for (int hour = 0; hour < 24; hour++) {
+                hourCounts.add(new PublishedHourCount(day, hour, 10));
+            }
+        }
+        SourceCollectBaseline shortBaseline = SourceCollectBaseline.calculate(hourCounts, NOW.minus(Duration.ofDays(10)), NOW);
+        SourceHealthSnapshot snapshot = snapshot(shortBaseline, NOW.minus(Duration.ofHours(18)),
+                List.of(success(10, 0, 0, 0)), QUIET_STATISTICS);
+
+        HealthCheckResult judgement = SourceStalledMonitor.judgeStall(snapshot, 5, MINIMUM_QUIET, MAXIMUM_QUIET, NOW);
+
+        assertThat(shortBaseline.isLearning()).isFalse();
+        assertThat(shortBaseline.hasEnoughDaySamples(NOW.minus(Duration.ofHours(18)), NOW)).isFalse();
+        assertThat(judgement.isAbnormal()).isFalse();
+        assertThat(judgement.summary()).contains("판정을 쉬어요");
     }
 
     @Test

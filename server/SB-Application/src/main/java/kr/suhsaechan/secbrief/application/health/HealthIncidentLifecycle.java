@@ -17,6 +17,7 @@ import kr.suhsaechan.secbrief.common.review.ReviewSignal;
 import kr.suhsaechan.secbrief.common.text.TextTruncation;
 import kr.suhsaechan.secbrief.operation.health.HealthIncident;
 import kr.suhsaechan.secbrief.operation.health.HealthIncidentRepository;
+import kr.suhsaechan.secbrief.operation.health.HealthSeverity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -35,6 +36,8 @@ public class HealthIncidentLifecycle {
     static final Duration RECOVERY_HOLD = Duration.ofMinutes(20);
     // 검토 큐 처리 기록의 자동 회복 동작 이름
     public static final String RECOVER_ACTION = "recover";
+    // 참고 등급으로 내려가 대기 중 확인할 일을 시스템이 닫은 동작 이름
+    public static final String DOWNGRADE_TO_NOTICE_ACTION = "downgrade-to-notice";
     // 근거 키: 서울 날짜마다 이상 판정 횟수를 더함 (예: day:2026-11-29)
     private static final String EVIDENCE_KEY_PREFIX = "day:";
 
@@ -67,7 +70,12 @@ public class HealthIncidentLifecycle {
             }
             // 알림 대상 여부 (감시 항목·판정 둘 다 알림 대상일 때만)
             incident.changeOperatorAlertTarget(monitor.isOperatorAlertTarget() && result.isOperatorAlertTarget());
-            recordReviewSignal(monitor, incident, now);
+            // 참고 등급은 확인할 일을 만들지 않음 (이미 있던 대기 건은 닫음)
+            if (result.severity() == HealthSeverity.NOTICE) {
+                closePendingReviewItem(incident, DOWNGRADE_TO_NOTICE_ACTION, "downgraded to notice", now);
+            } else {
+                recordReviewSignal(monitor, incident, now);
+            }
         });
 
         // 정상 (회복 유지 시간이 지난 것만)
@@ -118,15 +126,20 @@ public class HealthIncidentLifecycle {
     private void resolveIncident(HealthIncident incident, Instant now) {
         incident.resolve(now);
         log.info("[health check] resolved : monitor={}, target={}", incident.getMonitorCode(), incident.getTargetKey());
+        closePendingReviewItem(incident, RECOVER_ACTION, "recovered", now);
+    }
+
+    // 대기 중인 검토 대상을 시스템이 처리 (처리 기록 남김, 이미 처리·무시된 건은 그대로)
+    private void closePendingReviewItem(HealthIncident incident, String action, String logNote, Instant now) {
         if (incident.getReviewItemId() == null) {
             return;
         }
         reviewItemRepository.findByIdForUpdate(incident.getReviewItemId())
                 .filter(ReviewItem::isPending)
                 .ifPresent(reviewItem -> {
-                    reviewItem.resolve(RECOVER_ACTION, null, ReviewActionLog.SYSTEM_ACTOR, now);
+                    reviewItem.resolve(action, null, ReviewActionLog.SYSTEM_ACTOR, now);
                     reviewActionLogRepository.save(ReviewActionLog.create(reviewItem.getId(), reviewItem.getKindCode(),
-                            RECOVER_ACTION, ReviewActionLog.SYSTEM_ACTOR, null, "recovered", now));
+                            action, ReviewActionLog.SYSTEM_ACTOR, null, logNote, now));
                 });
     }
 }

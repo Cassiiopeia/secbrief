@@ -3,7 +3,7 @@
       th:replace="~{admin/fragments/admin-layout :: page('리텐션', 'retention', ~{::content})}">
 <body>
 
-<!--/* 리텐션 (#127): 숫자 카드 > 주별 코호트 > 일 활성 기기·사용 이벤트 > 좋아요·알림 누름률 (식별값 없는 건수만) */-->
+<!--/* 리텐션 (#127): 숫자 카드 > 주별 코호트 > 일 활성 기기·사용 이벤트 > 좋아요·알림 누름률 > 로그인 안내 전환·관심 있어요 (#317) (식별값 없는 건수만) */-->
 <main th:fragment="content" class="flex-1 space-y-6 p-4 lg:p-6">
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div th:replace="~{admin/fragments/admin-ui :: pageHeader('리텐션',
@@ -126,6 +126,86 @@
       </section>
     </div>
   </div>
+
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="loginPromptTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="loginPromptTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('로그인 안내 전환',
+             '저장·좋아요·관심 있어요를 눌렀을 때 뜬 로그인 안내예요. 닫음은 동작별로 나누지 않고 전체만 세요. 안내에서 이어진 로그인도 따로 세지 않아 집계 없음이에요. 가입·로그인 수는 앱 계정 화면에서 봐요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr><th>동작</th><th class="text-right">보임 7일</th><th class="text-right">보임 30일</th>
+            <th class="text-right">닫음 7일</th><th class="text-right">닫음 30일</th><th class="text-right">로그인 이어짐</th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="promptRow : ${loginPromptRows}">
+            <td class="admin-stack-primary font-medium" th:text="${promptRow.label}">저장</td>
+            <td class="admin-number text-right" data-label="보임 7일" th:text="${#numbers.formatInteger(promptRow.recent7DaysShownCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="보임 30일" th:text="${#numbers.formatInteger(promptRow.recent30DaysShownCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="닫음 7일"
+                th:classappend="${promptRow.recent7DaysDismissedCount == null} ? 'text-base-content/50'"
+                th:text="${promptRow.recent7DaysDismissedCount == null} ? '집계 없음' : ${#numbers.formatInteger(promptRow.recent7DaysDismissedCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="닫음 30일"
+                th:classappend="${promptRow.recent30DaysDismissedCount == null} ? 'text-base-content/50'"
+                th:text="${promptRow.recent30DaysDismissedCount == null} ? '집계 없음' : ${#numbers.formatInteger(promptRow.recent30DaysDismissedCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right text-base-content/50" data-label="로그인 이어짐">집계 없음</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="dailyFollowTitle">
+      <div class="card-body gap-3 p-0 py-4">
+        <div class="px-4" id="dailyFollowTitle">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader('일별 관심 있어요', '최근 14일, 지금 남아 있는 관심을 누른 날로 세요')}"></div>
+        </div>
+        <th:block th:replace="~{admin/retention :: dailyCountTable(${dailyFollowRows}, '관심', '개', '최근 14일 동안 누른 관심 있어요가 없어요')}"></th:block>
+      </div>
+    </section>
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="followedStoryAlertTitle">
+      <div class="card-body gap-3 p-0 py-4">
+        <div class="px-4" id="followedStoryAlertTitle">
+          <div th:replace="~{admin/fragments/admin-ui :: cardHeader('관심 사안 후속 알림',
+               '새 소식이 들어와 보낸 알림 기록 수와 그 알림을 눌러 연 횟수예요. 누름은 누른 날이 아니라 알림을 보낸 날에 더해요.')}"></div>
+        </div>
+        <div th:replace="~{admin/fragments/admin-ui :: usageCountTable(${followedStoryAlertRows})}"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="followedStoryTitle">
+    <div class="card-body gap-3 p-0 py-4">
+      <div class="px-4" id="followedStoryTitle">
+        <div th:replace="~{admin/fragments/admin-ui :: cardHeader('관심 많은 사안', '지금 따라가는 계정 수 순 20개예요. 같은 사안으로 묶인 기사는 1건으로 세고, 제목을 누르면 브리핑을 봐요.')}"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm admin-stack-table">
+          <thead>
+          <tr><th>사안</th><th class="text-right">따라가는 계정</th><th class="text-right">최근 7일 늘어난 수</th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="followedStoryRow : ${followedStoryRows}">
+            <td class="admin-stack-primary">
+              <a class="link link-hover font-medium"
+                 th:href="@{/admin/briefings/{articleId}(articleId=${followedStoryRow.representativeArticleId})}"
+                 th:text="${followedStoryRow.displayTitle}">제목</a>
+            </td>
+            <td class="admin-number text-right" data-label="따라가는 계정" th:text="${#numbers.formatInteger(followedStoryRow.totalFollowerCount, 1, 'COMMA')}">0</td>
+            <td class="admin-number text-right" data-label="최근 7일 늘어난 수" th:text="${#numbers.formatInteger(followedStoryRow.recent7DaysFollowerCount, 1, 'COMMA')}">0</td>
+          </tr>
+          <th:block th:if="${#lists.isEmpty(followedStoryRows)}">
+            <tr th:replace="~{admin/fragments/admin-ui :: emptyRow(3, '아직 관심 있어요를 누른 사안이 없어요')}"></tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 </main>
 
 <!--/* 날짜별 건수 표: 날짜, 건수, 기간 최댓값 대비 막대 */-->
