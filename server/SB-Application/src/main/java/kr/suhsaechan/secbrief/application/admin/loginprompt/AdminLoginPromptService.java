@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * 관리자 로그인 안내 전환표 (#317): 동작 3개(저장·좋아요·관심 있어요)별 보임 + 전체 보임·닫음
+ * 관리자 로그인 안내 전환표 (#317): 동작 4개(저장·좋아요·관심 있어요·CVE 대응 기록)별 보임 + 전체 보임·닫음
  * 이미 세는 값(LOGIN_PROMPT_*)만 읽음 (새 카운터 없음)
  */
 @Service
@@ -23,14 +23,15 @@ public class AdminLoginPromptService {
     private static final List<ActionShownGroup> ACTION_SHOWN_GROUPS = List.of(
             new ActionShownGroup("저장", ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_SAVE),
             new ActionShownGroup("좋아요", ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_LIKE),
-            new ActionShownGroup("관심 있어요", ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_FOLLOW));
+            new ActionShownGroup("관심 있어요", ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_FOLLOW),
+            new ActionShownGroup("CVE 대응 기록", ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_CVE));
 
     private record ActionShownGroup(String actionLabel, ApiUsageGroup shownGroup) {
     }
 
     private final AdminUsageCountService adminUsageCountService;
 
-    /** 동작별 행 3개 + 전체 행 (전체만 닫음 건수가 있음) */
+    /** 동작별 행 4개 + 전체 행 (전체만 닫음 건수가 있음) */
     public List<AdminLoginPromptRow> loadPromptRows() {
         List<ApiUsageGroup> usageGroups = new ArrayList<>(ACTION_SHOWN_GROUPS.stream().map(ActionShownGroup::shownGroup).toList());
         usageGroups.add(ApiUsageGroup.LOGIN_PROMPT_SHOWN);

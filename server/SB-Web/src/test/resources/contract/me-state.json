@@ -27,7 +27,8 @@
     "saved": 1,
     "liked": 2,
     "followed": 1,
-    "followedWithNews": 0
+    "followedWithNews": 0,
+    "cveResponses": 0
   },
   "isFollowedStoryAlertEnabled": true,
   "profileImageUrl": "https://example.com/profile.jpg"

@@ -25,28 +25,31 @@ class AdminLoginPromptServiceTest {
                 row(ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_SAVE, 5, 20),
                 row(ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_LIKE, 3, 9),
                 row(ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_FOLLOW, 1, 2),
+                row(ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_CVE, 2, 6),
                 row(ApiUsageGroup.LOGIN_PROMPT_SHOWN, 9, 31),
                 row(ApiUsageGroup.LOGIN_PROMPT_DISMISSED, 4, 12)));
 
         List<AdminLoginPromptRow> promptRows = adminLoginPromptService.loadPromptRows();
 
-        assertThat(promptRows).extracting(AdminLoginPromptRow::label).containsExactly("저장", "좋아요", "관심 있어요", "전체");
+        assertThat(promptRows).extracting(AdminLoginPromptRow::label).containsExactly("저장", "좋아요", "관심 있어요", "CVE 대응 기록", "전체");
         assertThat(promptRows.get(0).recent7DaysShownCount()).isEqualTo(5);
         assertThat(promptRows.get(0).recent30DaysShownCount()).isEqualTo(20);
         assertThat(promptRows.get(0).recent7DaysDismissedCount()).isNull();
-        assertThat(promptRows.get(3).recent7DaysShownCount()).isEqualTo(9);
-        assertThat(promptRows.get(3).recent7DaysDismissedCount()).isEqualTo(4);
-        assertThat(promptRows.get(3).recent30DaysDismissedCount()).isEqualTo(12);
+        assertThat(promptRows.get(3).recent7DaysShownCount()).isEqualTo(2);
+        assertThat(promptRows.get(4).recent7DaysShownCount()).isEqualTo(9);
+        assertThat(promptRows.get(4).recent7DaysDismissedCount()).isEqualTo(4);
+        assertThat(promptRows.get(4).recent30DaysDismissedCount()).isEqualTo(12);
     }
 
     @Test
     void showsZerosWhenNothingCounted() {
         when(adminUsageCountService.summarize(anyList())).thenReturn(List.of(
                 row(ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_SAVE, 0, 0), row(ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_LIKE, 0, 0),
-                row(ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_FOLLOW, 0, 0), row(ApiUsageGroup.LOGIN_PROMPT_SHOWN, 0, 0),
+                row(ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_FOLLOW, 0, 0), row(ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_CVE, 0, 0),
+                row(ApiUsageGroup.LOGIN_PROMPT_SHOWN, 0, 0),
                 row(ApiUsageGroup.LOGIN_PROMPT_DISMISSED, 0, 0)));
 
-        assertThat(adminLoginPromptService.loadPromptRows()).hasSize(4)
+        assertThat(adminLoginPromptService.loadPromptRows()).hasSize(5)
                 .allSatisfy(promptRow -> assertThat(promptRow.recent30DaysShownCount()).isZero());
     }
 

@@ -21,7 +21,6 @@ public final class RelatedArticlePolicy {
     public static final Duration RELATED_ARTICLE_LOOKBACK = Duration.ofDays(30);
     // 제목에서 읽는 CVE ID 수 상한 (여러 CVE 를 묶은 공지)
     private static final int MAXIMUM_CVE_ID_COUNT = 5;
-    private static final Pattern CVE_ID = Pattern.compile("CVE-\\d{4}-\\d{4,7}", Pattern.CASE_INSENSITIVE);
     // 조회 SQL 에 넘기는 CVE ID 목록 구분자 (SQL string_to_array 와 같은 값)
     private static final String CVE_ID_LIST_DELIMITER = ",";
     // 흔한 키워드: 조회 기간 기사 수의 3%(최소 20건) 이상에 붙은 키워드("취약점", "보안 업데이트" 등)는 겹쳐도 관련으로 보지 않음 (#136)
@@ -52,7 +51,7 @@ public final class RelatedArticlePolicy {
      */
     public static List<String> findCveIds(String cveId, String title) {
         Set<String> cveIds = new LinkedHashSet<>();
-        Matcher matcher = CVE_ID.matcher((cveId == null ? "" : cveId) + " " + (title == null ? "" : title));
+        Matcher matcher = CveIdPolicy.CVE_ID_PATTERN.matcher((cveId == null ? "" : cveId) + " " + (title == null ? "" : title));
         while (matcher.find() && cveIds.size() < MAXIMUM_CVE_ID_COUNT) {
             cveIds.add(matcher.group().toUpperCase(Locale.ROOT));
         }

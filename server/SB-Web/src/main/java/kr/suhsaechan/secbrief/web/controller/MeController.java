@@ -10,7 +10,11 @@ import kr.suhsaechan.secbrief.application.account.FollowedArticleResponse;
 import kr.suhsaechan.secbrief.application.account.AccountFollowedArticleService;
 import jakarta.validation.Valid;
 import kr.suhsaechan.secbrief.application.account.AccountAlertSettingsService;
+import kr.suhsaechan.secbrief.application.account.AccountCveResponseService;
 import kr.suhsaechan.secbrief.application.account.AccountDeletionService;
+import kr.suhsaechan.secbrief.application.account.CveResponseListResponse;
+import kr.suhsaechan.secbrief.application.account.CveResponseRequest;
+import kr.suhsaechan.secbrief.application.account.CveResponseResponse;
 import kr.suhsaechan.secbrief.application.account.AccountDeviceStateMergeService;
 import kr.suhsaechan.secbrief.application.account.AccountStateResponse;
 import kr.suhsaechan.secbrief.application.account.DeviceStateRequest;
@@ -42,7 +46,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 내 계정 API (인증 필수, #127): 상태, 저장한 소식, 좋아요한 소식, 관심 사안(#240), 읽은 소식, 관심 기술·받는 방식, 계정 삭제
+ * 내 계정 API (인증 필수, #127): 상태, 저장한 소식, 좋아요한 소식, 관심 사안(#240), CVE 대응 기록(#243), 읽은 소식, 관심 기술·받는 방식, 계정 삭제
  * 계정이 없으면 ACCOUNT_NOT_FOUND (삭제만 계정이 없어도 204)
  */
 @RestController
@@ -57,6 +61,7 @@ public class MeController {
     private final AccountDeletionService accountDeletionService;
     private final AccountDeviceStateMergeService accountDeviceStateMergeService;
     private final AccountFollowedArticleService accountFollowedArticleService;
+    private final AccountCveResponseService accountCveResponseService;
     private final ArticleLikeService articleLikeService;
 
     @GetMapping("/state")
@@ -115,6 +120,25 @@ public class MeController {
     public ApiResponse<FollowedStoryAlertResponse> updateFollowedStoryAlert(
             @SignedInFirebaseUser SignedInUser signedInUser, @Valid @RequestBody FollowedStoryAlertRequest request) {
         return ApiResponse.of(accountFollowedArticleService.updateFollowedStoryAlert(signedInUser, request));
+    }
+
+    /** CVE 대응 상태 남기기 (확인함·조치함·해당 없음, 있으면 상태만 바꿈) */
+    @PutMapping("/cve-responses/{cveId}")
+    public ApiResponse<CveResponseResponse> respondToCve(@SignedInFirebaseUser SignedInUser signedInUser,
+                                                         @PathVariable String cveId,
+                                                         @Valid @RequestBody CveResponseRequest request) {
+        return ApiResponse.of(accountCveResponseService.respond(signedInUser, cveId, request));
+    }
+
+    @DeleteMapping("/cve-responses/{cveId}")
+    public ResponseEntity<Void> clearCveResponse(@SignedInFirebaseUser SignedInUser signedInUser, @PathVariable String cveId) {
+        accountCveResponseService.clear(signedInUser, cveId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/cve-responses")
+    public ApiResponse<CveResponseListResponse> findCveResponses(@SignedInFirebaseUser SignedInUser signedInUser) {
+        return ApiResponse.of(accountCveResponseService.findAll(signedInUser));
     }
 
     @PostMapping("/read-articles")

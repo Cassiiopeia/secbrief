@@ -1,5 +1,5 @@
 /**
- * 로그인 게이트 (#239, 설계 §6): 로그아웃 상태에서 저장·좋아요·관심 있어요 > 로그인 시트 > 로그인 뒤 그 동작 1번 이어 실행
+ * 로그인 게이트 (#239, 설계 §6): 로그아웃 상태에서 저장·좋아요·관심 있어요·CVE 대응 기록 > 로그인 시트 > 로그인 뒤 그 동작 1번 이어 실행
  * 누른 동작은 메모리에만 (앱을 끄거나 시트를 닫으면 버림, 기기에 몰래 쌓지 않음)
  */
 import { sendUsageEvent } from '@/data/sources/usage-event-source';
@@ -7,13 +7,14 @@ import { sendUsageEvent } from '@/data/sources/usage-event-source';
 import { readSignedInAccount } from './account-session';
 import { openLoginSheet } from './login-sheet-store';
 
-export type PendingSignInActionKind = 'SAVE' | 'LIKE' | 'FOLLOW';
+export type PendingSignInActionKind = 'SAVE' | 'LIKE' | 'FOLLOW' | 'CVE';
 
 // 누른 동작별 로그인 안내 지표
 const LOGIN_PROMPT_EVENT_BY_KIND = {
   SAVE: 'LOGIN_PROMPT_SHOWN_FROM_SAVE',
   LIKE: 'LOGIN_PROMPT_SHOWN_FROM_LIKE',
   FOLLOW: 'LOGIN_PROMPT_SHOWN_FROM_FOLLOW',
+  CVE: 'LOGIN_PROMPT_SHOWN_FROM_CVE',
 } as const;
 
 export interface PendingSignInAction {
