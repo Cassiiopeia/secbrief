@@ -58,7 +58,7 @@ def build_weekly_card(articles: list, now: datetime) -> dict:
         "background": "square-light.png",
         "textWidthPercent": 86,
         "eyebrow": f"이번 주 악용 중인 취약점 {start_date}~{end_date}",
-        "headline": f"CISA KEV에\n{len(articles)}건이 새로 올라왔어요",
+        "headline": f"시큐브리프가\nCISA KEV {len(articles)}건을 모았어요",
         "headlineSize": 68,
         "rows": [to_card_row(article) for article in articles[:MAXIMUM_CARD_ROWS]],
         "more": f"외 {hidden_count}건은 앱에서 볼 수 있어요" if hidden_count else "",
