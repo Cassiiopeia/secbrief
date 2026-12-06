@@ -15,6 +15,7 @@ const VALUELESS_CHANGE_TEXTS = {
   DESCRIPTION: '원문 설명이 바뀌었어요',
   WITHDRAWN: '원문에서 철회했어요',
   BRIEF_REWRITTEN: '바뀐 원문으로 다시 썼어요',
+  KEV_LISTED: 'CISA 악용 확인 목록에 올랐어요',
 } as const;
 const NEW_VALUE_SUFFIX = '(새로 생겼어요)';
 const VALUE_ARROW = '→';
@@ -45,7 +46,7 @@ export function toEpssFact(epss: ArticleEpss): SbFact {
 }
 
 function toChangeValueText(change: ArticleSourceChange): string {
-  if (change.kind === 'DESCRIPTION' || change.kind === 'WITHDRAWN' || change.kind === 'BRIEF_REWRITTEN') {
+  if (change.kind === 'DESCRIPTION' || change.kind === 'WITHDRAWN' || change.kind === 'BRIEF_REWRITTEN' || change.kind === 'KEV_LISTED') {
     return VALUELESS_CHANGE_TEXTS[change.kind];
   }
   if (change.currentValue === undefined) return change.previousValue ?? '';

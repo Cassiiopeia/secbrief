@@ -16,6 +16,7 @@ export const ACCOUNT_TEXTS = {
   likeGateSheetTitle: '로그인하고 좋아요를 남겨요',
   followGateSheetTitle: '로그인하고 이 사안을 따라가요',
   cveGateSheetTitle: '로그인하고 대응 기록을 남겨요',
+  cveSubscribeGateSheetTitle: '로그인하고 이 CVE 변경을 받아요',
   recentSignInBadgeLabel: '최근 로그인',
   // 옮기기 시트 (§8)
   firstMoveSheetTitle: '이 기기 설정을 계정에 옮길까요?',

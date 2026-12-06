@@ -9,6 +9,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import kr.suhsaechan.secbrief.advisory.change.ArticleChange;
+import kr.suhsaechan.secbrief.advisory.change.ArticleChangeKind;
+import kr.suhsaechan.secbrief.advisory.change.ArticleChangeRepository;
+import kr.suhsaechan.secbrief.advisory.change.ArticleValueChange;
 import kr.suhsaechan.secbrief.advisory.constant.SourceCode;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
@@ -32,6 +36,7 @@ public class ArticleSaveService {
     static final int ORIGINAL_URL_LOOKUP_CHUNK_SIZE = 500;
 
     private final ArticleRepository articleRepository;
+    private final ArticleChangeRepository articleChangeRepository;
     private final TransactionTemplate transactionTemplate;
 
     /**
@@ -71,7 +76,7 @@ public class ArticleSaveService {
             // 행 잠금 조회: 두 출처가 같은 행을 동시에 병합해도 한쪽 변경이 덮이지 않음
             Optional<Article> sameCveArticle = articleRepository.findByCveIdForUpdate(draft.cveId());
             if (sameCveArticle.isPresent()) {
-                return mergeIntoSameCve(sameCveArticle.get(), source, draft);
+                return mergeIntoSameCve(sameCveArticle.get(), source, draft, collectedAt);
             }
         }
         // 같은 링크 재수집: 요약 입력·이미지 주소가 없던 기사만 이번 값으로 채움
@@ -87,7 +92,7 @@ public class ArticleSaveService {
 
     // 병합 규칙 4개: NVD 가 KEV·GHSA 행을 만나면 링크 교체(사실 값은 NVD 라벨만 교체), 그 밖은 새 라벨의 사실 값만 추가,
     // KEV 면 등재 표시, 긴급은 기존 || 새 값
-    private SaveOutcome mergeIntoSameCve(Article existing, Source source, ArticleDraft draft) {
+    private SaveOutcome mergeIntoSameCve(Article existing, Source source, ArticleDraft draft, Instant collectedAt) {
         boolean isChanged = false;
         if (isNvdSource(source) && !isNvdSource(existing.getSource())) {
             existing.replaceLinkWithNvd(source, draft);
@@ -97,6 +102,9 @@ public class ArticleSaveService {
         }
         if (draft.isKev() && !existing.isKev()) {
             existing.markKev();
+            // 구독한 CVE 알림용 변경 이력 (값 없이 기록, #327)
+            articleChangeRepository.save(ArticleChange.of(existing.getId(),
+                    ArticleValueChange.withoutValues(ArticleChangeKind.KEV_LISTED), source.getCode(), null, false, collectedAt));
             isChanged = true;
         }
         if (draft.isUrgent() && !existing.isUrgent()) {

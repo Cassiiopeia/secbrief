@@ -172,6 +172,8 @@ public enum ErrorCode {
     FOLLOW_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "관심 사안은 100개까지 둘 수 있어요."),
     INVALID_CVE_ID(HttpStatus.BAD_REQUEST, "CVE 번호 형식이 맞지 않아요."),
     CVE_RESPONSE_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "대응 기록은 1000개까지 남길 수 있어요."),
+    CVE_SUBSCRIPTION_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "구독한 CVE는 100개까지 둘 수 있어요."),
+    CVE_NOT_FOUND(HttpStatus.NOT_FOUND, "아직 시큐브리프에 없는 CVE예요."),
     REACTION_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "잠시 뒤 다시 눌러 주세요."),
     ARTICLE_NOT_FOUND(HttpStatus.NOT_FOUND, "찾는 소식이 없어요. 목록을 새로 고쳐 주세요."),
     INSTALLATION_ID_INVALID(HttpStatus.BAD_REQUEST, "앱 정보를 읽지 못했어요. 앱을 다시 열어 주세요.");
