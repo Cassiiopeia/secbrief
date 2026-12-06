@@ -63,7 +63,7 @@ public class AccountSignInService {
         boolean isNewAccount = existingAccount.isEmpty();
         Account account = existingAccount.orElseGet(() -> accountRepository.saveAndFlush(
                 Account.create(signedInUser.firebaseUid(), signedInUser.provider(), now)));
-        account.markSignedIn(signedInUser.provider(), now);
+        account.markSignedIn(signedInUser.provider(), signedInUser.profileImageUrl(), now);
 
         // 기기 값을 함께 보낸 경우만 옮기기
         if (request.deviceState() != null) {

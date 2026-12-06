@@ -1,9 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbGoogleLogoColors, sbMaximumLines, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { useSbArticleImageState } from './sb-article-image';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
 
@@ -85,15 +87,29 @@ function GoogleLogo({ size = LOGO_SIZE }: { size?: number }) {
   );
 }
 
-/** 계정 머리의 공급자 로고 원 (#241): 바탕·로고 색은 로그인 버튼과 같음, 읽기 도우미는 곁의 계정 이름으로 */
-export function SbProviderAvatar({ provider }: { provider: SbSignInButtonProps['provider'] }) {
+/**
+ * 계정 머리의 원형 아바타 (#241·#309): 프로필 사진, 없거나 불러오지 못하면 공급자 로고 (바탕·로고 색은 로그인 버튼과 같음)
+ * 불러오는 동안은 아래의 로고가 보임, 읽기 도우미는 곁의 계정 이름으로
+ */
+export function SbProviderAvatar({ provider, imageUrl }: { provider: SbSignInButtonProps['provider']; imageUrl?: string }) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
+  const { shownImageUrl, onImageFailed } = useSbArticleImageState(imageUrl);
   return (
     <View style={[styles.avatar, styles[provider]]} accessible={false} importantForAccessibility="no-hide-descendants">
       {provider === 'kakao' && <KakaoSymbol color={colors.brandKakaoSymbol} size={sbSize.providerAvatarLogo} />}
       {provider === 'apple' && <MaterialCommunityIcons name="apple" size={sbSize.providerAvatarLogo} color={colors.appleSignInLabel} />}
       {provider === 'google' && <GoogleLogo size={sbSize.providerAvatarLogo} />}
+      {shownImageUrl !== undefined && (
+        <Image
+          source={shownImageUrl}
+          style={styles.avatarImage}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          recyclingKey={shownImageUrl}
+          onError={onImageFailed}
+        />
+      )}
     </View>
   );
 }
@@ -118,7 +134,15 @@ const createStyles = (colors: SbColors) =>
       borderRadius: sbRadius.button,
       backgroundColor: colors.accent,
     },
-    avatar: { width: sbSize.providerAvatar, height: sbSize.providerAvatar, borderRadius: sbRadius.pill, alignItems: 'center', justifyContent: 'center' },
+    avatar: {
+      width: sbSize.providerAvatar,
+      height: sbSize.providerAvatar,
+      borderRadius: sbRadius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+    },
+    avatarImage: { ...StyleSheet.absoluteFill, borderRadius: sbRadius.pill },
     kakao: { backgroundColor: colors.brandKakaoBackground },
     apple: { backgroundColor: colors.appleSignInBackground },
     google: { backgroundColor: colors.googleSignInBackground, borderWidth: GOOGLE_BORDER_WIDTH, borderColor: colors.googleSignInBorder },

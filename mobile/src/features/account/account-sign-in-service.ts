@@ -109,6 +109,7 @@ export async function endSignedInDeviceState(queryClient: QueryClient): Promise<
 /** 서버 로그인(푸시 연결 전) > 옮길 줄이 있으면 질문, 없으면 바로 마무리 */
 async function continueSignIn(queryClient: QueryClient): Promise<SignInProgress> {
   const result = await signInAccount({ platform: toAppPlatform(), pushToken: null });
+  void queryClient.invalidateQueries({ queryKey: ACCOUNT_QUERY_KEY_ROOT }); // (서버 로그인 전에 받은 계정 상태는 옛 값)
   const deviceState = await readDeviceState();
   const isFirstAccount = !result.isDeviceStateMergeAnswered;
   const lines = toDeviceStateMoveLines(deviceState, result.mergedState, isFirstAccount);

@@ -25,7 +25,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * 앱 계정 1개 (#127): Firebase uid, 마지막 로그인 공급자, 관심 기술, 받는 방식·요약 시각, 가입·마지막 접속 시각
+ * 앱 계정 1개 (#127): Firebase uid, 마지막 로그인 공급자, 프로필 사진 주소(#309), 관심 기술, 받는 방식·요약 시각, 가입·마지막 접속 시각
  * 이름·이메일은 두지 않음. 저장·읽음·좋아요는 각자 표 (account_saved_article, account_read_article, article_like)
  */
 @Entity
@@ -45,6 +45,10 @@ public class Account {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private AccountProvider provider;
+
+    // 공급자가 준 프로필 사진 주소, 로그인마다 갱신 (없으면 null, 로그에 남기지 않음)
+    @Column(length = ProfileImageUrlPolicy.MAXIMUM_LENGTH)
+    private String profileImageUrl;
 
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "account_interest", joinColumns = @JoinColumn(name = "account_id"))
@@ -85,9 +89,10 @@ public class Account {
         return account;
     }
 
-    /** 로그인 1번: 마지막 공급자·접속 시각 (다시 쓰기 시작하면 삭제 안내 기록도 지움) */
-    public void markSignedIn(AccountProvider provider, Instant now) {
+    /** 로그인 1번: 마지막 공급자·프로필 사진·접속 시각 (다시 쓰기 시작하면 삭제 안내 기록도 지움) */
+    public void markSignedIn(AccountProvider provider, String profileImageUrl, Instant now) {
         this.provider = provider;
+        this.profileImageUrl = profileImageUrl;
         markSeen(now);
     }
 
