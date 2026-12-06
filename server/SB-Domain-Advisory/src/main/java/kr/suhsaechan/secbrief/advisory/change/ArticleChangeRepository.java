@@ -15,6 +15,9 @@ public interface ArticleChangeRepository extends JpaRepository<ArticleChange, Lo
     // 기사 상세의 바뀐 내용: 첫 채우기 제외, 최신순 (같은 감지 시각 안에서는 저장 순서 = 화면 순서) limit 건
     List<ArticleChange> findByArticleIdAndIsBackfillFalseOrderByDetectedAtDescIdAsc(Long articleId, Limit limit);
 
+    // CVE 변경 알림: 마지막으로 알린 변경 번호 뒤의 새 변경 (첫 채우기 제외, 저장 순서, #327)
+    List<ArticleChange> findByArticleIdAndIsBackfillFalseAndIdGreaterThanOrderByIdAsc(Long articleId, Long changeId);
+
     // 관리자 종류별 건수 (since 이후, 첫 채우기 포함 여부는 별도 열)
     @Query("select new kr.suhsaechan.secbrief.advisory.change.ArticleChangeKindCount(c.changeKind, c.isBackfill, count(c)) "
             + "from ArticleChange c where c.detectedAt >= :since group by c.changeKind, c.isBackfill")

@@ -7,7 +7,7 @@ import { sendUsageEvent } from '@/data/sources/usage-event-source';
 import { readSignedInAccount } from './account-session';
 import { openLoginSheet } from './login-sheet-store';
 
-export type PendingSignInActionKind = 'SAVE' | 'LIKE' | 'FOLLOW' | 'CVE';
+export type PendingSignInActionKind = 'SAVE' | 'LIKE' | 'FOLLOW' | 'CVE' | 'CVE_SUBSCRIBE';
 
 // 누른 동작별 로그인 안내 지표
 const LOGIN_PROMPT_EVENT_BY_KIND = {
@@ -15,11 +15,14 @@ const LOGIN_PROMPT_EVENT_BY_KIND = {
   LIKE: 'LOGIN_PROMPT_SHOWN_FROM_LIKE',
   FOLLOW: 'LOGIN_PROMPT_SHOWN_FROM_FOLLOW',
   CVE: 'LOGIN_PROMPT_SHOWN_FROM_CVE',
+  // CVE 변경 알림도 관심 지표에 묶음 (지표 종류를 따로 늘리지 않음, #327)
+  CVE_SUBSCRIBE: 'LOGIN_PROMPT_SHOWN_FROM_FOLLOW',
 } as const;
 
 export interface PendingSignInAction {
   kind: PendingSignInActionKind;
-  articleId: string;
+  /** 관련 기사 (CVE 변경 알림은 없을 수 있음) */
+  articleId?: string;
   /** 로그인 뒤 실행할 일 (결과 알림은 이 안에서) */
   run: () => Promise<void> | void;
 }

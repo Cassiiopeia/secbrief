@@ -1,6 +1,6 @@
 /**
- * 원문 변경 (#153): 서버 ArticleChangeKind 와 같은 값 9개 (선언 순서 같음, server-contract 테스트가 확인)
- * 사실 값 6개(CVSS 점수·버전·벡터, 심각도, CWE, 영향 제품)는 이전 > 지금 값, 나머지 3개(원문 설명, 철회, 브리핑 다시 씀)는 값 없음
+ * 원문 변경 (#153): 서버 ArticleChangeKind 와 같은 값 10개 (선언 순서 같음, server-contract 테스트가 확인)
+ * 사실 값 6개(CVSS 점수·버전·벡터, 심각도, CWE, 영향 제품)는 이전 > 지금 값, 나머지 4개(원문 설명, 철회, 브리핑 다시 씀, 악용 확인 등재)는 값 없음
  */
 export const ARTICLE_SOURCE_CHANGE_KINDS = [
   'CVSS_SCORE',
@@ -12,6 +12,7 @@ export const ARTICLE_SOURCE_CHANGE_KINDS = [
   'DESCRIPTION',
   'WITHDRAWN',
   'BRIEF_REWRITTEN',
+  'KEV_LISTED',
 ] as const;
 
 export type ArticleSourceChangeKind = (typeof ARTICLE_SOURCE_CHANGE_KINDS)[number];
