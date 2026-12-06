@@ -11,7 +11,7 @@ import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 public final class NotificationPushData {
 
     public static final String NOTIFICATION_ID_KEY = "notificationId";
-    // ALERT, NOTICE, DIGEST(아침 요약), PAPER_DIGEST(논문 묶음, #193), FOLLOWED_STORY_UPDATE(관심 사안 새 소식, #240), QUIET_HOURS_DIGEST
+    // ALERT, NOTICE, DIGEST(아침 요약), PAPER_DIGEST(논문 묶음, #193), FOLLOWED_STORY_UPDATE(관심 사안 새 소식, #240), CVE_CHANGE(구독 CVE 변경, #327), QUIET_HOURS_DIGEST
     public static final String NOTIFICATION_KIND_KEY = "notificationKind";
     public static final String ARTICLE_ID_KEY = "articleId";
     public static final String TARGET_TAB_KEY = "targetTab";
@@ -78,7 +78,7 @@ public final class NotificationPushData {
         return switch (notificationKind) {
             case NOTICE -> TARGET_TAB_TODAY;
             case PAPER_DIGEST -> TARGET_TAB_PAPERS;
-            case ALERT, DIGEST, FOLLOWED_STORY_UPDATE -> TARGET_TAB_VULNERABILITY;
+            case ALERT, DIGEST, FOLLOWED_STORY_UPDATE, CVE_CHANGE -> TARGET_TAB_VULNERABILITY;
         };
     }
 }

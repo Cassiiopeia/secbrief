@@ -95,6 +95,15 @@ public class AdminClassificationController {
         return redirectTo(OVERVIEW_TAB);
     }
 
+    /** 번역이 버려진 해외 기사 다시 번역 (최근 30일, 최대 300건) */
+    @PostMapping(CLASSIFICATION_PATH + "/missing-translation-reanalysis")
+    public String requestMissingTranslationReanalysis(Principal principal, RedirectAttributes redirectAttributes) {
+        int requestedCount = adminClassificationService.requestMissingTranslationReanalysis();
+        recordAudit(principal, AdminAuditAction.ARTICLE_TRANSLATION_REANALYZE, ALL_ARTICLES_TARGET, "articles=" + requestedCount);
+        AdminFlash.addMessage(redirectAttributes, "번역이 없는 해외 기사 " + requestedCount + "건을 AI 가 차례로 다시 번역해요");
+        return redirectTo(OVERVIEW_TAB);
+    }
+
     /** 기사 전체 규칙 다시 분류 */
     @PostMapping(CLASSIFICATION_PATH + "/reclassify")
     public String reclassifyAll(Principal principal, RedirectAttributes redirectAttributes) {

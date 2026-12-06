@@ -8,6 +8,7 @@ import java.util.Locale;
 import kr.suhsaechan.secbrief.advisory.catalog.proposal.ArticleCatalogProposalService;
 import kr.suhsaechan.secbrief.advisory.classification.ArticleClassificationService;
 import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleTopicCode;
 import kr.suhsaechan.secbrief.advisory.constant.CatalogTagKind;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
@@ -51,6 +52,20 @@ public class AdminClassificationService {
         }
         int requestedCount = articleRepository.requestAiReanalysis(articleIds, AiStatus.PENDING);
         log.info("[admin classification] general topic reanalysis requested : articles={}", requestedCount);
+        return requestedCount;
+    }
+
+    /** 번역이 버려진 해외 기사 다시 번역 (최근 30일, 최대 300건), 반환은 대기로 돌린 수 */
+    @Transactional
+    public int requestMissingTranslationReanalysis() {
+        Instant since = clock.instant().minus(GENERAL_REANALYSIS_WINDOW);
+        List<Long> articleIds = articleRepository.findTranslationMissingTargetIds(since, ArticleRegion.OVERSEAS,
+                AiStatus.DONE, Limit.of(GENERAL_REANALYSIS_MAXIMUM_COUNT));
+        if (articleIds.isEmpty()) {
+            return 0;
+        }
+        int requestedCount = articleRepository.requestAiReanalysis(articleIds, AiStatus.PENDING);
+        log.info("[admin classification] missing translation reanalysis requested : articles={}", requestedCount);
         return requestedCount;
     }
 

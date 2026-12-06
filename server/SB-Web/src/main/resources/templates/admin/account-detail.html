@@ -11,11 +11,12 @@
     <a class="btn btn-ghost btn-sm" th:href="@{/admin/accounts}"><i data-lucide="arrow-left" class="size-4"></i>앱 계정</a>
   </div>
 
-  <section class="grid grid-cols-2 gap-3 xl:grid-cols-5" aria-label="계정 데이터 개수">
+  <section class="grid grid-cols-2 gap-3 xl:grid-cols-6" aria-label="계정 데이터 개수">
     <div th:replace="~{admin/fragments/admin-ui :: statCard('저장한 소식', ${account.savedArticleCount} + '개', '', 'bookmark')}"></div>
     <div th:replace="~{admin/fragments/admin-ui :: statCard('관심 기술', ${account.interestCount} + '개', '', 'tags')}"></div>
     <div th:replace="~{admin/fragments/admin-ui :: statCard('읽은 소식', ${account.readArticleCount} + '개', '', 'book-open')}"></div>
     <div th:replace="~{admin/fragments/admin-ui :: statCard('좋아요', ${account.likeCount} + '개', '', 'thumbs-up')}"></div>
+    <div th:replace="~{admin/fragments/admin-ui :: statCard('CVE 대응 기록', ${account.cveResponseCount} + '건', '', 'shield-check')}"></div>
     <div th:replace="~{admin/fragments/admin-ui :: statCard('연결 기기', ${account.linkedPushDeviceCount} + '대', '', 'smartphone')}"></div>
   </section>
 

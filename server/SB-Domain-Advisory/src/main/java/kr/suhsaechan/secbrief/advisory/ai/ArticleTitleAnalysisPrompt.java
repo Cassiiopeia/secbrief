@@ -64,7 +64,7 @@ public final class ArticleTitleAnalysisPrompt {
                 > "Sample Wiki HQL 인젝션으로 인증 없이 DB 유출"
             """;
 
-    // 금액·큰 수는 원문 표기 그대로 (만·억 변환은 숫자 검증에 걸려 번역을 버림 #266, 번역·번역 고치기 공통)
+    // 금액·큰 수는 기본적으로 원문 표기 그대로 (#266, 번역·번역 고치기 공통). 검증은 값이 같은 만·억 환산도 받아들임 (#323)
     public static final String AMOUNT_NOTATION_RULE = """
               Keep amounts of money and large numbers in the notation and unit of the original, currency sign included:
               "$370 million" stays "$370 million". Never convert million or billion into 만 or 억, and never round.

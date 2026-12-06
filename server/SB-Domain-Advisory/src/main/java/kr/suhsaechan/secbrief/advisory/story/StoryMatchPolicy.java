@@ -11,7 +11,7 @@ import kr.suhsaechan.secbrief.advisory.embedding.EmbeddingVectors;
 
 /**
  * 같은 사건 판정 (순수 함수): 두 기사 > 바로 묶음(AUTO) / 후보(CANDIDATE) / 없음
- * 규칙 7개 (먼저 맞는 것): 제외 쌍 > 같은 CVE(7일) > 뉴스끼리만(3일) > 같은 이름 + 높은 유사도 > 아주 높은 유사도 > 같은 이름 + 중간 유사도 > 높은 유사도(다른 매체는 조금 낮게)
+ * 규칙 7개 (먼저 맞는 것): 제외 쌍 > 같은 CVE(7일) > 뉴스끼리만(3일, 같은 연재 다른 회차 제외) > 같은 이름 + 높은 유사도 > 아주 높은 유사도 > 같은 이름 + 중간 유사도 > 높은 유사도(다른 매체는 조금 낮게)
  */
 public final class StoryMatchPolicy {
 
@@ -48,6 +48,10 @@ public final class StoryMatchPolicy {
                 || publishedGap.compareTo(NEWS_WINDOW) > 0
                 || !first.hasEmbedding() || !second.hasEmbedding()
                 || first.normalizedEmbedding().length != second.normalizedEmbedding().length) {
+            return Optional.empty();
+        }
+        // 같은 연재의 다른 회차는 제목 틀이 같아 유사도가 높아도 다른 글 (#324)
+        if (StorySeriesTitle.isDifferentArticleOfSameSeries(first.title(), second.title())) {
             return Optional.empty();
         }
         double similarity = EmbeddingVectors.toDotProduct(first.normalizedEmbedding(), second.normalizedEmbedding());

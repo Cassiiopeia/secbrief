@@ -24,6 +24,39 @@ class ArticleTitleAnalysisPolicyTest {
     }
 
     @Test
+    void acceptsTranslationWithConvertedUnitsAndNumberWords() {
+        // 운영 실제 3건 (#323): million > 만·억, 영어 수 낱말 > 숫자
+        assertThat(toAcceptedTranslation("F5 Bets $700 Million on AI Agent Security With Zenity Deal", OVERSEAS,
+                "F5, 제니티 7억 달러 인수")).isEqualTo("F5, 제니티 7억 달러 인수");
+        assertThat(toAcceptedTranslation("Woolworths Cyber-Attack Exposes Personal Information of 14 Million Australians",
+                OVERSEAS, "울워스 사이버 공격으로 호주인 1,400만 명 개인정보 노출"))
+                .isEqualTo("울워스 사이버 공격으로 호주인 1,400만 명 개인정보 노출");
+        assertThat(toAcceptedTranslation("Three Zero-Click Vulnerabilities Discovered in Microsoft 365 Copilot", OVERSEAS,
+                "Microsoft 365 Copilot에서 제로클릭 취약점 3개 발견"))
+                .isEqualTo("Microsoft 365 Copilot에서 제로클릭 취약점 3개 발견");
+    }
+
+    @Test
+    void dropsTranslationWithConvertedUnitsOfDifferentValue() {
+        // 단위를 잘못 환산하거나 원문에 없는 숫자를 만든 번역은 계속 버림
+        assertThat(toAcceptedTranslation("F5 Bets $700 Million on AI Agent Security", OVERSEAS, "F5, AI 에이전트 보안에 7천만 달러 베팅"))
+                .isNull();
+        assertThat(toAcceptedTranslation("Woolworths Exposes Data of 14 Million Australians", OVERSEAS,
+                "울워스, 호주인 14만 명 정보 노출")).isNull();
+        assertThat(toAcceptedTranslation("Woolworths Exposes Data of 14 Million Australians", OVERSEAS,
+                "울워스, 호주인 1,500만 명 정보 노출")).isNull();
+        assertThat(toAcceptedTranslation("Ivanti patches flaws", OVERSEAS, "Ivanti, 취약점 3억 건 패치")).isNull();
+    }
+
+    @Test
+    void explainsRejectionReason() {
+        assertThat(ArticleTitleAnalysisPolicy.toTranslationRejectionReason("Ivanti patches flaws", OVERSEAS, "Ivanti, 취약점 3개 패치"))
+                .isEqualTo("number not in source [3]");
+        assertThat(ArticleTitleAnalysisPolicy.toTranslationRejectionReason("Ivanti patches flaws", OVERSEAS, "Ivanti 취약점 패치"))
+                .isNull();
+    }
+
+    @Test
     void dropsTranslationWithDigitsNotInOriginal() {
         assertThat(toAcceptedTranslation("Ivanti patches flaws", OVERSEAS, "Ivanti, 취약점 3개 패치")).isNull();
     }

@@ -1,0 +1,35 @@
+{
+  "cards": [
+    {
+      "id": "weekly-kev-2026-12-06",
+      "layout": "list",
+      "theme": "light",
+      "width": 1080,
+      "height": 1350,
+      "background": "square-light.png",
+      "textWidthPercent": 86,
+      "eyebrow": "이번 주 악용 중인 취약점 11.29~12.06",
+      "headline": "시큐브리프가\nCISA KEV 3건을 모았어요",
+      "headlineSize": 68,
+      "rows": [
+        {
+          "code": "CVE-2026-87887",
+          "title": "Acronis Acronis Backup 권한 부여 취약점",
+          "line": "Acronis Backup 플러그인에서 민감한 정보가 노출될 수 있어요."
+        },
+        {
+          "code": "CVE-2026-61500",
+          "title": "Rejetto HFS 약한 난수 생성기 취약점",
+          "line": "Rejetto HTTP File Server에서 인증 없이 관리자 세션을 위조해 코드를 실행할 수 있어요."
+        },
+        {
+          "code": "CVE-2026-125160",
+          "title": "TYPO3 CMS 정보 노출 취약점",
+          "line": "TYPO3 CMS에서 인증 없이 업로드 저장 경로를 알아낼 수 있어요."
+        }
+      ],
+      "more": "",
+      "footer": "출처 CISA KEV · 원문 링크는 앱에"
+    }
+  ]
+}

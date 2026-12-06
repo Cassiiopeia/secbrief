@@ -50,10 +50,11 @@ export const ALERT_CATEGORY_TEXTS: Record<
   },
 };
 
-/** 종류 묶음이 없는 기록의 아이콘 (공지사항, 아침 요약, 논문 묶음, 관심 사안). 긴급 알림은 대표 알림 종류의 icon */
+/** 종류 묶음이 없는 기록의 아이콘 (공지사항, 아침 요약, 논문 묶음, 관심 사안, 구독 CVE). 긴급 알림은 대표 알림 종류의 icon */
 export const NOTIFICATION_KIND_ICONS: Record<Exclude<AppNotificationKind, 'ALERT'>, NotificationKindIcon> = {
   NOTICE: { iconName: 'notifications', tone: 'notice' },
   DIGEST: { iconName: 'wb-sunny', tone: 'digest' },
   PAPER_DIGEST: { iconName: 'menu-book', tone: 'digest' },
   FOLLOWED_STORY_UPDATE: { iconName: 'visibility', tone: 'interest' },
+  CVE_CHANGE: { iconName: 'update', tone: 'interest' },
 };

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
@@ -9,25 +9,35 @@ import { SbText } from './sb-text';
 const NUMBER_MARK_SIZE = 22;
 
 /** 번호 목록 (기사 상세의 핵심·대응): 둥근 번호 + 한 줄씩. 읽기 도우미는 '1, 글' 한 항목으로 읽음 */
-export function SbNumberedList({ items }: { items: string[] }) {
+export function SbNumberedList({ items, renderItem }: { items: string[]; renderItem?: (item: string) => ReactNode }) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   return (
     <View style={styles.list} role="list">
-      {items.map((item, itemIndex) => (
-        <View key={`${itemIndex}-${item}`} style={styles.numberedItem} role="listitem" accessible accessibilityLabel={`${itemIndex + 1}, ${item}`}>
-          <View style={styles.numberMark}>
-            <SbText variant="capsLabel" color={colors.onFeature}>
-              {String(itemIndex + 1)}
-            </SbText>
+      {items.map((item, itemIndex) => {
+        const content = renderItem?.(item) ?? item;
+        // 링크가 있는 줄은 한 항목으로 묶지 않아 용어에 읽기 초점이 닿아요.
+        const plain = typeof content === 'string';
+        return (
+          <View
+            key={`${itemIndex}-${item}`}
+            style={styles.numberedItem}
+            role="listitem"
+            accessible={plain}
+            accessibilityLabel={plain ? `${itemIndex + 1}, ${item}` : undefined}>
+            <View style={styles.numberMark}>
+              <SbText variant="capsLabel" color={colors.onFeature}>
+                {String(itemIndex + 1)}
+              </SbText>
+            </View>
+            <View style={styles.itemText}>
+              <SbText variant="reading" color={colors.label}>
+                {content}
+              </SbText>
+            </View>
           </View>
-          <View style={styles.itemText}>
-            <SbText variant="reading" color={colors.label}>
-              {item}
-            </SbText>
-          </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }

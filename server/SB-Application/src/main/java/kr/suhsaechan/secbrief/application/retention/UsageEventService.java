@@ -20,7 +20,7 @@ public class UsageEventService {
             ApiUsageGroup.SUBSCRIBE_PILL_SHOWN, ApiUsageGroup.SUBSCRIBE_PILL_TAPPED,
             ApiUsageGroup.LOGIN_PROMPT_SHOWN, ApiUsageGroup.LOGIN_PROMPT_DISMISSED,
             ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_SAVE, ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_LIKE,
-            ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_FOLLOW,
+            ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_FOLLOW, ApiUsageGroup.LOGIN_PROMPT_SHOWN_FROM_CVE,
             ApiUsageGroup.ACCOUNT_APPLE_REVOKE_FAILED);
 
     private final ApiUsageCounter apiUsageCounter;

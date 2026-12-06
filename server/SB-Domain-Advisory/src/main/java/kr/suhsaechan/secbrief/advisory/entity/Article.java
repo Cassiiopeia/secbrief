@@ -119,6 +119,10 @@ public class Article extends BaseEntity {
     @Column(nullable = false)
     private boolean isKev;
 
+    // 같은 CVE의 대표 링크가 NVD로 바뀌어도 CISA 원문 등재일은 유지
+    @Column(name = "kev_added_date")
+    private LocalDate kevAddedDate;
+
     // 긴급: CVSS 9.0 이상, KEV 등재, KISA 공지 제목에 '긴급', KISA 경보단계 '상향' (ArticleUrgencyPolicy)
     @Column(nullable = false)
     private boolean isUrgent;
@@ -188,6 +192,14 @@ public class Article extends BaseEntity {
         this.urgentNotifiedAt = null;
         this.importance = ArticleImportance.higherOf(this.importance, toImportanceFloor());
         classificationState.markNotable();
+    }
+
+    public boolean recordKevAddedDate(LocalDate date) {
+        if (Objects.equals(kevAddedDate, date)) {
+            return false;
+        }
+        this.kevAddedDate = date;
+        return true;
     }
 
     /** 긴급 표시 (병합 시 기존 || 새 값) */

@@ -9,6 +9,8 @@ Expo 는 SDK 마다 API 가 바뀐다. Expo·React Native API 를 쓰기 전에 
 ```
 mobile/
 ├── app.json            앱 이름·패키지 ID·아이콘·시작 화면 (네이티브 폴더는 생성물, 손대지 않음)
+├── plugins/home-widget/  홈 화면 위젯 Expo plugin (#325): prebuild 때 네이티브 소스·리소스·Xcode 대상을 생성
+├── native-widgets/     위젯 네이티브 원본: android/(Kotlin·res), ios/(SwiftUI·Info.plist). 앱 네이티브 폴더에는 복사본만
 ├── assets/             글꼴(SecBriefSans·Mono = Pretendard·D2Coding 서브셋, 원본·생성은 brand/fonts), 아이콘
 ├── src/
 │   ├── app/            라우트만 (Expo Router, 파일 = 화면). 얇게 유지
@@ -64,9 +66,14 @@ mobile/
 - 경보단계 문구(국내 5단계 이름·색조·뜻, 해외 지표 이름·단계별 뜻)는 `features/alert-level/alert-level-texts.ts` 가 단일 원본이다. 뜻은 KISA·CIS·SANS 공개 안내를 짧게 옮긴 것만 쓴다. 단계 색은 `alertLevel*` 토큰 5개(`SbLevelGauge`).
 - 기사 상세는 AI 글(요약·핵심)이 하나도 없으면 요약 카드를 숨기고 확인된 정보·원문 보기로 바로 이어진다. 서버가 `isSummaryPending: true` 를 준 기사만 그 자리에 "AI 요약을 준비하고 있어요" 카드를 보인다 (#87). `summaryPendingReason`(`DAILY_LIMIT`·`AI_BUDGET`)이 있으면 "나중에 요약해요" 안내와 카드 안 원문 보기 버튼을 보인다 (#252).
 - 원문 변경 문구(바뀐 내용 줄·철회·다시 쓰는 중 안내·EPSS 줄)는 `features/article-detail/article-source-change-view.ts` 가 단일 원본이다 (#153). 변경 라벨·값은 서버가 준 그대로, 앱은 `이전 → 지금 · 날짜`로 잇기만 한다. 목록 "업데이트" 배지는 `sourceChangedAt` 7일 안, 철회면 "철회됨".
+- CVE 변경 알림 (#327, `features/cve-subscription`): 검색창에 CVE 번호를 치면 결과 맨 위, 기사 상세(CVE 기사)에 "변경 알림 받기" 알약(`CveSubscribeHeader`, 계정 기능이 닫혀 있으면 숨김), 프로필 관심 사안 아래 "변경 알림 받는 CVE" 목록. API 는 `data/sources/cve-subscription-source.ts` 한 곳, 번호 판정 `cve-id.ts`(서버 `CveIdPolicy` 와 같은 범위), 문구 `cve-subscription-texts.ts` 한 곳. 알림 `CVE_CHANGE` 는 기기 전용이라 알림함 목록에 없고 `articleId` 로 기사 상세(바뀐 내용)를 엶. 원문 변경 종류에 `KEV_LISTED`(악용 확인 등재) 추가.
 - 대응 모아보기 문구(구역 이름·설명·묶인 이유)는 `features/response-guide/response-guide-texts.ts` 가 단일 원본이다. 행은 `ResponseGuideRow` 하나를 기사 상세와 알림 상세가 함께 쓴다.
 - 논문 (#193): API 는 `data/sources/paper-source.ts` 한 곳, 분야 이름은 서버 `GET /api/v1/papers/topics` 만 쓴다 (앱에 분야 목록·이름을 두지 않음). 새 논문 묶음 알림 설정은 기기(`secbrief.paperDigest`)와 `PUT /api/v1/push-devices/paper-digest` 에 저장하고, 문구·켜기 규칙은 `features/papers/paper-digest-view-state.ts` 한 곳 (빈 분야 목록 = 모든 분야, 기본 꺼짐).
 - 시각 선택기는 디자인 시스템 `SbTimePickerRow` 한 곳: iOS 행 안 SwiftUI 선택기(`@expo/ui/swift-ui` `DatePicker`, 읽기 도우미 문구를 선택기에 붙임, #119), Android 시각 창(`@expo/ui/community/datetime-picker`), 웹은 글자만.
+
+- 홈 화면 위젯 (#325, `docs/superpowers/specs/2026-12-06-home-widget-design.md`): 오늘 긴급 취약점 수 + 최근 긴급 1건. 공식 `expo-widgets` 가 아니라 직접 만든 네이티브 위젯이다 (위젯이 서버를 직접 불러 30분마다 갱신해야 하고, 눌러서 기사를 열어야 해서). 서버 `GET /api/v1/widget/summary` 1번 호출, 실패하면 마지막 값 + 기준 시각, 값이 없으면 안내 + `APP_NETWORK`. 누르면 `secbrief:///a/{id}` (앱 `+native-intent` 가 기사 상세로).
+  원본은 `native-widgets/` 와 `plugins/home-widget/widget-settings.js`(주소·주기·색) 뿐이고, 서버 주소는 앱과 같은 `EXPO_PUBLIC_API_BASE_URL`, 색은 `brand/brand-colors.json` 에서 plugin 이 생성한다 (`tests/config/home-widget-plugin.test.ts` 가 계약·문구 일치를 확인).
+  Android 위젯은 항상 들어간다. **iOS 위젯 확장은 `SECBRIEF_IOS_WIDGET_ENABLED=true` 일 때만** prebuild 가 만든다 (기본 꺼짐): 확장은 별도 번들 ID `kr.suhsaechan.secbrief.UrgentWidget` 와 프로파일이 필요해서, Apple Developer 준비가 끝나기 전에 켜면 TestFlight archive 가 실패한다.
 
 - 광고 (#231, `docs/superpowers/specs/2026-12-01-admob-design.md`): 소식 탭 목록에만 네이티브 광고(앱 아이콘 `SbAdIcon` + 글, 대표 이미지 없음: 정책상 필수 아님. 앞 6건 뒤 첫 광고, 15건 간격, 최대 3개, `features/ads/feed-ad-slots.ts`). 기사 상세·전면·앱 시작 광고 없음. 시작 순서는 서버 스위치(`GET /api/v1/ads/config`, 관리자 `AD_ENABLED`, 기본 꺼짐) > UMP 동의 > iOS ATT > SDK 시작 (`AdLaunchEffect`). 광고 SDK import 는 `features/ads/ad-sdk.ts`·`feed-native-ad.tsx` 두 곳만, 둘 다 `.web` 대체 파일이 있음. 광고 단위 ID 는 `core/config/ad-config.ts`(개발 = Google 테스트 단위), 앱 ID 는 app.json 플러그인 (지금은 Google 샘플, 출시 전 교체).
 
@@ -121,7 +128,7 @@ python3 brand/generate_platform_assets.py   # 레포 루트에서 실행 (Python
 - 탭 화면 머리는 `SbMasthead` 한 줄(제목 > 날짜·건수 라벨 > 검색·알림, 높이 72, #244)이다. 폭이 모자라면 라벨만 말줄임하고 제목·44 버튼은 줄이지 않는다.
 - 움직임은 디자인 시스템 부품만 쓴다: 등장 `SbEntrance`·`SbListEntrance`, 조건부 구역 `SbReveal`, 누름 `SbPressable`, 로딩 `SbLoadingSkeleton`, 저장 확인 `showSbToast`. 화면에서 Reanimated·`withTiming`·`Easing`·`entering=` 직접 사용 금지. 값은 `sbMotion` 토큰 한 곳, 동작 줄이기가 켜져 있으면 바로 바뀐다.
 - 빈 상태·오류 그림은 `SbEmptyState`(`illustration`)·`SbErrorState`(에러 코드로 연결 끊김/문제 생김 자동 선택)로만 쓴다. 원본은 `assets/illustrations/*.webp` (408px, 밝은·어두운 바탕 공용, 40KB 이하), 목록은 `sb-state-illustration-sources.ts` 한 곳. 새 그림은 `pro-image` 로 같은 세트 그림을 참고로 그린다.
-- 소식 그림: 실제 대표 이미지 우선. 이미지가 없거나 못 불러오면 큰 카드(홈 주요 소식 레일·소식 탭 대표 카드·긴급 타일)는 주제 커버(`SbArticleCover` > `SbTopicCover`: 주제 색조 판 + 3D 주제 그림, 기사 id 로 주제당 3장 중 하나), 목록 행은 글만(제목 전체) (#125). 원본은 `assets/topic-covers/*.webp` (투명 960x480, 60KB 이하), 목록은 `sb-topic-cover-sources.ts` 한 곳, 소식 주제 > 커버 주제는 `features/articles/article-cover.ts` 한 곳.
+- 소식 그림: 실제 대표 이미지 우선. 이미지가 없거나 못 불러오면 큰 카드(홈 주요 소식 레일·소식 탭 대표 카드·긴급 타일)는 주제 커버(`SbArticleCover` > `SbTopicCover`: 주제 색조 판 + 3D 주제 그림, 기사 id 로 주제당 3장 중 하나), 목록 행은 글만(제목 전체) (#125). 원본은 `assets/topic-covers/*.webp` (주제 15종 x 3장, 투명 960x480, 60KB 이하), 목록은 `sb-topic-cover-sources.ts` 한 곳, 소식 주제 > 커버 주제는 `features/articles/article-cover.ts` 한 곳.
 - 글자는 `SbText` 만 쓴다 (한글 낱말 단위 줄바꿈이 여기 한 곳에 있다). `Text` 직접 사용 금지. 고정폭 글자(시각 줄 등)의 한글 덩어리는 `SbText` 가 같은 굵기 비례폭 글꼴로 그린다 (D2Coding 한글 여백 때문에 "1시간  전"처럼 벌어짐, #182).
 - 다크 판정은 `useSbTheme` 한 곳. 테마 색이 필요한 스타일은 `useSbStyles(createStyles)`.
 - `style` 에 객체를 직접 쓰지 않는다. `StyleSheet` 로 이름을 붙인다.

@@ -3,7 +3,7 @@
  * 읽은 기사 목록, 모아 보기 묶음, 행사 타임라인 (경보단계 띠는 alert-level-dashboard.test.ts)
  */
 import { toArticleBadges, toArticleStatusBadge } from '@/features/articles/article-badges';
-import { toTopicCoverKind } from '@/features/articles/article-cover';
+import { toArticleTopicCover, toTopicCoverKind } from '@/features/articles/article-cover';
 import { type ArticleFeedPlacement, toArticleFeedPresentation } from '@/features/articles/article-feed-layout';
 import { isArticleMatchingFilter } from '@/features/articles/article-filter-guard';
 import { READ_ARTICLE_MAXIMUM_COUNT, toReadArticleIdsWith } from '@/features/articles/read-article-ids';
@@ -85,9 +85,26 @@ describe('목록 상태 배지 (#137)', () => {
 });
 
 describe('주제 대표 그림', () => {
-  test('주제 대표 그림은 주제마다 다르다 (일반 제외 8종)', () => {
-    const topics = ['vulnerability', 'ransomware', 'privacy', 'remoteAccess', 'database', 'supplyChain', 'policy', 'event'] as const;
+  const NEW_TOPICS_WITH_OWN_COVER = ['breach', 'malware', 'aiSecurity', 'cybercrime', 'identity', 'cryptography'] as const;
+
+  test('주제 대표 그림은 주제마다 다르다 (일반 제외 14종)', () => {
+    const topics = [
+      'vulnerability', 'ransomware', 'privacy', 'remoteAccess', 'database', 'supplyChain', 'policy', 'event',
+      ...NEW_TOPICS_WITH_OWN_COVER,
+    ] as const;
     expect(new Set(topics.map(toTopicCoverKind)).size).toBe(topics.length);
+  });
+
+  test('신규 주제 6개는 일반 그림이 아니라 자기 큰 카드 커버를 쓴다 (#318)', () => {
+    for (const topic of NEW_TOPICS_WITH_OWN_COVER) {
+      expect(toArticleTopicCover({ id: '1', topic })).toEqual({ kind: topic, variantSeed: '1' });
+      expect(toTopicCoverKind(topic)).not.toBe(toTopicCoverKind('general'));
+    }
+  });
+
+  test('그림이 없는 모르는 주제는 일반 그림', () => {
+    expect(toArticleTopicCover({ id: '1', topic: 'someFutureTopic' }).kind).toBe('general');
+    expect(toTopicCoverKind('someFutureTopic')).toBe(toTopicCoverKind('general'));
   });
 });
 

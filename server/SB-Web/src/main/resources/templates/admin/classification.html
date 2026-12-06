@@ -53,6 +53,11 @@
                 data-confirm-message="최근 30일 일반 주제 기사를 최대 300건 AI 대기로 돌려요. AI 하루 예산 안에서 차례로 처리하고, 맞는 주제가 없으면 새 주제 후보가 쌓여요.">
             <button type="submit" class="btn btn-outline btn-sm"><i data-lucide="sparkles" class="size-4"></i>일반 주제 AI 다시 판단</button>
           </form>
+          <form method="post" th:action="@{/admin/classification/missing-translation-reanalysis}"
+                data-confirm-title="번역이 없는 해외 기사를 다시 번역할까요?" data-confirm-label="다시 번역"
+                data-confirm-message="최근 30일 해외 기사 중 번역 제목이 없는 것을 최대 300건 AI 대기로 돌려요. AI 하루 예산 안에서 차례로 처리해요.">
+            <button type="submit" class="btn btn-outline btn-sm"><i data-lucide="languages" class="size-4"></i>번역 없는 기사 다시 번역</button>
+          </form>
           <form method="post" th:action="@{/admin/classification/reclassify}"
                 data-confirm-title="기사를 모두 다시 분류할까요?" data-confirm-label="다시 분류"
                 data-confirm-message="분류 틱이 1분마다 차례로 규칙으로 다시 분류해요. AI 는 부르지 않아요.">

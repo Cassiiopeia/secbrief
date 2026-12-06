@@ -7,9 +7,10 @@ import type { ResponseGuideItem } from './response-guide';
  * 알림 기록 종류 5개 (서버 NotificationKind 이름): ALERT 긴급 알림 기록, NOTICE 공지사항, DIGEST 아침 요약(기기 1대 전용, #93),
  * PAPER_DIGEST 새 논문 묶음(기기 1대 전용, 논문 묶음 화면으로 엶, #193),
  * FOLLOWED_STORY_UPDATE 관심 사안 새 소식(기기 1대 전용, 가장 최근 기사 상세로 엶, #240)
+ * CVE_CHANGE 구독한 CVE 변경(기기 1대 전용, 그 CVE 기사 상세로 엶, #327)
  * 알림함 목록 칸은 ALERT·NOTICE 2개 (기기 전용 3종은 푸시로만 엶)
  */
-export const APP_NOTIFICATION_KINDS = ['ALERT', 'NOTICE', 'DIGEST', 'PAPER_DIGEST', 'FOLLOWED_STORY_UPDATE'] as const;
+export const APP_NOTIFICATION_KINDS = ['ALERT', 'NOTICE', 'DIGEST', 'PAPER_DIGEST', 'FOLLOWED_STORY_UPDATE', 'CVE_CHANGE'] as const;
 export type AppNotificationKind = (typeof APP_NOTIFICATION_KINDS)[number];
 export const INBOX_NOTIFICATION_KINDS = ['ALERT', 'NOTICE'] as const satisfies readonly AppNotificationKind[];
 export type InboxNotificationKind = (typeof INBOX_NOTIFICATION_KINDS)[number];

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import kr.suhsaechan.secbrief.advisory.catalog.proposal.ProductProposalTargetRow;
 import kr.suhsaechan.secbrief.advisory.constant.AiStatus;
+import kr.suhsaechan.secbrief.advisory.constant.ArticleRegion;
 import kr.suhsaechan.secbrief.advisory.constant.ArticleKind;
 import kr.suhsaechan.secbrief.advisory.constant.ImageStatus;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
@@ -25,6 +26,21 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     Optional<Article> findByCveId(String cveId);
 
     Optional<Article> findByOriginalUrl(String originalUrl);
+
+    // KEV 원문 날짜와 긴급 공지의 게시 시각은 다른 기준이므로 각 범위를 따로 비교해요.
+    @Query("""
+            select a from Article a join fetch a.source
+            where a.sourceChangeState.withdrawnAt is null and a.kind in :kinds
+              and ((a.isKev = true and a.kevAddedDate >= :weekStart and a.kevAddedDate < :weekEnd)
+                or (a.isUrgent = true and a.isPublishedAtEstimated = false
+                  and a.publishedAt >= :publishedFrom and a.publishedAt < :publishedBefore))
+            order by a.publishedAt desc, a.id desc
+            """)
+    List<Article> findWeeklySecurityReportArticles(@Param("kinds") List<ArticleKind> kinds,
+                                                    @Param("weekStart") LocalDate weekStart,
+                                                    @Param("weekEnd") LocalDate weekEnd,
+                                                    @Param("publishedFrom") Instant publishedFrom,
+                                                    @Param("publishedBefore") Instant publishedBefore);
 
     // CVE 병합용 행 잠금 조회: 두 출처가 같은 행을 동시에 병합할 때 한쪽 변경이 덮이지 않게 함 (트랜잭션 안에서만)
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -263,6 +279,13 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
             + "and a.aiAnalysisState.status = :doneStatus order by a.publishedAt desc, a.id desc")
     List<Long> findAiReanalysisTargetIds(@Param("since") Instant since, @Param("topic") String topic,
                                          @Param("doneStatus") AiStatus doneStatus, Limit limit);
+
+    // 번역 없는 해외 기사 대상: 게시일 since 이후 + 해외 + AI 마침인데 번역 제목이 없음 (번역 검증에서 버려진 건, #323), 최신순
+    @Query("select a.id from Article a where a.publishedAt >= :since and a.region = :region "
+            + "and a.aiAnalysisState.status = :doneStatus and a.aiAnalysisState.translatedTitle is null "
+            + "order by a.publishedAt desc, a.id desc")
+    List<Long> findTranslationMissingTargetIds(@Param("since") Instant since, @Param("region") ArticleRegion region,
+                                               @Param("doneStatus") AiStatus doneStatus, Limit limit);
 
     // AI 다시 판단 대기로 (결과는 유지, 시도 0회, 분류도 다시): 알림 처리 시각은 그대로라 다시 알리지 않음
     @Modifying

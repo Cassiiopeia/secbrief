@@ -51,6 +51,8 @@ public enum ApiUsageGroup {
     LOGIN_PROMPT_SHOWN_FROM_SAVE("로그인 안내 보임 (저장)", ApiUsageKind.RETENTION),
     LOGIN_PROMPT_SHOWN_FROM_LIKE("로그인 안내 보임 (좋아요)", ApiUsageKind.RETENTION),
     LOGIN_PROMPT_SHOWN_FROM_FOLLOW("로그인 안내 보임 (관심 있어요)", ApiUsageKind.RETENTION),
+    // 이름은 api_usage_daily.usage_group varchar(32) 안에 들어가야 함 (#243)
+    LOGIN_PROMPT_SHOWN_FROM_CVE("로그인 안내 보임 (CVE 대응 기록)", ApiUsageKind.RETENTION),
     LOGIN_PROMPT_DISMISSED("로그인 안내 닫음", ApiUsageKind.RETENTION),
     REACTION_RATE_LIMITED("좋아요 속도 제한", ApiUsageKind.RETENTION),
     // 계정 (#127): 서버가 셈 (가입·로그인·삭제·인증 실패), Apple 토큰 철회 실패는 앱이 보냄

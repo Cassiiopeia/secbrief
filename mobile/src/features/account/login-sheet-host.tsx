@@ -14,6 +14,8 @@ const SHEET_TITLES: Record<LoginSheetMode, string> = {
   SAVE: ACCOUNT_TEXTS.saveGateSheetTitle,
   LIKE: ACCOUNT_TEXTS.likeGateSheetTitle,
   FOLLOW: ACCOUNT_TEXTS.followGateSheetTitle,
+  CVE: ACCOUNT_TEXTS.cveGateSheetTitle,
+  CVE_SUBSCRIBE: ACCOUNT_TEXTS.cveSubscribeGateSheetTitle,
 };
 
 /**

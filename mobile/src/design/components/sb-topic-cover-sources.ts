@@ -1,8 +1,9 @@
 import { toSbTopicCoverVariantIndex } from './sb-topic-cover-variant';
 
 /**
- * 주제 커버 그림 9종 x 3장 (이미지 없는 큰 카드의 그림 자리, #125): vulnerability 취약점, ransomware 랜섬웨어, privacy 개인정보,
- * remoteAccess 원격 접속, database 데이터베이스, supplyChain 공급망, policy 정책·규제, event 행사, general 그 밖
+ * 주제 커버 그림 15종 x 3장 (이미지 없는 큰 카드의 그림 자리, #125): vulnerability 취약점, ransomware 랜섬웨어, privacy 개인정보,
+ * remoteAccess 원격 접속, database 데이터베이스, supplyChain 공급망, policy 정책·규제, event 행사, general 그 밖,
+ * breach 침해 사고, malware 악성코드, aiSecurity AI 보안, cybercrime 사이버 범죄, identity 계정·인증, cryptography 암호 기술 (#318)
  */
 export type SbTopicCoverKind =
   | 'vulnerability'
@@ -13,7 +14,13 @@ export type SbTopicCoverKind =
   | 'supplyChain'
   | 'policy'
   | 'event'
-  | 'general';
+  | 'general'
+  | 'breach'
+  | 'malware'
+  | 'aiSecurity'
+  | 'cybercrime'
+  | 'identity'
+  | 'cryptography';
 
 /** 주제 커버 고르기: 주제 + 같은 기사면 늘 같은 그림을 고르는 값 (기사 id) */
 export interface SbTopicCoverSelection {
@@ -67,6 +74,36 @@ export const SB_TOPIC_COVER_SOURCES: Record<SbTopicCoverKind, readonly number[]>
     require('@/assets/topic-covers/cover-general-1.webp'),
     require('@/assets/topic-covers/cover-general-2.webp'),
     require('@/assets/topic-covers/cover-general-3.webp'),
+  ],
+  breach: [
+    require('@/assets/topic-covers/cover-breach-1.webp'),
+    require('@/assets/topic-covers/cover-breach-2.webp'),
+    require('@/assets/topic-covers/cover-breach-3.webp'),
+  ],
+  malware: [
+    require('@/assets/topic-covers/cover-malware-1.webp'),
+    require('@/assets/topic-covers/cover-malware-2.webp'),
+    require('@/assets/topic-covers/cover-malware-3.webp'),
+  ],
+  aiSecurity: [
+    require('@/assets/topic-covers/cover-ai-security-1.webp'),
+    require('@/assets/topic-covers/cover-ai-security-2.webp'),
+    require('@/assets/topic-covers/cover-ai-security-3.webp'),
+  ],
+  cybercrime: [
+    require('@/assets/topic-covers/cover-cybercrime-1.webp'),
+    require('@/assets/topic-covers/cover-cybercrime-2.webp'),
+    require('@/assets/topic-covers/cover-cybercrime-3.webp'),
+  ],
+  identity: [
+    require('@/assets/topic-covers/cover-identity-1.webp'),
+    require('@/assets/topic-covers/cover-identity-2.webp'),
+    require('@/assets/topic-covers/cover-identity-3.webp'),
+  ],
+  cryptography: [
+    require('@/assets/topic-covers/cover-cryptography-1.webp'),
+    require('@/assets/topic-covers/cover-cryptography-2.webp'),
+    require('@/assets/topic-covers/cover-cryptography-3.webp'),
   ],
 };
 
