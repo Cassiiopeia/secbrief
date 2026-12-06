@@ -1,7 +1,8 @@
 import { AppFailure, INVALID_RESPONSE_ERROR_CODE } from '@/core/error/app-failure';
 
-import { toNotificationFeedbackReasons, toNotificationFeedbackResult } from '../mappers/notification-feedback-mapper';
+import { toNotificationFeedbackReasons, toNotificationFeedbackResult, toNotificationInterestLinks } from '../mappers/notification-feedback-mapper';
 import type {
+  NotificationFeedbackInterestLink,
   NotificationFeedbackReason,
   NotificationFeedbackResult,
   NotificationFeedbackSubmission,
@@ -26,4 +27,13 @@ export async function sendNotificationFeedback(
   );
   if (feedbackResult === undefined) throw new AppFailure(INVALID_RESPONSE_ERROR_CODE, '서버 응답을 읽지 못했어요.');
   return feedbackResult;
+}
+
+/** 이 알림을 보내게 한 이 기기의 관심 기술: POST /api/v1/notifications/{id}/interest-links (읽기 전용, #308) */
+export async function fetchNotificationInterestLinks(notificationId: number, pushToken: string): Promise<NotificationFeedbackInterestLink[]> {
+  const interestLinks = toNotificationInterestLinks(
+    await postApiData<unknown>(`/api/v1/notifications/${encodeURIComponent(String(notificationId))}/interest-links`, { pushToken }),
+  );
+  if (interestLinks === undefined) throw new AppFailure(INVALID_RESPONSE_ERROR_CODE, '서버 응답을 읽지 못했어요.');
+  return interestLinks;
 }

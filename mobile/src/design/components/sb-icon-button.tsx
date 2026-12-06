@@ -13,7 +13,7 @@ interface SbIconButtonProps {
   onPress: () => void;
   /** 아이콘 오른쪽 위 안 본 글 점 (예: 알림 종) */
   hasDot?: boolean;
-  /** quiet: 흐린 아이콘 (행 안에 곁들이는 버튼, 예: 알림함 관련 없어요) */
+  /** quiet: 흐린 아이콘 (행 안에 곁들이는 버튼, 예: 알림함 더보기) */
   tone?: 'default' | 'quiet';
 }
 

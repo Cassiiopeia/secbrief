@@ -32,6 +32,12 @@ export function toNotificationFeedbackResult(value: unknown, sentKind: Notificat
   return { kind: sentKind, interestLinks, alertCategories };
 }
 
+/** 관심 기술 연결 응답 > 연결 (모르는 종류·code 는 버림, 모양이 틀리면 없음, #308) */
+export function toNotificationInterestLinks(value: unknown): NotificationFeedbackInterestLink[] | undefined {
+  if (!isNonArrayObject(value) || !Array.isArray(value.interestLinks)) return undefined;
+  return value.interestLinks.flatMap(toInterestLink);
+}
+
 function toInterestLink(value: unknown): NotificationFeedbackInterestLink[] {
   if (!isNonArrayObject(value)) return [];
   const kind: InterestTagKind | undefined = INTEREST_TAG_KINDS.find((candidate) => candidate === value.kind);

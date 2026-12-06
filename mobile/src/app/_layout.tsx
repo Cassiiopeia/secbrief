@@ -1,6 +1,8 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { installDiagnosticCapture } from '@/core/diagnostics/install-diagnostic-capture';
 import { SbToastHost, sbMotion, useSbFonts } from '@/design';
@@ -30,25 +32,30 @@ export default function RootLayout() {
   useSbFonts();
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <StatusBar style="auto" />
-      <FeedbackErrorReportProvider>
-        <Stack screenOptions={{ headerShown: false }}>
-          {/* 분야·생태계 알림 받기 시트: 내용 높이만큼 아래에서 올라옴 (#128) */}
-          <Stack.Screen name="interest-tag-sheet" options={INTEREST_TAG_SHEET_OPTIONS} />
-          <Stack.Screen name="search" options={SEARCH_SCREEN_OPTIONS} />
-        </Stack>
-      </FeedbackErrorReportProvider>
-      <AccountStateSyncEffect />
-      <NotificationLaunchEffects />
-      <TagCatalogSyncEffect />
-      <DiagnosticsBreadcrumbEffect />
-      <FeedbackOutboxRetryEffect />
-      <NoticeModalLaunchEffect />
-      <AdLaunchEffect />
-      <LoginSheetHost />
-      <DeviceStateMoveSheetHost />
-      <SbToastHost />
-    </QueryClientProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <QueryClientProvider client={queryClient}>
+        <StatusBar style="auto" />
+        <FeedbackErrorReportProvider>
+          <Stack screenOptions={{ headerShown: false }}>
+            {/* 분야·생태계 알림 받기 시트: 내용 높이만큼 아래에서 올라옴 (#128) */}
+            <Stack.Screen name="interest-tag-sheet" options={INTEREST_TAG_SHEET_OPTIONS} />
+            <Stack.Screen name="search" options={SEARCH_SCREEN_OPTIONS} />
+          </Stack>
+        </FeedbackErrorReportProvider>
+        <AccountStateSyncEffect />
+        <NotificationLaunchEffects />
+        <TagCatalogSyncEffect />
+        <DiagnosticsBreadcrumbEffect />
+        <FeedbackOutboxRetryEffect />
+        <NoticeModalLaunchEffect />
+        <AdLaunchEffect />
+        <LoginSheetHost />
+        <DeviceStateMoveSheetHost />
+        <SbToastHost />
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
+
+// 밀기 동작(알림함 행)이 받는 뿌리 (#308)
+const styles = StyleSheet.create({ root: { flex: 1 } });
