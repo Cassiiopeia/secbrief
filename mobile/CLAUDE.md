@@ -9,6 +9,8 @@ Expo 는 SDK 마다 API 가 바뀐다. Expo·React Native API 를 쓰기 전에 
 ```
 mobile/
 ├── app.json            앱 이름·패키지 ID·아이콘·시작 화면 (네이티브 폴더는 생성물, 손대지 않음)
+├── plugins/home-widget/  홈 화면 위젯 Expo plugin (#325): prebuild 때 네이티브 소스·리소스·Xcode 대상을 생성
+├── native-widgets/     위젯 네이티브 원본: android/(Kotlin·res), ios/(SwiftUI·Info.plist). 앱 네이티브 폴더에는 복사본만
 ├── assets/             글꼴(SecBriefSans·Mono = Pretendard·D2Coding 서브셋, 원본·생성은 brand/fonts), 아이콘
 ├── src/
 │   ├── app/            라우트만 (Expo Router, 파일 = 화면). 얇게 유지
@@ -67,6 +69,10 @@ mobile/
 - 대응 모아보기 문구(구역 이름·설명·묶인 이유)는 `features/response-guide/response-guide-texts.ts` 가 단일 원본이다. 행은 `ResponseGuideRow` 하나를 기사 상세와 알림 상세가 함께 쓴다.
 - 논문 (#193): API 는 `data/sources/paper-source.ts` 한 곳, 분야 이름은 서버 `GET /api/v1/papers/topics` 만 쓴다 (앱에 분야 목록·이름을 두지 않음). 새 논문 묶음 알림 설정은 기기(`secbrief.paperDigest`)와 `PUT /api/v1/push-devices/paper-digest` 에 저장하고, 문구·켜기 규칙은 `features/papers/paper-digest-view-state.ts` 한 곳 (빈 분야 목록 = 모든 분야, 기본 꺼짐).
 - 시각 선택기는 디자인 시스템 `SbTimePickerRow` 한 곳: iOS 행 안 SwiftUI 선택기(`@expo/ui/swift-ui` `DatePicker`, 읽기 도우미 문구를 선택기에 붙임, #119), Android 시각 창(`@expo/ui/community/datetime-picker`), 웹은 글자만.
+
+- 홈 화면 위젯 (#325, `docs/superpowers/specs/2026-12-06-home-widget-design.md`): 오늘 긴급 취약점 수 + 최근 긴급 1건. 공식 `expo-widgets` 가 아니라 직접 만든 네이티브 위젯이다 (위젯이 서버를 직접 불러 30분마다 갱신해야 하고, 눌러서 기사를 열어야 해서). 서버 `GET /api/v1/widget/summary` 1번 호출, 실패하면 마지막 값 + 기준 시각, 값이 없으면 안내 + `APP_NETWORK`. 누르면 `secbrief:///a/{id}` (앱 `+native-intent` 가 기사 상세로).
+  원본은 `native-widgets/` 와 `plugins/home-widget/widget-settings.js`(주소·주기·색) 뿐이고, 서버 주소는 앱과 같은 `EXPO_PUBLIC_API_BASE_URL`, 색은 `brand/brand-colors.json` 에서 plugin 이 생성한다 (`tests/config/home-widget-plugin.test.ts` 가 계약·문구 일치를 확인).
+  Android 위젯은 항상 들어간다. **iOS 위젯 확장은 `SECBRIEF_IOS_WIDGET_ENABLED=true` 일 때만** prebuild 가 만든다 (기본 꺼짐): 확장은 별도 번들 ID `kr.suhsaechan.secbrief.UrgentWidget` 와 프로파일이 필요해서, Apple Developer 준비가 끝나기 전에 켜면 TestFlight archive 가 실패한다.
 
 - 광고 (#231, `docs/superpowers/specs/2026-12-01-admob-design.md`): 소식 탭 목록에만 네이티브 광고(앱 아이콘 `SbAdIcon` + 글, 대표 이미지 없음: 정책상 필수 아님. 앞 6건 뒤 첫 광고, 15건 간격, 최대 3개, `features/ads/feed-ad-slots.ts`). 기사 상세·전면·앱 시작 광고 없음. 시작 순서는 서버 스위치(`GET /api/v1/ads/config`, 관리자 `AD_ENABLED`, 기본 꺼짐) > UMP 동의 > iOS ATT > SDK 시작 (`AdLaunchEffect`). 광고 SDK import 는 `features/ads/ad-sdk.ts`·`feed-native-ad.tsx` 두 곳만, 둘 다 `.web` 대체 파일이 있음. 광고 단위 ID 는 `core/config/ad-config.ts`(개발 = Google 테스트 단위), 앱 ID 는 app.json 플러그인 (지금은 Google 샘플, 출시 전 교체).
 

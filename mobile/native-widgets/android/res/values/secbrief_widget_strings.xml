@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 문구 (해요체·긍정형). 서버 주소·링크·색은 플러그인이 만드는 secbrief_widget_generated.xml -->
+<resources>
+    <string name="secbrief_widget_name">긴급 취약점</string>
+    <string name="secbrief_widget_description">오늘 올라온 긴급 취약점 수와 가장 최근 소식을 보여 줘요.</string>
+    <string name="secbrief_widget_label">긴급 취약점</string>
+    <string name="secbrief_widget_count">%1$d건</string>
+    <string name="secbrief_widget_count_placeholder">0건</string>
+    <string name="secbrief_widget_no_urgent">지금은 긴급 소식이 없어요</string>
+    <string name="secbrief_widget_as_of">%1$s 기준</string>
+    <string name="secbrief_widget_failed_as_of">갱신하지 못했어요 · %1$s 기준</string>
+    <string name="secbrief_widget_load_failed">소식을 불러오지 못했어요</string>
+    <!-- 앱 오류 화면과 같은 코드 (src/core/error/app-failure.ts NETWORK_ERROR_CODE) -->
+    <string name="secbrief_widget_error_code">APP_NETWORK</string>
+</resources>

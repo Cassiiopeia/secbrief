@@ -1,5 +1,5 @@
 /* global __dirname */
-// app.json 을 감싸는 동적 설정: Firebase 설정 파일 2개와 plugin, 로그인 plugin, iOS 푸시 권한, 네이티브 빌드 속성(Android keep 규칙·Kotlin, iOS 동적 framework)
+// app.json 을 감싸는 동적 설정: Firebase 설정 파일 2개와 plugin, 로그인 plugin, iOS 푸시 권한, 네이티브 빌드 속성(Android keep 규칙·Kotlin, iOS 동적 framework), 홈 화면 위젯 plugin
 // 버전·아이콘 등 고정 값은 app.json 이 원본 (version 워크플로가 app.json 을 직접 고침)
 const fs = require('fs');
 const path = require('path');
@@ -18,6 +18,8 @@ const ANDROID_KOTLIN_VERSION = '2.3.21';
 // Firebase 설정 파일이 있어야만 prebuild 가 되는 plugin 3개 (없으면 throw)
 const FIREBASE_PLUGIN_NAMES = ['@react-native-firebase/app', '@react-native-firebase/auth', '@react-native-firebase/crashlytics'];
 const GOOGLE_SIGN_IN_PLUGIN_NAME = 'react-native-nitro-google-signin';
+// 홈 화면 위젯 plugin (#325): 폴더 plugins/home-widget, iOS 확장은 SECBRIEF_IOS_WIDGET_ENABLED=true 일 때만
+const HOME_WIDGET_PLUGIN_PATH = './plugins/home-widget';
 // 카카오 SDK: 네이티브 모듈은 항상 연결되므로 저장소는 늘 필요, URL 스킴 plugin 은 네이티브 앱 키가 있을 때만
 const KAKAO_PLUGIN_NAME = '@react-native-kakao/core';
 const KAKAO_NATIVE_APP_KEY_ENVIRONMENT_NAME = 'EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY';
@@ -39,6 +41,7 @@ module.exports = ({ config }) => {
       toBuildPropertiesPlugin(),
       ...firebasePlugins,
       toGoogleSignInPlugin(Boolean(iosGoogleServicesFilePath)),
+      HOME_WIDGET_PLUGIN_PATH,
       ...toKakaoPlugins(process.env[KAKAO_NATIVE_APP_KEY_ENVIRONMENT_NAME]),
     ],
   };
