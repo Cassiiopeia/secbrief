@@ -15,6 +15,7 @@ import { DiagnosticsBreadcrumbEffect, FeedbackErrorReportProvider, FeedbackOutbo
 import { NoticeModalLaunchEffect } from '@/features/notice-modal/notice-modal-launch-effect';
 import { NotificationLaunchEffects } from '@/features/notifications/notification-launch-effects';
 import { createAppQueryClient } from '@/features/query/query-cache-policy';
+import { StoreReviewEffect } from '@/features/store-review/store-review-effect';
 
 // 제보 진단 기록: console.warn·error, 전역 JS 오류 가로채기 (#149, 앱 시작 때 1번)
 installDiagnosticCapture();
@@ -27,7 +28,7 @@ const INTEREST_TAG_SHEET_OPTIONS = { presentation: 'formSheet', sheetAllowedDete
 // 검색처럼 잠깐 들어가는 화면: 밀기 대신 짧은 교차 흐림 (#140, 지속시간은 iOS 만 적용)
 const SEARCH_SCREEN_OPTIONS = { animation: 'fade', animationDuration: sbMotion.screenFadeMilliseconds } as const;
 
-/** 앱 최상위: 글꼴 준비(기다리지 않음, #133) > 서버 상태 캐시 > 오류 신고 연결 > 화면 스택(알림 받기 시트 포함) > 알림 시작 처리 > 분류 카탈로그 동기화 > 계정 세션·동기화 > 제보 진단·보관함 > 공지 모달(첫 화면 뒤) > 광고 준비(서버 스위치 켜짐일 때만 동의·SDK 시작, #231) > 로그인·옮기기 시트 > 알림 막대(화면 맨 위) */
+/** 앱 최상위: 글꼴 준비(기다리지 않음, #133) > 서버 상태 캐시 > 오류 신고 연결 > 화면 스택(알림 받기 시트 포함) > 알림 시작 처리 > 분류 카탈로그 동기화 > 계정 세션·동기화 > 제보 진단·보관함 > 공지 모달(첫 화면 뒤) > 광고 준비(서버 스위치 켜짐일 때만 동의·SDK 시작, #231) > 스토어 평점 요청(#345) > 로그인·옮기기 시트 > 알림 막대(화면 맨 위) */
 export default function RootLayout() {
   useSbFonts();
 
@@ -49,6 +50,7 @@ export default function RootLayout() {
         <FeedbackOutboxRetryEffect />
         <NoticeModalLaunchEffect />
         <AdLaunchEffect />
+        <StoreReviewEffect />
         <LoginSheetHost />
         <DeviceStateMoveSheetHost />
         <SbToastHost />
