@@ -4,7 +4,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// 기기 저장소 키 17개 (값은 JSON, 관심 기술·받는 방식은 기기 등록 때 서버에도 보냄)
+// 기기 저장소 키 18개 (값은 JSON, 관심 기술·받는 방식은 기기 등록 때 서버에도 보냄)
 // 보안 저장소(SecureStore) 키: 영문·숫자·. - _ 만 가능
 export const SECURE_STORAGE_KEYS = {
   currentPushUnlinkKey: 'secbrief.push-unlink.current',
@@ -49,6 +49,8 @@ export const DEVICE_STORAGE_KEYS = {
   isDeviceStateDecisionPending: 'secbrief.isDeviceStateDecisionPending',
   // 첫 로그인에서 옮기지 않은 기기 값 (로그아웃하면 되돌림, 예: {"interests":{…},"digest":{…},"savedArticles":[],"readArticleIds":["12"]}, #239)
   deviceStateBackup: 'secbrief.deviceStateBackup',
+  // 마지막 스토어 평점 요청 (#345, 예: {"requestedOn":"2026-12-07","appVersion":"0.22.0"})
+  storeReviewRequest: 'secbrief.storeReviewRequest',
 } as const;
 
 export type DeviceStorageKey = (typeof DEVICE_STORAGE_KEYS)[keyof typeof DEVICE_STORAGE_KEYS];
