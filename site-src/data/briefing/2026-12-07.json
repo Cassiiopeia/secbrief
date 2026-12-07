@@ -1,0 +1,521 @@
+{
+ "briefingDate": "2026-12-07",
+ "periodStart": "2026-12-01",
+ "periodEnd": "2026-12-07",
+ "generatedAt": "2026-12-07T16:58+09:00",
+ "exploitedCount": 4,
+ "urgentCount": 229,
+ "exploited": [
+  {
+   "id": 3517,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-139934: Incorrect authorization in Azure API Management allows an unauthorized attacker to elevate privileges over a network.",
+   "translatedTitle": "Azure API Management 권한 상승 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-139934",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-04T00:19:11.340Z",
+   "cveId": "CVE-2026-139934",
+   "cvssScore": 9.8,
+   "isKev": true,
+   "isUrgent": true,
+   "oneLine": "Azure API Management에서 인증되지 않은 원격 공격자가 관리자 작업을 수행할 수 있어요.",
+   "subjectName": "Azure API Management",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3481,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-87887: Acronis Backup Incorrect Authorization Vulnerability",
+   "translatedTitle": "Acronis Backup 권한 부여 취약점",
+   "originalUrl": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-87887",
+   "publisherName": "CISA KEV",
+   "publishedAt": "2026-12-03T00:00:00Z",
+   "cveId": "CVE-2026-87887",
+   "cvssScore": null,
+   "isKev": true,
+   "isUrgent": true,
+   "oneLine": "Acronis Backup 플러그인에서 민감한 정보가 노출될 수 있어요.",
+   "subjectName": "Acronis",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3153,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-80326: Improper Preservation of Permissions vulnerability in PingIDM allows a lower privileged user to bypass field-level acces…",
+   "translatedTitle": "PingIDM 필드 수준 접근 제어 우회",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-80326",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-02T21:18:17.590Z",
+   "cveId": "CVE-2026-80326",
+   "cvssScore": 8.8,
+   "isKev": true,
+   "isUrgent": true,
+   "oneLine": "PingIDM에서 낮은 권한 사용자가 필드 단위 접근 제어를 우회할 수 있어요.",
+   "subjectName": "PingIDM",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3152,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-80325: Incorrect Permission Assignment for Critical Resource vulnerability in PingIDM allows an authenticated user to use polic…",
+   "translatedTitle": "PingIDM 중요 리소스 권한 할당 오류",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-80325",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-02T21:18:17.430Z",
+   "cveId": "CVE-2026-80325",
+   "cvssScore": 9.9,
+   "isKev": true,
+   "isUrgent": true,
+   "oneLine": "PingIDM에서 인증된 사용자가 정책 객체 검증으로 임의 스크립트를 실행할 수 있어요.",
+   "subjectName": "PingIDM",
+   "isWithdrawn": false
+  }
+ ],
+ "urgent": [
+  {
+   "id": 3859,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-145858: A flaw has been found in Edimax BR-6288ACL 1.12. Affected by this issue is the function mp of the file /goform/mp. Execu…",
+   "translatedTitle": "Edimax BR-6288ACL 1.12 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-145858",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-07T04:17:15.530Z",
+   "cveId": "CVE-2026-145858",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "Edimax BR-6288ACL의 /goform/mp에서 OS 명령 인젝션이 가능해요.",
+   "subjectName": "Edimax",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3848,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-145771: A security flaw has been discovered in Edimax BR-6288ACL up to 1.12. This impacts the function wlgetHiddenSSIDinfo5g of …",
+   "translatedTitle": "Edimax BR-6288ACL 1.12 이하 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-145771",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-07T01:17:31.980Z",
+   "cveId": "CVE-2026-145771",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "Edimax BR-6288ACL 1.12 이하 버전에서 원격으로 OS 명령을 주입할 수 있어요.",
+   "subjectName": "Edimax",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3847,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-145770: A vulnerability was identified in Edimax BR-6288ACL 1.12. This affects the function formWlbasic of the file /goform/form…",
+   "translatedTitle": "Edimax BR-6288ACL 1.12 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-145770",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-07T01:17:31.663Z",
+   "cveId": "CVE-2026-145770",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "Edimax BR-6288ACL 1.12에서 원격으로 명령 인젝션이 가능해요.",
+   "subjectName": "Edimax",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3846,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-145769: A vulnerability was determined in Edimax BR-6288ACL up to 1.12. The impacted element is an unknown function of the file …",
+   "translatedTitle": "Edimax BR-6288ACL 1.12 이하 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-145769",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-07T01:17:31.363Z",
+   "cveId": "CVE-2026-145769",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "Edimax BR-6288ACL 1.12 이하 버전에 원격으로 OS 명령을 주입할 수 있는 취약점이 있어요.",
+   "subjectName": "Edimax",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3842,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-145768: A vulnerability was found in Edimax BR-6288ACL 1.12. The affected element is an unknown function of the file /goform/for…",
+   "translatedTitle": "Edimax BR-6288ACL 1.12 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-145768",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-07T00:18:34.837Z",
+   "cveId": "CVE-2026-145768",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "Edimax BR-6288ACL에서 원격으로 OS 명령 인젝션을 일으킬 수 있는 취약점이 공개됐어요.",
+   "subjectName": "Edimax",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3841,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-145767: A vulnerability has been found in Edimax BR-6288ACL 1.12. Impacted is the function formAccept of the file /goform/formAc…",
+   "translatedTitle": "Edimax BR-6288ACL 1.12 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-145767",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-07T00:18:34.550Z",
+   "cveId": "CVE-2026-145767",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "Edimax BR-6288ACL 1.12에서 원격으로 명령어를 주입할 수 있는 취약점이 발견됐어요.",
+   "subjectName": "Edimax",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3801,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-145672: BerriAI LiteLLM before 1.103.10, 1.104.x before 1.104.8, 1.105.x before 1.105.6, and 1.106.x before 1.106.5 contains an …",
+   "translatedTitle": "LiteLLM 1.106.5 이전 버전 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-145672",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-06T01:18:30.943Z",
+   "cveId": "CVE-2026-145672",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "LiteLLM Enterprise 프록시에서 인증 없이 로컬 파일을 읽어 외부로 보낼 수 있어요.",
+   "subjectName": "BerriAI LiteLLM",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3798,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-145650: pnpm from 12.0.0 before 12.10.0 contains a path traversal vulnerability that allows malicious dependencies to write file…",
+   "translatedTitle": "pnpm 12.10.0 이전 버전 경로 탐색 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-145650",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-06T01:18:27.100Z",
+   "cveId": "CVE-2026-145650",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "pnpm에서 악성 의존성이 조작된 버전 문자열로 store 밖의 파일을 덮어쓸 수 있어요.",
+   "subjectName": "pnpm",
+   "isWithdrawn": false
+  }
+ ],
+ "notableNews": [
+  {
+   "id": 3913,
+   "kind": "NEWS",
+   "topic": "VULNERABILITY",
+   "title": "New Microsoft Exchange Zero-Day CVE-2026-145693 Under Active Attack with No Patch Available",
+   "translatedTitle": "Microsoft Exchange 제로데이 공격 진행 중, 패치 없음",
+   "originalUrl": "https://thehackernews.com/2026/12/new-microsoft-exchange-zero-day-cve.html",
+   "publisherName": "The Hacker News",
+   "publishedAt": "2026-12-07T06:16:21Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "Microsoft Exchange 웹메일의 미공개 결함을 공격자가 이미 악용하고 있어요.",
+   "subjectName": "Microsoft Exchange",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3885,
+   "kind": "NEWS",
+   "topic": "BREACH",
+   "title": "한국산업은행, 퇴직연금·뱅킹 해킹 확인... 고객 정보 13종 유출",
+   "translatedTitle": null,
+   "originalUrl": "https://www.boannews.com/news/articleView.html?idxno=147818",
+   "publisherName": "보안뉴스",
+   "publishedAt": "2026-12-07T05:06:02Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "한국산업은행 퇴직연금·뱅킹 사이트 해킹으로 고객 개인신용정보 13개 항목이 유출됐어요.",
+   "subjectName": "한국산업은행",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3888,
+   "kind": "NEWS",
+   "topic": "BREACH",
+   "title": "LG CNS, VDI 환경 해킹 정황... 어떤 업무에 VDI 썼는지 관건",
+   "translatedTitle": null,
+   "originalUrl": "https://www.boannews.com/news/articleView.html?idxno=147815",
+   "publisherName": "보안뉴스",
+   "publishedAt": "2026-12-07T04:38:40Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "LG CNS의 일부 LG 계열사 VDI 환경에서 침해 의심 정황이 확인됐어요.",
+   "subjectName": "LG CNS",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3880,
+   "kind": "NEWS",
+   "topic": "IDENTITY",
+   "title": "설정 오류 엮어 순식간에 관리자 권한... FBI, AI 자동화 해킹 경보",
+   "translatedTitle": null,
+   "originalUrl": "https://www.boannews.com/news/articleView.html?idxno=147805",
+   "publisherName": "보안뉴스",
+   "publishedAt": "2026-12-07T03:57:15Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "FBI가 AI로 해킹 과정을 자동화한 공격을 경고했어요.",
+   "subjectName": "FBI",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3858,
+   "kind": "NEWS",
+   "topic": "BREACH",
+   "title": "LG그룹 해킹 비상…LG엔솔 생산 중단, LG CNS·LG전자·LG디스플레이까지 침해사고 긴급 대응",
+   "translatedTitle": null,
+   "originalUrl": "https://www.dailysecu.com/news/articleView.html?idxno=210019",
+   "publisherName": "데일리시큐",
+   "publishedAt": "2026-12-07T03:20:02Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "LG에너지솔루션이 외부 사이버 공격으로 국내외 생산시설 가동을 멈췄어요.",
+   "subjectName": "LG그룹",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3856,
+   "kind": "NEWS",
+   "topic": "BREACH",
+   "title": "[이슈] LG에너지솔루션, 9일 만에 또 해킹…전 세계 배터리 생산시설 멈췄다",
+   "translatedTitle": null,
+   "originalUrl": "https://www.dailysecu.com/news/articleView.html?idxno=210018",
+   "publisherName": "데일리시큐",
+   "publishedAt": "2026-12-07T03:06:54Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "LG에너지솔루션이 외부 해킹으로 전 세계 생산시설 가동을 멈췄어요.",
+   "subjectName": "LG에너지솔루션",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3883,
+   "kind": "NEWS",
+   "topic": "BREACH",
+   "title": "LG엔솔, 해킹으로 전 생산 라인 ‘중지’... “개인정보 유출 가능성은 낮아”",
+   "translatedTitle": null,
+   "originalUrl": "https://www.boannews.com/news/articleView.html?idxno=147814",
+   "publisherName": "보안뉴스",
+   "publishedAt": "2026-12-07T02:42:05Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "LG에너지솔루션이 해킹으로 국내외 전 생산 라인을 멈췄어요.",
+   "subjectName": "LG엔솔",
+   "isWithdrawn": false
+  },
+  {
+   "id": 3857,
+   "kind": "NEWS",
+   "topic": "BREACH",
+   "title": "[긴급] LG CNS, 일부 LG 계열사 클라우드PC서 해킹 의심 정황…접속 일시 중단",
+   "translatedTitle": null,
+   "originalUrl": "https://www.dailysecu.com/news/articleView.html?idxno=210017",
+   "publisherName": "데일리시큐",
+   "publishedAt": "2026-12-07T02:38:44Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "LG CNS가 운영하는 일부 LG 계열사 클라우드PC에서 해킹이 의심돼요.",
+   "subjectName": "LG CNS",
+   "isWithdrawn": false
+  }
+ ],
+ "weeklyTrend": {
+  "weekStartDate": "2026-12-07",
+  "topics": [
+   {
+    "topic": "VULNERABILITY",
+    "weeklyCount": 42,
+    "previousWeekCount": 44,
+    "changePercent": -5
+   },
+   {
+    "topic": "GENERAL",
+    "weeklyCount": 16,
+    "previousWeekCount": 22,
+    "changePercent": -27
+   },
+   {
+    "topic": "BREACH",
+    "weeklyCount": 11,
+    "previousWeekCount": 4,
+    "changePercent": 175
+   },
+   {
+    "topic": "AI_SECURITY",
+    "weeklyCount": 10,
+    "previousWeekCount": 4,
+    "changePercent": 150
+   },
+   {
+    "topic": "EVENT",
+    "weeklyCount": 6,
+    "previousWeekCount": 4,
+    "changePercent": 50
+   },
+   {
+    "topic": "CRYPTOGRAPHY",
+    "weeklyCount": 4,
+    "previousWeekCount": 1,
+    "changePercent": 300
+   },
+   {
+    "topic": "PRIVACY",
+    "weeklyCount": 3,
+    "previousWeekCount": 7,
+    "changePercent": -57
+   },
+   {
+    "topic": "POLICY",
+    "weeklyCount": 2,
+    "previousWeekCount": 3,
+    "changePercent": -33
+   },
+   {
+    "topic": "REMOTE_ACCESS",
+    "weeklyCount": 1,
+    "previousWeekCount": 0,
+    "changePercent": null
+   },
+   {
+    "topic": "IDENTITY",
+    "weeklyCount": 1,
+    "previousWeekCount": 0,
+    "changePercent": null
+   },
+   {
+    "topic": "RANSOMWARE",
+    "weeklyCount": 0,
+    "previousWeekCount": 1,
+    "changePercent": -100
+   },
+   {
+    "topic": "DATABASE",
+    "weeklyCount": 0,
+    "previousWeekCount": 0,
+    "changePercent": null
+   },
+   {
+    "topic": "SUPPLY_CHAIN",
+    "weeklyCount": 0,
+    "previousWeekCount": 1,
+    "changePercent": -100
+   },
+   {
+    "topic": "CYBERCRIME",
+    "weeklyCount": 0,
+    "previousWeekCount": 0,
+    "changePercent": null
+   },
+   {
+    "topic": "MALWARE",
+    "weeklyCount": 0,
+    "previousWeekCount": 0,
+    "changePercent": null
+   }
+  ]
+ },
+ "trendingKeywords": [
+  {
+   "keyword": "보안 업데이트",
+   "articleCount": 364,
+   "previousArticleCount": 238,
+   "rank": 1,
+   "rankChange": 0
+  },
+  {
+   "keyword": "Red Hat",
+   "articleCount": 363,
+   "previousArticleCount": 192,
+   "rank": 2,
+   "rankChange": 1
+  },
+  {
+   "keyword": "취약점",
+   "articleCount": 130,
+   "previousArticleCount": 228,
+   "rank": 3,
+   "rankChange": -1
+  },
+  {
+   "keyword": "개인정보 유출",
+   "articleCount": 108,
+   "previousArticleCount": 81,
+   "rank": 4,
+   "rankChange": 0
+  },
+  {
+   "keyword": "AI",
+   "articleCount": 86,
+   "previousArticleCount": 46,
+   "rank": 5,
+   "rankChange": 1
+  },
+  {
+   "keyword": "해킹",
+   "articleCount": 66,
+   "previousArticleCount": 64,
+   "rank": 6,
+   "rankChange": -1
+  },
+  {
+   "keyword": "Linux",
+   "articleCount": 47,
+   "previousArticleCount": 15,
+   "rank": 7,
+   "rankChange": 10
+  },
+  {
+   "keyword": "Ubuntu",
+   "articleCount": 34,
+   "previousArticleCount": 1,
+   "rank": 8,
+   "rankChange": 529
+  },
+  {
+   "keyword": "인증 우회",
+   "articleCount": 34,
+   "previousArticleCount": 15,
+   "rank": 9,
+   "rankChange": 9
+  },
+  {
+   "keyword": "AI 보안",
+   "articleCount": 28,
+   "previousArticleCount": 3,
+   "rank": 10,
+   "rankChange": 87
+  }
+ ]
+}

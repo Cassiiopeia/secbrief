@@ -340,8 +340,164 @@
     "name": "MongoDB"
    },
    {
+    "code": "adobe-connect",
+    "name": "Adobe Connect"
+   },
+   {
+    "code": "adobe-experience-manager",
+    "name": "Adobe Experience Manager"
+   },
+   {
+    "code": "apache-openmeetings",
+    "name": "Apache OpenMeetings"
+   },
+   {
+    "code": "apache-struts",
+    "name": "Apache Struts"
+   },
+   {
+    "code": "awscli2",
+    "name": "AWS CLI v2"
+   },
+   {
+    "code": "dotcms",
+    "name": "dotCMS"
+   },
+   {
+    "code": "draytek",
+    "name": "DrayTek"
+   },
+   {
+    "code": "drupal",
+    "name": "Drupal"
+   },
+   {
     "code": "elasticsearch",
     "name": "Elasticsearch"
+   },
+   {
+    "code": "emacs",
+    "name": "Emacs"
+   },
+   {
+    "code": "fence-agents",
+    "name": "fence-agents"
+   },
+   {
+    "code": "freeipa",
+    "name": "FreeIPA"
+   },
+   {
+    "code": "freeradius",
+    "name": "FreeRADIUS"
+   },
+   {
+    "code": "freerdp",
+    "name": "FreeRDP"
+   },
+   {
+    "code": "frr",
+    "name": "FRRouting"
+   },
+   {
+    "code": "hpe-networking-central-on-premises",
+    "name": "HPE Networking Central On-Premises"
+   },
+   {
+    "code": "hpe-networking-fabric-composer",
+    "name": "HPE Networking Fabric Composer"
+   },
+   {
+    "code": "ibm-financial-transaction-manager",
+    "name": "IBM Financial Transaction Manager"
+   },
+   {
+    "code": "insights-core",
+    "name": "insights-core"
+   },
+   {
+    "code": "istio",
+    "name": "Istio"
+   },
+   {
+    "code": "json-glib",
+    "name": "json-glib"
+   },
+   {
+    "code": "libgsf",
+    "name": "libgsf"
+   },
+   {
+    "code": "libreoffice",
+    "name": "LibreOffice"
+   },
+   {
+    "code": "mstflint",
+    "name": "mstflint"
+   },
+   {
+    "code": "node-tar",
+    "name": "node-tar"
+   },
+   {
+    "code": "nukeviet-cms",
+    "name": "NukeViet CMS"
+   },
+   {
+    "code": "openshift-container-platform",
+    "name": "OpenShift Container Platform"
+   },
+   {
+    "code": "qt5-qt3d",
+    "name": "qt5-qt3d"
+   },
+   {
+    "code": "resource-agents",
+    "name": "resource-agents"
+   },
+   {
+    "code": "rpm",
+    "name": "RPM"
+   },
+   {
+    "code": "rsyslog",
+    "name": "rsyslog"
+   },
+   {
+    "code": "symfony",
+    "name": "Symfony"
+   },
+   {
+    "code": "tastyigniter",
+    "name": "TastyIgniter"
+   },
+   {
+    "code": "thunderbird",
+    "name": "Thunderbird"
+   },
+   {
+    "code": "tigervnc",
+    "name": "TigerVNC"
+   },
+   {
+    "code": "totolink",
+    "name": "TOTOLINK"
+   },
+   {
+    "code": "trendnet",
+    "name": "TRENDnet"
+   },
+   {
+    "code": "watchguard-endpoint-security",
+    "name": "WatchGuard Endpoint Security"
+   },
+   {
+    "code": "websocket-driver",
+    "name": "websocket-driver"
+   },
+   {
+    "code": "zimbra-collaboration-suite-zcs",
+    "name": "Zimbra Collaboration Suite"
    },
    {
     "code": "containerd",
@@ -446,6 +602,30 @@
     "name": "행사"
    },
    {
+    "code": "AI_SECURITY",
+    "name": "AI 보안"
+   },
+   {
+    "code": "BREACH",
+    "name": "침해 사고"
+   },
+   {
+    "code": "CRYPTOGRAPHY",
+    "name": "암호 기술"
+   },
+   {
+    "code": "CYBERCRIME",
+    "name": "사이버 범죄"
+   },
+   {
+    "code": "IDENTITY",
+    "name": "계정·인증"
+   },
+   {
+    "code": "MALWARE",
+    "name": "악성코드"
+   },
+   {
     "code": "GENERAL",
     "name": "일반"
    }
@@ -455,7 +635,7 @@
   "FIELD": 13,
   "ECOSYSTEM": 9,
   "PRODUCT_GROUP": 4,
-  "PRODUCT": 75,
-  "TOPIC": 9
+  "PRODUCT": 114,
+  "TOPIC": 15
  }
 }
