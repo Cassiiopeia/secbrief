@@ -149,3 +149,5 @@ npx jest                  # 규칙 테스트
 npx expo export --platform web   # 묶이는지 확인 (결과 dist/)
 npx expo start --web      # 웹 미리보기
 ```
+
+- 스토어 평점 요청 (#345, `features/store-review`): 직접 만든 별점 화면·사전 질문 없이 스토어 앱 안 평점 창만 쓴다 (Apple·Google 정책). 기사 상세에서 목록으로 돌아올 때, 첫 실행 3일 이상 · 읽은 기사 5개 이상 · 이번 실행에 API·JS 오류 없음 · 한 실행 1번 · 같은 버전 1번 · 지난 요청 뒤 120일. 조건 값은 `store-review-decision.ts`, `expo-store-review` 는 `data/sources/device-store-review-client.ts` 한 곳에서만 부른다.
