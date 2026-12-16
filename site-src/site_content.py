@@ -25,8 +25,8 @@ APP_STORE_APP_ID = "6837211510"
 APP_STORE_URL = f"https://apps.apple.com/kr/app/id{APP_STORE_APP_ID}"
 PLAY_PACKAGE_NAME = "kr.suhsaechan.secbrief"
 PLAY_STORE_URL = f"https://play.google.com/store/apps/details?id={PLAY_PACKAGE_NAME}&hl=ko"
-# Play 공개 출시 여부: False 면 Play 버튼을 '곧 출시' 표시로, JSON-LD 에서도 뺌 (2026-12-01 Play 주소 404, 비공개 테스트 중)
-IS_PLAY_STORE_PUBLIC = False
+# Play 공개 출시 여부: True 면 Play 버튼·JSON-LD 노출, False 면 '출시 준비 중' 표시 (2026-12-16 한국 공개 0.21.0 확인, #59)
+IS_PLAY_STORE_PUBLIC = True
 
 CONTACT_EMAIL = "chan4760@gmail.com"
 GITHUB_ISSUES_URL = "https://github.com/Cassiiopeia/secbrief/issues"
