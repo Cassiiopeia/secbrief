@@ -1,4 +1,4 @@
-import { DEVICE_STORAGE_KEYS, readStoredJson, saveStoredJson } from './device-json-storage';
+import { DEVICE_STORAGE_KEYS, hasStoredValue, readStoredJson, saveStoredJson } from './device-json-storage';
 
 /** 재방문 집계 날짜 2개 (#127): 첫 실행 서울 날짜, 마지막으로 보낸 서울 날짜 (없으면 undefined) */
 export interface AppOpenDays {
@@ -17,7 +17,9 @@ export async function readAppOpenDays(): Promise<AppOpenDays> {
   return { firstOpenedOn, lastReportedOn };
 }
 
-export async function saveFirstOpenedOn(firstOpenedOn: string): Promise<void> {
+/** 첫 실행 날짜: 없을 때만 저장, 덮어쓰지 않음 */
+export async function saveFirstOpenedOnIfAbsent(firstOpenedOn: string): Promise<void> {
+  if (await hasStoredValue(DEVICE_STORAGE_KEYS.firstOpenedOn)) return;
   await saveStoredJson(DEVICE_STORAGE_KEYS.firstOpenedOn, firstOpenedOn);
 }
 
