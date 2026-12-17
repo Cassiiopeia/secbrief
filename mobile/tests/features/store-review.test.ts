@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearDiagnosticRecords, recordJsError } from '@/core/diagnostics/app-diagnostic-recorder';
 import { isStoreReviewAvailable, requestStoreReview } from '@/data/sources/device-store-review-client';
 import { isReturnFromArticle, shouldRequestStoreReview, type StoreReviewSignals } from '@/features/store-review/store-review-decision';
-import { requestStoreReviewIfEligible, resetStoreReviewSessionForTest } from '@/features/store-review/store-review-service';
+import { rememberFirstOpenedOn, requestStoreReviewIfEligible, resetStoreReviewSessionForTest } from '@/features/store-review/store-review-service';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -73,6 +73,14 @@ describe('requestStoreReviewIfEligible', () => {
     expect(await AsyncStorage.getItem('secbrief.storeReviewRequest')).toBe(
       JSON.stringify({ requestedOn: '2026-12-10', appVersion: '0.22.0' }),
     );
+  });
+
+  it('첫 실행 날짜는 처음 한 번만 저장, 3일 뒤 요청', async () => {
+    await AsyncStorage.removeItem('secbrief.firstOpenedOn');
+    await rememberFirstOpenedOn(new Date('2026-12-07T03:00:00.000Z'));
+    await rememberFirstOpenedOn(NOW);
+    await requestStoreReviewIfEligible(NOW);
+    expect(requestStoreReview).toHaveBeenCalledTimes(1);
   });
 
   it('JS 오류가 있었으면 요청 안 함', async () => {
