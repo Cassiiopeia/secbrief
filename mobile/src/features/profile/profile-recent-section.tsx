@@ -22,7 +22,7 @@ export function ProfileRecentSection({ shouldShowEmptyState }: { shouldShowEmpty
   const catalogIndex = useTagCatalogIndex();
   if (isEmpty) {
     if (!shouldShowEmptyState) return null;
-    return <SbEmptyState title={PROFILE_TEXTS.recentEmptyTitle} description={PROFILE_TEXTS.recentEmptyDescription} illustration="feedEmpty" />;
+    return <SbEmptyState title={PROFILE_TEXTS.recentEmptyTitle} description={PROFILE_TEXTS.recentEmptyDescription} illustration="feedEmpty" actionLabel={PROFILE_TEXTS.recentEmptyActionLabel} onActionPress={() => router.push(APP_ROUTES.news)} />;
   }
   const now = new Date();
   return (

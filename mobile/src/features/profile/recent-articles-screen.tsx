@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
@@ -5,6 +6,7 @@ import { toAppFailure } from '@/core/error/app-failure';
 import { SbEmptyState, SbErrorState, SbLoadingSkeleton, SbScreen, SbScreenHeader, sbSpacing } from '@/design';
 
 import { READ_ARTICLE_MAXIMUM_COUNT } from '../articles/read-article-ids';
+import { APP_ROUTES } from '../navigation/app-routes';
 import { goBackOrHome } from '../navigation/go-back-or-home';
 import { ProfileArticleCards } from './profile-article-cards';
 import { ProfileMoreButton } from './profile-more-button';
@@ -30,7 +32,7 @@ export function RecentArticlesScreen() {
 
   function renderContent() {
     if (isEmpty) {
-      return <SbEmptyState title={PROFILE_TEXTS.recentEmptyTitle} description={PROFILE_TEXTS.recentEmptyDescription} illustration="feedEmpty" />;
+      return <SbEmptyState title={PROFILE_TEXTS.recentEmptyTitle} description={PROFILE_TEXTS.recentEmptyDescription} illustration="feedEmpty" actionLabel={PROFILE_TEXTS.recentEmptyActionLabel} onActionPress={() => router.push(APP_ROUTES.news)} />;
     }
     if (itemsQuery.isError && items.length === 0) {
       const failure = toAppFailure(itemsQuery.error);

@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import type { AlertInterests } from '@/data/models/alert-interest';
-import { SbInlineNotice, SbPickChips, SbPickRow, SbSearchField, SbSectionHeader } from '@/design';
+import { SbInlineNotice, SbPickChips, SbPickRow, SbSearchField, SbSectionHeader, sbSpacing } from '@/design';
 
 import type { TagCatalogIndex } from '../catalog/tag-catalog-view';
 import {
@@ -93,14 +94,16 @@ function ProductPickerBody({ productQuery, onProductQueryChanged, interests, cat
   const trimmedProductQuery = productQuery.trim();
   return (
     <>
-      <SbSearchField
-        value={productQuery}
-        placeholder="제품·회사·패키지 이름"
-        accessibilityLabel="제품 이름 찾기"
-        clearAccessibilityLabel="찾는 글자 지우기"
-        maximumLength={PRODUCT_QUERY_MAXIMUM_LENGTH}
-        onChangeText={onProductQueryChanged}
-      />
+      <View style={styles.search}>
+        <SbSearchField
+          value={productQuery}
+          placeholder="제품·회사·패키지 이름"
+          accessibilityLabel="제품 이름 찾기"
+          clearAccessibilityLabel="찾는 글자 지우기"
+          maximumLength={PRODUCT_QUERY_MAXIMUM_LENGTH}
+          onChangeText={onProductQueryChanged}
+        />
+      </View>
       {trimmedProductQuery.length > 0 ? (
         <ProductSearchResults
           trimmedProductQuery={trimmedProductQuery}
@@ -170,3 +173,7 @@ function InterestProductGroup({ title, children }: { title: string; children: Re
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  search: { paddingHorizontal: sbSpacing.pageHorizontal },
+});

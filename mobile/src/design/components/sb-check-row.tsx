@@ -1,8 +1,8 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { SbCheckMark } from './sb-check-mark';
 import { playSbHaptic } from './sb-haptics';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
@@ -32,7 +32,7 @@ export function SbCheckRow({ label, isChecked, onToggled }: SbCheckRowProps) {
       feedback="dim">
       <View style={styles.row}>
         <View style={[styles.box, isChecked && styles.checkedBox]}>
-          {isChecked && <MaterialIcons name="check" size={CHECK_ICON_SIZE} color={colors.onFeature} />}
+          <SbCheckMark isChecked={isChecked} size={CHECK_ICON_SIZE} color={colors.onFeature} />
         </View>
         <SbText variant="rowTitle" color={colors.label}>
           {label}
