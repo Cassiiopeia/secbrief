@@ -24,6 +24,7 @@ export const PROFILE_TEXTS = {
   recentAllLabel: '모두 보기',
   recentAllAccessibilityLabel: '최근 본 소식 모두 보기',
   recentEmptyTitle: '최근 본 소식이 없어요',
+  recentEmptyActionLabel: '소식 보러 가기',
   recentEmptyDescription: '소식을 열어 보면 여기에 모여요',
   backAccessibilityLabel: '뒤로',
 } as const;
