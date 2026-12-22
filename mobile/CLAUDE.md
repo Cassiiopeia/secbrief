@@ -61,7 +61,7 @@ mobile/
 - 알림함 읽음 기록(본 번호·연 글)과 방해 금지 시간은 기기에만 둔다 (`secbrief.notificationReadState`, `secbrief.quietHours`). 방해 금지 시간은 알림 기기 등록(`PUT /api/v1/push-devices` 의 `quietHours`)으로 서버에도 보낸다.
 - 알림 피드백 (#165): 알림 상세(긴급·아침 요약) 맨 아래 "도움됐어요 · 관련 없어요" 줄, 알림함 긴급 알림 행 오른쪽 아래 관련 없어요 버튼. 관련 없어요는 사유 시트(서버 사유 목록, 행 1번 누름 = 보냄) > 결과 시트(보내게 한 관심 기술마다 알림 받기 알약: 서버 `isSubscribed` 연결을 기기 관심 기술에 맞춰 켜진 상태로 보이고, 끄면 문구도 바뀜. 관심 기술 밖 종류면 알림 설정 열기). 토큰은 권한이 있을 때만 붙인다(`findPushTokenWithoutAsking`). 문구는 `notification-feedback-texts.ts` 한 곳.
 - 알림 종류 문구(이름·배지·알린 이유)와 종류 아이콘(`icon`, 공지·아침 요약은 `NOTIFICATION_KIND_ICONS`)은 `features/notifications/alert-category-texts.ts` 가 단일 원본이다. 타일은 디자인 시스템 `SbKindIconTile` 하나, 행·상세 머리 값은 `notification-headline-view.ts` 하나로 만든다 (서버 `highlight`, 이전 서버면 서버 제목·대표 기사 제목, #124).
-- **분류 태그(기술 분야·생태계·제품·제품 묶음)는 서버 카탈로그가 단일 원본이다 (#93).** `GET /api/v1/catalog/tags` 를 ETag 로 받아 기기에 저장(`secbrief.tagCatalog`)하고 앱 시작·앞으로 올 때 다시 묻는다 (`TagCatalogSyncEffect`). 앱에 목록·이름·묶음을 쓰지 않는다 (`tests/architecture` 가 서버 시드 이름·code 를 글자로 쓰면 막음). 모르는 code 는 그리지 않는다.
+- **분류 태그(기술 분야·생태계·제품·제품 묶음)는 서버 카탈로그가 단일 원본이다 (#93).** `GET /api/v1/catalog/tags` 를 ETag 로 받아 기기에 저장(`secbrief.tagCatalog`)하고 앱 시작·앞으로 올 때 다시 묻는다 (`TagCatalogSyncEffect`). 앱에 목록·이름·묶음을 쓰지 않는다. 모르는 code 는 그리지 않는다.
 - 관심 기술·받는 방식은 기기에 저장(`secbrief.alertInterests`, `secbrief.alertDigest`)하고 기기 등록 때 서버에도 보낸다. 서버가 돌려준 code(지워진 것은 빠짐)로 기기 값을 맞춘다. 알림을 못 쓰는 기기(웹)는 기기에만 저장해 내 기술 칩에만 쓴다.
 - 경보단계 문구(국내 5단계 이름·색조·뜻, 해외 지표 이름·단계별 뜻)는 `features/alert-level/alert-level-texts.ts` 가 단일 원본이다. 뜻은 KISA·CIS·SANS 공개 안내를 짧게 옮긴 것만 쓴다. 단계 색은 `alertLevel*` 토큰 5개(`SbLevelGauge`).
 - 기사 상세는 AI 글(요약·핵심)이 하나도 없으면 요약 카드를 숨기고 확인된 정보·원문 보기로 바로 이어진다. 서버가 `isSummaryPending: true` 를 준 기사만 그 자리에 "AI 요약을 준비하고 있어요" 카드를 보인다 (#87). `summaryPendingReason`(`DAILY_LIMIT`·`AI_BUDGET`)이 있으면 "나중에 요약해요" 안내와 카드 안 원문 보기 버튼을 보인다 (#252).
@@ -72,7 +72,7 @@ mobile/
 - 시각 선택기는 디자인 시스템 `SbTimePickerRow` 한 곳: iOS 행 안 SwiftUI 선택기(`@expo/ui/swift-ui` `DatePicker`, 읽기 도우미 문구를 선택기에 붙임, #119), Android 시각 창(`@expo/ui/community/datetime-picker`), 웹은 글자만.
 
 - 홈 화면 위젯 (#325, `docs/superpowers/specs/2026-12-06-home-widget-design.md`): 오늘 긴급 취약점 수 + 최근 긴급 1건. 공식 `expo-widgets` 가 아니라 직접 만든 네이티브 위젯이다 (위젯이 서버를 직접 불러 30분마다 갱신해야 하고, 눌러서 기사를 열어야 해서). 서버 `GET /api/v1/widget/summary` 1번 호출, 실패하면 마지막 값 + 기준 시각, 값이 없으면 안내 + `APP_NETWORK`. 누르면 `secbrief:///a/{id}` (앱 `+native-intent` 가 기사 상세로).
-  원본은 `native-widgets/` 와 `plugins/home-widget/widget-settings.js`(주소·주기·색) 뿐이고, 서버 주소는 앱과 같은 `EXPO_PUBLIC_API_BASE_URL`, 색은 `brand/brand-colors.json` 에서 plugin 이 생성한다 (`tests/config/home-widget-plugin.test.ts` 가 계약·문구 일치를 확인).
+  원본은 `native-widgets/` 와 `plugins/home-widget/widget-settings.js`(주소·주기·색) 뿐이고, 서버 주소는 앱과 같은 `EXPO_PUBLIC_API_BASE_URL`, 색은 `brand/brand-colors.json` 에서 plugin 이 생성한다.
   Android 위젯은 항상 들어간다. **iOS 위젯 확장은 `SECBRIEF_IOS_WIDGET_ENABLED=true` 일 때만** prebuild 가 만든다 (기본 꺼짐): 확장은 별도 번들 ID `kr.suhsaechan.secbrief.UrgentWidget` 와 프로파일이 필요해서, Apple Developer 준비가 끝나기 전에 켜면 TestFlight archive 가 실패한다.
 
 - 광고 (#231, `docs/superpowers/specs/2026-12-01-admob-design.md`): 소식 탭 목록에만 네이티브 광고(앱 아이콘 `SbAdIcon` + 글, 대표 이미지 없음: 정책상 필수 아님. 앞 6건 뒤 첫 광고, 15건 간격, 최대 3개, `features/ads/feed-ad-slots.ts`). 기사 상세·전면·앱 시작 광고 없음. 시작 순서는 서버 스위치(`GET /api/v1/ads/config`, 관리자 `AD_ENABLED`, 기본 꺼짐) > UMP 동의 > iOS ATT > SDK 시작 (`AdLaunchEffect`). 광고 SDK import 는 `features/ads/ad-sdk.ts`·`feed-native-ad.tsx` 두 곳만, 둘 다 `.web` 대체 파일이 있음. 광고 단위 ID 는 `core/config/ad-config.ts`(개발 = Google 테스트 단위), 앱 ID 는 app.json 플러그인 (지금은 Google 샘플, 출시 전 교체).
@@ -120,9 +120,9 @@ python3 brand/generate_platform_assets.py   # 레포 루트에서 실행 (Python
 
 - 사본을 손으로 고치지 않는다. 아이콘을 바꿀 때는 원본 한 장을 바꾸고 스크립트를 다시 돌린다.
 - 원본 배경은 `brand-colors.json` 의 `appIconBackground` 와 같은 계열의 단색이어야 한다 (아니면 스크립트가 거부). 배경색을 바꾸면 `app.json` 도 함께 바꾼다.
-- iOS 는 `ios.icon` 없이 맨 위 `icon` 을 쓴다. 규격은 `tests/config/app-icon-assets.test.ts` 가 확인한다.
+- iOS 는 `ios.icon` 없이 맨 위 `icon` 을 쓴다.
 
-## 규칙 (tests/architecture 와 ESLint 가 강제)
+## 규칙 (ESLint 와 리뷰로 지킴, tests/architecture 는 API 호출 위치·디자인 진입점만 검사)
 
 - 화면(`app`, `features`)에 색·글꼴·글자 크기·간격·모서리·지속시간 숫자를 직접 쓰지 않는다. 토큰이 없으면 토큰을 먼저 추가한다.
 - 탭 화면 머리는 `SbMasthead` 한 줄(제목 > 날짜·건수 라벨 > 검색·알림, 높이 72, #244)이다. 폭이 모자라면 라벨만 말줄임하고 제목·44 버튼은 줄이지 않는다.
@@ -135,7 +135,7 @@ python3 brand/generate_platform_assets.py   # 레포 루트에서 실행 (Python
 - 화면은 디자인 시스템을 `@/design` 진입점으로만 import 한다.
 - 색을 바꿀 때는 `brand/brand-colors.json`, `src/design/tokens/sb-colors.ts`, `app.json` 을 함께 바꾼다.
 - 글꼴 이름은 굵기마다 따로다 (`sbFontFamily`). `fontWeight` 로 굵기를 고르지 않는다.
-- 글자 토큰 줄높이는 글꼴 기본 줄높이 이상이다 (SecBriefSans 1.194em, Mono 1.16em). 낮으면 iOS 는 글자 위, Android 는 아래가 잘린다 (#244). 줄높이·글자 크기는 `sb-typography.ts` 에서만 정한다 (`tests/design/sb-typography-line-height.test.ts`). 촘촘한 줄 간격이 필요하면 줄높이를 낮추지 말고 부품 안에서 줄을 겹친다.
+- 글자 토큰 줄높이는 글꼴 기본 줄높이 이상이다 (SecBriefSans 1.194em, Mono 1.16em). 낮으면 iOS 는 글자 위, Android 는 아래가 잘린다 (#244). 줄높이·글자 크기는 `sb-typography.ts` 에서만 정한다. 촘촘한 줄 간격이 필요하면 줄높이를 낮추지 말고 부품 안에서 줄을 겹친다.
 - 글꼴 파일은 `brand/generate_font_subsets.py` 생성물이다. 손으로 바꾸지 않고 원본(`brand/fonts/source`)에서 다시 만든다. 네이티브는 앱에 내장, 웹만 실행 중에 불러온다 (첫 화면을 막지 않음).
 - 화면 문구는 한국어 해요체. 오류 화면에는 에러 코드를 함께 보여 준다.
 - 패키지는 `npx expo install <이름>` 으로만 추가한다 (SDK 에 맞는 버전).

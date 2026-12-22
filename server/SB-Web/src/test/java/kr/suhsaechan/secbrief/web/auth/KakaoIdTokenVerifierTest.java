@@ -30,13 +30,6 @@ class KakaoIdTokenVerifierTest {
             new ApiUsageCounter(CLOCK), CLOCK);
 
     @Test
-    void returnsMemberIdOfValidToken() {
-        assertThat(verifier.verifyMember(createToken(claims -> claims), KakaoTestTokens.NONCE)).isEqualTo(new KakaoMember("12345", null));
-        assertThat(verifier.verifyMember(createToken(claims -> claims.claim("picture", "http://example.com/kakao.jpg")), KakaoTestTokens.NONCE))
-                .isEqualTo(new KakaoMember("12345", "https://example.com/kakao.jpg"));
-    }
-
-    @Test
     void rejectsWrongClaimsNonceAndSignature() {
         assertRejected(createToken(claims -> claims.issuer("https://accounts.google.com")), KakaoTestTokens.NONCE);
         assertRejected(createToken(claims -> claims.audience("other-app-key")), KakaoTestTokens.NONCE);

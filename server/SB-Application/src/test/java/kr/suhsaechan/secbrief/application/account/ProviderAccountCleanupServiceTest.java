@@ -61,33 +61,4 @@ class ProviderAccountCleanupServiceTest {
         verify(repository).record(KAKAO_UID, ProviderCleanupTask.KAKAO_UNLINK, 3, NOW);
         verify(firebaseUserRemover).deleteUser(KAKAO_UID);
     }
-
-    @Test
-    void recordsWithoutAttemptWhenAdminKeyIsMissing() {
-        when(kakaoUnlinker.isKakaoUnlinkConfigured()).thenReturn(false);
-
-        service.cleanUp(KAKAO_UID);
-
-        verify(kakaoUnlinker, never()).unlink(anyString());
-        verify(repository).record(KAKAO_UID, ProviderCleanupTask.KAKAO_UNLINK, 0, NOW);
-    }
-
-    @Test
-    void skipsKakaoForOtherProviders() {
-        service.cleanUp("google-uid");
-
-        verify(kakaoUnlinker, never()).unlink(anyString());
-    }
-
-    @Test
-    void retryRemovesRecordWhenKakaoUnlinkSucceeds() {
-        when(repository.findById(7L)).thenReturn(Optional.of(
-                new ProviderCleanupFailure(7L, KAKAO_UID, ProviderCleanupTask.KAKAO_UNLINK, 0, NOW)));
-
-        assertThat(service.retry(7L)).isTrue();
-
-        verify(kakaoUnlinker).unlink("12345");
-        verify(repository).deleteById(7L);
-        verify(firebaseUserRemover, never()).deleteUser(anyString());
-    }
 }

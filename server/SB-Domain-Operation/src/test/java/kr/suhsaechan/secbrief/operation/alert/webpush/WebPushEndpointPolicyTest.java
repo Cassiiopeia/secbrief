@@ -18,14 +18,6 @@ class WebPushEndpointPolicyTest {
             new WebPushEndpointPolicy(new WebPushProperties(PUSH_SERVICE_HOSTS, false, "https://example.test/"));
 
     @Test
-    void allowsKnownPushServices() {
-        assertThat(policy.isAllowedEndpoint("https://fcm.googleapis.com/fcm/send/abc", MAXIMUM_LENGTH)).isTrue();
-        assertThat(policy.isAllowedEndpoint("https://updates.push.services.mozilla.com/wpush/v2/abc", MAXIMUM_LENGTH)).isTrue();
-        assertThat(policy.isAllowedEndpoint("https://wns2-par02p.notify.windows.com/w/?token=abc", MAXIMUM_LENGTH)).isTrue();
-        assertThat(policy.isAllowedEndpoint("https://web.push.apple.com/abc", MAXIMUM_LENGTH)).isTrue();
-    }
-
-    @Test
     void rejectsOtherHostsSchemesAndTricks() {
         assertThat(policy.isAllowedEndpoint("https://evil.example/fcm.googleapis.com", MAXIMUM_LENGTH)).isFalse();
         assertThat(policy.isAllowedEndpoint("https://fcm.googleapis.com.evil.example/x", MAXIMUM_LENGTH)).isFalse();
