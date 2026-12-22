@@ -51,7 +51,7 @@ public class ExpoPushSender implements PushSender {
     private static final String HIGH_PRIORITY = "high";
 
     private final boolean isEnabled;
-    // 우리 앱의 Expo 프로젝트 이름 (@계정/slug, 비어 있으면 토큰이 가장 많은 프로젝트를 우리 것으로 봄)
+    // 우리 앱의 Expo 프로젝트 이름 (@계정/slug, 비어 있으면 남의 토큰을 가려내지 않고 프로젝트별로 발송)
     private final String ownExperienceId;
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
@@ -116,7 +116,11 @@ public class ExpoPushSender implements PushSender {
             return toAllFailed(chunk);
         }
         if (root.path("errors").isArray() && !root.path("errors").isEmpty()) {
-            return resendWithoutForeignTokens(chunk, toForeignProjectTokens(root.path("errors").get(0)));
+            JsonNode requestError = root.path("errors").get(0);
+            // 우리 프로젝트를 모르면 어느 토큰이 남의 것인지 추측하지 않음 (기기 삭제 없음)
+            return ownExperienceId.isEmpty() && isMixedProjectError(requestError)
+                    ? sendByProject(chunk, requestError.path("details"))
+                    : resendWithoutForeignTokens(chunk, toForeignProjectTokens(requestError));
         }
 
         // 메시지가 1건이면 Expo 가 배열 대신 티켓 객체 하나를 줄 수 있음
@@ -159,11 +163,35 @@ public class ExpoPushSender implements PushSender {
                 .toList();
     }
 
+    // 프로젝트별로 나눠 따로 발송 (묶음이 1개면 다시 나눌 수 없으므로 전체 FAILED)
+    private List<PushSendOutcome> sendByProject(List<PushMessage> chunk, JsonNode tokensByExperienceId) {
+        Map<String, PushSendOutcome> outcomeByToken = new HashMap<>();
+        for (Map.Entry<String, JsonNode> experienceEntry : tokensByExperienceId.properties()) {
+            Set<String> projectTokens = new HashSet<>();
+            experienceEntry.getValue().forEach(token -> projectTokens.add(token.asText()));
+            List<PushMessage> projectMessages = chunk.stream()
+                    .filter(pushMessage -> projectTokens.contains(pushMessage.pushToken()))
+                    .toList();
+            if (!projectMessages.isEmpty() && projectMessages.size() < chunk.size()) {
+                sendChunk(projectMessages).forEach(outcome -> outcomeByToken.put(outcome.pushToken(), outcome));
+            }
+        }
+        return chunk.stream()
+                .map(pushMessage -> outcomeByToken.getOrDefault(pushMessage.pushToken(),
+                        PushSendOutcome.failed(pushMessage.pushToken())))
+                .toList();
+    }
+
+    private static boolean isMixedProjectError(JsonNode requestError) {
+        return ERROR_TOO_MANY_EXPERIENCE_IDS.equals(requestError.path("code").asText(""))
+                && requestError.path("details").isObject();
+    }
+
     // 요청 오류 1건 > 남의 프로젝트 토큰 (프로젝트 섞임 오류가 아니면 빈 집합, 오류 코드는 로그로)
     private Set<String> toForeignProjectTokens(JsonNode requestError) {
         String errorCode = requestError.path("code").asText("");
         JsonNode tokensByExperienceId = requestError.path("details");
-        if (!ERROR_TOO_MANY_EXPERIENCE_IDS.equals(errorCode) || !tokensByExperienceId.isObject()) {
+        if (!isMixedProjectError(requestError)) {
             log.warn("[push send] failed 502 : code={}", toLogSafeCode(errorCode));
             return Set.of();
         }

@@ -133,7 +133,7 @@ function toWeeklyTiles(counts: WeeklyThreatCounts): WeeklyThreatTileView[] {
     {
       key: 'exploited',
       label: '악용 중 · KEV',
-      valueText: `+${counts.exploitedVulnerabilityCount}`,
+      valueText: counts.exploitedVulnerabilityCount > 0 ? `+${counts.exploitedVulnerabilityCount}` : '0',
       detail: '전 세계 새 등재',
       tone: 'feature',
       browseKey: toSourceBrowseKey(CISA_KEV_SOURCE_CODE),

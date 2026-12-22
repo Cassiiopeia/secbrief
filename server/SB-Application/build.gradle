@@ -13,5 +13,4 @@ dependencies {
     api project(':SB-Domain-Advisory')
     api project(':SB-Domain-Operation')
 
-    testImplementation testFixtures(project(':SB-Domain-Advisory'))
 }

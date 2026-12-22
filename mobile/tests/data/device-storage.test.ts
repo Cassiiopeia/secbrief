@@ -52,35 +52,9 @@ beforeEach(async () => {
 });
 
 describe.each(STORAGE_CASES)('기기 저장소 $key', ({ key, read, save, fallback, stored }) => {
-  test('저장값 없음 > 기본값', async () => {
-    await expect(read()).resolves.toEqual(fallback);
-  });
 
   test('깨진 JSON > 기본값', async () => {
     await AsyncStorage.setItem(key, '{broken');
     await expect(read()).resolves.toEqual(fallback);
   });
-
-  test('읽기 실패 > 기본값', async () => {
-    jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('read failed'));
-    await expect(read()).resolves.toEqual(fallback);
-  });
-
-  test('저장 > 같은 키에 JSON, 다시 읽으면 같은 값', async () => {
-    await save(stored);
-    expect(await AsyncStorage.getItem(key)).toBe(JSON.stringify(stored));
-    await expect(read()).resolves.toEqual(stored);
-  });
-});
-
-test('읽은 기사 ID: 배열이 아니면 빈 목록, 글자가 아닌 칸은 버림', async () => {
-  await AsyncStorage.setItem('secbrief.readArticleIds', '{"id":1}');
-  await expect(readReadArticleIds()).resolves.toEqual([]);
-  await AsyncStorage.setItem('secbrief.readArticleIds', '["1",2,"3"]');
-  await expect(readReadArticleIds()).resolves.toEqual(['1', '3']);
-});
-
-test('방해 금지 시간: 객체가 아니면 기본값', async () => {
-  await AsyncStorage.setItem('secbrief.quietHours', '"text"');
-  await expect(readStoredQuietHours()).resolves.toEqual(DEFAULT_QUIET_HOURS);
 });

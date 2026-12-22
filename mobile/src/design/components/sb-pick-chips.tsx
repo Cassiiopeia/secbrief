@@ -1,8 +1,8 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { SbCheckMark } from './sb-check-mark';
 import { playSbHaptic } from './sb-haptics';
 import { SbPressable } from './sb-pressable';
 import { SbRowFrame } from './sb-row-frame';
@@ -50,7 +50,7 @@ export function SbPickButton({ label, isPicked, accessibilityLabel, onPress }: S
         onPress();
       }}>
       <View style={[styles.pick, isPicked ? styles.picked : styles.unpicked]}>
-        {isPicked && <MaterialIcons name="check" size={sbSize.pickIcon} color={colors.background} />}
+        <SbCheckMark isChecked={isPicked} size={sbSize.pickIcon} color={colors.background} />
         <SbText variant="button" color={isPicked ? colors.background : colors.label}>
           {label}
         </SbText>
