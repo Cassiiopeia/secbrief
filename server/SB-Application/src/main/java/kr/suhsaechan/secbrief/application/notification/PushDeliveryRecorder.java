@@ -4,9 +4,12 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageCounter;
 import kr.suhsaechan.secbrief.application.admin.usage.ApiUsageGroup;
 import kr.suhsaechan.secbrief.member.entity.HeldPush;
+import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.entity.PushTicket;
 import kr.suhsaechan.secbrief.member.push.PushSendOutcome;
 import kr.suhsaechan.secbrief.member.push.PushSendStatus;
@@ -42,8 +45,11 @@ public class PushDeliveryRecorder {
     @Transactional
     public void recordOutcomes(List<PushSendOutcome> outcomes, Map<String, Long> deviceIdByPushToken, Instant sentAt) {
         countOutcomes(outcomes);
+        // 발송 중 삭제된 기기는 티켓을 남기지 않음 (FK 위반으로 기록 전체가 취소돼 다시 보내는 것 방지)
+        Set<Long> existingDeviceIds = findExistingDeviceIds(deviceIdByPushToken.values());
         pushTicketRepository.saveAll(outcomes.stream()
                 .filter(outcome -> outcome.status() == PushSendStatus.ACCEPTED)
+                .filter(outcome -> existingDeviceIds.contains(deviceIdByPushToken.get(outcome.pushToken())))
                 .map(outcome -> PushTicket.create(
                         pushDeviceRepository.getReferenceById(deviceIdByPushToken.get(outcome.pushToken())),
                         outcome.ticketId(), sentAt))
@@ -68,7 +74,11 @@ public class PushDeliveryRecorder {
     @Transactional
     public void holdDeliveries(List<PushDelivery> heldDeliveries, Instant heldAt) {
         heldDeliveries.forEach(heldDelivery -> apiUsageCounter.increment(ApiUsageGroup.PUSH_HELD));
+        Set<Long> existingDeviceIds = findExistingDeviceIds(heldDeliveries.stream()
+                .map(heldDelivery -> heldDelivery.pushDevice().getId())
+                .toList());
         heldPushRepository.saveAll(heldDeliveries.stream()
+                .filter(heldDelivery -> existingDeviceIds.contains(heldDelivery.pushDevice().getId()))
                 .map(heldDelivery -> HeldPush.create(heldDelivery.pushDevice(),
                         heldDelivery.pushContent().notificationId(), heldDelivery.pushContent().notificationKind(),
                         heldDelivery.pushContent().title(), heldDelivery.pushContent().body(),
@@ -120,6 +130,15 @@ public class PushDeliveryRecorder {
                 }, true, true);
         deliveryPlan.heldDeliveries().forEach(heldDelivery -> tally.addHeldTarget(heldDelivery.pushContent().notificationId()));
         return tally;
+    }
+
+    /**
+     * 지금도 남아 있는 기기 번호 (발송 호출 동안 삭제된 기기를 거르는 용도)
+     */
+    public Set<Long> findExistingDeviceIds(Collection<Long> deviceIds) {
+        return pushDeviceRepository.findAllById(deviceIds).stream()
+                .map(PushDevice::getId)
+                .collect(Collectors.toSet());
     }
 
     // 발송 결과 > 일별 건수 (접수 / 무효 기기 / 실패)

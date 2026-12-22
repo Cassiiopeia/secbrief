@@ -12,7 +12,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 
 /**
- * 관리자 로그인 실패: 실패 1회 기록 > 5회째면 잠금 감사 기록 + 잠금 안내, 아니면 오류 안내
+ * 관리자 로그인 실패: 실패 1회 기록 > 한도(주소별 5회, 아이디 전체 50회)에 닿으면 잠금 감사 기록 + 잠금 안내, 아니면 오류 안내
  * 입력한 비밀번호는 로그·기록에 남기지 않음
  */
 @Slf4j
@@ -29,11 +29,10 @@ public class AdminLoginFailureHandler implements AuthenticationFailureHandler {
         String rawUsername = request.getParameter(AdminSecurityPaths.USERNAME_PARAMETER);
         String recordableUsername = AdminLoginUsernames.toRecordableUsername(rawUsername,
                 rawUsername != null && adminAccountService.isRegisteredUsername(rawUsername.trim()));
-        boolean isNowLocked = adminLoginAttemptLimiter.recordFailure(rawUsername);
+        boolean isNowLocked = adminLoginAttemptLimiter.recordFailure(rawUsername, request.getRemoteAddr());
         if (isNowLocked) {
             adminAuditService.record(AdminAuditService.UNKNOWN_ADMIN_USERNAME, AdminAuditAction.LOGIN_LOCKED,
-                    recordableUsername, "failures " + AdminLoginAttemptLimiter.MAXIMUM_FAILURE_COUNT
-                            + ", locked " + AdminLoginAttemptLimiter.LOCK_DURATION.toMinutes() + " minutes");
+                    recordableUsername, "locked " + AdminLoginAttemptLimiter.LOCK_DURATION.toMinutes() + " minutes");
             log.warn("[admin login] locked 401 : too many failures, username={}", recordableUsername);
             response.sendRedirect(request.getContextPath() + AdminSecurityPaths.LOGIN_LOCKED_REDIRECT);
             return;

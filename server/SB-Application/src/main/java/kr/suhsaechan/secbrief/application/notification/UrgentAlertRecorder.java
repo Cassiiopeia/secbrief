@@ -96,7 +96,10 @@ public class UrgentAlertRecorder {
         Set<Long> unregisteredDeviceIds = unregisteredPushTokens.stream()
                 .map(deliveryPlan.deviceIdByPushToken()::get)
                 .collect(Collectors.toSet());
+        Set<Long> existingDeviceIds = pushDeliveryRecorder.findExistingDeviceIds(
+                digestQueueItems.stream().map(DigestQueueItem::pushDeviceId).toList());
         digestQueueItems.stream()
+                .filter(digestQueueItem -> existingDeviceIds.contains(digestQueueItem.pushDeviceId()))
                 .filter(digestQueueItem -> !unregisteredDeviceIds.contains(digestQueueItem.pushDeviceId()))
                 .forEach(digestQueueItem -> digestItemRepository.insertIgnoringDuplicate(
                         digestQueueItem.pushDeviceId(), digestQueueItem.articleId(), notifiedAt));

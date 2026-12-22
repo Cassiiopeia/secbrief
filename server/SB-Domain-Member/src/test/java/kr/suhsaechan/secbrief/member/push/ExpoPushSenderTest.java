@@ -175,6 +175,21 @@ class ExpoPushSenderTest {
     }
 
     @Test
+    void sendsByProjectWithoutDeletingWhenProjectIsNotConfigured() {
+        sendResponder = requestBody -> receivedSendBodies.size() == 1
+                ? new StubResponse(400, """
+                        {"errors":[{"code":"PUSH_TOO_MANY_EXPERIENCE_IDS","message":"mixed","details":{
+                          "@a/one":["%s"],"@b/two":["%s"]}}]}""".formatted(toToken(0), toToken(1)))
+                : toOkTickets(requestBody.size());
+
+        List<PushSendOutcome> outcomes = new ExpoPushSender(true, toBaseUrl(), "", "", OBJECT_MAPPER)
+                .send(createMessages(2));
+
+        assertThat(outcomes).extracting(PushSendOutcome::status)
+                .containsExactly(PushSendStatus.ACCEPTED, PushSendStatus.ACCEPTED);
+    }
+
+    @Test
     void mapsReceiptsAndOmitsTicketsWithoutReceipt() {
         receiptsResponseJson = """
                 {"data":{
