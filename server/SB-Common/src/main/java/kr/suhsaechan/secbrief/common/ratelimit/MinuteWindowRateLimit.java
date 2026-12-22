@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 분 단위 칸 속도 제한 (메모리): 키당 상한, 서버 전체 상한. 키 상한에 걸린 요청은 전체에 세지 않음
+ * 시간 칸(기본 1분) 속도 제한 (메모리): 키당 상한, 서버 전체 상한. 키 상한에 걸린 요청은 전체에 세지 않음
  * 운영 1대 (Blue-Green 전환 중 잠깐 2대: 그동안은 대마다 따로 셈)
  */
 public class MinuteWindowRateLimit {
@@ -22,10 +22,17 @@ public class MinuteWindowRateLimit {
     private final Clock clock;
     private final Map<String, AtomicInteger> countByKey = new ConcurrentHashMap<>();
     private final AtomicInteger globalCount = new AtomicInteger();
-    // 지금 세는 분 (바뀌면 칸을 비움)
+    // 칸 단위 (분, 시간)
+    private final ChronoUnit windowUnit;
+    // 지금 세는 칸 (바뀌면 비움)
     private volatile Instant currentMinute = Instant.EPOCH;
 
     public MinuteWindowRateLimit(int perKeyMinuteLimit, int globalMinuteLimit, Clock clock) {
+        this(perKeyMinuteLimit, globalMinuteLimit, clock, ChronoUnit.MINUTES);
+    }
+
+    public MinuteWindowRateLimit(int perKeyMinuteLimit, int globalMinuteLimit, Clock clock, ChronoUnit windowUnit) {
+        this.windowUnit = windowUnit;
         this.perKeyMinuteLimit = perKeyMinuteLimit;
         this.globalMinuteLimit = globalMinuteLimit;
         this.clock = clock;
@@ -50,7 +57,7 @@ public class MinuteWindowRateLimit {
     }
 
     private void resetWhenMinutePassed() {
-        Instant nowMinute = clock.instant().truncatedTo(ChronoUnit.MINUTES);
+        Instant nowMinute = clock.instant().truncatedTo(windowUnit);
         if (!nowMinute.equals(currentMinute)) {
             synchronized (this) {
                 if (!nowMinute.equals(currentMinute)) {

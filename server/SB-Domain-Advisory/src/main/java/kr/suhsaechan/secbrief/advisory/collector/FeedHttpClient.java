@@ -49,6 +49,8 @@ public class FeedHttpClient {
 
     // 거절 응답 로그에 남기는 본문 앞부분·헤더 값 길이 (바이트·글자)
     private static final int LOGGED_TEXT_LENGTH = 200;
+    // 출처 응답 본문 상한 (32MB): 가장 큰 NVD 한 페이지보다 넉넉히, 그 이상은 메모리 보호를 위해 실패
+    static final int MAXIMUM_BODY_BYTES = 32 * 1024 * 1024;
     // NVD 가 거절 이유를 담는 응답 헤더
     private static final String REASON_HEADER_NAME = "message";
 
@@ -130,7 +132,7 @@ public class FeedHttpClient {
                             throw new CustomException(ErrorCode.EXTERNAL_API_ERROR,
                                     STATUS_DETAIL_PREFIX + response.getStatusCode().value());
                         }
-                        return FeedFetchResult.modified(response.getBody().readAllBytes(), responseValidators);
+                        return FeedFetchResult.modified(readLimitedBody(response.getBody()), responseValidators);
                     });
         } catch (IllegalArgumentException exception) {
             // 주소 형식 오류 (출처 설정 문제): 연결 실패와 같은 코드로 기록
@@ -151,6 +153,15 @@ public class FeedHttpClient {
         }
         Matcher matcher = STATUS_DETAIL_PATTERN.matcher(failureMessage);
         return matcher.find() ? Integer.valueOf(matcher.group(1)) : null;
+    }
+
+    // 상한보다 1바이트 더 읽어 초과 판정
+    private static byte[] readLimitedBody(InputStream body) throws IOException {
+        byte[] bodyBytes = body.readNBytes(MAXIMUM_BODY_BYTES + 1);
+        if (bodyBytes.length > MAXIMUM_BODY_BYTES) {
+            throw new CustomException(ErrorCode.EXTERNAL_API_ERROR, "response too large");
+        }
+        return bodyBytes;
     }
 
     // 본문 앞부분 (읽기 실패는 null)

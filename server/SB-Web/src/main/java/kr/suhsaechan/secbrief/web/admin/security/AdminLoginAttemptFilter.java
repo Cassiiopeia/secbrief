@@ -31,7 +31,8 @@ public class AdminLoginAttemptFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        if (adminLoginAttemptLimiter.isLocked(request.getParameter(AdminSecurityPaths.USERNAME_PARAMETER))) {
+        if (adminLoginAttemptLimiter.isLocked(request.getParameter(AdminSecurityPaths.USERNAME_PARAMETER),
+                request.getRemoteAddr())) {
             log.warn("[admin login] rejected 302 : username is locked");
             response.sendRedirect(request.getContextPath() + AdminSecurityPaths.LOGIN_LOCKED_REDIRECT);
             return;

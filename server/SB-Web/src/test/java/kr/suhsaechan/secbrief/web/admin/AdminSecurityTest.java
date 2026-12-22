@@ -169,7 +169,7 @@ class AdminSecurityTest extends PostgresContainerTestSupport {
                 mockMvc.perform(formLogin(LOGIN_PATH).user(typedUsername).password(AdminTestAccounts.randomPassword()))
                         .andExpect(unauthenticated());
             }
-            assertThat(adminLoginAttemptLimiter.isLocked(typedUsername)).isTrue();
+            assertThat(adminLoginAttemptLimiter.isLocked(typedUsername, "127.0.0.1")).isTrue();
             List<AdminAuditLog> lockedLogs = recentAuditLogsOf(AdminAuditAction.LOGIN_LOCKED);
             assertThat(lockedLogs).noneMatch(auditLog -> typedUsername.equals(auditLog.getTargetId()));
             assertThat(lockedLogs).anyMatch(auditLog ->
