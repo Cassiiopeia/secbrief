@@ -47,8 +47,9 @@ export function countPickedInterests(interests: AlertInterests, index: TagCatalo
   return (['product', 'field', 'ecosystem'] as const).reduce((sum, tab) => sum + toPickedNames(interests, tab, index).length, 0);
 }
 
-/** 더보기 요약 3줄: 제품 Windows, Chrome 외 4개 / 분야 … / 생태계 … */
+/** 더보기 요약: 제품 Windows, Chrome 외 4개 / 분야 … / 생태계 … (고른 것이 하나도 없으면 한 줄) */
 export function toInterestSummaryLines(interests: AlertInterests, index: TagCatalogIndex): string[] {
+  if (countPickedInterests(interests, index) === 0) return [NOTHING_PICKED_LABEL];
   return [
     `제품 ${toNamesLabel(toPickedNames(interests, 'product', index))}`,
     `분야 ${toNamesLabel(toPickedNames(interests, 'field', index))}`,
