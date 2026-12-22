@@ -69,6 +69,11 @@ export async function readStoredJson<T>(
   }
 }
 
+/** 저장값 있음 여부 (읽기 실패는 그대로 던짐: 있는 값을 덮어쓰지 않아야 할 때) */
+export async function hasStoredValue(storageKey: DeviceStorageKey): Promise<boolean> {
+  return (await AsyncStorage.getItem(storageKey)) !== null;
+}
+
 /** 값 저장 (JSON 글자로) */
 export async function saveStoredJson(storageKey: DeviceStorageKey, value: unknown): Promise<void> {
   await AsyncStorage.setItem(storageKey, JSON.stringify(value));

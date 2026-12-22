@@ -89,6 +89,9 @@ export const sbMotion = {
   /** 새 글 점: 톡 튀어나오고(스프링) 읽으면 줄어들며 사라짐 */
   dotPopSpring: sbSpring.snappy,
   dotHideMilliseconds: sbDuration.short,
+  /** 체크 표시 튀어나옴: 시작 크기 */
+  checkPopStartScale: 0.6,
+  checkPopSpring: sbSpring.snappy,
   /** 알림 막대(저장 확인, 새로고침 결과): 위에서 내려오는 스프링, 보이는 시간, 사라지는 시간, 시작 위치 */
   toastSpring: sbSpring.gentle,
   toastVisibleMilliseconds: 2200,

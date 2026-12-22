@@ -6,12 +6,21 @@ import { readDiagnosticRecords } from '@/core/diagnostics/app-diagnostic-recorde
 import { toSeoulDate } from '@/core/format/seoul-date-formatter';
 import { isStoreReviewAvailable, requestStoreReview } from '@/data/sources/device-store-review-client';
 import { readReadArticleIds } from '@/data/sources/read-article-storage';
-import { readAppOpenDays } from '@/data/sources/retention-day-storage';
+import { readAppOpenDays, saveFirstOpenedOnIfAbsent } from '@/data/sources/retention-day-storage';
 import { readStoreReviewRequest, saveStoreReviewRequest } from '@/data/sources/store-review-storage';
 
 import { shouldRequestStoreReview } from './store-review-decision';
 
 let hasRequestedThisSession = false;
+
+/** 앱 시작 때 첫 실행 서울 날짜 남기기 (이미 있으면 그대로, 실패는 다음 시작에 다시) */
+export async function rememberFirstOpenedOn(now: Date = new Date()): Promise<void> {
+  try {
+    await saveFirstOpenedOnIfAbsent(toSeoulDate(now));
+  } catch {
+    // 저장 실패는 앱 사용과 무관
+  }
+}
 
 export async function requestStoreReviewIfEligible(now: Date = new Date()): Promise<void> {
   if (hasRequestedThisSession) return;

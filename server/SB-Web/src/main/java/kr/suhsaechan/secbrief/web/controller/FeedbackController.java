@@ -2,6 +2,7 @@ package kr.suhsaechan.secbrief.web.controller;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectReader;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +43,7 @@ public class FeedbackController {
 
     private final FeedbackCategoryService feedbackCategoryService;
     private final FeedbackSubmitService feedbackSubmitService;
+    private final FeedbackClientRateLimiter feedbackClientRateLimiter;
 
     @GetMapping("/categories")
     public ApiResponse<List<FeedbackCategoryRow>> findCategories() {
@@ -51,7 +53,9 @@ public class FeedbackController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<FeedbackSubmitResponse> submitFeedback(
             @RequestParam("report") String reportJson,
-            @RequestPart(name = "images", required = false) List<MultipartFile> images) {
+            @RequestPart(name = "images", required = false) List<MultipartFile> images,
+            HttpServletRequest servletRequest) {
+        feedbackClientRateLimiter.requireAllowed(servletRequest.getRemoteAddr());
         return ApiResponse.of(feedbackSubmitService.submit(toSubmitRequest(reportJson), toImageUploads(images)));
     }
 

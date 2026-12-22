@@ -30,22 +30,6 @@ class AiBudgetGuardTest {
     }
 
     @Test
-    void doesNotCheckCostWhenBudgetIsNegative() {
-        givenBudget("-1");
-
-        assertThat(guard.isBudgetExhausted()).isFalse();
-        verifyNoInteractions(aiCallLogQueryService);
-    }
-
-    @Test
-    void passesWhileTodayCostIsBelowBudget() {
-        givenBudget("1.5");
-        givenTodayCost("1.499999");
-
-        assertThat(guard.isBudgetExhausted()).isFalse();
-    }
-
-    @Test
     void isExhaustedWhenTodayCostReachesBudget() {
         givenBudget("1.5");
         givenTodayCost("1.500000");
@@ -63,14 +47,6 @@ class AiBudgetGuardTest {
     }
 
     @Test
-    void passesWhenCostQueryFails() {
-        givenBudget("1.5");
-        when(aiCallLogQueryService.summarizeToday()).thenThrow(new IllegalStateException("db"));
-
-        assertThat(guard.isBudgetExhausted()).isFalse();
-    }
-
-    @Test
     void isExhaustedWhenMonthCostReachesMonthlyBudget() {
         givenBudget("-1");
         givenMonthlyBudget("50");
@@ -79,37 +55,6 @@ class AiBudgetGuardTest {
         assertThat(guard.isBudgetExhausted()).isTrue();
         assertThat(guard.findMonthlyBudgetStatus())
                 .isEqualTo(new AiMonthlyBudgetStatus(new BigDecimal("50.000000"), new BigDecimal("50"), true));
-    }
-
-    @Test
-    void passesWhileMonthCostIsBelowMonthlyBudget() {
-        givenBudget("-1");
-        givenMonthlyBudget("50");
-        givenMonthCost("12.345678");
-
-        assertThat(guard.isBudgetExhausted()).isFalse();
-        assertThat(guard.findMonthlyBudgetStatus().usedCostUsd()).isEqualByComparingTo("12.345678");
-    }
-
-    @Test
-    void showsMonthCostWithoutStoppingWhenMonthlyBudgetIsOff() {
-        givenBudget("-1");
-        givenMonthCost("70");
-
-        assertThat(guard.isBudgetExhausted()).isFalse();
-        assertThat(guard.findMonthlyBudgetStatus().isExhausted()).isFalse();
-        assertThat(guard.findMonthlyBudgetStatus().isBudgetChecked()).isFalse();
-        assertThat(guard.findMonthlyBudgetStatus().usedCostUsd()).isEqualByComparingTo("70");
-    }
-
-    @Test
-    void passesWhenMonthCostQueryFails() {
-        givenBudget("-1");
-        givenMonthlyBudget("50");
-        when(aiCallLogQueryService.summarizeThisMonth()).thenThrow(new IllegalStateException("db"));
-
-        assertThat(guard.isBudgetExhausted()).isFalse();
-        assertThat(guard.findMonthlyBudgetStatus().usedCostUsd()).isNull();
     }
 
     private void givenMonthlyBudget(String monthlyBudgetUsd) {

@@ -2,15 +2,20 @@ import { usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 import { isReturnFromArticle } from './store-review-decision';
-import { requestStoreReviewIfEligible } from './store-review-service';
+import { rememberFirstOpenedOn, requestStoreReviewIfEligible } from './store-review-service';
 
 // 목록으로 돌아온 화면 전환이 끝난 뒤 묻기 (밀리초)
 const REQUEST_WAIT_MILLISECONDS = 1200;
 
-/** 기사를 읽고 목록으로 돌아오면 평점 요청 시도 (루트 레이아웃에 1번, #345) */
+/** 첫 실행 날짜 기록, 기사를 읽고 목록으로 돌아오면 평점 요청 시도 (루트 레이아웃에 1번, #345) */
 export function StoreReviewEffect() {
   const pathname = usePathname();
   const previousPathRef = useRef(pathname);
+
+  // 첫 실행 날짜 (앱 시작 때 1번, 평점 요청의 기준일)
+  useEffect(() => {
+    void rememberFirstOpenedOn();
+  }, []);
 
   useEffect(() => {
     const previousPath = previousPathRef.current;
