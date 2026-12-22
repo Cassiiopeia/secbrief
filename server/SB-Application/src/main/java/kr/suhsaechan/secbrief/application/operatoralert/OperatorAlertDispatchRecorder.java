@@ -65,6 +65,12 @@ public class OperatorAlertDispatchRecorder {
         return healthIncidentRepository.findByResolvedAtIsNotNullAndNotifiedCountGreaterThanAndRecoveryNotifiedAtIsNull(0);
     }
 
+    /** 발송 기록 없이 회복 알림 완료만 표시 (조용한 회복) */
+    @Transactional
+    public void markRecoveryNotified(Collection<Long> incidentIds, Instant notifiedAt) {
+        healthIncidentRepository.findAllById(incidentIds).forEach(incident -> incident.markRecoveryNotified(notifiedAt));
+    }
+
     @Transactional(readOnly = true)
     public long countDispatchesInLastHour(Instant now) {
         return operatorAlertDispatchRepository.countBySentAtAfterAndIsTestFalse(now.minus(HOURLY_LIMIT_WINDOW));

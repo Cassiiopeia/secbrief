@@ -53,6 +53,12 @@ public class ControlTowerOperatorAlertChannel implements OperatorAlertChannel {
         return CHANNEL_CODE;
     }
 
+    // 관제소는 해결 처리에 회복이 필요함
+    @Override
+    public boolean isQuietRecoveryTarget() {
+        return true;
+    }
+
     public boolean isConfigured() {
         return properties.isConfigured();
     }

@@ -10,4 +10,9 @@ public interface OperatorAlertChannel {
     String channelCode();
 
     OperatorAlertDeliveryResult deliver(OperatorAlertMessage message);
+
+    /** 조용한 회복(폰 알림 없는 감시)도 받는 채널인지: 장애 상태를 기록하는 채널만 true */
+    default boolean isQuietRecoveryTarget() {
+        return false;
+    }
 }
