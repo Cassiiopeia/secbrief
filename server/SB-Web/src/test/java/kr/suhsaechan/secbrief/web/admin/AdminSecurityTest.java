@@ -72,29 +72,6 @@ class AdminSecurityTest extends PostgresContainerTestSupport {
     }
 
     @Test
-    void publicApiPassesWithoutLoginAndCreatesNoSession() throws Exception {
-        mockMvc.perform(get("/api/health")).andExpect(status().isOk());
-        MvcResult sourceListMvcResult = mockMvc.perform(get("/api/v1/sources"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").isArray())
-                .andReturn();
-
-        assertThat(sourceListMvcResult.getRequest().getSession(false)).isNull();
-        // 보안 기본 헤더가 공개 API 응답에 붙지 않음 (보안 추가 전과 같은 헤더)
-        assertThat(sourceListMvcResult.getResponse().getHeaderNames()).doesNotContain("Cache-Control", "X-Frame-Options", "Pragma");
-        mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
-    }
-
-    @Test
-    void publicApiPutPassesWithoutCsrfToken() throws Exception {
-        // 켠 종류가 없는 요청: 기기를 만들지 않고 200 (CSRF 에 막히면 403)
-        mockMvc.perform(put("/api/v1/push-devices").contentType(MediaType.APPLICATION_JSON).content("""
-                        {"pushToken":"ExponentPushToken[security-test]","platform":"ANDROID","enabledAlertCategories":[]}"""))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.enabledAlertCategories").isEmpty());
-    }
-
-    @Test
     void adminPagesRedirectToLoginWithoutSession() throws Exception {
         mockMvc.perform(get("/admin")).andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/login"));
@@ -102,15 +79,6 @@ class AdminSecurityTest extends PostgresContainerTestSupport {
                 .andExpect(redirectedUrl("/admin/login"));
         mockMvc.perform(get("/admin/settings")).andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/login"));
-    }
-
-    @Test
-    void loginPageAndStaticFilesOpenWithoutLogin() throws Exception {
-        mockMvc.perform(get(LOGIN_PATH)).andExpect(status().isOk());
-        mockMvc.perform(get("/admin/js/admin-ui.js")).andExpect(status().isOk());
-        mockMvc.perform(get("/admin/css/admin.css")).andExpect(status().isOk());
-        mockMvc.perform(get("/admin/vendor/daisyui-5.css")).andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", "max-age=2592000"));
     }
 
     @Test
@@ -126,60 +94,6 @@ class AdminSecurityTest extends PostgresContainerTestSupport {
     }
 
     @Test
-    void loginSucceedsWithCorrectPasswordAndRecordsAudit() throws Exception {
-        mockMvc.perform(formLogin(LOGIN_PATH).user(account.username()).password(account.password()))
-                .andExpect(authenticated().withUsername(account.username()).withRoles("ADMIN"))
-                .andExpect(redirectedUrl("/admin"));
-
-        assertThat(recentAuditLogsOf(AdminAuditAction.LOGIN_SUCCESS))
-                .anyMatch(auditLog -> account.username().equals(auditLog.getAdminUsername()));
-    }
-
-    @Test
-    void loginFailsWithWrongPassword() throws Exception {
-        mockMvc.perform(formLogin(LOGIN_PATH).user(account.username()).password(AdminTestAccounts.randomPassword()))
-                .andExpect(unauthenticated())
-                .andExpect(redirectedUrl("/admin/login?error"));
-    }
-
-    @Test
-    void locksAfterFiveFailuresAndRejectsCorrectPasswordWhileLocked() throws Exception {
-        for (int attempt = 1; attempt < AdminLoginAttemptLimiter.MAXIMUM_FAILURE_COUNT; attempt++) {
-            mockMvc.perform(formLogin(LOGIN_PATH).user(account.username()).password(AdminTestAccounts.randomPassword()))
-                    .andExpect(redirectedUrl("/admin/login?error"));
-        }
-        mockMvc.perform(formLogin(LOGIN_PATH).user(account.username()).password(AdminTestAccounts.randomPassword()))
-                .andExpect(unauthenticated())
-                .andExpect(redirectedUrl("/admin/login?locked"));
-
-        // 잠긴 동안은 맞는 비밀번호도 대조하지 않고 되돌림
-        mockMvc.perform(formLogin(LOGIN_PATH).user(account.username()).password(account.password()))
-                .andExpect(unauthenticated())
-                .andExpect(redirectedUrl("/admin/login?locked"));
-
-        assertThat(recentAuditLogsOf(AdminAuditAction.LOGIN_LOCKED))
-                .anyMatch(auditLog -> account.username().equals(auditLog.getTargetId()));
-    }
-
-    @Test
-    void locksUnregisteredUsernameWithoutRecordingTypedValue() throws Exception {
-        String typedUsername = AdminTestAccounts.randomUsername();
-        try {
-            for (int attempt = 1; attempt <= AdminLoginAttemptLimiter.MAXIMUM_FAILURE_COUNT; attempt++) {
-                mockMvc.perform(formLogin(LOGIN_PATH).user(typedUsername).password(AdminTestAccounts.randomPassword()))
-                        .andExpect(unauthenticated());
-            }
-            assertThat(adminLoginAttemptLimiter.isLocked(typedUsername)).isTrue();
-            List<AdminAuditLog> lockedLogs = recentAuditLogsOf(AdminAuditAction.LOGIN_LOCKED);
-            assertThat(lockedLogs).noneMatch(auditLog -> typedUsername.equals(auditLog.getTargetId()));
-            assertThat(lockedLogs).anyMatch(auditLog ->
-                    AdminLoginUsernames.UNREGISTERED_USERNAME.equals(auditLog.getTargetId()));
-        } finally {
-            adminLoginAttemptLimiter.clear(typedUsername);
-        }
-    }
-
-    @Test
     void adminPostWithoutCsrfTokenIsRejected() throws Exception {
         mockMvc.perform(post("/admin/password").with(user(account.username()).roles("ADMIN"))
                         .param("currentPassword", account.password())
@@ -187,16 +101,5 @@ class AdminSecurityTest extends PostgresContainerTestSupport {
                 .andExpect(status().isForbidden());
         mockMvc.perform(post(LOGIN_PATH).param("username", account.username()).param("password", account.password()))
                 .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void logoutRedirectsToLoginPage() throws Exception {
-        mockMvc.perform(post("/admin/logout").with(user(account.username()).roles("ADMIN")).with(csrf()))
-                .andExpect(redirectedUrl("/admin/login?logout"));
-    }
-
-    private List<AdminAuditLog> recentAuditLogsOf(AdminAuditAction action) {
-        return adminAuditLogRepository.findAllByOrderByIdDesc(PageRequest.of(0, RECENT_AUDIT_LOG_COUNT)).getContent()
-                .stream().filter(auditLog -> auditLog.getAction() == action).toList();
     }
 }

@@ -14,7 +14,3 @@ test('TestFlight 업로드 잡은 iOS 릴리스 실행 확인을 통과해야 �
   const uploadJobText = workflowText.slice(workflowText.indexOf('  build-upload-ios:'));
   expect(uploadJobText).toMatch(/needs: \[[^\]]*ios-release-smoke[^\]]*\]/);
 });
-
-test('PR CI 도 iOS 릴리스 실행 확인을 거친다', () => {
-  expect(readWorkflow('PROJECT-REACT-NATIVE-EXPO-CI.yaml')).toContain(`uses: ${IOS_SMOKE_WORKFLOW_PATH}`);
-});

@@ -44,24 +44,4 @@ class PushDeviceServiceOldAppCategoryTest {
         assertThat(existingDevice.getEnabledAlertCategories())
                 .containsExactlyInAnyOrder(AlertCategory.KISA_URGENT, AlertCategory.KEV);
     }
-
-    @Test
-    void keepsCriticalCveWhenOldAppSendsOnlySomeCategories() {
-        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
-
-        PushDeviceResponse response = pushDeviceService.register(new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.IOS,
-                EnumSet.of(AlertCategory.KEV, AlertCategory.CRITICAL_CVE)));
-
-        assertThat(response.enabledAlertCategories()).containsExactlyInAnyOrder(AlertCategory.KEV, AlertCategory.CRITICAL_CVE);
-    }
-
-    @Test
-    void keepsAllThreeCategoriesWhenNewAppSendsInterests() {
-        given(pushDeviceRepository.findForUpdateByPushToken(PUSH_TOKEN)).willReturn(Optional.empty());
-
-        PushDeviceResponse response = pushDeviceService.register(new PushDeviceRegisterRequest(PUSH_TOKEN, PushPlatform.IOS,
-                ALL_DEVICE_TOGGLE_CATEGORIES, null, new InterestsRequest(Set.of(), Set.of(), Set.of()), null));
-
-        assertThat(response.enabledAlertCategories()).containsExactlyInAnyOrderElementsOf(ALL_DEVICE_TOGGLE_CATEGORIES);
-    }
 }

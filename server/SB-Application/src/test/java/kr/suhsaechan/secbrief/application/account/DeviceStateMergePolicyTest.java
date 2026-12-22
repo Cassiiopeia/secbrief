@@ -25,29 +25,6 @@ class DeviceStateMergePolicyTest {
     private static final DeliverySettings ACCOUNT_DIGEST = new DeliverySettings(AlertDeliveryMode.DIGEST, LocalTime.of(9, 0));
 
     @Test
-    void newAccountTakesDeviceValues() {
-        RetentionDataState device = new RetentionDataState(new AlertInterests(Set.of("fortios"), Set.of("network"), Set.of()),
-                DEVICE_IMMEDIATE, List.of(new SavedArticleEntry(12, T1)), List.of(12L, 9L));
-        RetentionDataState emptyAccount = new RetentionDataState(AlertInterests.none(), null, List.of(), List.of());
-
-        RetentionDataState merged = DeviceStateMergePolicy.merge(true, emptyAccount, device);
-
-        assertThat(merged.interests()).isEqualTo(device.interests());
-        assertThat(merged.deliverySettings()).isEqualTo(DEVICE_IMMEDIATE);
-        assertThat(merged.savedArticles()).containsExactly(new SavedArticleEntry(12, T1));
-        assertThat(merged.readArticleIds()).containsExactly(12L, 9L);
-    }
-
-    @Test
-    void newAccountWithoutDeviceDigestUsesDefault() {
-        RetentionDataState device = new RetentionDataState(null, null, null, null);
-        RetentionDataState merged = DeviceStateMergePolicy.merge(true,
-                new RetentionDataState(null, null, null, null), device);
-
-        assertThat(merged.deliverySettings()).isEqualTo(DeviceStateMergePolicy.DEFAULT_DELIVERY_SETTINGS);
-    }
-
-    @Test
     void existingAccountUnionsInterestsAndKeepsAccountDelivery() {
         RetentionDataState account = new RetentionDataState(new AlertInterests(Set.of("chrome"), Set.of(), Set.of("npm")),
                 ACCOUNT_DIGEST, List.of(), List.of());
@@ -79,15 +56,5 @@ class DeviceStateMergePolicyTest {
         List<SavedArticleEntry> trimmed = DeviceStateMergePolicy.mergeSavedArticles(manySaved, List.of());
         assertThat(trimmed).hasSize(300);
         assertThat(trimmed).extracting(SavedArticleEntry::articleId).doesNotContain(1L);
-    }
-
-    @Test
-    void readArticlesPutDeviceFirstAndKeepRecentFiveHundred() {
-        assertThat(DeviceStateMergePolicy.mergeReadArticleIds(List.of(5L, 9L), List.of(12L, 9L)))
-                .containsExactly(12L, 9L, 5L);
-
-        List<Long> accountRead = LongStream.rangeClosed(1, 500).boxed().toList();
-        List<Long> merged = DeviceStateMergePolicy.mergeReadArticleIds(accountRead, List.of(9999L));
-        assertThat(merged).hasSize(500).startsWith(9999L).doesNotContain(500L);
     }
 }

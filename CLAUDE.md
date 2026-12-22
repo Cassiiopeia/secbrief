@@ -80,6 +80,8 @@ deploy   ← 배포 브랜치 (푸시되면 Play 스토어·TestFlight 업로드
 
 ## 아키텍처 규칙 테스트
 
+**테스트는 50개 미만, 다섯 종류만**: 돈(결제·환불·크레딧) · 이용자 데이터 삭제·이전 · 로그인·권한·개인정보 노출 · 큰 장애 재발 방지 · 구조 규칙 검사. 문구·색·배치·단순 매핑·목으로만 도는 시험은 붙이지 않는다.
+
 - 앱: `mobile/tests/architecture/architecture-rules.test.ts` (`npx jest`).
 - 서버: `docs/architecture/rules/<id>.rule` 을 `SB-Common` 의 `architecture.ArchitectureRulesTest` 가 검사한다 (`./gradlew :SB-Common:test`).
 - `<id>.allow` 는 규칙을 만들 때 있던 위반 목록이다. 줄을 빼기만 하고 더하지 않는다. 새 위반은 코드를 고친다.
