@@ -30,7 +30,7 @@ public interface HealthMonitor {
         return true;
     }
 
-    /** 회복 알림도 보내는지: 한 번 일어난 사건을 알리는 감시는 false (#296) */
+    /** 회복을 모든 채널로 알리는지: 한 번 일어난 사건을 알리는 감시는 false (#296), 그래도 관제소에는 보냄 */
     default boolean isRecoveryAlertTarget() {
         return true;
     }

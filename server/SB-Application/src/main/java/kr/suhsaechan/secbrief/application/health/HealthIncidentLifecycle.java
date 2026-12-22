@@ -82,13 +82,7 @@ public class HealthIncidentLifecycle {
         activeIncidentByTarget.values().stream()
                 .filter(incident -> !abnormalResultByTarget.containsKey(incident.getTargetKey()))
                 .filter(incident -> !now.isBefore(incident.getLastSeenAt().plus(RECOVERY_HOLD)))
-                .forEach(incident -> {
-                    resolveIncident(incident, now);
-                    // 회복 알림이 없는 감시 > 회복 알림 대기에서 제외
-                    if (!monitor.isRecoveryAlertTarget()) {
-                        incident.markRecoveryNotified(now);
-                    }
-                });
+                .forEach(incident -> resolveIncident(incident, now));
     }
 
     /** 검토 큐 대상 키: 감지 기록 1건 = 대상 1개 (회복 뒤 다시 생기면 새 대상, 120자 이내) */
