@@ -89,7 +89,7 @@ public class ControlTowerOperatorAlertChannel implements OperatorAlertChannel {
     }
 
     String toEventJson(OperatorAlertMessage message) {
-        Map<String, String> event = new LinkedHashMap<>();
+        Map<String, Object> event = new LinkedHashMap<>();
         event.put("project", properties.project());
         event.put("kind", EVENT_KIND);
         event.put("severity", message.level().name().toLowerCase());
@@ -99,6 +99,9 @@ public class ControlTowerOperatorAlertChannel implements OperatorAlertChannel {
             event.put("url", properties.adminBaseUrl() + message.openPath());
         }
         event.put("dedupe_key", toDedupeKey(message));
+        if (message.openCount() != null) {
+            event.put("open_count", message.openCount());
+        }
         try {
             return objectMapper.writeValueAsString(event);
         } catch (JsonProcessingException exception) {

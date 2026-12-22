@@ -73,6 +73,10 @@ public class OperatorAlertNotifier {
         dueIncidents.sort(Comparator.comparing((HealthIncident incident) -> incident.getSeverity() != HealthSeverity.CRITICAL)
                 .thenComparing(HealthIncident::getFirstSeenAt));
         OperatorAlertMessage message = composeMessage(dueIncidents, recoveredIncidents);
+        // 회복이 담기면 남은 이상 건수 첨부 (관제소는 0건일 때만 해결 처리)
+        if (!recoveredIncidents.isEmpty()) {
+            message = message.withOpenCount(operatorAlertDispatchRecorder.countOpenIncidents());
+        }
         OperatorAlertDeliveryResult deliveryResult = deliverToAllChannels(message);
         operatorAlertDispatchRecorder.recordDispatch(now, message, deliveryResult,
                 dueIncidents.stream().map(HealthIncident::getId).toList(),

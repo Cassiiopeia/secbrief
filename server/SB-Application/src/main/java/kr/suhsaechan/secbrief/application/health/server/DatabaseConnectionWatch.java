@@ -67,7 +67,7 @@ public class DatabaseConnectionWatch {
                 exception.getClass().getSimpleName());
         if (consecutiveFailureCount >= CONSECUTIVE_FAILURE_THRESHOLD && !isFailureAlerted && isOperatorAlertEnabled) {
             isFailureAlerted = send("DB 연결 실패", "DB 연결이 " + consecutiveFailureCount + "회 연속 실패했어요 (처음 실패 "
-                    + FAILED_AT_FORMAT.format(firstFailedAt) + ").", OperatorAlertLevel.CRITICAL);
+                    + FAILED_AT_FORMAT.format(firstFailedAt) + ").", OperatorAlertLevel.CRITICAL, null);
         }
     }
 
@@ -76,7 +76,7 @@ public class DatabaseConnectionWatch {
         consecutiveFailureCount = 0;
         refreshOperatorAlertEnabled();
         if (isFailureAlerted && send("DB 연결 회복", "DB 연결이 회복됐어요 (처음 실패 " + FAILED_AT_FORMAT.format(firstFailedAt) + ").",
-                OperatorAlertLevel.INFO)) {
+                OperatorAlertLevel.INFO, 0)) {
             isFailureAlerted = false;
         }
     }
@@ -89,9 +89,11 @@ public class DatabaseConnectionWatch {
         }
     }
 
-    private boolean send(String title, String body, OperatorAlertLevel level) {
+    // openCount: 회복 알림에만 (DB 감시는 대상이 하나라 0), 실패 알림은 null
+    private boolean send(String title, String body, OperatorAlertLevel level, Integer openCount) {
         boolean isDelivered = controlTowerOperatorAlertChannel.deliver(
-                new OperatorAlertMessage(title, body, OperatorAlertNotifier.OPEN_PATH, 1, level)).successCount() > 0;
+                new OperatorAlertMessage(title, body, OperatorAlertNotifier.OPEN_PATH, 1, level, openCount))
+                .successCount() > 0;
         log.info("[database watch] alert : level={}, isDelivered={}", level, isDelivered);
         return isDelivered;
     }
