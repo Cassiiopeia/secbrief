@@ -8,7 +8,7 @@ import { createRequestId } from '@/core/diagnostics/request-id';
 import { toAppFailure } from '@/core/error/app-failure';
 import type { FeedbackDiagnostics, FeedbackImageAttachment, FeedbackReportPayload, PendingFeedback } from '@/data/models/feedback';
 import { collectFeedbackDiagnostics, toFeedbackPlatform, toOsVersion } from '@/data/sources/device-diagnostics-source';
-import { readOrCreateInstallationId, readPendingFeedbacks, savePendingFeedbacks } from '@/data/sources/feedback-outbox-storage';
+import { readOrCreateInstallationId, readPendingFeedbacks, updatePendingFeedbacks } from '@/data/sources/feedback-outbox-storage';
 import { submitFeedback } from '@/data/sources/feedback-source';
 
 import { isRetryableFeedbackFailure, toFailedAttempt, toImagesForAttempt, toLivePendingFeedbacks, toOutboxWithAdded } from './feedback-outbox-rules';
@@ -54,7 +54,7 @@ export async function sendOrQueueFeedback(draft: FeedbackDraft): Promise<Feedbac
     const failure = toAppFailure(error);
     if (!isRetryableFeedbackFailure(failure.errorCode)) throw failure;
     const pendingFeedback: PendingFeedback = { localId: createRequestId(), report, images: draft.images, attemptCount: 1, queuedAt: new Date().toISOString() };
-    await savePendingFeedbacks(toOutboxWithAdded(await readPendingFeedbacks(), pendingFeedback));
+    await updatePendingFeedbacks((latest) => toOutboxWithAdded(latest, pendingFeedback));
     recordLog('warn', `[feedback] queued : ${failure.errorCode}`);
     return { kind: 'queued' };
   }
@@ -64,7 +64,7 @@ export async function sendOrQueueFeedback(draft: FeedbackDraft): Promise<Feedbac
 let isFlushing = false;
 
 /**
- * 보관함 다시 보내기 (앱 시작·앱 복귀): 오래된·많이 실패한 항목 버림 > 차례로 보냄 > 남은 항목 저장
+ * 보관함 다시 보내기 (앱 시작·앱 복귀): 오래된·많이 실패한 항목 버림 > 차례로 보냄 > 끝난 항목만 지움
  * @return 이번에 보낸 수
  */
 export async function flushPendingFeedbacks(now: Date = new Date()): Promise<number> {
@@ -72,20 +72,30 @@ export async function flushPendingFeedbacks(now: Date = new Date()): Promise<num
   isFlushing = true;
   try {
     const livePendingFeedbacks = toLivePendingFeedbacks(await readPendingFeedbacks(), now);
-    const remainingFeedbacks: PendingFeedback[] = [];
+    // 처리 결과: localId > 남길 항목 (보냈거나 버리면 undefined)
+    const attemptedByLocalId = new Map<string, PendingFeedback | undefined>();
     let sentCount = 0;
     for (const pendingFeedback of livePendingFeedbacks) {
       try {
         await submitFeedback(pendingFeedback.report, toImagesForAttempt(pendingFeedback));
         sentCount++;
+        attemptedByLocalId.set(pendingFeedback.localId, undefined);
       } catch (error) {
         const failure = toAppFailure(error);
         // 다시 보내도 같은 거부(입력 오류)는 버림
-        if (isRetryableFeedbackFailure(failure.errorCode)) remainingFeedbacks.push(toFailedAttempt(pendingFeedback));
-        else recordLog('warn', `[feedback] dropped pending : ${failure.errorCode}`);
+        const isRetryable = isRetryableFeedbackFailure(failure.errorCode);
+        if (!isRetryable) recordLog('warn', `[feedback] dropped pending : ${failure.errorCode}`);
+        attemptedByLocalId.set(pendingFeedback.localId, isRetryable ? toFailedAttempt(pendingFeedback) : undefined);
       }
     }
-    await savePendingFeedbacks(remainingFeedbacks);
+    // 보내는 동안 새로 보관한 항목은 그대로 둠
+    await updatePendingFeedbacks((latest) =>
+      toLivePendingFeedbacks(latest, now).flatMap((pendingFeedback) => {
+        if (!attemptedByLocalId.has(pendingFeedback.localId)) return [pendingFeedback];
+        const attempted = attemptedByLocalId.get(pendingFeedback.localId);
+        return attempted === undefined ? [] : [attempted];
+      }),
+    );
     return sentCount;
   } finally {
     isFlushing = false; // (성공·실패 공통)
