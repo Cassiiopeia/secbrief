@@ -157,10 +157,17 @@ export function toSavedArticleEntries(value: unknown): SavedArticleEntry[] {
   });
 }
 
-/** 기사 id 목록 > 글자 id (숫자만) */
+// 읽음 순서 2가지: 서버는 최근이 앞, 기기는 최근이 뒤 (뒤집기는 아래 2개 함수에서만)
+
+/** 서버 읽음 id 목록 > 기기 순서 글자 id (숫자만) */
 function toArticleIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((articleId): articleId is number => typeof articleId === 'number').map(String);
+  return value.filter((articleId): articleId is number => typeof articleId === 'number').map(String).reverse();
+}
+
+/** 기기 읽음 id 목록 > 서버 순서 숫자 id */
+export function toServerReadArticleIds(deviceReadArticleIds: string[]): number[] {
+  return deviceReadArticleIds.map(Number).filter(Number.isFinite).reverse();
 }
 
 function toAccountProvider(value: unknown): AccountProvider | undefined {

@@ -1,7 +1,7 @@
 /**
  * 계정 서버 연동 (#127 §6.3, 모두 로그인 토큰 필요): 로그인, 기기 값 옮기기 답, 로그아웃, 상태, 읽음·관심 기술·받는 방식 보내기, 삭제
  */
-import { toAccountSignInResult, toAccountState } from '../mappers/account-mapper';
+import { toAccountSignInResult, toAccountState, toServerReadArticleIds } from '../mappers/account-mapper';
 import type { AccountSignInResult, AccountState, AccountSyncedState, AppPlatform } from '../models/account';
 import type { AlertDigestSettings, AlertInterests } from '../models/alert-interest';
 import { INVALID_RESPONSE_ERROR_CODE, AppFailure } from '@/core/error/app-failure';
@@ -28,7 +28,7 @@ export async function answerDeviceStateMerge(deviceState: AccountSyncedState | u
       : {
           ...deviceState,
           savedArticles: deviceState.savedArticles.map(({ articleId, savedAt }) => ({ articleId: Number(articleId), savedAt })),
-          readArticleIds: deviceState.readArticleIds.map(Number).filter(Number.isFinite),
+          readArticleIds: toServerReadArticleIds(deviceState.readArticleIds),
         };
   return toAccountState(await postApiData<unknown>('/api/v1/me/device-state-merge', requestBody));
 }
@@ -45,7 +45,7 @@ export async function fetchAccountState(): Promise<AccountState> {
 
 /** 읽은 기사 더하기: POST /api/v1/me/read-articles (50개까지, 추가만) */
 export async function postAccountReadArticles(articleIds: string[]): Promise<void> {
-  await sendApiRequestWithoutResponse('POST', '/api/v1/me/read-articles', { articleIds: articleIds.map(Number) });
+  await sendApiRequestWithoutResponse('POST', '/api/v1/me/read-articles', { articleIds: toServerReadArticleIds(articleIds) });
 }
 
 /** 계정 관심 기술 바꾸기: PUT /api/v1/me/interests */
