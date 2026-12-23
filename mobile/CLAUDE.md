@@ -52,6 +52,7 @@ mobile/
 - 버전·수치는 서버가 준 값만 보여 준다 (앱에서 만들지 않음). AI 가 쓴 부분에는 AI 표시를 붙인다.
 - 알림(`expo-notifications`)은 `data/sources/device-notification-client.ts` 한 곳에서만 부른다.
 - 앱 실행 시 공지 모달 (#130, `features/notice-modal`): 화면 스택 준비 뒤 잠시 > `GET /api/v1/notices/modal?platform=` > "일주일간 보지 않기"(`secbrief.noticeModalSnoozes`, 번호+판 키, 7일) 하지 않은 첫 건 1개. 한 실행에 1번, 조회·저장 실패는 조용히 넘겨 시작을 막지 않는다. 보임·닫기·보지 않기·버튼 누름은 `modal-events` 로 횟수만 보낸다. 모르는 앱 경로 버튼은 숨긴다 (`notice-call-to-action-target.ts`, 서버 `NoticeAppRoutePolicy` 와 같음). 대화상자는 `SbDialog`, 이미지는 `SbContentImage` (못 불러오면 글만).
+- 앱 열림 집계 (#354, `features/app-open`): 시작·앞으로 올 때 서울 날짜마다 1번 `POST /api/v1/app-opens` (첫 실행 날짜·플랫폼만, 식별값 없음). 실패는 조용히 넘기고 다음 실행·복귀 때 다시. 개발 빌드·시뮬레이터는 https 서버로 보내지 않아, 확인할 때는 `EXPO_PUBLIC_API_BASE_URL` 을 로컬 http 서버로 둔다.
 - 기기 저장(`AsyncStorage`)은 `data/sources/device-json-storage.ts` 한 곳에서만 부른다. 저장 키는 `DEVICE_STORAGE_KEYS` 에 모은다.
 - 공유는 시큐브리프 링크 `https://api.secbrief.suhsaechan.kr/a/{id}` 를 보낸다 (`core/config/share-link-config.ts`, 원문 링크는 넣지 않음, #94). 원문 링크는 상세의 링크 복사 버튼(`expo-clipboard`, 토스트 확인)으로만.
   앱이 있으면 유니버설 링크(`ios.associatedDomains`)·앱 링크(`android.intentFilters`, autoVerify)로 앱이 바로 열리고, `app/+native-intent.tsx` 가 `/a/{id}` 를 기사 상세로 바꾼다 (`incoming-link-route.ts`). 앱이 없으면 서버 미리보기 페이지가 열린다.
