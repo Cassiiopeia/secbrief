@@ -23,6 +23,14 @@ export async function readPendingFeedbacks(): Promise<PendingFeedback[]> {
   return readStoredJson(DEVICE_STORAGE_KEYS.feedbackOutbox, toPendingFeedbacks, []);
 }
 
-export async function savePendingFeedbacks(pendingFeedbacks: PendingFeedback[]): Promise<void> {
-  await saveStoredJson(DEVICE_STORAGE_KEYS.feedbackOutbox, pendingFeedbacks);
+// 보관함 바꾸기는 한 번에 하나씩 (읽기와 쓰기 사이에 다른 쓰기가 끼면 항목이 사라짐)
+let outboxWriteQueue: Promise<void> = Promise.resolve();
+
+/** 지금 보관함을 읽어 > 바꾼 목록 저장 */
+export function updatePendingFeedbacks(toNextPendingFeedbacks: (latest: PendingFeedback[]) => PendingFeedback[]): Promise<void> {
+  const write = outboxWriteQueue.then(async () => {
+    await saveStoredJson(DEVICE_STORAGE_KEYS.feedbackOutbox, toNextPendingFeedbacks(await readPendingFeedbacks()));
+  });
+  outboxWriteQueue = write.catch(() => undefined); // (실패해도 다음 쓰기는 진행)
+  return write;
 }
