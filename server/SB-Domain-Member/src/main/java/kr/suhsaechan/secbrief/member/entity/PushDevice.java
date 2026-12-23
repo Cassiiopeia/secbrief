@@ -22,7 +22,10 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import kr.suhsaechan.secbrief.common.entity.BaseEntity;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.AlertDeliveryMode;
@@ -139,25 +142,20 @@ public class PushDevice extends BaseEntity {
     }
 
     /**
-     * 아침 요약을 보낼 때인지: 기기 시각이 요약 시각 이후 + 오늘 아직 안 보냄 + 방해 금지 시간 아님
+     * 지금 보낼 아침 요약 회차 (요약 시각은 따로 받음: 계정이 연결된 기기는 계정의 요약 시각, #127): 아직 안 보낸 날짜만
      */
-    public boolean isDigestDueAt(Instant now) {
-        return isDigestDueAt(now, digestTime);
+    public Optional<ScheduledDelivery> findDueDigest(Instant now, LocalTime effectiveDigestTime) {
+        LocalDate deviceDate = now.atZone(ZoneId.of(quietHours.getTimeZone())).toLocalDate();
+        // 어제 회차 포함 (방해 금지가 자정을 넘겨 끝나는 경우)
+        List<LocalDate> candidateDates = Stream.of(deviceDate.minusDays(1), deviceDate)
+                .filter(date -> lastDigestDate == null || date.isAfter(lastDigestDate))
+                .toList();
+        return ScheduledDelivery.findDue(candidateDates, effectiveDigestTime, quietHours, now);
     }
 
-    /**
-     * 아침 요약을 보낼 때인지 (요약 시각을 따로 줌: 계정이 연결된 기기는 계정의 요약 시각, #127)
-     */
-    public boolean isDigestDueAt(Instant now, LocalTime effectiveDigestTime) {
-        ZonedDateTime deviceNow = now.atZone(ZoneId.of(quietHours.getTimeZone()));
-        return !deviceNow.toLocalTime().isBefore(effectiveDigestTime)
-                && !deviceNow.toLocalDate().equals(lastDigestDate)
-                && !quietHours.isActiveAt(now);
-    }
-
-    /** 아침 요약 보냄 표시 (기기 날짜) */
-    public void markDigestSent(Instant now) {
-        this.lastDigestDate = now.atZone(ZoneId.of(quietHours.getTimeZone())).toLocalDate();
+    /** 아침 요약 보냄 표시 (보낸 회차 날짜) */
+    public void markDigestSent(LocalDate deliveryDate) {
+        this.lastDigestDate = deliveryDate;
     }
 
     /** 받을 알림이 하나도 없는지 (켠 종류·관심 기술·논문 묶음 모두 없음: 행을 지움) */
@@ -173,14 +171,14 @@ public class PushDevice extends BaseEntity {
         this.paperTopicCodes.addAll(topicCodes);
     }
 
-    /** 논문 묶음을 보낼 때인지: 주기 판정 + 방해 금지 시간 아님 */
-    public boolean isPaperDigestDueAt(Instant now) {
-        return paperDigestSettings.isDueAt(now, ZoneId.of(quietHours.getTimeZone())) && !quietHours.isActiveAt(now);
+    /** 지금 보낼 논문 묶음 회차 */
+    public Optional<ScheduledDelivery> findDuePaperDigest(Instant now) {
+        return paperDigestSettings.findDue(now, quietHours);
     }
 
-    /** 논문 묶음 보냄 표시 (기기 날짜 기준 이번 주) */
-    public void markPaperDigestSent(Instant now) {
-        paperDigestSettings.markSent(now, ZoneId.of(quietHours.getTimeZone()));
+    /** 논문 묶음 보냄 표시 (보낸 회차 날짜가 속한 주) */
+    public void markPaperDigestSent(LocalDate deliveryDate) {
+        paperDigestSettings.markSent(deliveryDate);
     }
 
     /** 플랫폼만 교체 (켠 종류·관심 기술은 그대로, #128) */

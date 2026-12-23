@@ -51,7 +51,7 @@ public class MorningDigestRecorder {
     }
 
     /**
-     * 결과 반영: 티켓 저장·무효 기기 삭제 > 기록별 기기 수 > 접수된 기기는 대기분 삭제·오늘 보냄·발송 시각, 실패한 기기는 기록 삭제
+     * 결과 반영: 티켓 저장·무효 기기 삭제 > 기록별 기기 수 > 접수된 기기는 대기분 삭제·회차 보냄·발송 시각, 실패한 기기는 기록 삭제
      */
     @Transactional
     public void recordOutcomes(List<PushSendOutcome> outcomes, Map<String, DigestDelivery> deliveryByPushToken,
@@ -70,7 +70,7 @@ public class MorningDigestRecorder {
             }
             if (outcome.status() == PushSendStatus.ACCEPTED) {
                 digestItemRepository.deleteSent(delivery.pushDeviceId(), delivery.articleIds());
-                pushDeviceRepository.findById(delivery.pushDeviceId()).ifPresent(pushDevice -> pushDevice.markDigestSent(sentAt));
+                pushDeviceRepository.findById(delivery.pushDeviceId()).ifPresent(pushDevice -> pushDevice.markDigestSent(delivery.deliveryDate()));
                 pushDeliveryRecorder.markPushed(List.of(delivery.notificationId()), sentAt);
             } else if (outcome.status() == PushSendStatus.FAILED) {
                 notificationRepository.deleteById(delivery.notificationId());

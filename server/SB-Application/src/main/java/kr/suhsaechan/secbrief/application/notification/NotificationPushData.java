@@ -60,10 +60,16 @@ public final class NotificationPushData {
 
     /**
      * 방해 금지 시간 모음 알림 > data (공지만 모였으면 오늘 탭, 그 밖은 취약점 탭)
+     * notificationId: 기기 전용 알림이 섞였을 때 열 상세 (#374, 이전 앱도 알림 상세로 엶)
      */
-    public static Map<String, String> forQuietHoursDigest(boolean hasAlert) {
-        return Map.of(NOTIFICATION_KIND_KEY, QUIET_HOURS_DIGEST_KIND,
-                TARGET_TAB_KEY, hasAlert ? TARGET_TAB_VULNERABILITY : TARGET_TAB_TODAY);
+    public static Map<String, String> forQuietHoursDigest(boolean hasAlert, Long notificationId) {
+        Map<String, String> pushData = new HashMap<>();
+        pushData.put(NOTIFICATION_KIND_KEY, QUIET_HOURS_DIGEST_KIND);
+        pushData.put(TARGET_TAB_KEY, hasAlert ? TARGET_TAB_VULNERABILITY : TARGET_TAB_TODAY);
+        if (notificationId != null) {
+            pushData.put(NOTIFICATION_ID_KEY, String.valueOf(notificationId));
+        }
+        return Map.copyOf(pushData);
     }
 
     /**
