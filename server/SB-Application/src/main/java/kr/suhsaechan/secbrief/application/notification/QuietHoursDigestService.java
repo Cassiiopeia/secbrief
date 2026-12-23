@@ -8,8 +8,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import kr.suhsaechan.secbrief.application.notification.QuietHoursDetailRecorder.DetailNotification;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.member.entity.HeldPush;
@@ -40,6 +42,7 @@ public class QuietHoursDigestService {
     private final ArticleRepository articleRepository;
     private final PushSender pushSender;
     private final PushDeliveryRecorder pushDeliveryRecorder;
+    private final QuietHoursDetailRecorder quietHoursDetailRecorder;
     private final Clock clock;
 
     /**
@@ -59,13 +62,25 @@ public class QuietHoursDigestService {
         List<PushMessage> pushMessages = new ArrayList<>();
         Map<String, Long> deviceIdByPushToken = new HashMap<>();
         Map<String, List<HeldPush>> heldPushesByPushToken = new HashMap<>();
+        // 이번에 새로 만든 모음 상세 (토큰 > 기록 번호)
+        Map<String, Long> createdDetailIdByPushToken = new HashMap<>();
         heldPushesByDevice.forEach((pushDevice, heldPushes) -> {
-            pushMessages.add(QuietHoursDigestPolicy.toPushMessage(pushDevice.getPushToken(), heldPushes, alertLevelArticleIds));
+            Optional<DetailNotification> detail = heldPushes.size() == 1
+                    ? Optional.empty()
+                    : quietHoursDetailRecorder.prepare(pushDevice.getId(), heldPushes, now);
+            detail.filter(DetailNotification::isCreated).ifPresent(created ->
+                    createdDetailIdByPushToken.put(pushDevice.getPushToken(), created.notificationId()));
+            pushMessages.add(QuietHoursDigestPolicy.toPushMessage(pushDevice.getPushToken(), heldPushes, alertLevelArticleIds,
+                    detail.map(DetailNotification::notificationId).orElse(null)));
             deviceIdByPushToken.put(pushDevice.getPushToken(), pushDevice.getId());
             heldPushesByPushToken.put(pushDevice.getPushToken(), heldPushes);
         });
 
         List<PushSendOutcome> outcomes = pushSender.send(pushMessages);
+        outcomes.stream()
+                .filter(outcome -> outcome.status() == PushSendStatus.ACCEPTED)
+                .forEach(outcome -> createdDetailIdByPushToken.remove(outcome.pushToken()));
+        quietHoursDetailRecorder.discard(List.copyOf(createdDetailIdByPushToken.values()));
         List<HeldPush> sentHeldPushes = outcomes.stream()
                 .filter(outcome -> outcome.status() == PushSendStatus.ACCEPTED)
                 .flatMap(outcome -> heldPushesByPushToken.get(outcome.pushToken()).stream())
