@@ -1,6 +1,7 @@
 package kr.suhsaechan.secbrief.application.paper;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,8 +36,9 @@ public class PaperDigestRecorder {
 
     /** 담을 논문이 없는 기기: 알림 없이 이번 주 보냄 표시 (틱마다 다시 고르지 않게) */
     @Transactional
-    public void markSentWithoutPapers(List<Long> pushDeviceIds, Instant now) {
-        pushDeviceRepository.findAllById(pushDeviceIds).forEach(pushDevice -> pushDevice.markPaperDigestSent(now));
+    public void markSentWithoutPapers(Map<Long, LocalDate> deliveryDateByDeviceId) {
+        pushDeviceRepository.findAllById(deliveryDateByDeviceId.keySet())
+                .forEach(pushDevice -> pushDevice.markPaperDigestSent(deliveryDateByDeviceId.get(pushDevice.getId())));
     }
 
     @Transactional
@@ -55,7 +57,7 @@ public class PaperDigestRecorder {
                 continue;
             }
             if (outcome.status() == PushSendStatus.ACCEPTED) {
-                pushDeviceRepository.findById(delivery.pushDeviceId()).ifPresent(pushDevice -> pushDevice.markPaperDigestSent(sentAt));
+                pushDeviceRepository.findById(delivery.pushDeviceId()).ifPresent(pushDevice -> pushDevice.markPaperDigestSent(delivery.deliveryDate()));
                 pushDeliveryRecorder.markPushed(List.of(delivery.notificationId()), sentAt);
             } else if (outcome.status() == PushSendStatus.FAILED) {
                 notificationRepository.deleteById(delivery.notificationId());
@@ -63,7 +65,7 @@ public class PaperDigestRecorder {
         }
     }
 
-    /** 기기 1대에 보낸 논문 묶음: 기기, 기록 번호 */
-    public record PaperDigestDelivery(long pushDeviceId, long notificationId) {
+    /** 기기 1대에 보낸 논문 묶음: 기기, 기록 번호, 회차 날짜 */
+    public record PaperDigestDelivery(long pushDeviceId, long notificationId, LocalDate deliveryDate) {
     }
 }

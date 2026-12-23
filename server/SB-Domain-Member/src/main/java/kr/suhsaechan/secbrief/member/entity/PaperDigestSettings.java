@@ -9,8 +9,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.time.temporal.TemporalAdjusters;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 import kr.suhsaechan.secbrief.member.constant.PaperDigestCadence;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -68,24 +70,22 @@ public class PaperDigestSettings {
         return changedSettings;
     }
 
-    /** 보낼 때인지 (주간): 켜짐 + 이번 주 아직 안 보냄 + 기기 시각이 이번 주 받을 요일·시각을 지남 */
-    public boolean isDueAt(Instant now, ZoneId deviceZone) {
+    /** 지금 보낼 주간 회차: 켜짐 + 그 주 아직 안 보냄 (지난주 회차 포함: 일요일 밤 회차는 월요일 아침에 보냄) */
+    public Optional<ScheduledDelivery> findDue(Instant now, QuietHours quietHours) {
         if (cadence != PaperDigestCadence.WEEKLY) {
-            return false;
+            return Optional.empty();
         }
-        ZonedDateTime deviceNow = now.atZone(deviceZone);
-        LocalDate weekStartDate = toWeekStartDate(deviceNow.toLocalDate());
-        if (weekStartDate.equals(lastSentWeekStartDate)) {
-            return false;
-        }
-        ZonedDateTime dueAt = weekStartDate.with(TemporalAdjusters.nextOrSame(getDayOfWeek())).atTime(deliveryTime)
-                .atZone(deviceZone);
-        return !deviceNow.isBefore(dueAt);
+        LocalDate thisWeekStartDate = toWeekStartDate(now.atZone(ZoneId.of(quietHours.getTimeZone())).toLocalDate());
+        List<LocalDate> candidateDates = Stream.of(thisWeekStartDate.minusWeeks(1), thisWeekStartDate)
+                .filter(weekStartDate -> lastSentWeekStartDate == null || weekStartDate.isAfter(lastSentWeekStartDate))
+                .map(weekStartDate -> weekStartDate.with(TemporalAdjusters.nextOrSame(getDayOfWeek())))
+                .toList();
+        return ScheduledDelivery.findDue(candidateDates, deliveryTime, quietHours, now);
     }
 
-    /** 보냄 표시 (기기 날짜 기준 이번 주 월요일) */
-    public void markSent(Instant now, ZoneId deviceZone) {
-        this.lastSentWeekStartDate = toWeekStartDate(now.atZone(deviceZone).toLocalDate());
+    /** 보냄 표시 (회차 날짜가 속한 주의 월요일) */
+    public void markSent(LocalDate deliveryDate) {
+        this.lastSentWeekStartDate = toWeekStartDate(deliveryDate);
     }
 
     private static LocalDate toWeekStartDate(LocalDate deviceDate) {
