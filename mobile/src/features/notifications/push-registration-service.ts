@@ -1,3 +1,4 @@
+import { recordLog } from '@/core/diagnostics/app-diagnostic-recorder';
 import { readIsDeviceStateDecisionPending } from '@/data/sources/account-device-storage';
 import {
   AppFailure,
@@ -5,6 +6,7 @@ import {
   PUSH_TOKEN_ERROR_CODE,
   PUSH_UNAVAILABLE_ERROR_CODE,
   QUIET_HOURS_WITHOUT_ALERT_ERROR_CODE,
+  toAppFailure,
 } from '@/core/error/app-failure';
 import type { SwitchableAlertCategory } from '@/data/models/alert-category';
 import {
@@ -31,6 +33,8 @@ import {
   requestPushPermission,
 } from '@/data/sources/device-notification-client';
 import { getDeviceTimeZone } from '@/data/sources/device-time-zone';
+import { readStoredPaperDigestSettings, saveStoredPaperDigestSettings } from '@/data/sources/paper-digest-storage';
+import { savePaperDigestSettings } from '@/data/sources/paper-source';
 import { savePushDevice, savePushDeviceInterest } from '@/data/sources/push-device-source';
 import { readStoredQuietHours, saveStoredQuietHours } from '@/data/sources/quiet-hours-storage';
 
@@ -57,13 +61,13 @@ export async function saveAlertCategories(enabledAlertCategories: SwitchableAler
 }
 
 /**
- * 방해 금지 시간 저장: 켠 알림 종류가 있을 때만 (서버 기기 행이 있어야 저장됨) > 서버 PUT > 기기 저장
+ * 방해 금지 시간 저장: 켠 알림(종류·관심 기술·논문 묶음)이 있을 때만 (서버 기기 행이 있어야 저장됨) > 서버 PUT > 기기 저장
  * 시간대는 지금 기기 시간대로 바꿔 보냄. 돌려주는 값은 서버가 저장한 값
  */
 export async function saveQuietHours(quietHours: QuietHours): Promise<QuietHours> {
   ensurePushAvailable();
   const enabledAlertCategories = await readEnabledAlertCategories();
-  if (enabledAlertCategories.length === 0 && !hasAnyAlertInterest(await readStoredAlertInterests())) {
+  if (enabledAlertCategories.length === 0 && !hasAnyAlertInterest(await readStoredAlertInterests()) && !(await isPaperDigestOn())) {
     throw new AppFailure(QUIET_HOURS_WITHOUT_ALERT_ERROR_CODE, '알림 종류를 하나 이상 켠 뒤에 정해 주세요.');
   }
   await ensurePushPermission();
@@ -129,7 +133,7 @@ export async function saveSingleAlertInterest(tag: InterestTag, isSubscribed: bo
 }
 
 /**
- * 앱 시작 동기화: 기기에 켠 종류나 관심 기술이 있을 때만 토큰을 다시 받아 서버에 등록 (토큰 교체 대응)
+ * 앱 시작 동기화: 기기에 켠 종류·관심 기술·논문 묶음이 있을 때만 토큰을 다시 받아 서버에 등록 (토큰 교체 대응)
  * 로그인의 옮기기 답을 기다리는 중이면 건너뜀 (서버가 돌려주는 계정 값이 기기 값을 덮지 않게, #239)
  * OS 권한이 꺼졌으면 기기 값을 모두 끔으로 맞추고 서버 기기도 지움. 돌려주는 값은 동기화 뒤의 켠 종류
  */
@@ -138,7 +142,8 @@ export async function syncPushRegistrationOnLaunch(): Promise<SwitchableAlertCat
   const storedAlertCategories = await readEnabledAlertCategories();
   if (await readIsDeviceStateDecisionPending()) return storedAlertCategories;
   const hasInterest = hasAnyAlertInterest(await readStoredAlertInterests());
-  if ((storedAlertCategories.length === 0 && !hasInterest) || getPushUnavailableReason() !== undefined) return storedAlertCategories;
+  const hasSubscription = storedAlertCategories.length > 0 || hasInterest || (await isPaperDigestOn());
+  if (!hasSubscription || getPushUnavailableReason() !== undefined) return storedAlertCategories;
   if (!(await isPushPermissionGranted())) {
     await saveEnabledAlertCategories([]);
     // 서버 기기 삭제는 되는 만큼만 (관심 기술이 남아 있으면 서버가 기기를 지우지 않음, 권한 없는 토큰은 서버가 무효 토큰으로 정리)
@@ -153,6 +158,22 @@ export async function syncPushRegistrationOnLaunch(): Promise<SwitchableAlertCat
 export async function findPushTokenWithoutAsking(): Promise<string | undefined> {
   if (getPushUnavailableReason() !== undefined || !(await isPushPermissionGranted())) return undefined;
   return fetchExpoPushToken().catch(() => undefined);
+}
+
+async function isPaperDigestOn(): Promise<boolean> {
+  return (await readStoredPaperDigestSettings()).cadence !== 'OFF';
+}
+
+// 켠 논문 묶음을 이 토큰에 다시 저장 (실패해도 기기 등록은 진행: 다음 앱 시작에 다시 시도)
+async function restorePaperDigest(pushToken: string): Promise<void> {
+  const settings = await readStoredPaperDigestSettings();
+  if (settings.cadence === 'OFF') return;
+  try {
+    const saved = await savePaperDigestSettings({ ...settings, pushToken, platform: getPushPlatform(), timeZone: getDeviceTimeZone() });
+    await saveStoredPaperDigestSettings(saved.settings);
+  } catch (error) {
+    recordLog('warn', `[push registration] paper digest restore failed : ${toAppFailure(error).errorCode}`);
+  }
 }
 
 function ensurePushAvailable(): void {
@@ -180,6 +201,8 @@ async function registerPushDevice(
   const pushToken = await fetchExpoPushToken().catch(() => {
     throw new AppFailure(PUSH_TOKEN_ERROR_CODE, '알림을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.');
   });
+  // 논문 묶음 먼저 (토큰이 바뀌었으면 서버는 논문 구독이 있어야 새 기기 행을 남김)
+  await restorePaperDigest(pushToken);
   const quietHours = { ...(requestedQuietHours ?? (await readStoredQuietHours())), timeZone: getDeviceTimeZone() };
   const interests = await readStoredAlertInterests();
   const digest = await readStoredAlertDigestSettings();

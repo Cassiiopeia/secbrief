@@ -186,7 +186,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 - 알림 후보는 AI 판단이 끝나 분류된 기사만 (#97). 수집 후 60분(`Article.AI_JUDGEMENT_HOLD_DURATION`)이 지나면 규칙만으로: 고위험은 널리 쓰는 제품일 때만 알린다.
 - `urgent_notified_at` 은 알림 처리 시각이다 (긴급 아님도 관심 판정을 거침, 알리지 않은 기사도 처리 표시). 실제로 보낸 기사는 알림함 기록(`notification_article`)으로 본다.
 - 공통 알림 기록은 지금처럼 알림함 목록에 보인다. 관심만 맞은 여러 건 알림·아침 요약은 기기 전용 기록(`notification.push_device_id`)이라 목록에 보이지 않고 푸시로만 연다.
-- 아침 요약: 대기분(`push_device_digest_item`, 48시간 보관)을 기기 시각이 요약 시각을 지난 첫 알림 틱에 1건 (방해 금지 시간이면 끝난 뒤, 하루 1번).
+- 아침 요약: 대기분(`push_device_digest_item`, 48시간 보관)을 요약 시각의 알림 틱에 1건, 하루 1번. 요약 시각이 방해 금지 안이면 끝날 때 (자정·주를 넘겨도 같은 회차). 놓친 회차는 `ScheduledDelivery.MAXIMUM_LATE_SEND_DELAY`(1시간) 안에서만 늦게 보내고, 회차 시각 뒤에 들어온 글은 다음 회차. 논문 묶음도 같은 규칙.
 
 ## 공유 링크 · 앱 링크 (#94, #126)
 

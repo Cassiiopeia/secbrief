@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.application.health.HealthMonitorRegistry;
 import kr.suhsaechan.secbrief.common.audit.AdminAuditAction;
@@ -57,10 +58,13 @@ public class OperatorAlertNotifier {
                 .filter(incident -> incident.isOperatorAlertTarget()
                         && healthMonitorRegistry.isOperatorAlertTarget(incident.getMonitorCode()))
                 .toList());
-        // 회복: 이상 알림을 보낸 기록 중 알림 대상 감시만
-        List<HealthIncident> recoveredIncidents = operatorAlertDispatchRecorder.findRecoveredIncidents().stream()
+        // 회복: 이상 알림을 보낸 기록 중 알림 대상 감시만 (모든 채널 / 조용히 기록 채널만)
+        Map<Boolean, List<HealthIncident>> recoveredByIsAnnounced = operatorAlertDispatchRecorder.findRecoveredIncidents().stream()
                 .filter(incident -> healthMonitorRegistry.isOperatorAlertTarget(incident.getMonitorCode()))
-                .toList();
+                .collect(Collectors.partitioningBy(
+                        incident -> healthMonitorRegistry.isRecoveryAlertTarget(incident.getMonitorCode())));
+        sendQuietRecoveries(now, recoveredByIsAnnounced.get(false));
+        List<HealthIncident> recoveredIncidents = recoveredByIsAnnounced.get(true);
         if (dueIncidents.isEmpty() && recoveredIncidents.isEmpty()) {
             return;
         }
@@ -73,12 +77,33 @@ public class OperatorAlertNotifier {
         dueIncidents.sort(Comparator.comparing((HealthIncident incident) -> incident.getSeverity() != HealthSeverity.CRITICAL)
                 .thenComparing(HealthIncident::getFirstSeenAt));
         OperatorAlertMessage message = composeMessage(dueIncidents, recoveredIncidents);
+        // 회복이 담기면 남은 이상 건수 첨부 (관제소는 0건일 때만 해결 처리)
+        if (!recoveredIncidents.isEmpty()) {
+            message = message.withOpenCount(operatorAlertDispatchRecorder.countOpenIncidents());
+        }
         OperatorAlertDeliveryResult deliveryResult = deliverToAllChannels(message);
         operatorAlertDispatchRecorder.recordDispatch(now, message, deliveryResult,
                 dueIncidents.stream().map(HealthIncident::getId).toList(),
                 recoveredIncidents.stream().map(HealthIncident::getId).toList(), false);
         log.info("[operator alert] dispatched : alerts={}, recovered={}, devices={}, success={}", dueIncidents.size(),
                 recoveredIncidents.size(), deliveryResult.recipientCount(), deliveryResult.successCount());
+    }
+
+    // 폰 알림 없는 감시의 회복: 관제소에만 1통, 시간 상한에 세지 않음 (전달 실패면 다음 판정에 다시)
+    private void sendQuietRecoveries(Instant now, List<HealthIncident> recoveredIncidents) {
+        if (recoveredIncidents.isEmpty()) {
+            return;
+        }
+        OperatorAlertMessage message = composeMessage(List.of(), recoveredIncidents)
+                .withOpenCount(operatorAlertDispatchRecorder.countOpenIncidents());
+        OperatorAlertDeliveryResult deliveryResult = deliverTo(message,
+                operatorAlertChannels.stream().filter(OperatorAlertChannel::isQuietRecoveryTarget).toList());
+        if (deliveryResult.successCount() > 0 || deliveryResult.recipientCount() == 0) {
+            operatorAlertDispatchRecorder.markRecoveryNotified(
+                    recoveredIncidents.stream().map(HealthIncident::getId).toList(), now);
+        }
+        log.info("[operator alert] quiet recovery : recovered={}, success={}", recoveredIncidents.size(),
+                deliveryResult.successCount());
     }
 
     /** 시험 알림 (관리자 화면): 받는 기기가 없으면 OPERATOR_ALERT_NO_RECIPIENT */
@@ -96,8 +121,12 @@ public class OperatorAlertNotifier {
 
     // 채널마다 발송 (한 채널 예외가 다른 채널을 막지 않음)
     private OperatorAlertDeliveryResult deliverToAllChannels(OperatorAlertMessage message) {
+        return deliverTo(message, operatorAlertChannels);
+    }
+
+    private OperatorAlertDeliveryResult deliverTo(OperatorAlertMessage message, List<OperatorAlertChannel> channels) {
         OperatorAlertDeliveryResult totalResult = OperatorAlertDeliveryResult.NO_RECIPIENT;
-        for (OperatorAlertChannel channel : operatorAlertChannels) {
+        for (OperatorAlertChannel channel : channels) {
             try {
                 totalResult = totalResult.plus(channel.deliver(message));
             } catch (RuntimeException exception) {

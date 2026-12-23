@@ -50,10 +50,25 @@ public class OperatorAlertDispatchRecorder {
                 .toList();
     }
 
+    /** 아직 해소되지 않은 알림 대상 이상 건수 (재알림 대기·확인한 항목 포함) */
+    @Transactional(readOnly = true)
+    public int countOpenIncidents() {
+        return (int) healthIncidentRepository.findByResolvedAtIsNullOrderByLastSeenAtDesc().stream()
+                .filter(incident -> incident.isOperatorAlertTarget()
+                        && healthMonitorRegistry.isOperatorAlertTarget(incident.getMonitorCode()))
+                .count();
+    }
+
     /** 회복 알림 대기 (알린 적 있고 회복 알림 전) */
     @Transactional(readOnly = true)
     public List<HealthIncident> findRecoveredIncidents() {
         return healthIncidentRepository.findByResolvedAtIsNotNullAndNotifiedCountGreaterThanAndRecoveryNotifiedAtIsNull(0);
+    }
+
+    /** 발송 기록 없이 회복 알림 완료만 표시 (조용한 회복) */
+    @Transactional
+    public void markRecoveryNotified(Collection<Long> incidentIds, Instant notifiedAt) {
+        healthIncidentRepository.findAllById(incidentIds).forEach(incident -> incident.markRecoveryNotified(notifiedAt));
     }
 
     @Transactional(readOnly = true)
