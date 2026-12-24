@@ -147,21 +147,23 @@ jobs:
           python3 .github/scripts/ios_release.py precheck-version --mode release \
             --version "${{ steps.version.outputs.version }}" --bundle-id "$IOS_BUNDLE_ID"
 
+      # 최종 배포 모드 확정 (설정 파일이 올릴 수 있음): 심사 실행은 빌드 전에 새 소식이 있어야 함
+      - name: Resolve store deploy config
+        working-directory: ${{ github.workspace }}
+        env:
+          INPUT_DEPLOY_MODE: ${{ github.event.inputs.deploy_mode }}
+        run: python3 .github/scripts/store_deploy_config.py resolve --platform ios
+
       - name: 출시 노트 만들기
         env:
+          INPUT_WHATS_NEW_OVERRIDE: ${{ github.event.inputs.whats_new_override }}
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${{ steps.version.outputs.version }}"
           DEFAULT_NOTES="버그를 수정하고 안정성을 개선했습니다."
-          # 배포 PR 본문 (CHANGELOG.json 에 이번 버전 항목이 없을 때의 새 소식 원본)
-          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
-            --jq '[.[] | select(.base.ref == "deploy" and .merged_at != null)][0].body // ""' > deploy_pr_body.md \
-            || echo "::warning::[testflight deploy] could not read the deploy PR body"
-          STORE_NOTES_FLAGS="--summary-file deploy_pr_body.md"
-          # 심사 준비·제출은 이용자용 새 소식이 없으면 빌드 전에 실패 (TestFlight 만이면 통과)
-          if [ "$DEPLOY_MODE" != "store_only" ] && [ -z "$STORE_WHATS_NEW_OVERRIDE" ]; then
-            STORE_NOTES_FLAGS="$STORE_NOTES_FLAGS --require-user-notes"
-          fi
+          # 새 소식 순서: 이번 버전 CHANGELOG 항목 > 배포 PR 릴리스 노트. 둘 다 없는 심사 실행은 여기서 실패
+          python3 ./.github/scripts/changelog_manager.py release-pr-body --output "$RUNNER_TEMP/release_pr_body.md"
+          STORE_NOTES_FLAGS="--summary-file $RUNNER_TEMP/release_pr_body.md --require-user-notes"
           python3 ./.github/scripts/changelog_manager.py export --version "$VERSION" --output final_release_notes.txt --store --platform ios $STORE_NOTES_FLAGS
           if [ ! -s final_release_notes.txt ]; then
             echo "$DEFAULT_NOTES" > final_release_notes.txt
