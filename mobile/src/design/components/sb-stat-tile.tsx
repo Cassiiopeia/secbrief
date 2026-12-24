@@ -2,7 +2,7 @@ import { Children, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbLineWidth, sbSpacing, toSbPanelStyle } from '../tokens';
+import { type SbColors, sbLineWidth, sbSize, sbSpacing, toSbPanelStyle } from '../tokens';
 import { SbCapsLabel } from './sb-caps-label';
 import { SbCountUpText } from './sb-count-up-text';
 import { SbPressable } from './sb-pressable';
@@ -33,10 +33,12 @@ export function SbStatTile({ label, value, detail, tone, onPress }: SbStatTilePr
     <SbPressable accessibilityLabel={`${label}, ${valueText}, ${detail}`} onPress={onPress} feedback="dim" isFilling>
       <View style={styles.tile}>
         <View style={styles.labelLine}>
-          {tone === 'feature' && <SbStatusDot tone="feature" />}
-          <View style={styles.label}>
-            <SbCapsLabel text={label} color={colors.tertiaryLabel} />
-          </View>
+          {tone === 'feature' && (
+            <View style={styles.dot}>
+              <SbStatusDot tone="feature" />
+            </View>
+          )}
+          <SbCapsLabel text={label} color={colors.tertiaryLabel} />
         </View>
         <View style={styles.value}>
           {'text' in value ? (
@@ -91,7 +93,8 @@ const createStyles = (colors: SbColors) =>
     cell: { flex: 1 },
     nextCell: { borderLeftWidth: sbLineWidth, borderLeftColor: colors.separator },
     tile: { flex: 1, minHeight: MINIMUM_HEIGHT, padding: sbSpacing.statTilePadding },
-    labelLine: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.extraSmall },
-    label: { flexShrink: 1 },
+    // 점은 칸 왼쪽 여백에 둠 (좁은 3칸에서 라벨이 밀려 줄이 바뀌면 큰 값의 높이가 어긋남)
+    labelLine: { justifyContent: 'center' },
+    dot: { position: 'absolute', left: -(sbSize.statusDot + sbSpacing.hairline) },
     value: { marginTop: sbSpacing.small, marginBottom: sbSpacing.extraSmall },
   });
