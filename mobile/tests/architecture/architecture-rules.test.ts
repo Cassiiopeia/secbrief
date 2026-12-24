@@ -29,13 +29,20 @@ const ALLOWED_LAYER_IMPORTS: Record<string, string[]> = {
 };
 
 describe('계층 의존 방향', () => {
-  for (const [layer, allowedLayers] of Object.entries(ALLOWED_LAYER_IMPORTS)) {
-  }
-
-  test('화면(app, features)은 디자인 시스템을 @/design 진입점으로만 쓴다', () => {
-    const violations = [...listSourceFiles('app'), ...listSourceFiles('features')].filter((file) =>
-      /from '@\/design\/.+'/.test(readSource(file)),
-    );
+  test('계층은 허용한 계층만 import 하고, 화면(app, features)은 디자인 시스템을 @/design 진입점으로만 쓴다', () => {
+    const violations: string[] = [];
+    for (const [layer, allowedLayers] of Object.entries(ALLOWED_LAYER_IMPORTS)) {
+      for (const file of listSourceFiles(layer)) {
+        for (const match of readSource(file).matchAll(/from '@\/([a-z]+)\//g)) {
+          if (!allowedLayers.includes(match[1])) violations.push(`${file} > @/${match[1]}`);
+        }
+        // 상대 경로로 계층을 빠져나가는 import 금지 (계층 밖은 '@/...' 로만)
+        if (/from '(\.\.\/){3,}/.test(readSource(file))) violations.push(`${file} > 상대 경로로 계층 이탈`);
+      }
+    }
+    for (const file of [...listSourceFiles('app'), ...listSourceFiles('features')]) {
+      if (/from '@\/design\/.+'/.test(readSource(file))) violations.push(`${file} > @/design 진입점이 아닌 import`);
+    }
     expect(violations).toEqual([]);
   });
 });

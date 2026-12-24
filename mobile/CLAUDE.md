@@ -123,7 +123,7 @@ python3 brand/generate_platform_assets.py   # 레포 루트에서 실행 (Python
 - 원본 배경은 `brand-colors.json` 의 `appIconBackground` 와 같은 계열의 단색이어야 한다 (아니면 스크립트가 거부). 배경색을 바꾸면 `app.json` 도 함께 바꾼다.
 - iOS 는 `ios.icon` 없이 맨 위 `icon` 을 쓴다.
 
-## 규칙 (ESLint 와 리뷰로 지킴, tests/architecture 는 API 호출 위치·디자인 진입점만 검사)
+## 규칙 (ESLint 와 리뷰로 지킴, tests/architecture 는 계층 의존 방향·API 호출 위치·디자인 진입점만 검사)
 
 - 화면(`app`, `features`)에 색·글꼴·글자 크기·간격·모서리·지속시간 숫자를 직접 쓰지 않는다. 토큰이 없으면 토큰을 먼저 추가한다.
 - 탭 화면 머리는 `SbMasthead` 한 줄(제목 > 날짜·건수 라벨 > 검색·알림, 높이 72, #244)이다. 폭이 모자라면 라벨만 말줄임하고 제목·44 버튼은 줄이지 않는다.
