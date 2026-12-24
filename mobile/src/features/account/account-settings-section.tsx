@@ -6,6 +6,7 @@ import { toAppFailure } from '@/core/error/app-failure';
 import { SbListRow, SbSectionHeader, showSbToast } from '@/design';
 
 import { APP_ROUTES } from '../navigation/app-routes';
+import { SETTINGS_ROW_ICONS } from '../settings/settings-row-icons';
 import { signOutKeepingDeviceCopy } from './account-sign-in-service';
 import { useSignedInAccount } from './account-session';
 import { ACCOUNT_TEXTS, toFailureToastMessage } from './account-texts';
@@ -35,11 +36,13 @@ export function AccountSettingsSection() {
     <>
       <SbSectionHeader title={ACCOUNT_TEXTS.accountSectionTitle} />
       <SbListRow
+        iconName={SETTINGS_ROW_ICONS.signOut}
         title={ACCOUNT_TEXTS.signOutRowTitle}
         accessibilityLabel={ACCOUNT_TEXTS.signOutRowTitle}
         onPress={() => void onSignOutPressed()}
       />
       <SbListRow
+        iconName={SETTINGS_ROW_ICONS.deleteAccount}
         title={ACCOUNT_TEXTS.deleteAccountRowTitle}
         trailingIconName="chevron-right"
         isDestructive

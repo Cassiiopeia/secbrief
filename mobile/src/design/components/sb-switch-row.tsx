@@ -3,9 +3,11 @@ import { Switch } from 'react-native';
 import { useSbTheme } from '../theme/use-sb-theme';
 import { playSbHaptic } from './sb-haptics';
 import { SbPressable } from './sb-pressable';
-import { SbRowFrame } from './sb-row-frame';
+import { SbRowFrame, type SbRowIconName } from './sb-row-frame';
 
 interface SbSwitchRowProps {
+  /** 줄 앞 아이콘 */
+  iconName?: SbRowIconName;
   title: string;
   detail?: string;
   isOn: boolean;
@@ -19,7 +21,7 @@ interface SbSwitchRowProps {
  * 설정 스위치 행: 제목 + (설명) + 오른쪽 스위치 + 아래 구분선 (SbListRow 와 같은 틀)
  * 행 전체가 누름 대상 (스위치만 누르면 31pt 로 작음, #141). 읽기 도우미에는 행 하나가 스위치로 읽힘
  */
-export function SbSwitchRow({ title, detail, isOn, isDisabled = false, accessibilityLabel, onToggled }: SbSwitchRowProps) {
+export function SbSwitchRow({ iconName, title, detail, isOn, isDisabled = false, accessibilityLabel, onToggled }: SbSwitchRowProps) {
   const { colors } = useSbTheme();
   const onValueChange = (isNextOn: boolean) => {
     playSbHaptic('light');
@@ -33,6 +35,7 @@ export function SbSwitchRow({ title, detail, isOn, isDisabled = false, accessibi
       onPress={isDisabled ? undefined : () => onValueChange(!isOn)}
       feedback="dim">
       <SbRowFrame
+        iconName={iconName}
         title={title}
         detail={detail}
         isTitleDimmed={isDisabled}

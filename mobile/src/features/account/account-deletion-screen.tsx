@@ -20,6 +20,7 @@ import {
 import { goBackOrHome } from '../navigation/go-back-or-home';
 import { goToProfile } from '../navigation/go-to-profile';
 import { useSavedArticleEntries } from '../saved-articles/use-saved-articles';
+import { SETTINGS_ROW_ICONS } from '../settings/settings-row-icons';
 import { toAccountDeletionClients } from './account-deletion-clients';
 import { type AccountDeletionResult, deleteSignedInAccount } from './account-deletion-flow';
 import { useSignedInAccount } from './account-session';
@@ -61,12 +62,12 @@ function AccountDeletionConfirmView({ onDeleted }: { onDeleted: (result: Account
     }
   };
 
-  // 지워지는 것 4줄: 이름 > 개수 (받기 전에는 개수 없이)
+  // 지워지는 것 4줄: 아이콘, 이름 > 개수 (받기 전에는 개수 없이)
   const deletedRows = [
-    { title: ACCOUNT_TEXTS.deleteSavedRowTitle, count: isLoaded ? savedArticles.length : undefined },
-    { title: ACCOUNT_TEXTS.deleteLikedRowTitle, count: counts?.liked },
-    { title: ACCOUNT_TEXTS.deleteFollowedRowTitle, count: counts?.followed },
-    { title: ACCOUNT_TEXTS.deleteOthersRowTitle, count: undefined },
+    { iconName: SETTINGS_ROW_ICONS.savedArticles, title: ACCOUNT_TEXTS.deleteSavedRowTitle, count: isLoaded ? savedArticles.length : undefined },
+    { iconName: SETTINGS_ROW_ICONS.likedArticles, title: ACCOUNT_TEXTS.deleteLikedRowTitle, count: counts?.liked },
+    { iconName: SETTINGS_ROW_ICONS.followedStories, title: ACCOUNT_TEXTS.deleteFollowedRowTitle, count: counts?.followed },
+    { iconName: SETTINGS_ROW_ICONS.otherRecords, title: ACCOUNT_TEXTS.deleteOthersRowTitle, count: undefined },
   ];
   const deleteLabel = isDeleting ? ACCOUNT_TEXTS.deletingLabel : ACCOUNT_TEXTS.deleteConfirmLabel;
 
@@ -87,6 +88,7 @@ function AccountDeletionConfirmView({ onDeleted }: { onDeleted: (result: Account
           return (
             <SbListRow
               key={row.title}
+              iconName={row.iconName}
               title={row.title}
               trailingLabel={countLabel}
               accessibilityLabel={countLabel === undefined ? row.title : `${row.title} ${countLabel}`}

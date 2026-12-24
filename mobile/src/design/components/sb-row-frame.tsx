@@ -1,3 +1,4 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -5,7 +6,12 @@ import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbSize, sbSpacing } from '../tokens';
 import { SbText } from './sb-text';
 
+/** 줄 앞 아이콘 이름 (선 아이콘 *-outline 우선) */
+export type SbRowIconName = keyof typeof MaterialCommunityIcons.glyphMap;
+
 interface SbRowFrameProps {
+  /** 줄 앞 단색 선 아이콘. 한 묶음의 줄은 모두 넣거나 모두 뺌 */
+  iconName?: SbRowIconName;
   title: string;
   detail?: string;
   /** 바꿀 수 없는 행의 제목을 흐리게 */
@@ -18,12 +24,18 @@ interface SbRowFrameProps {
   accessibilityLabel?: string;
 }
 
-/** 설정·목록 행 틀: 제목 + (설명) + (오른쪽 요소) + 글 시작 위치에 맞춘 아래 구분선. SbListRow 와 SbSwitchRow 가 함께 씀 */
-export function SbRowFrame({ title, detail, isTitleDimmed = false, isDestructive = false, trailing, accessibilityLabel }: SbRowFrameProps) {
+/** 설정·목록 행 틀: (앞 아이콘) + 제목 + (설명) + (오른쪽 요소) + 글 시작 위치에 맞춘 아래 구분선. 설정·목록 행 부품이 함께 씀 */
+export function SbRowFrame({ iconName, title, detail, isTitleDimmed = false, isDestructive = false, trailing, accessibilityLabel }: SbRowFrameProps) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   return (
     <View style={styles.row} accessible={accessibilityLabel !== undefined} accessibilityLabel={accessibilityLabel}>
+      {iconName !== undefined && (
+        // 장식 아이콘: 읽기 도우미는 제목만 읽음
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <MaterialCommunityIcons name={iconName} size={sbSize.leadingRowIcon} color={toIconColor(colors, isTitleDimmed, isDestructive)} />
+        </View>
+      )}
       <View style={styles.content}>
         <View style={styles.text}>
           <SbText variant="rowTitle" color={toTitleColor(colors, isTitleDimmed, isDestructive)}>
@@ -47,10 +59,17 @@ function toTitleColor(colors: SbColors, isTitleDimmed: boolean, isDestructive: b
   return isDestructive ? colors.severityCritical : colors.label;
 }
 
+/** 앞 아이콘 색: 흐림 > 위험 > 보조 */
+function toIconColor(colors: SbColors, isTitleDimmed: boolean, isDestructive: boolean): string {
+  if (isTitleDimmed) return colors.tertiaryLabel;
+  return isDestructive ? colors.severityCritical : colors.secondaryLabel;
+}
+
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
-    row: { paddingHorizontal: sbSpacing.pageHorizontal },
+    row: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.compact, paddingHorizontal: sbSpacing.pageHorizontal },
     content: {
+      flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       gap: sbSpacing.compact,

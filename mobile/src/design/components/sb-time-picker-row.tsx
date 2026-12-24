@@ -9,10 +9,12 @@ import { sbMaximumLines } from '../tokens';
 import { playSbHaptic } from './sb-haptics';
 import { SbIosTimePicker } from './sb-ios-time-picker';
 import { SbPressable } from './sb-pressable';
-import { SbRowFrame } from './sb-row-frame';
+import { SbRowFrame, type SbRowIconName } from './sb-row-frame';
 import { SbText } from './sb-text';
 
 interface SbTimePickerRowProps {
+  /** 줄 앞 아이콘 */
+  iconName?: SbRowIconName;
   title: string;
   /** 고른 시각 "HH:mm" (24시간) */
   timeOfDay: string;
@@ -36,7 +38,7 @@ function toDate(timeOfDay: string): Date {
  * 시각 고르는 설정 행 (SbListRow 와 같은 틀): 제목 + 오른쪽 시각
  * 플랫폼 3갈래: iOS 행 안 작은 선택기, Android 누르면 시각 창, 웹 시각 글자만 (@expo/ui 선택기가 웹을 지원하지 않음)
  */
-export function SbTimePickerRow({ title, timeOfDay, timeLabel, isDisabled = false, accessibilityLabel, onTimeSelected }: SbTimePickerRowProps) {
+export function SbTimePickerRow({ iconName, title, timeOfDay, timeLabel, isDisabled = false, accessibilityLabel, onTimeSelected }: SbTimePickerRowProps) {
   const { colors, isDark } = useSbTheme();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const onValueChange = (date: Date) => {
@@ -56,6 +58,7 @@ export function SbTimePickerRow({ title, timeOfDay, timeLabel, isDisabled = fals
     // 행을 한 덩어리로 묶지 않음 (선택기가 읽기 도우미로 직접 조작돼야 함)
     return (
       <SbRowFrame
+        iconName={iconName}
         title={title}
         isTitleDimmed={isDisabled}
         trailing={
@@ -74,7 +77,7 @@ export function SbTimePickerRow({ title, timeOfDay, timeLabel, isDisabled = fals
     return (
       <>
         <SbPressable accessibilityLabel={accessibilityLabel} onPress={isDisabled ? undefined : () => setIsDialogOpen(true)} feedback="dim">
-          <SbRowFrame title={title} isTitleDimmed={isDisabled} trailing={timeText} />
+          <SbRowFrame iconName={iconName} title={title} isTitleDimmed={isDisabled} trailing={timeText} />
         </SbPressable>
         {isDialogOpen && (
           // 창은 그리는 순간 열리고, 고르거나 닫으면 지움
@@ -92,5 +95,5 @@ export function SbTimePickerRow({ title, timeOfDay, timeLabel, isDisabled = fals
       </>
     );
   }
-  return <SbRowFrame title={title} isTitleDimmed={isDisabled} trailing={timeText} accessibilityLabel={accessibilityLabel} />;
+  return <SbRowFrame iconName={iconName} title={title} isTitleDimmed={isDisabled} trailing={timeText} accessibilityLabel={accessibilityLabel} />;
 }

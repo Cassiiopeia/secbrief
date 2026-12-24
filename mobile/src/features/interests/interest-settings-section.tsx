@@ -5,6 +5,7 @@ import { SbInlineErrorState, SbListRow, SbReveal, SbSectionHeader, SbSwitchRow, 
 
 import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
 import { APP_ROUTES } from '../navigation/app-routes';
+import { SETTINGS_ROW_ICONS } from '../settings/settings-row-icons';
 import { countPickedInterests, toInterestSummaryLines } from './interest-view-state';
 import { useAlertInterests } from './use-alert-interests';
 import { useAlertDigestSettingsEditor } from './use-alert-interest-settings';
@@ -20,6 +21,7 @@ export function InterestEntrySection() {
   const summaryLines = toInterestSummaryLines(interests, catalogIndex);
   return (
     <SbListRow
+      iconName={SETTINGS_ROW_ICONS.interests}
       title={INTEREST_ROW_TITLE}
       detail={[INTEREST_ROW_DETAIL, ...summaryLines].join('\n')}
       trailingLabel={`${pickedCount}개`}
@@ -42,6 +44,7 @@ export function DigestSettingsSection() {
     <>
       <SbSectionHeader title="아침 요약" caption="급하지 않은 관심 소식을 하루 한 번 모아 드려요" />
       <SbSwitchRow
+        iconName={SETTINGS_ROW_ICONS.morningDigest}
         title="아침 요약 받기"
         detail={isDigest ? `관심 소식은 ${timeLabel}에 모아서 받아요` : '관심 소식도 생기는 즉시 받아요'}
         isOn={isDigest}
@@ -52,6 +55,7 @@ export function DigestSettingsSection() {
       {isDigest && (
         <SbReveal>
           <SbTimePickerRow
+            iconName={SETTINGS_ROW_ICONS.deliveryTime}
             title="받는 시각"
             timeOfDay={editor.digest.digestTime}
             timeLabel={timeLabel}

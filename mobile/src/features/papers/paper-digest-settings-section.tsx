@@ -14,6 +14,7 @@ import {
   useSbTheme,
 } from '@/design';
 
+import { SETTINGS_ROW_ICONS } from '../settings/settings-row-icons';
 import {
   PAPER_DIGEST_TEXTS,
   toPaperDigestDayOptions,
@@ -38,6 +39,7 @@ export function PaperDigestSettingsSection() {
     <>
       <SbSectionHeader title={PAPER_DIGEST_TEXTS.sectionTitle} caption={PAPER_DIGEST_TEXTS.sectionCaption} />
       <SbSwitchRow
+        iconName={SETTINGS_ROW_ICONS.paperDigest}
         title={PAPER_DIGEST_TEXTS.switchTitle}
         detail={switchDetail}
         isOn={isOn}
@@ -66,6 +68,7 @@ export function PaperDigestSettingsSection() {
             onSelected={(dayOfWeek) => editor.save({ ...settings, dayOfWeek })}
           />
           <SbTimePickerRow
+            iconName={SETTINGS_ROW_ICONS.deliveryTime}
             title={PAPER_DIGEST_TEXTS.timeTitle}
             timeOfDay={settings.deliveryTime}
             timeLabel={timeLabel}

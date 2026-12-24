@@ -5,10 +5,14 @@ import { useSbTheme } from '../theme/use-sb-theme';
 import { sbSize } from '../tokens';
 import type { SbIconName } from './sb-bottom-tab-bar';
 import { SbPressable } from './sb-pressable';
-import { SbRowFrame } from './sb-row-frame';
+import { SbRowFrame, type SbRowIconName } from './sb-row-frame';
 import { SbText } from './sb-text';
 
+export type { SbRowIconName };
+
 interface SbListRowProps {
+  /** 줄 앞 아이콘 */
+  iconName?: SbRowIconName;
   title: string;
   detail?: string;
   /** 오른쪽 아이콘 (예: chevron-right, open-in-new) */
@@ -22,8 +26,8 @@ interface SbListRowProps {
   onPress?: () => void;
 }
 
-/** 설정·목록 행: 제목 + (설명) + (오른쪽 아이콘) + 아래 구분선 */
-export function SbListRow({ title, detail, trailingIconName, trailingLabel, isDestructive = false, accessibilityLabel, onPress }: SbListRowProps) {
+/** 설정·목록 행: (앞 아이콘) + 제목 + (설명) + (오른쪽 아이콘) + 아래 구분선 */
+export function SbListRow({ iconName, title, detail, trailingIconName, trailingLabel, isDestructive = false, accessibilityLabel, onPress }: SbListRowProps) {
   const { colors } = useSbTheme();
   const trailingIcon = (trailingIconName !== undefined || trailingLabel !== undefined) && (
     <View style={styles.trailing}>
@@ -36,11 +40,11 @@ export function SbListRow({ title, detail, trailingIconName, trailingLabel, isDe
     </View>
   );
   if (onPress === undefined) {
-    return <SbRowFrame title={title} detail={detail} isDestructive={isDestructive} trailing={trailingIcon} accessibilityLabel={accessibilityLabel} />;
+    return <SbRowFrame iconName={iconName} title={title} detail={detail} isDestructive={isDestructive} trailing={trailingIcon} accessibilityLabel={accessibilityLabel} />;
   }
   return (
     <SbPressable accessibilityLabel={accessibilityLabel} onPress={onPress} feedback="dim">
-      <SbRowFrame title={title} detail={detail} isDestructive={isDestructive} trailing={trailingIcon} />
+      <SbRowFrame iconName={iconName} title={title} detail={detail} isDestructive={isDestructive} trailing={trailingIcon} />
     </SbPressable>
   );
 }
