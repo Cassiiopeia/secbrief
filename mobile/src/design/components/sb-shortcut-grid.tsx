@@ -32,7 +32,7 @@ export function SbShortcutGrid({ shortcuts, onShortcutPress }: SbShortcutGridPro
               <View style={styles.art}>
                 <SbCoverArt kind={shortcut.coverKind} palette={toSbNeutralCoverPalette(colors)} />
               </View>
-              <SbText variant="caption" color={colors.label} numberOfLines={sbMaximumLines.singleLine} isCentered>
+              <SbText variant="caption" color={colors.label} numberOfLines={sbMaximumLines.shortcutLabel} isCentered>
                 {shortcut.label}
               </SbText>
             </View>
