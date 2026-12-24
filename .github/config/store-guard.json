@@ -1,0 +1,9 @@
+{
+  "health_urls": ["https://api.secbrief.suhsaechan.kr/actuator/health"],
+  "address_sources": ["mobile/src/core/config/support-links.ts"],
+  "required_pages": [
+    {"file": "mobile/src/core/config/support-links.ts", "constant": "privacyPolicyUrl"},
+    {"file": "mobile/src/core/config/support-links.ts", "constant": "termsUrl"},
+    {"file": "mobile/src/core/config/support-links.ts", "constant": "supportPageUrl"}
+  ]
+}
