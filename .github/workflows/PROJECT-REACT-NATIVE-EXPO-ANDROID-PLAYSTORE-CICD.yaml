@@ -125,6 +125,13 @@ jobs:
         run: |
           if [ -n "$ENV_FILE" ]; then printf '%s' "$ENV_FILE" > .env; fi
 
+      # 열리지 않는 주소로는 스토어 빌드를 시작하지 않음 (워크플로 env 값이 .env 보다 우선, Expo 동작과 같음)
+      - name: 앱 주소 확인
+        working-directory: ${{ env.APP_DIRECTORY }}
+        run: |
+          { cat .env 2>/dev/null || true; printf '\nEXPO_PUBLIC_API_BASE_URL=%s\n' "$EXPO_PUBLIC_API_BASE_URL"; } > "$RUNNER_TEMP/store-guard.env"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" check-urls "$RUNNER_TEMP/store-guard.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
+
       - name: Firebase 설정 파일 만들기 (있을 때만)
         working-directory: ${{ env.APP_DIRECTORY }}
         env:
@@ -193,6 +200,14 @@ jobs:
       - name: 서명 키 파일 지우기 (성공·실패 공통)
         if: always()
         run: rm -f "$RUNNER_TEMP/release.keystore"
+
+      # 빌드한 앱 안의 주소 확인 + 이번 릴리스 이슈의 커밋 누락 확인
+      - name: 제출 전 빌드 확인
+        working-directory: ${{ env.APP_DIRECTORY }}
+        run: |
+          APP=$(ls android/app/build/outputs/bundle/release/*.aab | head -n 1)
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" verify-artifact "$APP" "$RUNNER_TEMP/store-guard.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" check-issues --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
 
       - name: AAB 올리기
         uses: actions/upload-artifact@v4
