@@ -151,7 +151,7 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           DEFAULT_NOTES="버그를 수정하고 안정성을 개선했습니다."
           if [ -f "CHANGELOG.json" ]; then
-            python3 ./.github/scripts/changelog_manager.py export --version "$VERSION" --output final_release_notes.txt --store || true
+            python3 ./.github/scripts/changelog_manager.py export --version "$VERSION" --output final_release_notes.txt --store --platform ios || true
           fi
           if [ ! -s final_release_notes.txt ]; then
             echo "$DEFAULT_NOTES" > final_release_notes.txt
