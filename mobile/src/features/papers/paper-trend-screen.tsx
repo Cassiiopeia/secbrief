@@ -14,6 +14,7 @@ import {
   SbScreen,
   SbScreenHeader,
   SbSectionHeader,
+  SbStatGroup,
   SbStatTile,
   sbSpacing,
 } from '@/design';
@@ -123,12 +124,14 @@ function PaperTrendWeekBody({ trend }: { trend: PaperTrend }) {
   return (
     <View>
       <View style={styles.totalTile}>
+        <SbStatGroup>
         <SbStatTile
           label={toPaperWeekRangeLabel(trend) ?? ''}
           value={{ countTarget: trend.totalPaperCount, countUnit: '편' }}
           detail={toPaperTrendTotalDetail(trend)}
           tone="feature"
         />
+        </SbStatGroup>
       </View>
       <SbSectionHeader title="분야별 논문 수" />
       {topicViews.map((topicView, topicIndex) => (

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { type SbColors, sbMaximumLines, sbSize, sbSpacing, toSbPanelStyle } from '../tokens';
 import { SbCoverArt, type SbCoverKind, toSbNeutralCoverPalette } from './sb-cover-art';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
@@ -51,8 +51,7 @@ const createStyles = (colors: SbColors) =>
     art: {
       width: sbSize.shortcutArt,
       height: sbSize.shortcutArt,
-      borderRadius: sbRadius.tile,
+      ...toSbPanelStyle(colors),
       overflow: 'hidden',
-      backgroundColor: colors.surfaceRaised,
     },
   });

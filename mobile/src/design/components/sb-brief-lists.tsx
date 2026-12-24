@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbRadius, sbSpacing } from '../tokens';
+import { type SbColors, sbLineWidth, sbRadius, sbSpacing } from '../tokens';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
 
@@ -26,7 +26,7 @@ export function SbNumberedList({ items, renderItem }: { items: string[]; renderI
             accessible={plain}
             accessibilityLabel={plain ? `${itemIndex + 1}, ${item}` : undefined}>
             <View style={styles.numberMark}>
-              <SbText variant="capsLabel" color={colors.onFeature}>
+              <SbText variant="capsLabel" color={colors.label}>
                 {String(itemIndex + 1)}
               </SbText>
             </View>
@@ -140,7 +140,8 @@ const createStyles = (colors: SbColors) =>
       borderRadius: sbRadius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.feature,
+      borderWidth: sbLineWidth,
+      borderColor: colors.outline,
     },
     itemText: { flex: 1 },
     factSeparator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },

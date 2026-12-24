@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { type SbColors, sbMaximumLines, sbSize, sbSpacing, toSbPanelStyle } from '../tokens';
 import { SbFilledButton } from './sb-filled-button';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
@@ -85,11 +85,11 @@ export function SbPromptCard({ title, message, primaryLabel, dismissLabel, onPri
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
     outer: { paddingHorizontal: sbSpacing.tileHorizontal, paddingVertical: sbSpacing.small },
-    card: { gap: sbSpacing.small, padding: sbSpacing.medium, borderRadius: sbRadius.tile, backgroundColor: colors.surface },
+    card: { ...toSbPanelStyle(colors), gap: sbSpacing.small, padding: sbSpacing.medium },
     actions: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.compact },
     primary: { flex: 1 },
     dismiss: { paddingHorizontal: sbSpacing.small, paddingVertical: sbSpacing.compact },
-    banner: { flexDirection: 'row', alignItems: 'center', paddingLeft: sbSpacing.medium, borderRadius: sbRadius.tile, backgroundColor: colors.surface },
+    banner: { ...toSbPanelStyle(colors), flexDirection: 'row', alignItems: 'center', paddingLeft: sbSpacing.medium },
     bannerMessage: { flex: 1, paddingVertical: sbSpacing.compact },
     bannerAction: { paddingHorizontal: sbSpacing.small, alignItems: 'center' },
     bannerClose: { width: sbSize.minimumTouchTarget, alignItems: 'center', justifyContent: 'center' },

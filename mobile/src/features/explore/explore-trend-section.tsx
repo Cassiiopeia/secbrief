@@ -10,14 +10,14 @@ import {
   SbInlineErrorState,
   SbInlineNotice,
   SbListRow,
+  SbRowGroup,
   SbLoadingSkeleton,
   SbRatioRow,
   SbSectionHeader,
-  SbStatTile,
+  SbStatGroup, SbStatTile,
   sbSpacing,
 } from '@/design';
 
-import { toTopicCoverKind } from '../articles/article-cover';
 import { toTopicLabel } from '../articles/article-labels';
 import { toBrowseHref, toTopicBrowseKey } from '../browse/browse-target';
 import { isBrowsableTopic } from '../catalog/topic-catalog';
@@ -102,6 +102,8 @@ function ExploreTrendRanking({ ranking }: { ranking: WeeklyTrendRanking }) {
           </SbEntrance>
         );
       })}
+      {(quietTopics.length > 0 || generalTopic !== undefined) && (
+        <SbRowGroup>
       {quietTopics.length > 0 && (
         <SbListRow title="이번 주 소식이 없는 주제" detail={quietTopicNames} accessibilityLabel={`이번 주 소식이 없는 주제, ${quietTopicNames}`} />
       )}
@@ -111,6 +113,8 @@ function ExploreTrendRanking({ ranking }: { ranking: WeeklyTrendRanking }) {
           detail={`${generalTopic.weeklyCount}건 · 주제를 따로 나누지 않은 소식이에요.`}
           accessibilityLabel={`그 밖의 소식, ${generalTopic.weeklyCount}건`}
         />
+      )}
+        </SbRowGroup>
       )}
     </View>
   );
@@ -122,14 +126,15 @@ function ExploreTopTrendTile({ topTopic }: { topTopic: TrendTopic }) {
   return (
     <SbEntrance order={TOP_TILE_ORDER}>
       <View style={styles.topTile}>
+        <SbStatGroup>
         <SbStatTile
           label="이번 주 1위 주제"
           value={{ text: topTrendView.topicLabel }}
           detail={topTrendView.detail}
           tone="feature"
-          backgroundCoverKind={toTopicCoverKind(topTopic.topic)}
           onPress={toTopicPressHandler(topTopic.topic)}
         />
+        </SbStatGroup>
       </View>
     </SbEntrance>
   );

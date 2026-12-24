@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing, toSbArticleTitleColor } from '../tokens';
+import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing, toSbPanelStyle, toSbArticleTitleColor } from '../tokens';
 import { SbArticleImage, useSbArticleImageState } from './sb-article-image';
 import { toSbArticleTitleMaximumLines } from './sb-article-image-layout';
 import { type SbArticleSecondaryLine, SbArticleSecondaryLineText } from './sb-article-secondary-line';
@@ -141,7 +141,7 @@ const createStyles = (colors: SbColors) =>
     content: { flexDirection: 'row', alignItems: 'flex-start', gap: sbSpacing.compact },
     // 카드 너비 머리 줄 + 글 줄
     body: { gap: sbSpacing.extraSmall },
-    card: { gap: sbSpacing.compact, padding: sbSpacing.medium, borderRadius: sbRadius.tile, backgroundColor: colors.surface },
+    card: { ...toSbPanelStyle(colors), gap: sbSpacing.compact, padding: sbSpacing.medium },
     // 구분선은 글 시작 위치에 맞춤 (화면 끝까지 긋지 않음)
     compact: {
       paddingVertical: sbSpacing.compact,

@@ -22,9 +22,8 @@ import {
   SbTimelineGroup,
   SbTimelineItem,
   createSbRefreshControl,
-  sbRadius,
   sbSize,
-  sbSpacing,
+  sbSpacing, toSbPanelStyle,
   toSbAlertLevelColor,
   useSbStyles,
   useSbTheme,
@@ -269,5 +268,5 @@ const styles = StyleSheet.create({
 
 const createThemedStyles = (colors: SbColors) =>
   StyleSheet.create({
-    card: { backgroundColor: colors.surface, borderRadius: sbRadius.tile, padding: sbSpacing.tilePadding, gap: sbSpacing.small },
+    card: { ...toSbPanelStyle(colors), padding: sbSpacing.tilePadding, gap: sbSpacing.small },
   });

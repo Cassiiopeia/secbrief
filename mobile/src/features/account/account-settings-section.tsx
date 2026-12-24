@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { toAppFailure } from '@/core/error/app-failure';
-import { SbListRow, SbSectionHeader, showSbToast } from '@/design';
+import { SbListRow, SbRowGroup, SbSectionHeader, showSbToast } from '@/design';
 
 import { APP_ROUTES } from '../navigation/app-routes';
 import { SETTINGS_ROW_ICONS } from '../settings/settings-row-icons';
@@ -35,6 +35,7 @@ export function AccountSettingsSection() {
   return (
     <>
       <SbSectionHeader title={ACCOUNT_TEXTS.accountSectionTitle} />
+      <SbRowGroup>
       <SbListRow
         iconName={SETTINGS_ROW_ICONS.signOut}
         title={ACCOUNT_TEXTS.signOutRowTitle}
@@ -49,6 +50,7 @@ export function AccountSettingsSection() {
         accessibilityLabel={ACCOUNT_TEXTS.deleteAccountRowTitle}
         onPress={() => router.push(APP_ROUTES.accountDelete)}
       />
+      </SbRowGroup>
     </>
   );
 }

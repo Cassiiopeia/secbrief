@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { type SbColors, sbMaximumLines, sbSize, sbSpacing, toSbPanelStyle } from '../tokens';
 import type { SbIconName } from './sb-bottom-tab-bar';
 import { SbCapsLabel } from './sb-caps-label';
 import { SbPressable } from './sb-pressable';
@@ -51,8 +51,7 @@ const createStyles = (colors: SbColors) =>
       gap: sbSpacing.compact,
       paddingHorizontal: sbSpacing.medium,
       paddingVertical: sbSpacing.compact,
-      borderRadius: sbRadius.tile,
-      backgroundColor: colors.surface,
+      ...toSbPanelStyle(colors),
     },
     text: { flex: 1, gap: sbSpacing.hairline },
   });

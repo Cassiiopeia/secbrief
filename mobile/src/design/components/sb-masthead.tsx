@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
-import { useSbTheme } from '../theme/use-sb-theme';
-import { sbMaximumLines, sbSpacing } from '../tokens';
+import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
+import { type SbColors, sbLineWidth, sbMaximumLines, sbSpacing } from '../tokens';
 import type { SbIconName } from './sb-bottom-tab-bar';
 import { SbIconButton } from './sb-icon-button';
 import { SbText } from './sb-text';
@@ -30,6 +30,7 @@ interface SbMastheadProps {
  */
 export function SbMasthead({ title, trailingLines = [], actions = [] }: SbMastheadProps) {
   const { colors } = useSbTheme();
+  const styles = useSbStyles(createStyles);
   return (
     <View style={styles.row}>
       <View style={styles.title} accessibilityRole="header">
@@ -61,18 +62,22 @@ export function SbMasthead({ title, trailingLines = [], actions = [] }: SbMasthe
   );
 }
 
-const styles = StyleSheet.create({
-  // 높이 = 아이콘 버튼 44 + 위아래 여백 (72)
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: sbSpacing.small,
-    paddingHorizontal: sbSpacing.pageHorizontal,
-    paddingVertical: sbSpacing.rowVertical,
-  },
-  // 제목은 줄이지 않음 (남는 폭은 라벨이 차지하고 모자라면 라벨이 줄어듦)
-  title: { flexShrink: 0 },
-  trailing: { flex: 1, minWidth: 0, alignItems: 'flex-end' },
-  // 아이콘 버튼의 터치 여백만큼 오른쪽으로 내밀어 아이콘을 글 끝선에 맞춤
-  actions: { flexDirection: 'row', marginRight: -sbSpacing.small },
-});
+const createStyles = (colors: SbColors) =>
+  StyleSheet.create({
+    // 높이 = 아이콘 버튼 44 + 위아래 여백 (72)
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: sbSpacing.small,
+      paddingHorizontal: sbSpacing.pageHorizontal,
+      paddingVertical: sbSpacing.rowVertical,
+      borderBottomWidth: sbLineWidth,
+      borderBottomColor: colors.separator,
+      marginBottom: sbSpacing.small,
+    },
+    // 제목은 줄이지 않음 (남는 폭은 라벨이 차지하고 모자라면 라벨이 줄어듦)
+    title: { flexShrink: 0 },
+    trailing: { flex: 1, minWidth: 0, alignItems: 'flex-end' },
+    // 아이콘 버튼의 터치 여백만큼 오른쪽으로 내밀어 아이콘을 글 끝선에 맞춤
+    actions: { flexDirection: 'row', marginRight: -sbSpacing.small },
+  });

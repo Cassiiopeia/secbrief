@@ -11,6 +11,7 @@ import {
   SbAttachmentThumbnail,
   SbBottomActionBar,
   SbDisclosureRow,
+  SbRowGroup,
   SbFilledButton,
   SbInlineErrorState,
   SbInlineNotice,
@@ -169,6 +170,7 @@ export function FeedbackScreen() {
         </View>
 
         <SbSectionHeader title="진단 정보" />
+        <SbRowGroup>
         <SbSwitchRow
           iconName={SETTINGS_ROW_ICONS.diagnostics}
           title="진단 정보 함께 보내기"
@@ -187,6 +189,7 @@ export function FeedbackScreen() {
             onPress={onDiagnosticsExpandPressed}
           />
         )}
+        </SbRowGroup>
         {shouldIncludeDiagnostics && isDiagnosticsExpanded && diagnosticsPreview !== undefined && (
           <View style={[styles.block, styles.previewLines]}>
             {toDiagnosticsPreviewLines(diagnosticsPreview).map((previewLine) => (

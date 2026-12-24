@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
 import { toAppFailure } from '@/core/error/app-failure';
-import { SbEmptyState, SbInlineErrorState, SbListRow, SbLoadingSkeleton, SbSwitchRow } from '@/design';
+import { SbEmptyState, SbInlineErrorState, SbListRow, SbLoadingSkeleton, SbRowGroup, SbSwitchRow } from '@/design';
 
 import { ProfileCveSubscriptionList } from '../cve-subscription/profile-cve-subscription-list';
 import { toArticleDetailRoute } from '../navigation/app-routes';
@@ -34,7 +34,7 @@ function FollowedStoryList() {
     return <SbEmptyState title={PROFILE_TEXTS.followedEmptyTitle} description={PROFILE_TEXTS.followedEmptyDescription} illustration="feedEmpty" />;
   }
   return (
-    <>
+    <SbRowGroup>
       {isEnabled !== undefined && (
         <SbSwitchRow
           title={PROFILE_TEXTS.followedAlertTitle}
@@ -58,6 +58,6 @@ function FollowedStoryList() {
           />
         );
       })}
-    </>
+    </SbRowGroup>
   );
 }

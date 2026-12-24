@@ -6,6 +6,8 @@ import {
   SbMasthead,
   SbSectionHeader,
   SbShortcutGrid,
+  SbStatGroup,
+  SbStatRow,
   SbStatTile,
   SbStatusBand,
   SbStreamRail,
@@ -124,7 +126,8 @@ function TodayStatSection({ state }: { state: TodayViewState }) {
     <SbEntrance order={STAT_ORDER}>
       <SbSectionHeader title="한눈에 보기" />
       <View style={styles.tiles}>
-        <View style={styles.statRow}>
+        <SbStatGroup>
+          <SbStatRow>
           <SbStatTile
             label="오늘"
             value={{ countTarget: state.todayCount, countUnit: '건' }}
@@ -139,25 +142,23 @@ function TodayStatSection({ state }: { state: TodayViewState }) {
             tone="neutral"
             onPress={onAllNewsPressed}
           />
-        </View>
-        {trend !== undefined && (
-          <View style={styles.statRow}>
+          </SbStatRow>
+          {trend !== undefined && (
             <SbStatTile
               label="이번 주 1위 주제"
               value={{ text: trend.topicName }}
               detail={trend.detail}
               tone="feature"
-              backgroundCoverKind={trend.coverKind}
               onPress={onTrendPressed}
             />
-          </View>
-        )}
+          )}
+        </SbStatGroup>
       </View>
     </SbEntrance>
   );
 }
 
-/** 최신 소식 구역: 구역 제목(전체 보기) > 스트림 레일 (맨 위 항목은 레일 점이 맥박침) */
+/** 최신 소식 구역: 구역 제목(전체 보기) > 스트림 레일 (맨 위 항목은 점이 맥박침) */
 function TodayStreamSection({ streamItems }: { streamItems: TodayStreamItemView[] }) {
   const openArticle = useArticleOpener();
   const readArticleIds = useReadArticleIds();
@@ -192,7 +193,6 @@ function TodayStreamSection({ streamItems }: { streamItems: TodayStreamItemView[
 
 const styles = StyleSheet.create({
   tiles: { paddingHorizontal: sbSpacing.tileHorizontal, gap: sbSpacing.tileGap },
-  statRow: { flexDirection: 'row', gap: sbSpacing.tileGap },
   streamSection: { paddingBottom: sbSpacing.large },
   stream: { paddingHorizontal: sbSpacing.pageHorizontal, paddingTop: sbSpacing.small },
 });

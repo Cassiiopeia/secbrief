@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, type SbSeverityTone, sbMaximumLines, sbRadius, sbSpacing, toSbSeverityColor } from '../tokens';
+import { type SbColors, type SbSeverityTone, sbLineWidth, sbMaximumLines, sbRadius, sbSpacing, toSbSeverityColor } from '../tokens';
+import { SbStatusDot, type SbStatusDotTone } from './sb-status-dot';
 import { SbText } from './sb-text';
 
 /**
@@ -15,17 +16,20 @@ export interface SbBadgeContent {
   tone: SbBadgeTone;
 }
 
-const BADGE_BORDER_WIDTH = 1;
-
-/** 배지 한 개 (작은 굵은 글자 알약) */
+/** 배지 한 개 (테두리 꼬리표, 상태 배지는 앞에 색 점) */
 export function SbBadge({ label, tone }: SbBadgeContent) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
+  const dotTone = toBadgeDotTone(tone);
+  const severityColor = isSeverityTone(tone) ? toSbSeverityColor(colors, tone) : undefined;
   return (
-    <View style={[styles.badge, styles[tone]]}>
-      <SbText variant="badgeLabel" color={toBadgeLabelColor(colors, tone)} numberOfLines={sbMaximumLines.singleLine}>
-        {label}
-      </SbText>
+    <View style={[styles.badge, isSeverityTone(tone) && styles[tone]]}>
+      {dotTone !== undefined && <SbStatusDot tone={dotTone} />}
+      <View style={styles.label}>
+        <SbText variant="badgeLabel" color={severityColor ?? colors.secondaryLabel} numberOfLines={sbMaximumLines.singleLine}>
+          {label}
+        </SbText>
+      </View>
     </View>
   );
 }
@@ -42,22 +46,22 @@ export function SbBadgeRow({ badges }: { badges: SbBadgeContent[] }) {
   );
 }
 
-/** 배지 색조 > 글자색 */
-function toBadgeLabelColor(colors: SbColors, tone: SbBadgeTone): string {
+/** 상태 배지의 점 색: notice 새로 등장(민트·보라), urgent 긴급(보라), exploited 악용 중(빨강). 분류·제품은 점 없음 */
+function toBadgeDotTone(tone: SbBadgeTone): SbStatusDotTone | undefined {
   switch (tone) {
-    case 'neutral':
-      return colors.secondaryLabel;
     case 'notice':
-      return colors.onAccent;
+      return 'urgent';
     case 'urgent':
-      return colors.onFeature;
+      return 'feature';
     case 'exploited':
-      return colors.background;
-    case 'subject':
-      return colors.label;
+      return 'critical';
     default:
-      return toSbSeverityColor(colors, tone);
+      return undefined;
   }
+}
+
+function isSeverityTone(tone: SbBadgeTone): tone is SbSeverityTone {
+  return tone === 'critical' || tone === 'high' || tone === 'medium' || tone === 'low';
 }
 
 const rowStyles = StyleSheet.create({
@@ -67,19 +71,19 @@ const rowStyles = StyleSheet.create({
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
     badge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: sbSpacing.extraSmall,
       maxWidth: '100%',
       paddingHorizontal: sbSpacing.small,
       paddingVertical: sbSpacing.hairline,
-      borderRadius: sbRadius.pill,
-      borderWidth: BADGE_BORDER_WIDTH,
+      borderRadius: sbRadius.tag,
+      borderWidth: sbLineWidth,
+      borderColor: colors.outline,
     },
-    neutral: { backgroundColor: colors.surfaceRaised, borderColor: colors.surfaceRaised },
-    notice: { backgroundColor: colors.accent, borderColor: colors.accent },
-    urgent: { backgroundColor: colors.feature, borderColor: colors.feature },
-    exploited: { backgroundColor: colors.label, borderColor: colors.label },
-    subject: { backgroundColor: colors.surface, borderColor: colors.tertiaryLabel },
-    critical: { backgroundColor: colors.surface, borderColor: colors.severityCritical },
-    high: { backgroundColor: colors.surface, borderColor: colors.severityHigh },
-    medium: { backgroundColor: colors.surface, borderColor: colors.severityMedium },
-    low: { backgroundColor: colors.surface, borderColor: colors.severityLow },
+    label: { flexShrink: 1 },
+    critical: { borderColor: colors.severityCritical },
+    high: { borderColor: colors.severityHigh },
+    medium: { borderColor: colors.severityMedium },
+    low: { borderColor: colors.severityLow },
   });

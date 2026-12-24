@@ -6,6 +6,7 @@ import {
   SbInlineErrorState,
   SbPickChips,
   SbReveal,
+  SbRowGroup,
   SbSectionHeader,
   SbSwitchRow,
   SbText,
@@ -38,6 +39,7 @@ export function PaperDigestSettingsSection() {
   return (
     <>
       <SbSectionHeader title={PAPER_DIGEST_TEXTS.sectionTitle} caption={PAPER_DIGEST_TEXTS.sectionCaption} />
+      <SbRowGroup>
       <SbSwitchRow
         iconName={SETTINGS_ROW_ICONS.paperDigest}
         title={PAPER_DIGEST_TEXTS.switchTitle}
@@ -78,6 +80,7 @@ export function PaperDigestSettingsSection() {
           />
         </SbReveal>
       )}
+      </SbRowGroup>
       {editor.saveFailure !== undefined && (
         <SbInlineErrorState message={editor.saveFailure.userMessage} errorCode={editor.saveFailure.errorCode} onRetry={editor.retrySave} />
       )}

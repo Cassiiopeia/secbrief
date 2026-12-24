@@ -2,7 +2,7 @@ import { toArticleDateLabel, toMastheadDate } from '@/core/format/briefing-date-
 import type { BriefingItem } from '@/data/models/briefing-item';
 import { type TodayBriefing, isTodayBriefingEmpty } from '@/data/models/today-briefing';
 import type { TrendTopic } from '@/data/models/trend-topic';
-import type { SbCoverKind, SbShortcut, SbTopicCoverSelection } from '@/design';
+import type { SbShortcut, SbTopicCoverSelection } from '@/design';
 
 import { toArticleImageUrl, toArticleTopicCover, toTopicCoverKind } from '../articles/article-cover';
 import {
@@ -38,8 +38,6 @@ export interface TodayUrgentView {
 export interface TodayTrendView {
   topicName: string;
   detail: string;
-  /** 타일 배경에 깔리는 주제 대표 그림 */
-  coverKind: SbCoverKind;
 }
 
 /** 스트림 항목 표시 내용 */
@@ -143,7 +141,7 @@ function toUrgentCapsLabel(item: BriefingItem): string {
 /** 동향 주제 > 타일 (문구는 탐색 탭 주간 동향과 같은 원본) */
 function toTrendView(trend: TrendTopic): TodayTrendView {
   const trendView = toTrendTopicView(trend);
-  return { topicName: trendView.topicLabel, detail: trendView.detail, coverKind: toTopicCoverKind(trend.topic) };
+  return { topicName: trendView.topicLabel, detail: trendView.detail };
 }
 
 /** 소식 > 스트림 항목 (게시자 · 짧은 날짜, 대표 이미지 있을 때만 썸네일) */

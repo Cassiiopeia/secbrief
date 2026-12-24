@@ -8,7 +8,7 @@ import {
   SbKindIconTile,
   SbReveal,
   SbSectionHeader,
-  SbStatTile,
+  SbStatGroup, SbStatTile,
   SbText,
   sbSpacing,
   useSbTheme,
@@ -51,7 +51,7 @@ export function DigestDetailContent({ detail }: { detail: AppNotificationDetail 
           </View>
         </View>
         <View style={styles.tiles}>
-          <SbStatTile label="관심 소식" value={{ text: detailView.articleCountLabel }} detail="이번 요약에 담겼어요" tone="feature" />
+          <SbStatGroup><SbStatTile label="관심 소식" value={{ text: detailView.articleCountLabel }} detail="이번 요약에 담겼어요" tone="feature" /></SbStatGroup>
           <SbStatTile label="분야" value={{ text: detailView.fieldCountLabel }} detail="분야별로 묶었어요" tone="neutral" />
         </View>
       </SbEntrance>

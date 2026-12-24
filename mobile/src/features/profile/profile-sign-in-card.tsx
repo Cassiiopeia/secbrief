@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { SbIconEmblem, SbNumberedList, SbText, type SbColors, sbRadius, sbSpacing, useSbStyles, useSbTheme } from '@/design';
+import { SbIconEmblem, SbNumberedList, SbText, type SbColors, sbSpacing, toSbPanelStyle, useSbStyles, useSbTheme } from '@/design';
 
 import { SignInButtonList } from '../account/sign-in-button-list';
 import { PROFILE_TEXTS } from './profile-texts';
@@ -32,7 +32,6 @@ const createStyles = (colors: SbColors) =>
       marginHorizontal: sbSpacing.tileHorizontal,
       padding: sbSpacing.large,
       paddingBottom: sbSpacing.small,
-      borderRadius: sbRadius.tile,
-      backgroundColor: colors.surface,
+      ...toSbPanelStyle(colors),
     },
   });

@@ -9,6 +9,7 @@ import {
   SbFilledButton,
   SbHero,
   SbListRow,
+  SbRowGroup,
   SbScreen,
   SbScreenHeader,
   SbText,
@@ -83,6 +84,7 @@ function AccountDeletionConfirmView({ onDeleted }: { onDeleted: (result: Account
             {ACCOUNT_TEXTS.deleteCaption}
           </SbText>
         </View>
+        <SbRowGroup>
         {deletedRows.map((row) => {
           const countLabel = row.count === undefined ? undefined : ACCOUNT_TEXTS.toDeleteCountLabel(row.count);
           return (
@@ -95,6 +97,7 @@ function AccountDeletionConfirmView({ onDeleted }: { onDeleted: (result: Account
             />
           );
         })}
+        </SbRowGroup>
         <SbCheckRow label={ACCOUNT_TEXTS.deleteAgreementLabel} isChecked={isAgreed} onToggled={setIsAgreed} />
       </ScrollView>
       <SbBottomActionBar

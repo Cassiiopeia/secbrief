@@ -1,7 +1,7 @@
 import { Linking, StyleSheet, View } from 'react-native';
 
 import type { InterestTag } from '@/data/models/alert-interest';
-import { type SbColors, SbPressable, SbSubscribePill, SbText, sbRadius, sbSpacing, useSbStyles, useSbTheme } from '@/design';
+import { type SbColors, SbPressable, SbSubscribePill, SbText, sbSpacing, toSbPanelStyle, useSbStyles, useSbTheme } from '@/design';
 
 import { PERMISSION_DENIED_NOTICE, SUBSCRIBE_PILL_LABELS, toSubscribePillAccessibilityLabel } from './interest-subscription-texts';
 import { useInterestPermissionNotice, useInterestSubscription } from './use-interest-subscription';
@@ -58,8 +58,7 @@ const createStyles = (colors: SbColors) =>
       alignItems: 'center',
       gap: sbSpacing.small,
       paddingLeft: sbSpacing.compact,
-      borderRadius: sbRadius.button,
-      backgroundColor: colors.surface,
+      ...toSbPanelStyle(colors),
     },
     message: { flex: 1, paddingVertical: sbSpacing.compact },
     action: { paddingHorizontal: sbSpacing.compact, paddingVertical: sbSpacing.compact },

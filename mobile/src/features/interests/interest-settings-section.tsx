@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
 import { toKoreanClockTime } from '@/core/format/notification-date-formatter';
-import { SbInlineErrorState, SbListRow, SbReveal, SbSectionHeader, SbSwitchRow, SbTimePickerRow } from '@/design';
+import { SbInlineErrorState, SbListRow, SbReveal, SbRowGroup, SbSectionHeader, SbSwitchRow, SbTimePickerRow } from '@/design';
 
 import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
 import { APP_ROUTES } from '../navigation/app-routes';
@@ -43,6 +43,7 @@ export function DigestSettingsSection() {
   return (
     <>
       <SbSectionHeader title="아침 요약" caption="급하지 않은 관심 소식을 하루 한 번 모아 드려요" />
+      <SbRowGroup>
       <SbSwitchRow
         iconName={SETTINGS_ROW_ICONS.morningDigest}
         title="아침 요약 받기"
@@ -65,6 +66,7 @@ export function DigestSettingsSection() {
           />
         </SbReveal>
       )}
+      </SbRowGroup>
       {editor.saveFailure !== undefined && (
         <SbInlineErrorState
           message={editor.saveFailure.userMessage}

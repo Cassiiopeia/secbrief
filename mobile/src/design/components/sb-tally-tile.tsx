@@ -1,15 +1,16 @@
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbRadius, sbSpacing } from '../tokens';
+import { type SbColors, sbMaximumLines, sbSpacing, toSbPanelStyle } from '../tokens';
 import { SbPressable } from './sb-pressable';
+import { SbStatusDot } from './sb-status-dot';
 import { SbText } from './sb-text';
 
 interface SbTallyTileProps {
   /** 큰 값 (예: 3) */
   valueLabel: string;
   title: string;
-  /** 아래 민트 표시 (예: 새 소식 1) */
+  /** 아래 점 표시 (예: 새 소식 1) */
   badgeLabel?: string;
   accessibilityLabel: string;
   onPress: () => void;
@@ -30,7 +31,8 @@ export function SbTallyTile({ valueLabel, title, badgeLabel, accessibilityLabel,
         </SbText>
         {badgeLabel !== undefined && (
           <View style={styles.badge}>
-            <SbText variant="badgeLabel" color={colors.onAccent} numberOfLines={sbMaximumLines.singleLine}>
+            <SbStatusDot tone="urgent" />
+            <SbText variant="badgeLabel" color={colors.secondaryLabel} numberOfLines={sbMaximumLines.singleLine}>
               {badgeLabel}
             </SbText>
           </View>
@@ -42,6 +44,6 @@ export function SbTallyTile({ valueLabel, title, badgeLabel, accessibilityLabel,
 
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
-    tile: { flexGrow: 1, gap: sbSpacing.extraSmall, padding: sbSpacing.statTilePadding, borderRadius: sbRadius.tile, backgroundColor: colors.surface },
-    badge: { alignSelf: 'flex-start', paddingHorizontal: sbSpacing.small, borderRadius: sbRadius.pill, backgroundColor: colors.accent },
+    tile: { ...toSbPanelStyle(colors), flexGrow: 1, gap: sbSpacing.extraSmall, padding: sbSpacing.statTilePadding },
+    badge: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.extraSmall },
   });

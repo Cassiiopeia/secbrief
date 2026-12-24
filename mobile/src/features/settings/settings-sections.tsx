@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 
 import { appInfo, toAppVersionLabel } from '@/core/config/app-info';
 import { supportLinks, toContactMailUrl } from '@/core/config/support-links';
-import { SbListRow, SbSectionHeader } from '@/design';
+import { SbListRow, SbRowGroup, SbSectionHeader } from '@/design';
 
 import { AccountSettingsSection } from '../account/account-settings-section';
 import { useAdReadiness } from '../ads/ad-readiness-store';
@@ -40,6 +40,7 @@ export function SettingsSections() {
   return (
     <>
       <SbSectionHeader title="알림" />
+      <SbRowGroup>
       <SbListRow
         iconName={SETTINGS_ROW_ICONS.notificationInbox}
       title="알림함"
@@ -49,12 +50,15 @@ export function SettingsSections() {
         onPress={() => router.push(APP_ROUTES.notifications)}
       />
       <InterestEntrySection />
+      </SbRowGroup>
       <SbSectionHeader title="관심 기술과 상관없이 받기" />
       <AlertCategorySettingsSection />
       <DigestSettingsSection />
       <PaperDigestSettingsSection />
       <SbSectionHeader title="방해 금지" />
-      <QuietHoursSettingsSection />
+      <SbRowGroup>
+        <QuietHoursSettingsSection />
+      </SbRowGroup>
       <SettingsContactSection />
       <SettingsAppInfoSection />
       <AccountSettingsSection />
@@ -67,6 +71,7 @@ function SettingsContactSection() {
   return (
     <>
       <SbSectionHeader title="문의" />
+      <SbRowGroup>
       <SbListRow
         iconName={SETTINGS_ROW_ICONS.feedback}
       title="의견 보내기·버그 제보"
@@ -90,6 +95,7 @@ function SettingsContactSection() {
         accessibilityLabel="지원 페이지 열기"
         onPress={() => openOriginalArticle(supportLinks.supportPageUrl)}
       />
+      </SbRowGroup>
     </>
   );
 }
@@ -100,6 +106,7 @@ function SettingsAppInfoSection() {
   return (
     <>
       <SbSectionHeader title="앱 정보" />
+      <SbRowGroup>
       <SbListRow iconName={SETTINGS_ROW_ICONS.appVersion} title="버전" trailingLabel={versionLabel} accessibilityLabel={`앱 버전 ${versionLabel}`} />
       <SbListRow
         iconName={SETTINGS_ROW_ICONS.privacyPolicy}
@@ -123,6 +130,7 @@ function SettingsAppInfoSection() {
         detail="원문 제목을 함께 보여 드려요. 정확한 내용은 원문에서 확인해 주세요."
         accessibilityLabel="해외 소식 제목은 AI가 번역해요. 원문 제목을 함께 보여 드려요. 정확한 내용은 원문에서 확인해 주세요."
       />
+      </SbRowGroup>
     </>
   );
 }
