@@ -1,0 +1,41 @@
+# ===================================================================
+# 서버 테스트 CI: ./gradlew test (구조 규칙 docs/architecture/rules/*.rule 판정 포함)
+# 배포 워크플로는 -x test 로 빌드하므로 테스트가 도는 곳은 여기뿐. 비밀값 없음
+# 규칙 paths 에 앱·관리자 화면이 있어 mobile/src 와 docs/architecture 가 바뀌어도 실행
+# ===================================================================
+
+name: PROJECT-SECBRIEF-SERVER-TEST
+
+on:
+  pull_request:
+    paths:
+      - "server/**"
+      - "mobile/src/**"
+      - "docs/architecture/**"
+      - ".github/workflows/PROJECT-SECBRIEF-SERVER-TEST.yaml"
+  push:
+    branches: ["develop"]
+    paths: ["server/**", "mobile/src/**", "docs/architecture/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: 서버 테스트 (구조 규칙 포함)
+        working-directory: server
+        run: ./gradlew test --no-daemon
