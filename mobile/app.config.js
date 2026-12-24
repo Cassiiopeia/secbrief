@@ -20,10 +20,11 @@ const FIREBASE_PLUGIN_NAMES = ['@react-native-firebase/app', '@react-native-fire
 const GOOGLE_SIGN_IN_PLUGIN_NAME = 'react-native-nitro-google-signin';
 // 홈 화면 위젯 plugin (#325): 폴더 plugins/home-widget, iOS 확장은 SECBRIEF_IOS_WIDGET_ENABLED=true 일 때만
 const HOME_WIDGET_PLUGIN_PATH = './plugins/home-widget';
-// 카카오 SDK: 네이티브 모듈은 항상 연결되므로 저장소는 늘 필요, URL 스킴 plugin 은 네이티브 앱 키가 있을 때만
+// 카카오 SDK: 네이티브 모듈은 항상 연결되므로 저장소는 늘 필요(plugins/kakao-maven-repository), URL 스킴 plugin 은 네이티브 앱 키가 있을 때만
 const KAKAO_PLUGIN_NAME = '@react-native-kakao/core';
 const KAKAO_NATIVE_APP_KEY_ENVIRONMENT_NAME = 'EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY';
-const KAKAO_ANDROID_MAVEN_REPOSITORY_URL = 'https://devrepo.kakao.com/nexus/content/groups/public/';
+// 카카오 SDK 저장소 plugin: 이 저장소는 com.kakao 그룹만 조회 (#406)
+const KAKAO_MAVEN_REPOSITORY_PLUGIN_PATH = './plugins/kakao-maven-repository';
 // 공개 값: GoogleService-Info.plist 의 REVERSED_CLIENT_ID (plist 없는 로컬 빌드의 Google 로그인 URL 스킴)
 const GOOGLE_IOS_URL_SCHEME = 'com.googleusercontent.apps.105680224180-f48b01l7aamd1sciujkhen2oqtupns00';
 
@@ -42,18 +43,19 @@ module.exports = ({ config }) => {
       ...firebasePlugins,
       toGoogleSignInPlugin(Boolean(iosGoogleServicesFilePath)),
       HOME_WIDGET_PLUGIN_PATH,
+      KAKAO_MAVEN_REPOSITORY_PLUGIN_PATH,
       ...toKakaoPlugins(process.env[KAKAO_NATIVE_APP_KEY_ENVIRONMENT_NAME]),
     ],
   };
 };
 
-/** 네이티브 빌드 속성 4개 > expo-build-properties 플러그인: Android 릴리스 keep 규칙(android/app/proguard-rules.pro 에 붙음)·Kotlin 버전·카카오 저장소, iOS framework 연결 방식 */
+/** 네이티브 빌드 속성 3개 > expo-build-properties 플러그인: Android 릴리스 keep 규칙(android/app/proguard-rules.pro 에 붙음)·Kotlin 버전, iOS framework 연결 방식 */
 function toBuildPropertiesPlugin() {
   const keepRules = fs.readFileSync(path.resolve(__dirname, ANDROID_RELEASE_KEEP_RULES_FILE_PATH), 'utf8');
   return [
     BUILD_PROPERTIES_PLUGIN_NAME,
     {
-      android: { extraProguardRules: keepRules, kotlinVersion: ANDROID_KOTLIN_VERSION, extraMavenRepos: [KAKAO_ANDROID_MAVEN_REPOSITORY_URL] },
+      android: { extraProguardRules: keepRules, kotlinVersion: ANDROID_KOTLIN_VERSION },
       ios: { useFrameworks: IOS_FRAMEWORK_LINKAGE },
     },
   ];
