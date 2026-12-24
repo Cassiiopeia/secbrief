@@ -76,8 +76,8 @@ export interface SbFilterChipProps {
 export function SbFilterChip({ label, countLabel, isSelected, isQuiet, onPress, onLongPress, longPressAccessibilityLabel }: SbFilterChipProps) {
   const { colors } = useSbTheme();
   const restingColor = isQuiet ? colors.surface : colors.surfaceRaised;
-  const selectedColor = isQuiet ? colors.label : colors.accent;
-  const selectedLabelColor = isQuiet ? colors.background : colors.onAccent;
+  const selectedColor = colors.label;
+  const selectedLabelColor = colors.background;
   // 선택 진행도 (0 안 고름 ~ 1 고름)
   const selectionProgress = useSharedValue(isSelected ? 1 : 0);
   useEffect(() => {

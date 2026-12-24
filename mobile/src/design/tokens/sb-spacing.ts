@@ -8,8 +8,8 @@ export const sbSpacing = {
   medium: 16,
   large: 24,
   extraLarge: 32,
-  /** 타일 바깥 좌우 여백 (타일은 화면 가장자리에 더 붙음) */
-  tileHorizontal: 12,
+  /** 타일 바깥 좌우 여백 (글·목록과 같은 시작선) */
+  tileHorizontal: 16,
   /** 글·목록의 좌우 여백 */
   pageHorizontal: 16,
   /** 타일 사이 간격 */

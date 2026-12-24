@@ -24,8 +24,8 @@ export const sbTypography = {
   masthead: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 26, lineHeight: 32, letterSpacing: -1.3 },
   /** 경보단계 화면의 지금 단계 이름 (주의): 34 / 800 */
   levelValue: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 34, lineHeight: 41, letterSpacing: -1.2 },
-  /** 긴급 타일 제목: 23 / 800 / -0.035em */
-  tileTitle: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 23, lineHeight: 28, letterSpacing: -0.8 },
+  /** 긴급 타일 제목: 19 / 800 */
+  tileTitle: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 19, lineHeight: 26, letterSpacing: -0.4 },
   /** 통계 타일의 큰 값 (랜섬웨어, 12일): 26 / 800 / -0.04em */
   statValue: { fontFamily: sbFontFamily.sansExtraBold, fontSize: 26, lineHeight: 32, letterSpacing: -1.04 },
   /** 스트림 항목 제목: 16 / 700 / -0.025em */
@@ -34,6 +34,8 @@ export const sbTypography = {
   headline: { fontFamily: sbFontFamily.sansBold, fontSize: 18, lineHeight: 24, letterSpacing: -0.45 },
   /** 구역 제목 (국내 공지, 알림): 15 / 700 */
   sectionTitle: { fontFamily: sbFontFamily.sansBold, fontSize: 15, lineHeight: 20, letterSpacing: -0.3 },
+  /** 묶음 머리 라벨 (알림, 최신 소식): 13 / 700, 흐린 색 */
+  sectionLabel: { fontFamily: sbFontFamily.sansBold, fontSize: 13, lineHeight: 18 },
   /** 설정·목록 행 제목: 15 / 600 */
   rowTitle: { fontFamily: sbFontFamily.sansSemiBold, fontSize: 15, lineHeight: 21, letterSpacing: -0.2 },
   /** CVSS 게이지 점수 (고정폭 굵게) */

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { type SbColors, SbPickButton, SbText, sbRadius, sbSpacing, useSbStyles, useSbTheme } from '@/design';
+import { type SbColors, SbPickButton, SbText, sbSpacing, toSbPanelStyle, useSbStyles, useSbTheme } from '@/design';
 
 import { NotificationFeedbackSheet } from './notification-feedback-sheet';
 import { NOTIFICATION_FEEDBACK_TEXTS } from './notification-feedback-texts';
@@ -49,8 +49,7 @@ const createStyles = (colors: SbColors) =>
     card: {
       gap: sbSpacing.compact,
       padding: sbSpacing.medium,
-      borderRadius: sbRadius.tile,
-      backgroundColor: colors.surface,
+      ...toSbPanelStyle(colors),
     },
     buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: sbSpacing.small },
   });

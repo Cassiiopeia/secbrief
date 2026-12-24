@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMotion, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { type SbColors, sbMotion, sbLineWidth, sbRadius, sbSize, sbSpacing } from '../tokens';
 import { SbFilledButton } from './sb-filled-button';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
@@ -114,6 +114,8 @@ const createStyles = (colors: SbColors) =>
       paddingHorizontal: sbSpacing.pageHorizontal,
       borderTopLeftRadius: sbRadius.tile,
       borderTopRightRadius: sbRadius.tile,
+      borderTopWidth: sbLineWidth,
+      borderColor: colors.separator,
       backgroundColor: colors.surface,
     },
     grabber: {

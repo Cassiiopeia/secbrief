@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbRadius, sbSpacing, toSbArticleTitleColor } from '../tokens';
+import { type SbColors, sbMaximumLines, sbRadius, sbSpacing, toSbPanelStyle, toSbArticleTitleColor } from '../tokens';
 import { SbCapsLabel } from './sb-caps-label';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
@@ -82,5 +82,5 @@ const createStyles = (colors: SbColors) =>
       borderRadius: sbRadius.pill,
       backgroundColor: colors.urgent,
     },
-    item: { gap: sbSpacing.extraSmall, padding: sbSpacing.compact, borderRadius: sbRadius.thumbnail, backgroundColor: colors.surface },
+    item: { ...toSbPanelStyle(colors), gap: sbSpacing.extraSmall, padding: sbSpacing.compact },
   });

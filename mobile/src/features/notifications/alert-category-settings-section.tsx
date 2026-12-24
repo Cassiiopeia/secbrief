@@ -1,6 +1,6 @@
 import { Linking } from 'react-native';
 
-import { SbInlineErrorState, SbInlineNotice, SbListRow, SbReveal, SbSwitchRow } from '@/design';
+import { SbInlineErrorState, SbInlineNotice, SbListRow, SbReveal, SbRowGroup, SbSwitchRow } from '@/design';
 
 import { ALERT_CATEGORY_ROW_ICONS, SETTINGS_ROW_ICONS } from '../settings/settings-row-icons';
 import { toAlertCategoryRowViews, toPushUnavailableMessage } from './alert-category-view-state';
@@ -14,7 +14,7 @@ export function AlertCategorySettingsSection() {
   const isUnavailable = settings.unavailableReason !== undefined;
 
   return (
-    <>
+    <SbRowGroup>
       {toAlertCategoryRowViews(settings.enabledAlertCategories).map((rowView) => (
         <SbSwitchRow
           key={rowView.category}
@@ -29,7 +29,7 @@ export function AlertCategorySettingsSection() {
         />
       ))}
       {renderStatusNotice()}
-    </>
+    </SbRowGroup>
   );
 
   function renderStatusNotice() {

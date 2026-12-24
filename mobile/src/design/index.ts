@@ -32,6 +32,7 @@ export * from './components/sb-original-title-line';
 export * from './components/sb-source-check-note';
 export * from './components/sb-level-gauge';
 export * from './components/sb-list-row';
+export { SbRowGroup } from './components/sb-row-frame';
 export * from './components/sb-loading-skeleton';
 export * from './components/sb-masthead';
 export * from './components/sb-pressable';

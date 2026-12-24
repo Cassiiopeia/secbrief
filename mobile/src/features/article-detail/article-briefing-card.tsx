@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { SbBriefParagraph, type SbColors, SbNumberedList, SbSourceCheckNote, SbText, sbRadius, sbSpacing, useSbStyles, useSbTheme } from '@/design';
+import { SbBriefParagraph, type SbColors, SbNumberedList, SbSourceCheckNote, SbText, sbLineWidth, toSbPanelStyle, sbSpacing, useSbStyles, useSbTheme } from '@/design';
 
 import { useTagCatalogIndex } from '../catalog/use-tag-catalog';
 import { InterestSubscribePill } from '../interests/interest-subscribe-controls';
@@ -9,7 +9,7 @@ import { type AffectedTargetView, type ArticleBriefingView, BRIEFING_SECTION_TIT
 import { useBriefingGlossary } from './use-briefing-glossary';
 
 /**
- * AI 브리핑 카드 (기사 상세): 보라 띠의 한 줄 요약(제목 없음) > 무슨 일이 있었나요 > 왜 중요한가요 > 영향을 받는 대상 > 이렇게 대응해요 > AI 안내 한 줄 + 원문 보기
+ * AI 브리핑 카드 (기사 상세): 맨 위 한 줄 요약(제목 없음) > 무슨 일이 있었나요 > 왜 중요한가요 > 영향을 받는 대상 > 이렇게 대응해요 > AI 안내 한 줄 + 원문 보기
  * 카드 안 글은 모두 AI 가 쓴 것. AI 표시는 맨 아래 한 줄로만 (#257). 값이 없는 구역(대응 포함)은 숨김
  */
 export function ArticleBriefingCard({ briefing, onOpenOriginal }: { briefing: ArticleBriefingView; onOpenOriginal: () => void }) {
@@ -23,7 +23,7 @@ export function ArticleBriefingCard({ briefing, onOpenOriginal }: { briefing: Ar
       <View style={styles.card}>
         <View style={styles.lead} accessible={plainLead}
           accessibilityLabel={plainLead ? briefing.oneLineAccessibilityLabel : undefined}>
-          <SbText variant="briefLead" color={colors.onFeature}>
+          <SbText variant="briefLead" color={colors.label}>
             {lead}
           </SbText>
         </View>
@@ -35,8 +35,8 @@ export function ArticleBriefingCard({ briefing, onOpenOriginal }: { briefing: Ar
           )}
           {briefing.whyItMatters !== undefined && (
             <View style={styles.callout}>
-              <BriefingSectionTitle title={BRIEFING_SECTION_TITLES.whyItMatters} color={colors.onAccent} />
-              <SbText variant="reading" color={colors.onAccent}>
+              <BriefingSectionTitle title={BRIEFING_SECTION_TITLES.whyItMatters} color={colors.label} />
+              <SbText variant="reading" color={colors.label}>
                 {renderText(briefing.whyItMatters)}
               </SbText>
             </View>
@@ -125,18 +125,19 @@ function AffectedTargetList({ affectedTargets, productCode }: { affectedTargets:
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
     wrap: { paddingHorizontal: sbSpacing.tileHorizontal, paddingBottom: sbSpacing.tileGap },
-    card: { borderRadius: sbRadius.tile, overflow: 'hidden', backgroundColor: colors.surface },
-    lead: { padding: sbSpacing.medium, backgroundColor: colors.feature },
+    card: { ...toSbPanelStyle(colors), overflow: 'hidden' },
+    lead: { padding: sbSpacing.medium, borderBottomWidth: sbLineWidth, borderBottomColor: colors.separator },
     sections: { gap: sbSpacing.large, padding: sbSpacing.medium },
     section: { gap: sbSpacing.small },
-    callout: { gap: sbSpacing.extraSmall, padding: sbSpacing.compact, borderRadius: sbRadius.button, backgroundColor: colors.accent },
+    // '왜 중요한가': 왼쪽 민트 선이 상태 표시
+    callout: { gap: sbSpacing.extraSmall, paddingLeft: sbSpacing.compact, borderLeftWidth: sbSpacing.hairline, borderLeftColor: colors.urgent },
     affectedTargetRow: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.small },
     affectedTarget: { flex: 1, gap: sbSpacing.hairline },
     // 둘째 줄부터 위 구분선 (첫 줄은 구역 제목 바로 아래에 붙음)
     affectedTargetSeparator: {
       marginTop: sbSpacing.small,
       paddingTop: sbSpacing.small,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: sbLineWidth,
       borderTopColor: colors.separator,
     },
   });

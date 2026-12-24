@@ -1,13 +1,32 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import type { ReactNode } from 'react';
+import { type ReactNode, createContext, useContext } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbSize, sbSpacing } from '../tokens';
+import { type SbColors, sbLineWidth, sbSize, sbSpacing, toSbPanelStyle } from '../tokens';
 import { SbText } from './sb-text';
 
 /** 줄 앞 아이콘 이름 (선 아이콘 *-outline 우선) */
 export type SbRowIconName = keyof typeof MaterialCommunityIcons.glyphMap;
+
+const SbRowGroupContext = createContext(false);
+
+/** 줄 묶음 판 안인지 (안내 상자처럼 판 안에서 상자를 벗는 부품이 씀) */
+export function useIsInSbRowGroup(): boolean {
+  return useContext(SbRowGroupContext);
+}
+
+/** 설정·목록 줄 묶음: 1px 선 판 하나에 줄을 담음. 마지막 줄 아래 선은 판 테두리 밖으로 밀어 겹치지 않게 */
+export function SbRowGroup({ children }: { children: ReactNode }) {
+  const styles = useSbStyles(createStyles);
+  return (
+    <SbRowGroupContext.Provider value={true}>
+      <View style={styles.group}>
+        <View style={styles.groupRows}>{children}</View>
+      </View>
+    </SbRowGroupContext.Provider>
+  );
+}
 
 interface SbRowFrameProps {
   /** 줄 앞 단색 선 아이콘. 한 묶음의 줄은 모두 넣거나 모두 뺌 */
@@ -67,6 +86,8 @@ function toIconColor(colors: SbColors, isTitleDimmed: boolean, isDestructive: bo
 
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
+    group: { ...toSbPanelStyle(colors), marginHorizontal: sbSpacing.pageHorizontal, overflow: 'hidden' },
+    groupRows: { marginBottom: -sbLineWidth },
     row: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.compact, paddingHorizontal: sbSpacing.pageHorizontal },
     content: {
       flex: 1,
@@ -75,7 +96,7 @@ const createStyles = (colors: SbColors) =>
       gap: sbSpacing.compact,
       minHeight: sbSize.minimumTouchTarget + sbSpacing.small,
       paddingVertical: sbSpacing.compact,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: sbLineWidth,
       borderBottomColor: colors.separator,
     },
     text: { flex: 1, gap: sbSpacing.hairline },

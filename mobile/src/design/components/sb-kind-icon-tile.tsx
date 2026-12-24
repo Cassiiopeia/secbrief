@@ -7,8 +7,8 @@ import type { SbIconName } from './sb-bottom-tab-bar';
 import { SbUnreadDot } from './sb-unread-dot';
 
 /**
- * 종류 타일 색조 6개 (#124): exploited 악용 중(본문색 채움), critical 고위험(심각도 빨강 아이콘), urgent KISA 긴급(보라 채움),
- * interest 관심 기술(민트 채움), notice 공지사항, digest 아침 요약(올라온 표면)
+ * 종류 타일 색조 6개 (#124): 바탕은 모두 회색, 색은 아이콘에만
+ * exploited 악용 중, critical 고위험(심각도 빨강), urgent KISA 긴급(보라), interest 관심 기술(민트·보라), notice 공지사항, digest 아침 요약
  */
 export type SbKindIconTone = 'exploited' | 'critical' | 'urgent' | 'interest' | 'notice' | 'digest';
 
@@ -24,7 +24,7 @@ export function SbKindIconTile({ iconName, tone, hasUnreadDot = false }: SbKindI
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   return (
-    <View style={[styles.tile, styles[tone]]} accessible={false} importantForAccessibility="no-hide-descendants">
+    <View style={styles.tile} accessible={false} importantForAccessibility="no-hide-descendants">
       <MaterialIcons name={iconName} size={sbSize.kindIcon} color={toIconColor(colors, tone)} />
       <View style={styles.dotCorner}>
         <SbUnreadDot isVisible={hasUnreadDot} />
@@ -37,13 +37,13 @@ export function SbKindIconTile({ iconName, tone, hasUnreadDot = false }: SbKindI
 function toIconColor(colors: SbColors, tone: SbKindIconTone): string {
   switch (tone) {
     case 'exploited':
-      return colors.background;
+      return colors.label;
     case 'critical':
       return colors.severityCritical;
     case 'urgent':
-      return colors.onFeature;
+      return colors.featureDot;
     case 'interest':
-      return colors.onAccent;
+      return colors.urgent;
     case 'notice':
       return colors.secondaryLabel;
     case 'digest':
@@ -62,12 +62,7 @@ const createStyles = (colors: SbColors) =>
       borderRadius: sbRadius.thumbnail,
       alignItems: 'center',
       justifyContent: 'center',
+      backgroundColor: colors.surfaceRaised,
     },
-    exploited: { backgroundColor: colors.label },
-    critical: { backgroundColor: colors.surfaceRaised },
-    urgent: { backgroundColor: colors.feature },
-    interest: { backgroundColor: colors.accent },
-    notice: { backgroundColor: colors.surfaceRaised },
-    digest: { backgroundColor: colors.surfaceRaised },
     dotCorner: { position: 'absolute', top: DOT_CORNER_OFFSET, right: DOT_CORNER_OFFSET },
   });

@@ -3,7 +3,7 @@ import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { type SbColors, sbLineWidth, sbMaximumLines, sbRadius, sbSize, sbSpacing } from '../tokens';
 import { playSbHaptic } from './sb-haptics';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
@@ -60,7 +60,7 @@ export function SbSegmentedControl<Value extends string>({ options, selectedValu
               feedback="dim"
               isFilling>
               <View style={styles.segment}>
-                <SbText variant="button" color={isSelected ? colors.background : colors.secondaryLabel} numberOfLines={sbMaximumLines.singleLine}>
+                <SbText variant="button" color={isSelected ? colors.label : colors.tertiaryLabel} numberOfLines={sbMaximumLines.singleLine}>
                   {option.label}
                 </SbText>
                 {option.hasDot && <SbUnreadDot />}
@@ -76,15 +76,15 @@ export function SbSegmentedControl<Value extends string>({ options, selectedValu
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
     wrap: { paddingHorizontal: sbSpacing.pageHorizontal, paddingVertical: sbSpacing.extraSmall },
-    track: { flexDirection: 'row', borderRadius: sbRadius.pill, backgroundColor: colors.surfaceRaised },
-    // 선택 알약: 본문색 채움 (그 위 글자는 바탕색)
+    track: { flexDirection: 'row', borderRadius: sbRadius.pill, borderWidth: sbLineWidth, borderColor: colors.separator, backgroundColor: colors.surface },
+    // 선택 알약: 한 단 밝은 회색
     thumb: {
       position: 'absolute',
       top: THUMB_INSET,
       bottom: THUMB_INSET,
       left: THUMB_INSET,
       borderRadius: sbRadius.pill,
-      backgroundColor: colors.label,
+      backgroundColor: colors.selected,
     },
     segment: {
       flexDirection: 'row',

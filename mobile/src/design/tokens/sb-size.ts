@@ -20,6 +20,8 @@ export const sbSize = {
   stateIllustration: 136,
   /** 행·입력창 안 아이콘 (돋보기, 지우기, 오른쪽 화살표) */
   rowIcon: 20,
+  /** 상태 점 지름 */
+  statusDot: 8,
   /** 설정 줄 앞 선 아이콘 */
   leadingRowIcon: 22,
   /** 카드 머리 줄 높이 (오른쪽 끝 버튼이 있을 때, 상태 배지 높이) */

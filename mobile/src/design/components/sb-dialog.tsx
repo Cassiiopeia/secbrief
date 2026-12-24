@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useIsMotionReduced } from '../theme/use-is-motion-reduced';
 import { useSbStyles } from '../theme/use-sb-theme';
-import { type SbColors, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { type SbColors, sbSize, sbSpacing, toSbPanelStyle } from '../tokens';
 
 interface SbDialogProps {
   isVisible: boolean;
@@ -58,7 +58,6 @@ const createStyles = (colors: SbColors) =>
       maxWidth: sbSize.dialogMaximumWidth,
       maxHeight: '100%',
       overflow: 'hidden',
-      borderRadius: sbRadius.tile,
-      backgroundColor: colors.surface,
+      ...toSbPanelStyle(colors),
     },
   });

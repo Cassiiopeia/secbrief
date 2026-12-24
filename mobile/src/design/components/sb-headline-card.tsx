@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing, toSbArticleTitleColor } from '../tokens';
+import { type SbColors, sbMaximumLines, sbSize, sbSpacing, toSbPanelStyle, toSbArticleTitleColor } from '../tokens';
 import { SbArticleCover } from './sb-article-image';
 import { SbArticleFootnote } from './sb-article-footnote';
 import { SbArticleKicker, type SbArticleKickerContent } from './sb-article-kicker';
@@ -92,7 +92,7 @@ export function SbHeadlineCard({
 
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
-    card: { borderRadius: sbRadius.tile, overflow: 'hidden', backgroundColor: colors.surface },
+    card: { ...toSbPanelStyle(colors), overflow: 'hidden' },
     // 레일 카드는 옆 카드와 높이를 맞춤 (레일이 세로로 늘려 줌)
     railCard: { width: sbSize.railCardWidth },
     wideCard: { marginHorizontal: sbSpacing.tileHorizontal, marginBottom: sbSpacing.tileGap },
