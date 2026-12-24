@@ -13,7 +13,7 @@ import {
   type AlertDigestSettings,
   type AlertInterests,
   type InterestTag,
-  hasAnyAlertInterest,
+  hasAnyPushSubscription,
   toInterestsWithTag,
 } from '@/data/models/alert-interest';
 import type { QuietHours } from '@/data/models/quiet-hours';
@@ -67,7 +67,7 @@ export async function saveAlertCategories(enabledAlertCategories: SwitchableAler
 export async function saveQuietHours(quietHours: QuietHours): Promise<QuietHours> {
   ensurePushAvailable();
   const enabledAlertCategories = await readEnabledAlertCategories();
-  if (enabledAlertCategories.length === 0 && !hasAnyAlertInterest(await readStoredAlertInterests()) && !(await isPaperDigestOn())) {
+  if (!hasAnyPushSubscription(enabledAlertCategories, await readStoredAlertInterests(), await isPaperDigestOn())) {
     throw new AppFailure(QUIET_HOURS_WITHOUT_ALERT_ERROR_CODE, '알림 종류를 하나 이상 켠 뒤에 정해 주세요.');
   }
   await ensurePushPermission();
@@ -85,8 +85,9 @@ export async function saveAlertInterestSettings(interests: AlertInterests, diges
   await saveStoredAlertDigestSettings(digest);
   if (getPushUnavailableReason() !== undefined) return { interests, digest, isSentToServer: false };
   const enabledAlertCategories = await readEnabledAlertCategories();
-  // 아무것도 안 받는 기기가 관심도 안 골랐으면 서버에 기기가 없어도 됨
-  if (enabledAlertCategories.length === 0 && !hasAnyAlertInterest(interests)) return { interests, digest, isSentToServer: false };
+  // 받을 것도 알림 권한도 없는 기기는 기기에만. 권한이 있으면 빈 선택도 보냄 (전에 고른 관심 기술이 서버에 남아 알림이 계속 옴)
+  const hasSubscription = hasAnyPushSubscription(enabledAlertCategories, interests, await isPaperDigestOn());
+  if (!hasSubscription && !(await isPushPermissionGranted())) return { interests, digest, isSentToServer: false };
   await ensureUrgentAlertChannel();
   await ensurePushPermission();
   const saved = await registerPushDevice(enabledAlertCategories);
@@ -141,8 +142,7 @@ export async function syncPushRegistrationOnLaunch(): Promise<SwitchableAlertCat
   await sendPendingPushUnlinks(); // (등록할 값이 없는 기기도 못 보낸 로그아웃 해제는 보냄)
   const storedAlertCategories = await readEnabledAlertCategories();
   if (await readIsDeviceStateDecisionPending()) return storedAlertCategories;
-  const hasInterest = hasAnyAlertInterest(await readStoredAlertInterests());
-  const hasSubscription = storedAlertCategories.length > 0 || hasInterest || (await isPaperDigestOn());
+  const hasSubscription = hasAnyPushSubscription(storedAlertCategories, await readStoredAlertInterests(), await isPaperDigestOn());
   if (!hasSubscription || getPushUnavailableReason() !== undefined) return storedAlertCategories;
   if (!(await isPushPermissionGranted())) {
     await saveEnabledAlertCategories([]);

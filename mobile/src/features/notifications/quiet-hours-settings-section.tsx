@@ -1,4 +1,4 @@
-import { hasAnyAlertInterest } from '@/data/models/alert-interest';
+import { hasAnyPushSubscription } from '@/data/models/alert-interest';
 import { SbInlineErrorState, SbInlineNotice, SbReveal, SbSwitchRow, SbTimePickerRow } from '@/design';
 
 import { useAlertInterests } from '../interests/use-alert-interests';
@@ -17,8 +17,11 @@ export function QuietHoursSettingsSection() {
   const interests = useAlertInterests();
   const paperDigest = usePaperDigestSettings({ shouldToastFailure: false }).settings;
   // 켠 종류가 없어도 관심 기술(#93)·논문 묶음(#371)을 골랐으면 서버 기기가 있음
-  const hasEnabledAlertCategory =
-    alertCategorySettings.enabledAlertCategories.length > 0 || hasAnyAlertInterest(interests) || paperDigest.cadence !== 'OFF';
+  const hasEnabledAlertCategory = hasAnyPushSubscription(
+    alertCategorySettings.enabledAlertCategories,
+    interests,
+    paperDigest.cadence !== 'OFF',
+  );
   const sectionView = toQuietHoursSectionView(settings.quietHours, hasEnabledAlertCategory);
   const isLocked =
     alertCategorySettings.unavailableReason !== undefined || !hasEnabledAlertCategory || settings.isSaving || alertCategorySettings.isSaving;
