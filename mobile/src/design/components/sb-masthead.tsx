@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
@@ -31,6 +32,7 @@ interface SbMastheadProps {
 export function SbMasthead({ title, trailingLines = [], actions = [] }: SbMastheadProps) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
+  const [isTrailingWrapped, setIsTrailingWrapped] = useState(false);
   return (
     <View style={styles.row}>
       <View style={styles.heading}>
@@ -39,7 +41,10 @@ export function SbMasthead({ title, trailingLines = [], actions = [] }: SbMasthe
             {title}
           </SbText>
         </View>
-        <View style={styles.trailing}>
+        {/* 다음 줄로 내려가면(x = 0) 제목과 같은 왼쪽 시작선 */}
+        <View
+          style={[styles.trailing, isTrailingWrapped && styles.trailingWrapped]}
+          onLayout={(event) => setIsTrailingWrapped(event.nativeEvent.layout.x < 1)}>
           {trailingLines.map((line) => (
             <SbText key={line} variant="capsLabel" color={colors.label} numberOfLines={sbMaximumLines.singleLine}>
               {line.toUpperCase()}
@@ -77,10 +82,18 @@ const createStyles = (colors: SbColors) =>
       borderBottomColor: colors.separator,
       marginBottom: sbSpacing.small,
     },
-    // 제목 + 라벨: 한 줄에 안 들어가면 라벨이 다음 줄로 (라벨은 오른쪽 정렬)
-    heading: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: sbSpacing.small },
+    // 제목 + 라벨: 한 줄이면 라벨은 오른쪽 끝, 안 들어가면 제목 아래 왼쪽
+    heading: {
+      flex: 1,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      columnGap: sbSpacing.small,
+    },
     title: { flexShrink: 0 },
-    trailing: { flexGrow: 1, alignItems: 'flex-end' },
+    trailing: { alignItems: 'flex-end' },
+    trailingWrapped: { alignItems: 'flex-start' },
     // 아이콘 버튼의 터치 여백만큼 오른쪽으로 내밀어 아이콘을 글 끝선에 맞춤
     actions: { flexDirection: 'row', marginRight: -sbSpacing.small },
   });

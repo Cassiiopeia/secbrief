@@ -2,8 +2,6 @@
 export const sbMaximumLines = {
   /** 한 줄 글 (게시자·날짜, 원문 제목, 배지, 버튼, 칩) */
   singleLine: 1,
-  /** 바로가기 격자 이름 (큰 글자에서 두 줄) */
-  shortcutLabel: 2,
   /** 조밀한 행·타임라인·상태 띠 제목 */
   compactTitle: 2,
   /** 카드·행의 제목 아래 한 줄 결론 */
