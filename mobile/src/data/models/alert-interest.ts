@@ -1,3 +1,4 @@
+import type { SwitchableAlertCategory } from './alert-category';
 import { isTimeOfDay } from './quiet-hours';
 
 /**
@@ -28,6 +29,15 @@ export const DEFAULT_ALERT_DIGEST_SETTINGS: AlertDigestSettings = { deliveryMode
 /** 관심 기술을 하나라도 골랐는지 */
 export function hasAnyAlertInterest(interests: AlertInterests): boolean {
   return interests.productCodes.length + interests.fieldCodes.length + interests.ecosystemCodes.length > 0;
+}
+
+/** 이 기기가 받을 알림이 있는지: 켠 종류 · 관심 기술 · 논문 묶음 중 하나 (#371) */
+export function hasAnyPushSubscription(
+  enabledAlertCategories: SwitchableAlertCategory[],
+  interests: AlertInterests,
+  isPaperDigestOn: boolean,
+): boolean {
+  return enabledAlertCategories.length > 0 || hasAnyAlertInterest(interests) || isPaperDigestOn;
 }
 
 /** 고른 관심 기술 수 (제품 + 분야 + 생태계) */

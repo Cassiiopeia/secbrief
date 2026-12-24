@@ -1,0 +1,5 @@
+description=받을 알림이 있는지는 hasAnyPushSubscription 한 곳에서 판정 (사본이 어긋나 #371 처럼 알림이 끊김)
+paths=mobile/src/
+extensions=.ts,.tsx
+pattern=AlertCategories\.length\s*(===\s*0\s*&&|>\s*0\s*\|\|)
+exclude=mobile/src/data/models/alert-interest.ts
