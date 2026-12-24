@@ -167,6 +167,6 @@ function PaperTrendWeekBody({ trend }: { trend: PaperTrend }) {
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingBottom: sbSpacing.large },
   weekChips: { paddingBottom: sbSpacing.small },
-  totalTile: { flexDirection: 'row', paddingHorizontal: sbSpacing.tileHorizontal },
+  totalTile: { paddingHorizontal: sbSpacing.tileHorizontal },
   paragraph: { paddingHorizontal: sbSpacing.pageHorizontal, paddingBottom: sbSpacing.small },
 });

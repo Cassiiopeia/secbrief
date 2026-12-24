@@ -46,6 +46,7 @@ const createStyles = (colors: SbColors) =>
       paddingRight: sbSpacing.pageHorizontal,
       borderBottomWidth: sbLineWidth,
       borderBottomColor: colors.separator,
+      marginBottom: sbSpacing.small,
     },
     center: { flex: 1 },
   });

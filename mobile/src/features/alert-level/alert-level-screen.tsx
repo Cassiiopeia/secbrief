@@ -16,6 +16,8 @@ import {
   SbScreen,
   SbScreenHeader,
   SbSectionHeader,
+  SbStatGroup,
+  SbStatRow,
   SbStatTile,
   SbText,
   SbTimeline,
@@ -193,17 +195,21 @@ function AlertLevelChangeTimeline({ changes }: { changes: AlertLevelChangeItemVi
 /** 이번 주 숫자 3개: 누르면 그 목록 (악용 중 KEV, 긴급 소식, KISA 보안공지) */
 function WeeklyThreatTiles({ tiles }: { tiles: WeeklyThreatTileView[] }) {
   return (
-    <View style={styles.tileRow}>
-      {tiles.map((tile) => (
-        <SbStatTile
-          key={tile.key}
-          label={tile.label}
-          value={{ text: tile.valueText }}
-          detail={tile.detail}
-          tone={tile.tone}
-          onPress={() => router.push(toBrowseHref(tile.browseKey))}
-        />
-      ))}
+    <View style={styles.threatTiles}>
+      <SbStatGroup>
+        <SbStatRow>
+          {tiles.map((tile) => (
+            <SbStatTile
+              key={tile.key}
+              label={tile.label}
+              value={{ text: tile.valueText }}
+              detail={tile.detail}
+              tone={tile.tone}
+              onPress={() => router.push(toBrowseHref(tile.browseKey))}
+            />
+          ))}
+        </SbStatRow>
+      </SbStatGroup>
     </View>
   );
 }
@@ -258,7 +264,7 @@ function SourceLink({ label, url }: { label: string; url: string }) {
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingBottom: sbSpacing.extraLarge },
   cards: { paddingHorizontal: sbSpacing.tileHorizontal, gap: sbSpacing.tileGap },
-  tileRow: { flexDirection: 'row', gap: sbSpacing.tileGap, paddingHorizontal: sbSpacing.tileHorizontal },
+  threatTiles: { paddingHorizontal: sbSpacing.tileHorizontal },
   timeline: { paddingHorizontal: sbSpacing.pageHorizontal },
   gauge: { paddingVertical: sbSpacing.small },
   indicatorHeader: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.small },
