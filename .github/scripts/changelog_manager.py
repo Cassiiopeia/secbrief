@@ -497,8 +497,21 @@ def cmd_generate_md() -> int:
         return 1
 
 
+def read_release_summary(summary_file: str | None) -> str:
+    """배포 PR 본문 > 릴리스 노트 (표식 없는 본문은 빈 값)"""
+    if not summary_file or not os.path.isfile(summary_file):
+        return ""
+    with open(summary_file, 'r', encoding='utf-8', errors='replace') as f:
+        body = f.read()
+    start = body.find('## Summary by CodeRabbit')
+    if start < 0:
+        return ""
+    return body[start:].split('<!-- end of auto-generated comment', 1)[0].strip()
+
+
 def cmd_export_release_notes(version: str, output_path: str | None, is_for_store: bool = False,
-                             platform: str | None = None) -> int:
+                             platform: str | None = None, summary_file: str | None = None,
+                             is_user_notes_required: bool = False) -> int:
     """Build the release notes for a version from CHANGELOG."""
     notes_text = ""
 
@@ -546,14 +559,22 @@ def cmd_export_release_notes(version: str, output_path: str | None, is_for_store
         except Exception as e:
             print(f"[warn] Could not build notes from CHANGELOG.md, falling back: {e}", file=sys.stderr)
 
-    # 3) Final fallback
-    if not notes_text:
+    # 3) 스토어 문구: 이번 버전 항목이 없으면 배포 PR 릴리스 노트
+    if not notes_text and is_for_store:
+        notes_text = read_release_summary(summary_file)
+
+    # 4) Final fallback (스토어 문구는 기본 문구로 대신하지 않음)
+    if not notes_text and not is_for_store:
         notes_text = f"버전 {version} 업데이트\n앱 안정성 및 사용자 경험이 개선되었습니다."
 
     # 스토어용: 사용자에게 보일 줄만 남김 (남는 게 없으면 빈 파일 > 워크플로의 기본 문구)
     if is_for_store:
         from store_notes import plain_store_text
         notes_text = plain_store_text(notes_text, platform)
+        if not notes_text and is_user_notes_required:
+            print(f"::error::v{version} 의 이용자용 새 소식이 없습니다. 배포 PR 본문에 릴리스 노트를 넣거나 "
+                  "STORE_WHATS_NEW_OVERRIDE 를 지정하세요.", file=sys.stderr)
+            return 1
 
     if output_path:
         with open(output_path, 'w', encoding='utf-8') as f:
@@ -650,6 +671,8 @@ def main(argv: list[str] | None = None) -> int:
     p_export.add_argument('--output', help='Output file path (stdout if omitted)')
     p_export.add_argument('--store', action='store_true', help='스토어용 사용자 문구만 내보냄')
     p_export.add_argument('--platform', choices=['ios', 'play'], help='With --store: leave out lines naming the other platform')
+    p_export.add_argument('--summary-file', help='With --store: release PR body used when CHANGELOG has no entry for the version')
+    p_export.add_argument('--require-user-notes', action='store_true', help='With --store: fail when no user-facing line is left')
 
     p_classify_bump = sub.add_parser(
         'classify-bump', help='Decide the semver bump (major/minor/patch) from a commit list')
@@ -663,7 +686,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == 'generate-md':
         return cmd_generate_md()
     if args.command == 'export':
-        return cmd_export_release_notes(args.version, args.output, args.store, args.platform)
+        return cmd_export_release_notes(args.version, args.output, args.store, args.platform,
+                                        args.summary_file, args.require_user_notes)
     if args.command == 'classify-bump':
         return cmd_classify_bump(args.commits_file)
     return 2

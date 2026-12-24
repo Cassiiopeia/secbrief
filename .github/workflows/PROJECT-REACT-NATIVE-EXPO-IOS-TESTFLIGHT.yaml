@@ -42,6 +42,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # 새 소식 원본(배포 PR 본문) 읽기
 
 concurrency:
   group: rn-expo-ios-testflight
@@ -147,12 +148,21 @@ jobs:
             --version "${{ steps.version.outputs.version }}" --bundle-id "$IOS_BUNDLE_ID"
 
       - name: 출시 노트 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${{ steps.version.outputs.version }}"
           DEFAULT_NOTES="버그를 수정하고 안정성을 개선했습니다."
-          if [ -f "CHANGELOG.json" ]; then
-            python3 ./.github/scripts/changelog_manager.py export --version "$VERSION" --output final_release_notes.txt --store --platform ios || true
+          # 배포 PR 본문 (CHANGELOG.json 에 이번 버전 항목이 없을 때의 새 소식 원본)
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq '[.[] | select(.base.ref == "deploy" and .merged_at != null)][0].body // ""' > deploy_pr_body.md \
+            || echo "::warning::[testflight deploy] could not read the deploy PR body"
+          STORE_NOTES_FLAGS="--summary-file deploy_pr_body.md"
+          # 심사 준비·제출은 이용자용 새 소식이 없으면 빌드 전에 실패 (TestFlight 만이면 통과)
+          if [ "$DEPLOY_MODE" != "store_only" ] && [ -z "$STORE_WHATS_NEW_OVERRIDE" ]; then
+            STORE_NOTES_FLAGS="$STORE_NOTES_FLAGS --require-user-notes"
           fi
+          python3 ./.github/scripts/changelog_manager.py export --version "$VERSION" --output final_release_notes.txt --store --platform ios $STORE_NOTES_FLAGS
           if [ ! -s final_release_notes.txt ]; then
             echo "$DEFAULT_NOTES" > final_release_notes.txt
           fi
