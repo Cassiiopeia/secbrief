@@ -6,7 +6,7 @@ export type AlertInterestSettingChange = 'interests' | 'digestDeliveryMode' | 'd
 // 저장 확인 문구 (알림 막대) 단일 원본
 const ALERT_INTEREST_SAVED_MESSAGES = {
   interests: '관심 기술을 저장했어요',
-  // 알림을 못 쓰는 기기(웹)·받을 것이 없는 기기: 서버에 보내지 않고 기기에만
+  // 알림을 못 쓰는 기기(웹)·받을 것과 알림 권한이 모두 없는 기기: 서버에 보내지 않고 기기에만
   interestsOnDeviceOnly: '관심 기술을 이 기기에 저장했어요. 알림은 앱에서 받을 수 있어요',
   digestTurnedOn: '아침 요약을 켰어요',
   digestTurnedOff: '아침 요약을 껐어요',
