@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 
-import { SbBottomTabBar, type SbBottomTabItem, sbMotion, useIsMotionReduced } from '@/design';
+import { SbBottomTabBar, type SbBottomTabItem, sbMotion, SbTabSceneContext, useIsMotionReduced } from '@/design';
 
 /**
  * 하단 6탭 정의 (순서 = 표시 순서, routeName 은 이 폴더의 파일 이름)
@@ -19,29 +19,31 @@ const TAB_ITEMS: (SbBottomTabItem & { routeName: string })[] = [
 export default function TabsLayout() {
   const isMotionReduced = useIsMotionReduced();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        animation: isMotionReduced ? 'none' : 'fade',
-        transitionSpec: {
-          animation: 'timing',
-          config: { duration: sbMotion.tabSwitchMilliseconds, easing: sbMotion.tabSwitchEasing },
-        },
-      }}
-      tabBar={({ state, navigateToTab }) => (
-        <SbBottomTabBar
-          items={TAB_ITEMS}
-          // 탭바 순서는 TAB_ITEMS 기준 (라우터가 가진 순서와 다를 수 있어 이름으로 맞춤)
-          selectedIndex={TAB_ITEMS.findIndex((item) => item.routeName === state.routes[state.index]?.name)}
-          onTabSelected={(tabIndex) => {
-            const route = state.routes.find((candidate) => candidate.name === TAB_ITEMS[tabIndex]?.routeName);
-            if (route !== undefined) navigateToTab(route.key);
-          }}
-        />
-      )}>
-      {TAB_ITEMS.map((item) => (
-        <Tabs.Screen key={item.routeName} name={item.routeName} />
-      ))}
-    </Tabs>
+    <SbTabSceneContext.Provider value={true}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          animation: isMotionReduced ? 'none' : 'fade',
+          transitionSpec: {
+            animation: 'timing',
+            config: { duration: sbMotion.tabSwitchMilliseconds, easing: sbMotion.tabSwitchEasing },
+          },
+        }}
+        tabBar={({ state, navigateToTab }) => (
+          <SbBottomTabBar
+            items={TAB_ITEMS}
+            // 탭바 순서는 TAB_ITEMS 기준 (라우터가 가진 순서와 다를 수 있어 이름으로 맞춤)
+            selectedIndex={TAB_ITEMS.findIndex((item) => item.routeName === state.routes[state.index]?.name)}
+            onTabSelected={(tabIndex) => {
+              const route = state.routes.find((candidate) => candidate.name === TAB_ITEMS[tabIndex]?.routeName);
+              if (route !== undefined) navigateToTab(route.key);
+            }}
+          />
+        )}>
+        {TAB_ITEMS.map((item) => (
+          <Tabs.Screen key={item.routeName} name={item.routeName} />
+        ))}
+      </Tabs>
+    </SbTabSceneContext.Provider>
   );
 }
