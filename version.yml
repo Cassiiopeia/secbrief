@@ -22,13 +22,14 @@
 # - 위 판정과 무관하게 version 값을 직접 수정해도 됩니다
 #
 # 프로젝트 타입별 동기화 파일:
+# - flutter: pubspec.yaml (version: x.y.z+i, includes buildNumber)
 # - spring: build.gradle (version = "x.y.z")
-# - flutter: pubspec.yaml (version: x.y.z+i, buildNumber 포함)
-# - react/node: package.json ("version": "x.y.z")
-# - react-native: iOS Info.plist 또는 Android build.gradle
-# - react-native-expo: app.json (expo.version)
 # - python: pyproject.toml (version = "x.y.z")
-# - basic/기타: version.yml 파일만 사용
+# - react: package.json ("version": "x.y.z")
+# - react-native: iOS Info.plist or Android build.gradle
+# - react-native-expo: app.json (expo.version)
+# - node: package.json ("version": "x.y.z")
+# - basic: version.yml only
 #
 # 연관된 워크플로우:
 # - .github/workflows/PROJECT-VERSION-CONTROL.yaml
@@ -47,40 +48,40 @@ project_paths:                # 타입별 프로젝트 폴더 (레포 루트 기
   spring: "server"   # server/build.gradle
   react-native-expo: "mobile"   # mobile/app.json
 metadata:
-  last_updated: "2026-12-24 06:24:42"
-  last_updated_by: "Cassiiopeia"
+  last_updated: "2026-12-25 00:43:28"
+  last_updated_by: "SUH SAECHAN"
   default_branch: "main"
   development_branch: "develop"
   deploy_branch: "develop"   # development_branch 의 구 이름 — 구버전 스킬용으로 같은 값 유지
+  release_branch: "deploy"   # branch that deploys; equal to default_branch = development branch flow
   integrated_from: "projectops"
-  integration_date: "2026-11-20"
+  integration_date: "2026-12-25"
   template:
     source: "projectops"
-    version: "4.107.0"
+    version: "4.201.13"
     mode: "full"   # 통합 범위(full/version/workflows) — 업데이트 모드 재실행 기준
-    integrated_date: "2026-11-20"
-    last_update_date: "2026-11-20"
+    integrated_date: "2026-12-25"
+    last_update_date: "2026-12-25"
     options:
-      # finish-issue refuses to close an issue without result evidence (projectops #1774)
-      evidence:
-        level: block
       intent: "app"   # 프로젝트 성격(app/library/both/none/manual) — 배포 질문 유도 기준
       deploy: "docker-ssh"
       publish: []
       secret_backup: false
       semver_auto: true   # 커밋 제목으로 버전 승격 폭 결정 (false면 항상 patch)
       projects_sync: false   # GitHub Projects 상태 동기화 워크플로우 포함 여부
+      issue_assignment: false   # 기여자 /assign 이슈 담당 워크플로우 포함 여부
+      excluded_workflows: ["PROJECT-SPRING-SIMPLE-CICD.yaml"]   # 업데이트가 절대 설치하지 않을 워크플로우 파일 (직접 수정 가능)
       language: ko   # 이슈/PR 템플릿 언어 (en | ko)
       label_style: ko   # 상태 라벨 표기 (en: status: todo / ko: 작업전)
       deploy_trigger_branch: "deploy"   # branch whose push runs the deploy workflows (missing = the default branch)
-      # 설치기 업데이트가 다시 넣지 않을 워크플로: 서버 배포는 PROJECT-SPRING-SYNOLOGY-SECBRIEF-CICD 로 대체 (#10)
-      excluded_workflows: ["PROJECT-SPRING-SIMPLE-CICD.yaml"]
       code_review:
         coderabbit: false
         ai_summary: true
       changelog:
         provider: "commit"
         base_url: ""
+      evidence:
+        level: block
       knowledge:                     # pro-brain knowledge capture (kept on updates)
         enabled: true
         capture: "issue-end"

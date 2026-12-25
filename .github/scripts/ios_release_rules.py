@@ -155,78 +155,52 @@ def write_runtime_export_options(src: Path, dst: Path) -> Path:
     with open(dst, "wb") as f:
         plistlib.dump(data, f)
     return dst
-def development_team_override(export_options: Path) -> list[str]:
-    """ExportOptions.plist teamID > xcodebuild DEVELOPMENT_TEAM (secbrief #306)
-    Swift Package resource bundle targets have no team of their own, so manual signing fails without it.
-    Unreadable plist or no teamID > no override (export reports that file itself)
-    """
-    try:
-        with open(export_options, "rb") as f:
-            team = plistlib.load(f).get("teamID")
-    except (OSError, plistlib.InvalidFileException, ExpatError, ValueError, AttributeError):
-        return []
-    return [f"DEVELOPMENT_TEAM={team.strip()}"] if isinstance(team, str) and team.strip() else []
-
-
-_BUILD_SETTINGS_BLOCK = re.compile(r"(buildSettings = \{\n)(.*?)(\n\t\t\t\};)", re.DOTALL)
-_PROFILE_LINE = re.compile(r"^\t*\"?PROVISIONING_PROFILE_SPECIFIER(\[[^\]]*\])?\"? = .*;\n?", re.MULTILINE)
-
-
-def assign_profile_to_app_targets(profile_name: str, export_options: Path, pbxproj: Path) -> bool:
-    """Write PROVISIONING_PROFILE_SPECIFIER only into targets whose bundle id is listed in ExportOptions.plist (secbrief #306)
-    A command-line override also hits Swift Package targets, which reject provisioning profiles.
-    False (nothing written) when the bundle ids or the project cannot be read, or no target matches
-    """
-    try:
-        with open(export_options, "rb") as f:
-            bundle_ids = list(plistlib.load(f).get("provisioningProfiles", {}))
-        project = pbxproj.read_text(encoding="utf-8")
-    except (OSError, plistlib.InvalidFileException, ExpatError, ValueError, AttributeError, TypeError):
-        return False
-    if len(bundle_ids) != 1:
-        return False
-    app_id_line = re.compile(rf'PRODUCT_BUNDLE_IDENTIFIER = "?{re.escape(bundle_ids[0])}"?;')
-    quoted = profile_name.strip().replace("\\", "\\\\").replace('"', '\\"')
-    assigned = 0
-
-    def rewrite(block: re.Match) -> str:
-        nonlocal assigned
-        body = block.group(2) + "\n"
-        if not app_id_line.search(body):
-            return block.group(0)
-        assigned += 1
-        body = _PROFILE_LINE.sub("", body)
-        return f'{block.group(1)}\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{quoted}";\n{body.rstrip(chr(10))}{block.group(3)}'
-
-    rewritten = _BUILD_SETTINGS_BLOCK.sub(rewrite, project)
-    if not assigned:
-        return False
-    pbxproj.write_text(rewritten, encoding="utf-8")
-    return True
-
-
 # Value that keeps each target's own setting from project.pbxproj
 _INHERITED_BUILD_SETTING = "$(inherited)"
-def provisioning_profile_override(profile_name: str, export_options: Path) -> tuple[list[str], str]:
-    """Profile name + ExportOptions.plist > xcodebuild PROVISIONING_PROFILE_SPECIFIER override and a log note (#1288)
-    A command-line build setting applies to every target, so it is omitted in 3 cases: empty name, $(inherited),
-    more than one bundle id under provisioningProfiles (app extensions sign with their own profile from the project).
-    Unreadable ExportOptions.plist keeps the override (export reports that file itself)
+# Profile name held by a helper setting that only app targets define, so package resource bundles get an empty specifier
+_APP_PROFILE_SPECIFIER = "PROVISIONING_PROFILE_SPECIFIER=$(IOS_APP_PROFILE_$(TARGET_NAME:identifier))"
+
+
+def app_target_names(ios_dir: Path) -> list[str]:
+    """Names of the application targets in the Xcode projects under ios_dir (Pods excluded by location)"""
+    names: list[str] = []
+    for project in sorted(ios_dir.glob("*.xcodeproj/project.pbxproj")):
+        text = project.read_text(encoding="utf-8", errors="replace")
+        for block in re.findall(r"isa = PBXNativeTarget;.*?\n\t\t};", text, re.S):
+            name = re.search(r'\n\t\t\tname = "?([^";]+)"?;', block)
+            if name and 'productType = "com.apple.product-type.application"' in block:
+                names.append(name.group(1))
+    return names
+
+
+def signing_settings(profile_name: str, export_options: Path, app_targets: list[str]) -> tuple[list[str], str]:
+    """Profile name + ExportOptions.plist + app targets > xcodebuild signing settings and a log note
+    Team to every target (package resource bundles need one), profile to app targets only (bundles refuse it)
+    No profile override: empty name, $(inherited), or several bundle ids under provisioningProfiles
     """
-    name = profile_name.strip()
-    if not name:
-        return [], "no IOS_PROVISIONING_PROFILE_NAME, keeping each target's profile from the Xcode project"
-    if name == _INHERITED_BUILD_SETTING:
-        return [], "IOS_PROVISIONING_PROFILE_NAME is $(inherited), keeping each target's profile from the Xcode project"
     try:
         with open(export_options, "rb") as f:
-            profiles = plistlib.load(f).get("provisioningProfiles")
+            options = plistlib.load(f)
+        team, profiles = options.get("teamID"), options.get("provisioningProfiles")
     except (OSError, plistlib.InvalidFileException, ExpatError, ValueError, AttributeError):
-        profiles = None
+        team, profiles = None, None
+    settings = [f"DEVELOPMENT_TEAM={team}"] if team else []
+    name = profile_name.strip()
+    if not name:
+        return settings, "no IOS_PROVISIONING_PROFILE_NAME, keeping each target's profile from the Xcode project"
+    if name == _INHERITED_BUILD_SETTING:
+        return settings, "IOS_PROVISIONING_PROFILE_NAME is $(inherited), keeping each target's profile from the Xcode project"
     if isinstance(profiles, dict) and len(profiles) > 1:
-        return [], (f"ExportOptions.plist lists {len(profiles)} bundle ids, keeping each target's profile "
-                    "from the Xcode project instead of forcing one profile onto every target")
-    return [f"PROVISIONING_PROFILE_SPECIFIER={name}"], ""
+        return settings, (f"ExportOptions.plist lists {len(profiles)} bundle ids, keeping each target's profile "
+                          "from the Xcode project instead of forcing one profile onto every target")
+    if not app_targets:
+        return settings + [f"PROVISIONING_PROFILE_SPECIFIER={name}"], (
+            "no application target found in the Xcode project, applying the profile to every target")
+    # Same conversion Xcode applies for :identifier
+    keys = [re.sub(r"[^A-Za-z0-9_]", "_", target) for target in app_targets]
+    return settings + [_APP_PROFILE_SPECIFIER] + [f"IOS_APP_PROFILE_{key}={name}" for key in keys], ""
+
+
 def verify_ipa(ipa: Path, version: str, build: int) -> list[str]:
     """Check that every app/extension bundle in the IPA has the expected version and build number. Empty passes."""
     problems: list[str] = []
