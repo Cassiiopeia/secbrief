@@ -30,8 +30,7 @@ public class PaperDigestRecorder {
 
     @Transactional
     public Notification saveDigestNotification(long pushDeviceId, String title, String body, List<Long> paperIds, Instant createdAt) {
-        return notificationRepository.saveForDevice(
-                Notification.createPaperDigest(pushDeviceId, title, body, paperIds, createdAt));
+        return NotificationRepository.saveForDevice(notificationRepository, Notification.createPaperDigest(pushDeviceId, title, body, paperIds, createdAt));
     }
 
     /** 담을 논문이 없는 기기: 알림 없이 이번 주 보냄 표시 (틱마다 다시 고르지 않게) */

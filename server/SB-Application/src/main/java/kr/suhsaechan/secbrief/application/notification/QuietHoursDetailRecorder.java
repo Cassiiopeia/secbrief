@@ -60,7 +60,7 @@ public class QuietHoursDetailRecorder {
         categoryByArticleId.forEach((articleId, alertCategory) ->
                 articles.add(new NotificationArticle(articles.size(), articleId, alertCategory)));
         String body = heldPushes.stream().map(HeldPush::getTitle).distinct().collect(Collectors.joining(BODY_SEPARATOR));
-        Notification detail = notificationRepository.saveForDevice(Notification.createForDevice(
+        Notification detail = NotificationRepository.saveForDevice(notificationRepository, Notification.createForDevice(
                 NotificationKind.ALERT, pushDeviceId, articles.get(0).getAlertCategory(), TITLE, body,
                 articles, now));
         return Optional.of(new DetailNotification(detail.getId(), detail.getExposedNumber(), true));
