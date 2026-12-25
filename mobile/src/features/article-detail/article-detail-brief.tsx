@@ -17,6 +17,7 @@ import {
 import { useIsAccountFeatureAvailable } from '../account/use-sign-in-options';
 import { CveResponseCard } from '../cve-response/cve-response-card';
 import { ArticleFollowHeader } from '../article-reactions/article-follow-header';
+import { useArticleReactions } from '../article-reactions/use-article-reactions';
 import { CveSubscribeHeader } from '../cve-subscription/cve-subscribe-header';
 import { ArticleFeedItem } from '../articles/article-feed-item';
 import { openOriginalArticle } from '../articles/open-original-article';
@@ -41,6 +42,7 @@ const KEY_POINTS_ONLY_TEXT = '아래 핵심을 확인해 주세요.';
 
 /**
  * 기사 상세의 브리프 구역 (조회가 끝난 뒤): 철회 안내 > 다시 쓰는 중 안내 > AI 브리핑 카드 > 확인된 정보 > 내 대응 기록 (#243) > 원문 변경 (#153) > 같은 사건 보도(#163) > 대응 모아보기
+ * 알림 권한 안내 줄은 따라가기 구역과 CVE 변경 알림 구역 중 한 곳만 (#426)
  * 대응 모아보기가 비면 함께 보면 좋은 소식, 그것도 없으면 다른 소식 보러 가기
  * 브리핑이 없는 기사는 이전 방식 카드 3개(요약·핵심·대응)로, AI 글이 하나도 없으면 요약 카드 없이
  */
@@ -54,6 +56,8 @@ export function ArticleDetailBrief({
 }) {
   const { briefing } = detail;
   const isAccountFeatureAvailable = useIsAccountFeatureAvailable();
+  // 따라가기 구역이 권한 안내 줄을 보이면 CVE 구역은 생략 (한 화면에 한 줄, #426)
+  const { isFollowing } = useArticleReactions(detail.article.id, detail.viewer);
   const factOrder = briefing === undefined ? SUMMARY_CARD_COUNT : BRIEFING_CARD_COUNT;
   return (
     <View>
@@ -100,7 +104,7 @@ export function ArticleDetailBrief({
       {/* CVE 기사는 변경 알림을 켤 수 있음 (#327, 계정 기능이 닫혀 있으면 머리가 알아서 숨음) */}
       {detail.cveId !== undefined && (
         <SbEntrance order={factOrder + 2}>
-          <CveSubscribeHeader cveId={detail.cveId} />
+          <CveSubscribeHeader cveId={detail.cveId} hasPermissionNotice={!isFollowing} />
         </SbEntrance>
       )}
       {/* 브리프 구역 바로 아래 자식이라 위치가 브리프 구역 기준 */}
