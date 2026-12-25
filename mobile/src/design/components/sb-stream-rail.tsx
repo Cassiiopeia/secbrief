@@ -3,17 +3,22 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing, toSbArticleTitleColor } from '../tokens';
+import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing, sbLineWidth, toSbPanelStyle, toSbArticleTitleColor } from '../tokens';
 import { SbArticleImage, useSbArticleImageState } from './sb-article-image';
 import { toSbArticleTitleMaximumLines } from './sb-article-image-layout';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
 import { useSbPulse } from './use-sb-pulse';
 
-/** 스트림 레일: 왼쪽 세로선 + 시간순 항목들 (위가 최신) */
+/** 스트림 판: 1px 선 판 + 줄 사이 선, 시간순 항목들 (위가 최신) */
 export function SbStreamRail({ children }: { children: ReactNode }) {
   const styles = useSbStyles(createStyles);
-  return <View style={styles.rail}>{children}</View>;
+  // 첫 줄 위 선은 판 테두리 밖으로 밀어 겹치지 않게
+  return (
+    <View style={styles.rail}>
+      <View style={styles.rows}>{children}</View>
+    </View>
+  );
 }
 
 interface SbStreamRailItemProps {
@@ -24,7 +29,7 @@ interface SbStreamRailItemProps {
   translatedTitleAccessibilityLabel?: string;
   /** 소식 대표 이미지 주소 (없거나 못 불러오면 썸네일 없이 제목 전체) */
   thumbnailImageUrl?: string;
-  /** 가장 새 항목: 레일 점이 맥박처럼 퍼짐 */
+  /** 가장 새 항목: 점이 맥박처럼 퍼짐 */
   isLatest?: boolean;
   /** 이미 읽은 소식 (제목을 흐리게) */
   isRead?: boolean;
@@ -32,14 +37,11 @@ interface SbStreamRailItemProps {
 }
 
 const DOT_SIZE = 7;
-const DOT_TOP = 5;
-// 레일 선 굵기 (점을 선 가운데에 올리는 계산용)
-const RAIL_LINE_WIDTH = 1;
 // 맥박 고리: 가장 커졌을 때 배율, 쉬는 상태 불투명도
 const LATEST_RING_SCALE = 3.6;
 const LATEST_RING_OPACITY = 0.45;
 
-/** 스트림 항목 한 건: 레일 점 + 게시자·날짜 라벨 + 제목(이미지 있으면 3줄까지, 없으면 전체) + (실제 이미지 썸네일) */
+/** 스트림 항목 한 건: 상태 점 + 게시자·날짜 라벨 + 제목(이미지 있으면 3줄까지, 없으면 전체) + (실제 이미지 썸네일) */
 export function SbStreamRailItem({
   timeLabel,
   title,
@@ -60,10 +62,12 @@ export function SbStreamRailItem({
   return (
     <SbPressable accessibilityLabel={[title, translatedTitleAccessibilityLabel, timeLabel].filter((part) => part !== undefined).join(', ')} onPress={onPress} feedback="dim">
       <View style={styles.item}>
-        <Animated.View style={[styles.dot, ringStyle]} />
-        <View style={styles.dot} />
         <View style={styles.text}>
           <View style={styles.timeLine}>
+            <View style={styles.dotSlot}>
+              <Animated.View style={[styles.dot, ringStyle]} />
+              <View style={styles.dot} />
+            </View>
             <View style={styles.timeLabel}>
               <SbText variant="timeLabel" color={colors.tertiaryLabel} numberOfLines={sbMaximumLines.singleLine}>
                 {timeLabel.toUpperCase()}
@@ -86,25 +90,21 @@ export function SbStreamRailItem({
 
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
-    rail: {
-      paddingLeft: sbSpacing.railIndent,
-      borderLeftWidth: RAIL_LINE_WIDTH,
-      borderLeftColor: colors.tertiaryLabel,
-      gap: sbSpacing.railItemGap,
+    rail: { ...toSbPanelStyle(colors), overflow: 'hidden' },
+    rows: { marginTop: -sbLineWidth },
+    item: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: sbSpacing.medium,
+      paddingHorizontal: sbSpacing.medium,
+      paddingVertical: sbSpacing.compact,
+      borderTopWidth: sbLineWidth,
+      borderTopColor: colors.separator,
     },
-    item: { flexDirection: 'row', alignItems: 'flex-start', gap: sbSpacing.compact },
-    // 레일 점: 세로선 위에 얹힘 (선 가운데 = 들여쓰기 + 선 굵기 절반)
-    dot: {
-      position: 'absolute',
-      left: -(sbSpacing.railIndent + (DOT_SIZE + RAIL_LINE_WIDTH) / 2),
-      top: DOT_TOP,
-      width: DOT_SIZE,
-      height: DOT_SIZE,
-      borderRadius: sbRadius.pill,
-      backgroundColor: colors.urgent,
-    },
+    dotSlot: { width: DOT_SIZE, height: DOT_SIZE },
+    dot: { position: 'absolute', width: DOT_SIZE, height: DOT_SIZE, borderRadius: sbRadius.pill, backgroundColor: colors.urgent },
     text: { flex: 1, gap: sbSpacing.hairline },
-    timeLine: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.extraSmall },
+    timeLine: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.small },
     timeLabel: { flexShrink: 1 },
     thumbnail: {
       width: sbSize.streamThumbnail,

@@ -34,7 +34,7 @@ export function SbSectionHeader({ title, caption, action, accessory }: SbSection
         {/* 제목 줄: 이동 버튼은 설명 유무와 관계없이 제목과 세로 가운데 */}
         <View style={styles.titleLine}>
           <View style={styles.title} accessibilityRole="header">
-            <SbText variant="sectionTitle" color={colors.label}>
+            <SbText variant="sectionLabel" color={colors.tertiaryLabel}>
               {title}
             </SbText>
           </View>

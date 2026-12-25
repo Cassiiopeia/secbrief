@@ -3,6 +3,7 @@ import { SbInlineErrorState, SbInlineNotice, SbReveal, SbSwitchRow, SbTimePicker
 
 import { useAlertInterests } from '../interests/use-alert-interests';
 import { usePaperDigestSettings } from '../papers/use-paper-digest-settings';
+import { SETTINGS_ROW_ICONS } from '../settings/settings-row-icons';
 import { QUIET_HOURS_EXPLANATION, QUIET_HOURS_SAME_TIME_MESSAGE, QUIET_HOURS_TITLE, toQuietHoursSectionView } from './quiet-hours-view-state';
 import { useAlertCategorySettings } from './use-alert-category-settings';
 import { useQuietHoursSettings } from './use-quiet-hours-settings';
@@ -29,6 +30,7 @@ export function QuietHoursSettingsSection() {
   return (
     <>
       <SbSwitchRow
+        iconName={SETTINGS_ROW_ICONS.quietHours}
         title={QUIET_HOURS_TITLE}
         detail={sectionView.switchDetail}
         isOn={sectionView.isOn}
@@ -41,6 +43,7 @@ export function QuietHoursSettingsSection() {
           {/* 거부한 변경이 있으면 key 가 바뀌어 선택기를 저장값으로 다시 그림 */}
           <SbTimePickerRow
             key={`start-${settings.rejectedChangeCount}`}
+            iconName={SETTINGS_ROW_ICONS.quietHoursStart}
             title={sectionView.startLabel}
             timeOfDay={settings.quietHours.startTime}
             timeLabel={sectionView.startTimeLabel}
@@ -50,6 +53,7 @@ export function QuietHoursSettingsSection() {
           />
           <SbTimePickerRow
             key={`end-${settings.rejectedChangeCount}`}
+            iconName={SETTINGS_ROW_ICONS.quietHoursEnd}
             title={sectionView.endLabel}
             timeOfDay={settings.quietHours.endTime}
             timeLabel={sectionView.endTimeLabel}

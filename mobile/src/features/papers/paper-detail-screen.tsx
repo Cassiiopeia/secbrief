@@ -12,6 +12,7 @@ import {
   SbFilledButton,
   SbInlineNotice,
   SbListRow,
+  SbRowGroup,
   SbLoadingSkeleton,
   SbScreen,
   SbScreenHeader,
@@ -84,6 +85,7 @@ export function PaperDetailScreen() {
         <PaperDetailHeading detailView={detailView} />
         <PaperSummaryContent summarySection={detailView.summarySection} />
         {detailView.publishedVersion !== undefined && (
+          <SbRowGroup>
           <SbListRow
             title="출판본 보기"
             detail={detailView.publishedVersion.title}
@@ -91,6 +93,7 @@ export function PaperDetailScreen() {
             accessibilityLabel={`출판본 보기, ${detailView.publishedVersion.title}`}
             onPress={() => detailView.publishedVersion !== undefined && void openPaperLanding(detailView.publishedVersion.url)}
           />
+          </SbRowGroup>
         )}
       </View>
     );

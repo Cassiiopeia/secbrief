@@ -11,6 +11,7 @@ import {
   SbAttachmentThumbnail,
   SbBottomActionBar,
   SbDisclosureRow,
+  SbRowGroup,
   SbFilledButton,
   SbInlineErrorState,
   SbInlineNotice,
@@ -27,6 +28,7 @@ import {
 } from '@/design';
 
 import { goBackOrHome } from '../navigation/go-back-or-home';
+import { SETTINGS_ROW_ICONS } from '../settings/settings-row-icons';
 import { readHeldScreenCapture } from './feedback-attachment-store';
 import {
   ALWAYS_SENT_NOTE,
@@ -168,7 +170,9 @@ export function FeedbackScreen() {
         </View>
 
         <SbSectionHeader title="진단 정보" />
+        <SbRowGroup>
         <SbSwitchRow
+          iconName={SETTINGS_ROW_ICONS.diagnostics}
           title="진단 정보 함께 보내기"
           detail="앱 버전, 기기, 최근 화면 이동, API 호출과 오류 기록을 보내 문제를 다시 만들어 볼 수 있어요"
           isOn={shouldIncludeDiagnostics}
@@ -177,6 +181,7 @@ export function FeedbackScreen() {
         />
         {shouldIncludeDiagnostics && (
           <SbDisclosureRow
+            iconName={SETTINGS_ROW_ICONS.diagnosticsPreview}
             title="무엇을 보내는지 보기"
             trailingLabel={isDiagnosticsExpanded ? '접기' : '펼치기'}
             isExpanded={isDiagnosticsExpanded}
@@ -184,6 +189,7 @@ export function FeedbackScreen() {
             onPress={onDiagnosticsExpandPressed}
           />
         )}
+        </SbRowGroup>
         {shouldIncludeDiagnostics && isDiagnosticsExpanded && diagnosticsPreview !== undefined && (
           <View style={[styles.block, styles.previewLines]}>
             {toDiagnosticsPreviewLines(diagnosticsPreview).map((previewLine) => (

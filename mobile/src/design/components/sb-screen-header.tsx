@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useSbTheme } from '../theme/use-sb-theme';
-import { sbMaximumLines, sbSize, sbSpacing } from '../tokens';
+import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
+import { type SbColors, sbLineWidth, sbMaximumLines, sbSize, sbSpacing } from '../tokens';
 import { SbIconButton } from './sb-icon-button';
 import { SbText } from './sb-text';
 
@@ -19,6 +19,7 @@ interface SbScreenHeaderProps {
 /** 탭 밖 화면 머리: 뒤로 버튼 + 제목 (또는 검색 입력창) + (오른쪽 요소) */
 export function SbScreenHeader({ title, backAccessibilityLabel, onBackPress, children, trailing }: SbScreenHeaderProps) {
   const { colors } = useSbTheme();
+  const styles = useSbStyles(createStyles);
   return (
     <View style={styles.header}>
       <SbIconButton iconName="arrow-back" accessibilityLabel={backAccessibilityLabel} onPress={onBackPress} />
@@ -34,14 +35,18 @@ export function SbScreenHeader({ title, backAccessibilityLabel, onBackPress, chi
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: sbSpacing.extraSmall,
-    minHeight: sbSize.minimumTouchTarget + sbSpacing.small,
-    paddingLeft: sbSpacing.extraSmall,
-    paddingRight: sbSpacing.pageHorizontal,
-  },
-  center: { flex: 1 },
-});
+const createStyles = (colors: SbColors) =>
+  StyleSheet.create({
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: sbSpacing.extraSmall,
+      minHeight: sbSize.minimumTouchTarget + sbSpacing.small,
+      paddingLeft: sbSpacing.extraSmall,
+      paddingRight: sbSpacing.pageHorizontal,
+      borderBottomWidth: sbLineWidth,
+      borderBottomColor: colors.separator,
+      marginBottom: sbSpacing.small,
+    },
+    center: { flex: 1 },
+  });

@@ -1,10 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbRadius, sbSpacing } from '../tokens';
+import { type SbColors, sbLineWidth, sbRadius, sbSpacing, toSbPanelStyle } from '../tokens';
 import { SbCapsLabel } from './sb-caps-label';
 import { SbArticleCover } from './sb-article-image';
 import { SbPressable } from './sb-pressable';
+import { SbStatusDot } from './sb-status-dot';
 import { SbText } from './sb-text';
 import type { SbTopicCoverSelection } from './sb-topic-cover-sources';
 
@@ -23,15 +24,15 @@ interface SbUrgentTileProps {
   onPress?: () => void;
 }
 
-// 대표 이미지 높이 (시안 150), 제목 위·아래 간격, 아래 줄 위 간격
-const COVER_HEIGHT = 150;
-const TITLE_TOP_GAP = 14;
-const TITLE_BOTTOM_GAP = 22;
-const FOOTER_TOP_GAP = 10;
+// 대표 이미지 높이, 제목 위·아래 간격, 아래 줄 위 간격
+const COVER_HEIGHT = 120;
+const TITLE_TOP_GAP = 8;
+const TITLE_BOTTOM_GAP = 16;
+const FOOTER_TOP_GAP = 12;
 // 제목 줄 수 제한 (원문 설명이 통째로 온 긴 제목이 그림과 함께 타일을 화면 밖으로 밀지 않게)
 const TITLE_MAXIMUM_LINES = 4;
 
-/** 긴급 타일: (실제 이미지 또는 주제 커버) + 민트 바탕 위 라벨·제목·아래 한 줄 */
+/** 긴급 타일: (실제 이미지 또는 주제 커버) + 회색 판 위 점 꼬리표·제목·아래 한 줄 */
 export function SbUrgentTile({ capsLabel, title, footerLabel, translatedTitleAccessibilityLabel, coverImageUrl, topicCover, onPress }: SbUrgentTileProps) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
@@ -42,17 +43,22 @@ export function SbUrgentTile({ capsLabel, title, footerLabel, translatedTitleAcc
           <SbArticleCover imageUrl={coverImageUrl} topicCover={topicCover} />
         </View>
         <View style={styles.body}>
-          <SbCapsLabel text={capsLabel} color={colors.onAccent} />
+          <View style={styles.tag}>
+            <SbStatusDot tone="urgent" />
+            <View style={styles.tagLabel}>
+              <SbCapsLabel text={capsLabel} color={colors.secondaryLabel} />
+            </View>
+          </View>
           <View style={styles.title}>
-            <SbText variant="tileTitle" color={colors.onAccent} numberOfLines={TITLE_MAXIMUM_LINES}>
+            <SbText variant="tileTitle" color={colors.label} numberOfLines={TITLE_MAXIMUM_LINES}>
               {title}
             </SbText>
           </View>
           <View style={styles.footer}>
             <View style={styles.footerLabel}>
-              <SbCapsLabel text={footerLabel} color={colors.onAccent} />
+              <SbCapsLabel text={footerLabel} color={colors.tertiaryLabel} />
             </View>
-            <SbCapsLabel text="→" color={colors.onAccent} />
+            <SbCapsLabel text="→" color={colors.urgent} />
           </View>
         </View>
       </View>
@@ -62,7 +68,20 @@ export function SbUrgentTile({ capsLabel, title, footerLabel, translatedTitleAcc
 
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
-    tile: { backgroundColor: colors.accent, borderRadius: sbRadius.tile, overflow: 'hidden' },
+    tile: { ...toSbPanelStyle(colors), overflow: 'hidden' },
+    tag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      gap: sbSpacing.small,
+      maxWidth: '100%',
+      paddingHorizontal: sbSpacing.small,
+      paddingVertical: sbSpacing.hairline,
+      borderRadius: sbRadius.tag,
+      borderWidth: sbLineWidth,
+      borderColor: colors.outline,
+    },
+    tagLabel: { flexShrink: 1 },
     cover: { height: COVER_HEIGHT },
     body: { padding: sbSpacing.tilePadding },
     title: { marginTop: TITLE_TOP_GAP, marginBottom: TITLE_BOTTOM_GAP },
@@ -71,8 +90,8 @@ const createStyles = (colors: SbColors) =>
       alignItems: 'center',
       gap: sbSpacing.small,
       paddingTop: FOOTER_TOP_GAP,
-      borderTopWidth: StyleSheet.hairlineWidth * 2,
-      borderTopColor: colors.onAccent,
+      borderTopWidth: sbLineWidth,
+      borderTopColor: colors.separator,
     },
     footerLabel: { flex: 1 },
   });

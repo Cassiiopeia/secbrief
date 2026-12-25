@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbRadius, sbSpacing } from '../tokens';
+import { type SbColors, sbSpacing, toSbPanelStyle } from '../tokens';
 import type { SbIconName } from './sb-bottom-tab-bar';
 import { SbText } from './sb-text';
 
@@ -52,7 +52,7 @@ export function SbBriefParagraph({ text }: { text: ReactNode }) {
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
     wrap: { paddingHorizontal: sbSpacing.tileHorizontal, paddingBottom: sbSpacing.tileGap },
-    card: { gap: sbSpacing.compact, padding: sbSpacing.medium, borderRadius: sbRadius.tile, backgroundColor: colors.surface },
+    card: { ...toSbPanelStyle(colors), gap: sbSpacing.compact, padding: sbSpacing.medium },
     emphasis: { borderWidth: EMPHASIS_BORDER_WIDTH, borderColor: colors.accent },
     header: { flexDirection: 'row', alignItems: 'center', gap: sbSpacing.small },
     title: { flex: 1 },

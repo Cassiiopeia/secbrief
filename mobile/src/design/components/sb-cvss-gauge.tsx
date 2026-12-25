@@ -12,7 +12,7 @@ import {
   sbMotion,
   sbRadius,
   sbSize,
-  sbSpacing,
+  sbSpacing, toSbPanelStyle,
   toSbSeverityColor,
 } from '../tokens';
 import { SbText } from './sb-text';
@@ -72,8 +72,7 @@ const createStyles = (colors: SbColors) =>
     boxed: {
       width: sbSize.cvssGauge + sbSpacing.small * 2,
       padding: sbSpacing.small,
-      borderRadius: sbRadius.button,
-      backgroundColor: colors.surface,
+      ...toSbPanelStyle(colors),
     },
     track: { height: BAR_HEIGHT, borderRadius: sbRadius.pill, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
     bar: { height: BAR_HEIGHT, borderRadius: sbRadius.pill },

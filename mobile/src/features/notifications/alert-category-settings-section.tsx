@@ -1,7 +1,8 @@
 import { Linking } from 'react-native';
 
-import { SbInlineErrorState, SbInlineNotice, SbListRow, SbReveal, SbSwitchRow } from '@/design';
+import { SbInlineErrorState, SbInlineNotice, SbListRow, SbReveal, SbRowGroup, SbSwitchRow } from '@/design';
 
+import { ALERT_CATEGORY_ROW_ICONS, SETTINGS_ROW_ICONS } from '../settings/settings-row-icons';
 import { toAlertCategoryRowViews, toPushUnavailableMessage } from './alert-category-view-state';
 import { useAlertCategorySettings } from './use-alert-category-settings';
 
@@ -13,10 +14,11 @@ export function AlertCategorySettingsSection() {
   const isUnavailable = settings.unavailableReason !== undefined;
 
   return (
-    <>
+    <SbRowGroup>
       {toAlertCategoryRowViews(settings.enabledAlertCategories).map((rowView) => (
         <SbSwitchRow
           key={rowView.category}
+          iconName={ALERT_CATEGORY_ROW_ICONS[rowView.category]}
           title={rowView.title}
           detail={rowView.detail}
           isOn={rowView.isOn}
@@ -27,7 +29,7 @@ export function AlertCategorySettingsSection() {
         />
       ))}
       {renderStatusNotice()}
-    </>
+    </SbRowGroup>
   );
 
   function renderStatusNotice() {
@@ -38,6 +40,7 @@ export function AlertCategorySettingsSection() {
       return (
         <SbReveal>
           <SbListRow
+            iconName={SETTINGS_ROW_ICONS.devicePermission}
             title="기기 설정에서 알림을 허용해 주세요"
             detail="허용한 뒤 스위치를 다시 켜 주세요."
             trailingIconName="open-in-new"

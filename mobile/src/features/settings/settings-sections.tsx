@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 
 import { appInfo, toAppVersionLabel } from '@/core/config/app-info';
 import { supportLinks, toContactMailUrl } from '@/core/config/support-links';
-import { SbListRow, SbSectionHeader } from '@/design';
+import { SbListRow, SbRowGroup, SbSectionHeader } from '@/design';
 
 import { AccountSettingsSection } from '../account/account-settings-section';
 import { useAdReadiness } from '../ads/ad-readiness-store';
@@ -15,6 +15,7 @@ import { APP_ROUTES } from '../navigation/app-routes';
 import { AlertCategorySettingsSection } from '../notifications/alert-category-settings-section';
 import { QuietHoursSettingsSection } from '../notifications/quiet-hours-settings-section';
 import { PaperDigestSettingsSection } from '../papers/paper-digest-settings-section';
+import { SETTINGS_ROW_ICONS } from './settings-row-icons';
 import { toSourceStatusSummaryView } from './settings-view-state';
 import { useCollectSourceStatuses } from './use-collect-source-statuses';
 
@@ -39,20 +40,25 @@ export function SettingsSections() {
   return (
     <>
       <SbSectionHeader title="알림" />
+      <SbRowGroup>
       <SbListRow
-        title="알림함"
+        iconName={SETTINGS_ROW_ICONS.notificationInbox}
+      title="알림함"
         detail="받은 알림과 공지사항을 모아 봐요"
         trailingIconName={NEXT_ICON_NAME}
         accessibilityLabel="알림함 열기, 받은 알림과 공지사항을 모아 봐요"
         onPress={() => router.push(APP_ROUTES.notifications)}
       />
       <InterestEntrySection />
+      </SbRowGroup>
       <SbSectionHeader title="관심 기술과 상관없이 받기" />
       <AlertCategorySettingsSection />
       <DigestSettingsSection />
       <PaperDigestSettingsSection />
       <SbSectionHeader title="방해 금지" />
-      <QuietHoursSettingsSection />
+      <SbRowGroup>
+        <QuietHoursSettingsSection />
+      </SbRowGroup>
       <SettingsContactSection />
       <SettingsAppInfoSection />
       <AccountSettingsSection />
@@ -65,26 +71,31 @@ function SettingsContactSection() {
   return (
     <>
       <SbSectionHeader title="문의" />
+      <SbRowGroup>
       <SbListRow
-        title="의견 보내기·버그 제보"
+        iconName={SETTINGS_ROW_ICONS.feedback}
+      title="의견 보내기·버그 제보"
         detail="사진과 진단 정보를 함께 보낼 수 있어요"
         trailingIconName={NEXT_ICON_NAME}
         accessibilityLabel="의견 보내기·버그 제보 열기, 사진과 진단 정보를 함께 보낼 수 있어요"
         onPress={openFeedbackScreen}
       />
       <SbListRow
-        title="메일로 문의하기"
+        iconName={SETTINGS_ROW_ICONS.contactMail}
+      title="메일로 문의하기"
         detail={supportLinks.contactEmail}
         trailingIconName="mail-outline"
         accessibilityLabel={`메일로 문의하기, ${supportLinks.contactEmail}`}
         onPress={openContactMail}
       />
       <SbListRow
-        title="지원 페이지"
+        iconName={SETTINGS_ROW_ICONS.supportPage}
+      title="지원 페이지"
         trailingIconName={OPEN_ICON_NAME}
         accessibilityLabel="지원 페이지 열기"
         onPress={() => openOriginalArticle(supportLinks.supportPageUrl)}
       />
+      </SbRowGroup>
     </>
   );
 }
@@ -95,15 +106,18 @@ function SettingsAppInfoSection() {
   return (
     <>
       <SbSectionHeader title="앱 정보" />
-      <SbListRow title="버전" trailingLabel={versionLabel} accessibilityLabel={`앱 버전 ${versionLabel}`} />
+      <SbRowGroup>
+      <SbListRow iconName={SETTINGS_ROW_ICONS.appVersion} title="버전" trailingLabel={versionLabel} accessibilityLabel={`앱 버전 ${versionLabel}`} />
       <SbListRow
-        title="개인정보처리방침"
+        iconName={SETTINGS_ROW_ICONS.privacyPolicy}
+      title="개인정보처리방침"
         trailingIconName={OPEN_ICON_NAME}
         accessibilityLabel="개인정보처리방침 열기"
         onPress={() => openOriginalArticle(supportLinks.privacyPolicyUrl)}
       />
       <SbListRow
-        title="이용약관"
+        iconName={SETTINGS_ROW_ICONS.termsOfService}
+      title="이용약관"
         trailingIconName={OPEN_ICON_NAME}
         accessibilityLabel="이용약관 열기"
         onPress={() => openOriginalArticle(supportLinks.termsUrl)}
@@ -111,10 +125,12 @@ function SettingsAppInfoSection() {
       <AdPrivacyOptionsRow />
       <CollectSourceSummaryRow />
       <SbListRow
-        title="해외 소식 제목은 AI가 번역해요"
+        iconName={SETTINGS_ROW_ICONS.aiTranslation}
+      title="해외 소식 제목은 AI가 번역해요"
         detail="원문 제목을 함께 보여 드려요. 정확한 내용은 원문에서 확인해 주세요."
         accessibilityLabel="해외 소식 제목은 AI가 번역해요. 원문 제목을 함께 보여 드려요. 정확한 내용은 원문에서 확인해 주세요."
       />
+      </SbRowGroup>
     </>
   );
 }
@@ -129,6 +145,7 @@ function CollectSourceSummaryRow() {
       : toSourceStatusSummaryView(sourceStatusesQuery.data).detail;
   return (
     <SbListRow
+      iconName={SETTINGS_ROW_ICONS.collectSources}
       title="수집 출처"
       detail={summaryDetail}
       trailingIconName={NEXT_ICON_NAME}
@@ -144,6 +161,7 @@ function AdPrivacyOptionsRow() {
   if (!isPrivacyOptionsRequired) return null;
   return (
     <SbListRow
+      iconName={SETTINGS_ROW_ICONS.adPrivacy}
       title="광고 개인정보 설정"
       trailingIconName={NEXT_ICON_NAME}
       accessibilityLabel="광고 개인정보 설정 열기"

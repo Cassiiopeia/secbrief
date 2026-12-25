@@ -7,6 +7,7 @@ import { type SbColors, SbListRow, SbSwitchRow, SbText, sbSpacing, useSbStyles, 
 import { openInterestTagArticles } from '../browse/open-tag-articles';
 import { useNewArticleCounts } from '../catalog/use-new-article-counts';
 import { APP_ROUTES } from '../navigation/app-routes';
+import { SETTINGS_ROW_ICONS } from '../settings/settings-row-icons';
 import { toTagNewCount } from '../vulnerability/vulnerability-chip-view';
 import { INTEREST_TAG_ALERT_SCOPES, INTEREST_TAG_KIND_LABELS } from './interest-subscription-texts';
 import { type InterestTagSheetParameters, toInterestTagFromSheetParameters } from './open-interest-tag-sheet';
@@ -45,6 +46,7 @@ function InterestTagSheetContent({ tag }: { tag: InterestTag }) {
       </View>
       {subscription.isAvailable && (
         <SbSwitchRow
+          iconName={SETTINGS_ROW_ICONS.interestAlert}
           title={`이 ${kindLabel} 알림 받기`}
           detail={INTEREST_TAG_ALERT_SCOPES[tag.kind]}
           isOn={subscription.isSubscribed}
@@ -53,12 +55,14 @@ function InterestTagSheetContent({ tag }: { tag: InterestTag }) {
         />
       )}
       <SbListRow
+        iconName={SETTINGS_ROW_ICONS.interestNews}
         title={`이 ${kindLabel} 소식 보기`}
         trailingIconName="chevron-right"
         accessibilityLabel={`${subscription.tagName} 소식 보기`}
         onPress={() => navigateAfterClosing(() => openInterestTagArticles(tag))}
       />
       <SbListRow
+        iconName={SETTINGS_ROW_ICONS.interests}
         title="관심 기술 모두 보기"
         trailingIconName="chevron-right"
         accessibilityLabel="관심 기술 모두 보기"

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSbStyles } from '../theme/use-sb-theme';
 import { type SbColors, sbSpacing } from '../tokens';
@@ -12,16 +11,16 @@ interface SbBottomActionBarProps {
   secondaryAction?: ReactNode;
 }
 
-/** 화면 아래 고정 버튼 줄 (스크롤해도 항상 보임, 아래쪽 안전 영역 포함) */
+/** 화면 아래 고정 버튼 줄 (스크롤해도 항상 보임, 아래 안전 영역은 SbScreen 이 둠 #411) */
 export function SbBottomActionBar({ primaryAction, secondaryAction }: SbBottomActionBarProps) {
   const styles = useSbStyles(createStyles);
   return (
-    <SafeAreaView edges={['bottom']} style={styles.bar}>
+    <View style={styles.bar}>
       <View style={styles.actions}>
         <View style={styles.primary}>{primaryAction}</View>
         {secondaryAction}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 

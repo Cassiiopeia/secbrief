@@ -5,6 +5,7 @@ import {
   SbEntrance,
   SbErrorState,
   SbListRow,
+  SbRowGroup,
   SbLoadingSkeleton,
   SbScreen,
   SbScreenHeader,
@@ -52,10 +53,12 @@ export function CollectSourcesScreen() {
     return (
       <SbEntrance order={0}>
         <SbSectionHeader title={summaryView.detail} />
+        <SbRowGroup>
         {sourceStatusesQuery.data.map((status) => {
           const rowView = toSourceStatusRowView(status, now);
           return <SbListRow key={rowView.code} title={rowView.title} detail={rowView.detail} accessibilityLabel={`${rowView.title}, ${rowView.detail}`} />;
         })}
+        </SbRowGroup>
       </SbEntrance>
     );
   }
