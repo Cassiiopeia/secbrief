@@ -90,6 +90,13 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
             + "and a.urgentNotifiedAt is not null and a.classificationState.isNotable = true")
     List<Article> findDigestFallbackCandidates(@Param("since") Instant since);
 
+    // 알림을 끈 동안 쌓인 대기 기사: 보내지 않고 처리 표시
+    @Modifying
+    @Query("update Article a set a.urgentNotifiedAt = :notifiedAt "
+            + "where a.urgentNotifiedAt is null and a.collectedAt < :collectedBefore")
+    int markUrgentNotifiedCollectedBefore(@Param("collectedBefore") Instant collectedBefore,
+                                          @Param("notifiedAt") Instant notifiedAt);
+
     // 긴급 알림 발송 처리 표시 (받을 기기가 없어도 처리한 것으로 표시)
     @Modifying
     @Query("update Article a set a.urgentNotifiedAt = :notifiedAt where a.id in :articleIds")

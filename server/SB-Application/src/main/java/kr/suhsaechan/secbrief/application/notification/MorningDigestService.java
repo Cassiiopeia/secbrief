@@ -54,6 +54,7 @@ public class MorningDigestService {
     private final AccountAlertSettingsLookup accountAlertSettingsLookup;
     private final DigestBroadening digestBroadening;
     private final ProductDigestFallback productDigestFallback;
+    private final QueuedAlertRelevance queuedAlertRelevance;
     private final Clock clock;
 
     /**
@@ -65,9 +66,10 @@ public class MorningDigestService {
         }
         Instant now = clock.instant();
         morningDigestRecorder.deleteExpiredItems(now.minus(MorningDigestPolicy.QUEUE_RETENTION_DURATION));
-        Map<Long, List<DigestItem>> itemsByDeviceId = digestItemRepository.findAllInQueueOrder().stream()
-                .collect(Collectors.groupingBy(item -> item.getId().getPushDeviceId(), LinkedHashMap::new,
-                        Collectors.toList()));
+        Map<Long, List<DigestItem>> itemsByDeviceId = queuedAlertRelevance.removeUnwantedDigestItems(
+                digestItemRepository.findAllInQueueOrder().stream()
+                        .collect(Collectors.groupingBy(item -> item.getId().getPushDeviceId(), LinkedHashMap::new,
+                                Collectors.toList())));
         boolean isBroadened = digestBroadening.isEnabled();
         if (itemsByDeviceId.isEmpty() && !isBroadened) {
             return 0;

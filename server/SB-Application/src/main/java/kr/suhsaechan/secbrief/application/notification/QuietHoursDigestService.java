@@ -46,6 +46,7 @@ public class QuietHoursDigestService {
     private final PushDeliveryRecorder pushDeliveryRecorder;
     private final QuietHoursDetailRecorder quietHoursDetailRecorder;
     private final NotificationRepository notificationRepository;
+    private final QueuedAlertRelevance queuedAlertRelevance;
     private final Clock clock;
 
     /**
@@ -56,7 +57,8 @@ public class QuietHoursDigestService {
             return 0;
         }
         Instant now = clock.instant();
-        Map<PushDevice, List<HeldPush>> heldPushesByDevice = toHeldPushesOfEndedDevices(now);
+        Map<PushDevice, List<HeldPush>> heldPushesByDevice =
+                queuedAlertRelevance.removeUnwantedHeldPushes(toHeldPushesOfEndedDevices(now));
         if (heldPushesByDevice.isEmpty()) {
             return 0;
         }
@@ -89,10 +91,15 @@ public class QuietHoursDigestService {
                 .filter(outcome -> outcome.status() == PushSendStatus.ACCEPTED)
                 .flatMap(outcome -> heldPushesByPushToken.get(outcome.pushToken()).stream())
                 .toList();
+        List<HeldPush> failedHeldPushes = outcomes.stream()
+                .filter(outcome -> outcome.status() == PushSendStatus.FAILED)
+                .flatMap(outcome -> heldPushesByPushToken.get(outcome.pushToken()).stream())
+                .toList();
         Map<String, List<Long>> notificationIdsByPushToken = new HashMap<>();
         heldPushesByPushToken.forEach((pushToken, heldPushes) -> notificationIdsByPushToken.put(pushToken,
                 heldPushes.stream().map(HeldPush::getNotificationId).distinct().toList()));
-        pushDeliveryRecorder.recordHeldPushesSent(outcomes, deviceIdByPushToken, notificationIdsByPushToken, sentHeldPushes, now);
+        pushDeliveryRecorder.recordHeldPushesSent(outcomes, deviceIdByPushToken, notificationIdsByPushToken, sentHeldPushes,
+                failedHeldPushes, now);
         int acceptedCount = PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.ACCEPTED);
         log.info("[quiet hours] sent held pushes : devices={}, accepted={}, failed={}", pushMessages.size(),
                 acceptedCount, PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.FAILED));

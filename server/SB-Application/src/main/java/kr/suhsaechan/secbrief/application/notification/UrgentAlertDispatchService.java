@@ -1,5 +1,6 @@
 package kr.suhsaechan.secbrief.application.notification;
 
+import java.time.Duration;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -39,6 +40,8 @@ public class UrgentAlertDispatchService {
 
     // 한 틱에 판정하는 기사 수 상한 (넘는 분량은 다음 틱)
     static final int MAXIMUM_ARTICLES_PER_TICK = 200;
+    // 알림이 꺼진 동안 남겨 두는 대기 기사의 나이 상한
+    private static final Duration MAXIMUM_PAUSED_ALERT_AGE = Duration.ofHours(24);
 
     private final ArticleRepository articleRepository;
     private final PushDeviceRepository pushDeviceRepository;
@@ -49,6 +52,14 @@ public class UrgentAlertDispatchService {
     private final AccountAlertSettingsLookup accountAlertSettingsLookup;
     private final DigestBroadening digestBroadening;
     private final Clock clock;
+
+    /**
+     * 긴급 알림이 꺼진 틱: 하루 지난 대기 기사는 처리 표시만 (다시 켤 때 옛 소식이 몰려가지 않게)
+     */
+    public void skipStaleAlerts() {
+        Instant now = clock.instant();
+        urgentAlertRecorder.markStaleArticlesNotified(now.minus(MAXIMUM_PAUSED_ALERT_AGE), now);
+    }
 
     /**
      * 틱 1회: 후보 조회 > 공통 기록 > 기기별 판정·글 > 발송 > 기록

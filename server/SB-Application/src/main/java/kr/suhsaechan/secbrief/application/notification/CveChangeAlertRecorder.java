@@ -52,6 +52,7 @@ public class CveChangeAlertRecorder {
                 candidate.accountId(), candidate.cveId(), candidate.latestChangeId()));
         pushDeliveryRecorder.recordOutcomes(outcomes, deliveryPlan.deviceIdByPushToken(), sentAt);
         pushDeliveryRecorder.holdDeliveries(deliveryPlan.heldDeliveries(), sentAt);
+        pushDeliveryRecorder.queueRetries(deliveryPlan, outcomes, sentAt);
         pushDeliveryRecorder.addDeliveryCounts(PushDeliveryRecorder.toPlanTally(deliveryPlan, outcomes));
         if (PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.ACCEPTED) > 0) {
             pushDeliveryRecorder.markPushed(notificationIds, sentAt);
