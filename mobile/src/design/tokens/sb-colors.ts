@@ -26,10 +26,10 @@ export interface SbColors {
   skeleton: string;
   /** 대화상자(공지 모달) 뒤를 덮는 반투명 막 (#130) */
   scrim: string;
-  /** 민트 강조 (긴급 타일, 채움 버튼) 와 그 위 글자 */
+  /** 민트 강조 (채움 버튼, 스위치) 와 그 위 글자 */
   accent: string;
   onAccent: string;
-  /** 보라 타일 (동향 1위) 과 그 위 글자 */
+  /** 보라 강조 (비율 막대, 확인 체크, 입력 초점) 와 그 위 글자 */
   feature: string;
   onFeature: string;
   /** 긴급 표시 (레일 점, 속보 라벨). 바탕과 대비되는 쪽을 테마별로 고름 */
