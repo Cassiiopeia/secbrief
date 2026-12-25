@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * 구독 CVE 변경 알림 (알림 틱마다, #327): 새 변경(article_change, #153)이 생긴 구독 > 계정의 연결 기기마다 CVE_CHANGE 1건
+ * 감지한 지 7일이 지난 변화는 알리지 않음 (AccountAlertBacklogPolicy)
  * 계정마다 틱 1회에 CVE 1개 (나머지는 다음 틱), 방해 금지 시간이면 보류, 전부 실패하면 기록을 지우고 다음 틱에 다시
  */
 @Slf4j
@@ -50,11 +51,13 @@ public class CveChangeAlertService {
         if (!systemConfigService.getBoolean(ConfigKey.CVE_CHANGE_ALERT_ENABLED) || !pushSender.isAvailable()) {
             return 0;
         }
-        List<CveChangeAlertCandidate> candidates = accountCveSubscriptionRepository.findAlertCandidates(MAXIMUM_CANDIDATES_PER_TICK);
+        Instant now = clock.instant();
+        Instant oldestAlertableTime = AccountAlertBacklogPolicy.toOldestAlertableTime(now);
+        List<CveChangeAlertCandidate> candidates =
+                accountCveSubscriptionRepository.findAlertCandidates(oldestAlertableTime, MAXIMUM_CANDIDATES_PER_TICK);
         if (candidates.isEmpty()) {
             return 0;
         }
-        Instant now = clock.instant();
         List<CveChangeAlertCandidate> selectedCandidates = selectOneCvePerAccount(candidates);
         List<PushDelivery> pushDeliveries = toPushDeliveries(selectedCandidates, now);
         PushDeliveryPlan deliveryPlan = PushDeliveryPlan.of(pushDeliveries, now);
@@ -80,7 +83,7 @@ public class CveChangeAlertService {
     private List<PushDelivery> toPushDeliveries(List<CveChangeAlertCandidate> candidates, Instant now) {
         List<PushDelivery> pushDeliveries = new ArrayList<>();
         for (CveChangeAlertCandidate candidate : candidates) {
-            List<ArticleChange> changes = findAlertedChanges(candidate);
+            List<ArticleChange> changes = findAlertedChanges(candidate, AccountAlertBacklogPolicy.toOldestAlertableTime(now));
             for (PushDevice pushDevice : pushDeviceRepository.findAllByAccountId(candidate.accountId())) {
                 pushDeliveries.add(new PushDelivery(pushDevice,
                         cveChangeAlertRecorder.saveNotification(pushDevice.getId(), candidate, changes, now)));
@@ -89,12 +92,13 @@ public class CveChangeAlertService {
         return pushDeliveries;
     }
 
-    // 마지막으로 알린 번호 뒤 ~ 이번에 알릴 가장 큰 번호의 변경 (알림에서 빼는 종류 제외)
-    private List<ArticleChange> findAlertedChanges(CveChangeAlertCandidate candidate) {
+    // 마지막으로 알린 번호 뒤 ~ 이번에 알릴 가장 큰 번호의 변경 (알림에서 빼는 종류, 기한 지난 변화 제외)
+    private List<ArticleChange> findAlertedChanges(CveChangeAlertCandidate candidate, Instant oldestAlertableTime) {
         return articleChangeRepository
                 .findByArticleIdAndIsBackfillFalseAndIdGreaterThanOrderByIdAsc(candidate.articleId(), candidate.alertedChangeId())
                 .stream()
                 .filter(change -> change.getId() <= candidate.latestChangeId())
+                .filter(change -> !change.getDetectedAt().isBefore(oldestAlertableTime))
                 .filter(change -> change.getChangeKind() != ArticleChangeKind.BRIEF_REWRITTEN)
                 .collect(Collectors.toList());
     }
