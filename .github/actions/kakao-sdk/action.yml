@@ -1,0 +1,26 @@
+name: Kakao Android SDK
+description: Kakao SDK 를 고정 키 캐시의 로컬 Maven 폴더로 준비 (#406). npm ci 뒤, Gradle 빌드 전에 실행
+inputs:
+  app-directory:
+    description: Expo 앱 폴더
+    default: mobile
+runs:
+  using: composite
+  steps:
+    - id: sdk
+      shell: bash
+      run: echo "versions=$(python3 .github/scripts/fetch_kakao_sdk.py versions '${{ inputs.app-directory }}/node_modules/@react-native-kakao')" >> "$GITHUB_OUTPUT"
+
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.kakao-maven
+        key: kakao-sdk-${{ steps.sdk.outputs.versions }}
+
+    # 캐시에 없을 때만 받음 (재시도). android/build.gradle 이 이 환경변수의 폴더를 먼저 조회 (plugins/kakao-maven-repository)
+    - shell: bash
+      run: |
+        if [ "${{ steps.cache.outputs.cache-hit }}" != "true" ]; then
+          python3 .github/scripts/fetch_kakao_sdk.py fetch '${{ inputs.app-directory }}/node_modules/@react-native-kakao' "$HOME/.kakao-maven"
+        fi
+        echo "KAKAO_LOCAL_MAVEN_DIRECTORY=$HOME/.kakao-maven" >> "$GITHUB_ENV"

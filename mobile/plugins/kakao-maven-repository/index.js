@@ -7,8 +7,16 @@ const KAKAO_ANDROID_MAVEN_REPOSITORY_URL = 'https://devrepo.kakao.com/nexus/cont
 const INSERTED_BLOCK_MARKER = '// kakao-maven-repository';
 const KAKAO_REPOSITORY_BLOCK = `
 ${INSERTED_BLOCK_MARKER}
+def kakaoLocalMavenDirectory = System.getenv('KAKAO_LOCAL_MAVEN_DIRECTORY')
 allprojects {
   repositories {
+    // 받아 둔 SDK 폴더가 있으면 먼저 (CI·배포: .github/actions/kakao-sdk)
+    if (kakaoLocalMavenDirectory) {
+      maven {
+        url uri(kakaoLocalMavenDirectory)
+        content { includeGroupByRegex 'com\\\\.kakao(\\\\..+)?' }
+      }
+    }
     maven {
       url '${KAKAO_ANDROID_MAVEN_REPOSITORY_URL}'
       content { includeGroupByRegex 'com\\\\.kakao(\\\\..+)?' }
