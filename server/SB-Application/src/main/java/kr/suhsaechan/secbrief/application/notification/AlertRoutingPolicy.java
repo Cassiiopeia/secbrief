@@ -11,13 +11,15 @@ import kr.suhsaechan.secbrief.member.entity.AlertInterests;
  * 기기별 알림 판정 (한 곳): 기사 1건 x 기기 설정 > 바로·아침 요약·안 알림
  * 순서: 악용 중(KEV 켬) > KISA 긴급(켬) > 관심 일치(긴급이면 바로, 아니면 받는 방식) > 그 밖의 고위험(켬) > 안 알림
  * 관심 일치: 제품은 그 제품 소식 전부, 분야·생태계는 그중 주요만. 뉴스는 관심 알림에 넣지 않음 (목록에서 봄)
+ * 아침 요약 넓히기 (#410): 위에서 안 알림인 긴급 아닌 분야·생태계 일치 글은 요약 받는 기기의 요약에 (바로 알림은 늘지 않음)
  */
 public final class AlertRoutingPolicy {
 
     private AlertRoutingPolicy() {
     }
 
-    public static AlertRouteDecision route(AlertCandidate candidate, DeviceAlertSettings settings) {
+    public static AlertRouteDecision route(AlertCandidate candidate, DeviceAlertSettings settings,
+                                           boolean isDigestBroadened) {
         AlertCategory urgentCategory = candidate.urgentCategory();
         if (urgentCategory == AlertCategory.KEV && settings.enabledAlertCategories().contains(AlertCategory.KEV)) {
             return AlertRouteDecision.immediate(AlertCategory.KEV);
@@ -35,6 +37,11 @@ public final class AlertRoutingPolicy {
         if (urgentCategory == AlertCategory.CRITICAL_CVE
                 && settings.enabledAlertCategories().contains(AlertCategory.CRITICAL_CVE)) {
             return AlertRouteDecision.immediate(AlertCategory.CRITICAL_CVE);
+        }
+        if (isDigestBroadened && !candidate.isNews() && !candidate.isUrgent() && settings.deliveryMode() == AlertDeliveryMode.DIGEST
+                && !findMatchedInterests(candidate.productCode(), candidate.fieldCode(), candidate.ecosystemCode(),
+                        true, settings.interests()).isEmpty()) {
+            return AlertRouteDecision.digest();
         }
         return AlertRouteDecision.NONE;
     }

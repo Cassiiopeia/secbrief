@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalog;
@@ -18,7 +19,9 @@ import kr.suhsaechan.secbrief.advisory.catalog.TagCatalogProvider;
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.member.account.AccountAlertSettings;
+import kr.suhsaechan.secbrief.member.constant.AlertDeliveryMode;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
+import kr.suhsaechan.secbrief.member.entity.AlertInterests;
 import kr.suhsaechan.secbrief.member.entity.DigestItem;
 import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.push.PushMessage;
@@ -33,6 +36,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * 아침 요약 보내기 (알림 틱마다): 오래된 대기분 버림 > 지금 보낼 회차가 있는 기기만 > 회차 시각까지 쌓인 대기분 > 기기 전용 DIGEST 기록 > 발송 > 기록
+ * 넓히기 켬 (#410): 담을 글이 없는 제품 관심 기기는 대신 글 1건 (ProductDigestFallback)
  * 접수되면 대기분 삭제·회차 보냄 표시, 실패하면 기록을 지우고 대기분을 남겨 다음 틱에 다시
  */
 @Slf4j
@@ -47,6 +51,8 @@ public class MorningDigestService {
     private final MorningDigestRecorder morningDigestRecorder;
     private final TagCatalogProvider tagCatalogProvider;
     private final AccountAlertSettingsLookup accountAlertSettingsLookup;
+    private final DigestBroadening digestBroadening;
+    private final ProductDigestFallback productDigestFallback;
     private final Clock clock;
 
     /**
@@ -61,36 +67,71 @@ public class MorningDigestService {
         Map<Long, List<DigestItem>> itemsByDeviceId = digestItemRepository.findAllInQueueOrder().stream()
                 .collect(Collectors.groupingBy(item -> item.getId().getPushDeviceId(), LinkedHashMap::new,
                         Collectors.toList()));
-        if (itemsByDeviceId.isEmpty()) {
+        boolean isBroadened = digestBroadening.isEnabled();
+        if (itemsByDeviceId.isEmpty() && !isBroadened) {
             return 0;
         }
-        List<PushDevice> queuedDevices = pushDeviceRepository.findAllById(itemsByDeviceId.keySet());
+        // 넓히기면 대기분 없는 기기도 봄 (관심 기술까지 읽은 조회)
+        List<PushDevice> queuedDevices = isBroadened
+                ? pushDeviceRepository.findAllWithAlertSettings()
+                : pushDeviceRepository.findAllById(itemsByDeviceId.keySet());
         // 계정이 연결된 기기는 계정 요약 시각 (#127)
         Map<Long, AccountAlertSettings> accountSettingsByDeviceId = accountAlertSettingsLookup.findByDeviceId(queuedDevices);
         // 보낼 기기: 회차 날짜 + 그 회차에 담을 글 (회차 시각 뒤에 들어온 글은 다음 회차)
         Map<PushDevice, LocalDate> deliveryDateByDevice = new LinkedHashMap<>();
         Map<Long, List<Long>> articleIdsByDeviceId = new HashMap<>();
+        Map<PushDevice, LocalDate> fallbackDateByDevice = new LinkedHashMap<>();
+        Map<Long, AlertInterests> fallbackInterestsByDeviceId = new LinkedHashMap<>();
+        Map<Long, Set<Long>> queuedIdsByDeviceId = new HashMap<>();
+        Map<Long, Instant> fallbackSendableAtByDeviceId = new HashMap<>();
+        // 상한에서 먼저 담을 관심 제품 (넓히기만)
+        Map<Long, Set<String>> productCodesByDeviceId = new HashMap<>();
         for (PushDevice pushDevice : queuedDevices) {
             LocalTime digestTime = Optional.ofNullable(accountSettingsByDeviceId.get(pushDevice.getId()))
                     .map(AccountAlertSettings::digestTime).orElse(pushDevice.getDigestTime());
             pushDevice.findDueDigest(now, digestTime).ifPresent(delivery -> {
-                List<Long> articleIds = itemsByDeviceId.get(pushDevice.getId()).stream()
+                List<DigestItem> queuedItems = itemsByDeviceId.getOrDefault(pushDevice.getId(), List.of());
+                List<Long> articleIds = queuedItems.stream()
                         .filter(item -> !item.getQueuedAt().isAfter(delivery.sendableAt()))
                         .map(item -> item.getId().getArticleId())
                         .toList();
+                if (isBroadened) {
+                    productCodesByDeviceId.put(pushDevice.getId(), DeviceAlertSettings.from(pushDevice,
+                            accountSettingsByDeviceId.get(pushDevice.getId())).interests().productCodes());
+                }
                 if (!articleIds.isEmpty()) {
                     deliveryDateByDevice.put(pushDevice, delivery.date());
                     articleIdsByDeviceId.put(pushDevice.getId(), articleIds);
+                } else if (isBroadened) {
+                    DeviceAlertSettings settings = DeviceAlertSettings.from(pushDevice,
+                            accountSettingsByDeviceId.get(pushDevice.getId()));
+                    if (settings.deliveryMode() == AlertDeliveryMode.DIGEST
+                            && !settings.interests().productCodes().isEmpty()) {
+                        fallbackDateByDevice.put(pushDevice, delivery.date());
+                        fallbackInterestsByDeviceId.put(pushDevice.getId(), settings.interests());
+                        fallbackSendableAtByDeviceId.put(pushDevice.getId(), delivery.sendableAt());
+                        queuedIdsByDeviceId.put(pushDevice.getId(), queuedItems.stream()
+                                .map(item -> item.getId().getArticleId()).collect(Collectors.toSet()));
+                    }
                 }
             });
         }
+        TagCatalog catalog = tagCatalogProvider.getCatalog();
+        Map<Long, Article> fallbackByDeviceId = productDigestFallback.findByDeviceId(fallbackInterestsByDeviceId,
+                queuedIdsByDeviceId, fallbackSendableAtByDeviceId, catalog, now);
+        fallbackDateByDevice.forEach((pushDevice, date) -> {
+            Article fallbackArticle = fallbackByDeviceId.get(pushDevice.getId());
+            if (fallbackArticle != null) {
+                deliveryDateByDevice.put(pushDevice, date);
+                articleIdsByDeviceId.put(pushDevice.getId(), List.of(fallbackArticle.getId()));
+            }
+        });
         if (deliveryDateByDevice.isEmpty()) {
             return 0;
         }
         Map<Long, Article> articleById = articleRepository.findAllById(articleIdsByDeviceId.values().stream()
                         .flatMap(List::stream).distinct().toList()).stream()
                 .collect(Collectors.toMap(Article::getId, Function.identity()));
-        TagCatalog catalog = tagCatalogProvider.getCatalog();
 
         // 기기마다 기록 1건 + 메시지 1건
         List<PushMessage> pushMessages = new ArrayList<>();
@@ -101,13 +142,19 @@ public class MorningDigestService {
             if (articles.isEmpty()) {
                 continue;
             }
-            UrgentAlertContent content = MorningDigestPolicy.toContent(articles, catalog);
-            long notificationId = morningDigestRecorder.saveDigestNotification(pushDevice.getId(), content, articles,
+            List<Article> includedArticles = isBroadened
+                    ? MorningDigestPolicy.toCappedArticles(articles,
+                            productCodesByDeviceId.getOrDefault(pushDevice.getId(), Set.of()))
+                    : articles;
+            UrgentAlertContent content = fallbackByDeviceId.containsKey(pushDevice.getId())
+                    ? MorningDigestPolicy.toFallbackContent(articles.get(0), catalog)
+                    : MorningDigestPolicy.toContent(includedArticles, catalog, articles.size() - includedArticles.size());
+            long notificationId = morningDigestRecorder.saveDigestNotification(pushDevice.getId(), content, includedArticles,
                     now).getId();
             pushMessages.add(new PushContent(notificationId, NotificationKind.DIGEST, content.title(), content.body(),
-                    null, articles.size()).toPushMessage(pushDevice.getPushToken()));
+                    null, includedArticles.size()).toPushMessage(pushDevice.getPushToken()));
             deliveryByPushToken.put(pushDevice.getPushToken(), new DigestDelivery(pushDevice.getId(), notificationId,
-                    articles.stream().map(Article::getId).toList(), deliveryDateByDevice.get(pushDevice)));
+                    articleIdsByDeviceId.get(pushDevice.getId()), deliveryDateByDevice.get(pushDevice)));
         }
         if (pushMessages.isEmpty()) {
             return 0;
@@ -120,7 +167,7 @@ public class MorningDigestService {
         return acceptedCount;
     }
 
-    /** 기기 1대에 보낸 아침 요약: 기기, 기록 번호, 담긴 기사, 회차 날짜 */
+    /** 기기 1대에 보낸 아침 요약: 기기, 기록 번호, 회차에서 처리한 기사(상한 밖 포함), 회차 날짜 */
     public record DigestDelivery(long pushDeviceId, long notificationId, List<Long> articleIds, LocalDate deliveryDate) {
     }
 }

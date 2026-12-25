@@ -1,6 +1,6 @@
 {
-  "templateVersion": "4.108.0",
-  "installedAt": "2026-11-21 04:01:51",
+  "templateVersion": "4.201.13",
+  "installedAt": "2026-12-25 00:43:28",
   "files": {
     "PROJECT-COMMON-CLOSE-ISSUES-ON-RELEASE.yaml": {
       "installed": "sha256:779be18ccf55145dc4f91bc8ccf78e8f953f4c11f8721bfa2601bad3dcdd5c62",
@@ -53,6 +53,29 @@
     "PROJECT-COMMON-AI-PR-SUMMARY.yaml": {
       "installed": "sha256:d191554ac6e4720e9b4bc0574dbefdece007294664dcb3d730d455794e348f50",
       "rendered": "sha256:d191554ac6e4720e9b4bc0574dbefdece007294664dcb3d730d455794e348f50"
+    },
+    "PROJECT-REACT-NATIVE-EXPO-ANDROID-PLAY-REVIEW-STATE.yaml": {
+      "installed": "sha256:87ed35530d530a465ba10d8f48eb06d67878630f8e5183abad496a3c50d9ca11",
+      "rendered": "sha256:87ed35530d530a465ba10d8f48eb06d67878630f8e5183abad496a3c50d9ca11"
+    },
+    "PROJECT-REACT-NATIVE-EXPO-IOS-RERUN.yaml": {
+      "installed": "sha256:1fe63a5a36ad11c962d6989dc461fc875bbe517f9201281c7937d423b674cc26",
+      "rendered": "sha256:1fe63a5a36ad11c962d6989dc461fc875bbe517f9201281c7937d423b674cc26"
+    },
+    "PROJECT-REACT-NATIVE-EXPO-IOS-STORE-QUEUE.yaml": {
+      "installed": "sha256:bec17caaab91eadf49a9b5d24a026c6c7e0ae133d703b31e9de0ff2a7711d3f9",
+      "rendered": "sha256:bec17caaab91eadf49a9b5d24a026c6c7e0ae133d703b31e9de0ff2a7711d3f9"
     }
+  },
+  "templates": {
+    ".github/ISSUE_TEMPLATE/bug_report.md": "89e70f8d5645bff6",
+    ".github/ISSUE_TEMPLATE/config.yml": "1f103c6a9dd07cd1",
+    ".github/ISSUE_TEMPLATE/design_request.md": "b49f10230a079d9f",
+    ".github/ISSUE_TEMPLATE/feature_request.md": "015cecf93b5a485d",
+    ".github/ISSUE_TEMPLATE/qa_request.md": "44ff1df9f3750366",
+    ".github/DISCUSSION_TEMPLATE/announcements.yaml": "7fe6bdf3b24a4b2e",
+    ".github/DISCUSSION_TEMPLATE/documents.yaml": "75fbdc75a0d6bd32",
+    ".github/PULL_REQUEST_TEMPLATE.md": "7d6be9f998989e68",
+    ".github/config/issue-labels.yml": "78cb37b8ac4b9552"
   }
 }

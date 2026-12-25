@@ -47,6 +47,7 @@ public class UrgentAlertDispatchService {
     private final TagCatalogProvider tagCatalogProvider;
     private final StoryAlertDeduplicator storyAlertDeduplicator;
     private final AccountAlertSettingsLookup accountAlertSettingsLookup;
+    private final DigestBroadening digestBroadening;
     private final Clock clock;
 
     /**
@@ -133,7 +134,8 @@ public class UrgentAlertDispatchService {
             List<AlertedArticle> immediateArticles = new ArrayList<>();
             Set<Long> deviceSelectedStoryIds = new HashSet<>();
             for (AlertCandidate candidate : orderedCandidates) {
-                AlertRouteDecision decision = AlertRoutingPolicy.route(candidate, settings);
+                AlertRouteDecision decision = AlertRoutingPolicy.route(candidate, settings,
+                        digestBroadening.isEnabled());
                 // 알릴 기사만 묶음 중복 확인 (안 알리는 기사가 묶음 자리를 차지하지 않게)
                 boolean isRouted = decision.route() == AlertRoute.IMMEDIATE || decision.route() == AlertRoute.DIGEST;
                 if (isRouted && storyDuplicates.isDuplicateForDevice(candidate.articleId(), pushDevice.getId(), deviceSelectedStoryIds)) {
