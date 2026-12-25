@@ -153,18 +153,19 @@ public class UrgentAlertDispatchService {
             UrgentAlertContent content = UrgentAlertPolicy.toContent(immediateArticles);
             boolean isCoveredBySharedRecord = sharedNotification != null && immediateArticles.stream()
                     .allMatch(alertedArticle -> sharedArticleIds.contains(alertedArticle.article().getId()));
-            long notificationId;
+            Notification notification;
             if (isCoveredBySharedRecord) {
-                notificationId = sharedNotification.getId();
+                notification = sharedNotification;
             } else {
-                notificationId = urgentAlertRecorder.saveDeviceAlertNotification(pushDevice.getId(), content,
-                        immediateArticles, now).getId();
-                deviceNotificationIds.add(notificationId);
+                notification = urgentAlertRecorder.saveDeviceAlertNotification(pushDevice.getId(), content,
+                        immediateArticles, now);
+                deviceNotificationIds.add(notification.getId());
             }
             // 기사 1건 알림만 경보단계 화면으로 열 수 있음 (여러 건은 알림 상세)
             boolean isAlertLevelArticle = content.articleId() != null
                     && UrgentAlertPolicy.isAlertLevelArticle(immediateArticles.get(0).article());
-            pushDeliveries.add(new PushDelivery(pushDevice, new PushContent(notificationId, NotificationKind.ALERT,
+            pushDeliveries.add(new PushDelivery(pushDevice, new PushContent(notification.getId(),
+                    notification.getExposedNumber(), NotificationKind.ALERT,
                     content.title(), content.body(), content.articleId(), content.articleCount(), isAlertLevelArticle)));
         }
         return new DeviceDispatchPlan(pushDeliveries, deviceNotificationIds, digestQueueItems);

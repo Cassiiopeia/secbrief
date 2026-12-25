@@ -23,6 +23,7 @@ import kr.suhsaechan.secbrief.member.constant.AlertDeliveryMode;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import kr.suhsaechan.secbrief.member.entity.AlertInterests;
 import kr.suhsaechan.secbrief.member.entity.DigestItem;
+import kr.suhsaechan.secbrief.member.entity.Notification;
 import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.push.PushMessage;
 import kr.suhsaechan.secbrief.member.push.PushSendOutcome;
@@ -149,9 +150,10 @@ public class MorningDigestService {
             UrgentAlertContent content = fallbackByDeviceId.containsKey(pushDevice.getId())
                     ? MorningDigestPolicy.toFallbackContent(articles.get(0), catalog)
                     : MorningDigestPolicy.toContent(includedArticles, catalog, articles.size() - includedArticles.size());
-            long notificationId = morningDigestRecorder.saveDigestNotification(pushDevice.getId(), content, includedArticles,
-                    now).getId();
-            pushMessages.add(new PushContent(notificationId, NotificationKind.DIGEST, content.title(), content.body(),
+            Notification notification = morningDigestRecorder.saveDigestNotification(pushDevice.getId(), content,
+                    includedArticles, now);
+            long notificationId = notification.getId();
+            pushMessages.add(new PushContent(notificationId, notification.getExposedNumber(), NotificationKind.DIGEST, content.title(), content.body(),
                     null, includedArticles.size()).toPushMessage(pushDevice.getPushToken()));
             deliveryByPushToken.put(pushDevice.getPushToken(), new DigestDelivery(pushDevice.getId(), notificationId,
                     articleIdsByDeviceId.get(pushDevice.getId()), deliveryDateByDevice.get(pushDevice)));

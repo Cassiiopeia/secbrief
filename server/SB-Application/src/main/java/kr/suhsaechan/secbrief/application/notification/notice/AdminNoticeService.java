@@ -170,7 +170,7 @@ public class AdminNoticeService {
     // 기기 전체 > 방해 금지 시간 나눔 > 발송 > 티켓·보류·기기 수·발송 시각 기록
     private NoticePublishResult sendNoticePush(Notification notice) {
         Instant now = clock.instant();
-        PushContent pushContent = new PushContent(notice.getId(), NotificationKind.NOTICE, notice.getTitle(),
+        PushContent pushContent = new PushContent(notice.getId(), notice.getId(), NotificationKind.NOTICE, notice.getTitle(),
                 toPushBody(notice.getBody()), null, 0);
         PushDeliveryPlan deliveryPlan = PushDeliveryPlan.of(pushDeviceRepository.findAll().stream()
                 .map(pushDevice -> new PushDelivery(pushDevice, pushContent)).toList(), now);
