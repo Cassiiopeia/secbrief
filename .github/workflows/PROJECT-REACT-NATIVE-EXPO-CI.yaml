@@ -104,19 +104,13 @@ jobs:
       - name: Gradle 캐시
         uses: gradle/actions/setup-gradle@v4
         with:
-          cache-disabled: true
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: 의존성 설치
         run: npm ci
 
       - name: Kakao SDK 준비
         uses: ./.github/actions/kakao-sdk
-
-      - name: "[임시] devrepo.kakao.com 막기 (#406 증거)"
-        working-directory: .
-        run: |
-          echo "127.0.0.1 devrepo.kakao.com" | sudo tee -a /etc/hosts
-          ! curl -sS -m 10 https://devrepo.kakao.com/ -o /dev/null
 
       - name: 네이티브 Android 프로젝트 생성
         run: npx expo prebuild --platform android --no-install
@@ -185,19 +179,13 @@ jobs:
       - name: Gradle 캐시
         uses: gradle/actions/setup-gradle@v4
         with:
-          cache-disabled: true
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: 의존성 설치
         run: npm ci
 
       - name: Kakao SDK 준비
         uses: ./.github/actions/kakao-sdk
-
-      - name: "[임시] devrepo.kakao.com 막기 (#406 증거)"
-        working-directory: .
-        run: |
-          echo "127.0.0.1 devrepo.kakao.com" | sudo tee -a /etc/hosts
-          ! curl -sS -m 10 https://devrepo.kakao.com/ -o /dev/null
 
       - name: 네이티브 Android 프로젝트 생성
         run: npx expo prebuild --platform android --no-install
