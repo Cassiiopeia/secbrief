@@ -13,6 +13,8 @@ import kr.suhsaechan.secbrief.common.crypto.RandomSecret;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
 import kr.suhsaechan.secbrief.member.account.Account;
+import kr.suhsaechan.secbrief.member.account.AccountCveSubscriptionRepository;
+import kr.suhsaechan.secbrief.member.account.AccountFollowedArticleRepository;
 import kr.suhsaechan.secbrief.member.account.AccountRepository;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.dto.PushDeviceRegisterRequest;
@@ -45,17 +47,23 @@ public class PushDeviceService {
 
     private final PushDeviceRepository pushDeviceRepository;
     private final AccountRepository accountRepository;
+    private final AccountCveSubscriptionRepository accountCveSubscriptionRepository;
+    private final AccountFollowedArticleRepository accountFollowedArticleRepository;
     private final TransactionTemplate transactionTemplate;
 
     public PushDeviceService(PushDeviceRepository pushDeviceRepository, AccountRepository accountRepository,
+                             AccountCveSubscriptionRepository accountCveSubscriptionRepository,
+                             AccountFollowedArticleRepository accountFollowedArticleRepository,
                              PlatformTransactionManager transactionManager) {
         this.pushDeviceRepository = pushDeviceRepository;
         this.accountRepository = accountRepository;
+        this.accountCveSubscriptionRepository = accountCveSubscriptionRepository;
+        this.accountFollowedArticleRepository = accountFollowedArticleRepository;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
     /**
-     * 기기 등록: 방해 금지 시간 검증 > 켠 종류·관심 기술이 모두 없으면 삭제, 있으면 저장 또는 설정 교체
+     * 기기 등록: 방해 금지 시간 검증 > 켠 종류·관심 기술·논문 묶음·계정 구독이 모두 없으면 삭제, 있으면 저장 또는 설정 교체
      * 같은 토큰이 동시에 들어오면 유일 제약 위반 > 한 번 다시 (두 번째는 기존 행을 고침)
      */
     public PushDeviceResponse register(PushDeviceRegisterRequest request) {
@@ -150,7 +158,9 @@ public class PushDeviceService {
 
         // 논문 묶음을 켠 기기는 남김 (#193: 알림 설정 화면이 논문 구독을 모름)
         boolean hasPaperDigest = existingDevice.map(pushDevice -> pushDevice.getPaperDigestSettings().isEnabled()).orElse(false);
-        if (enabledAlertCategories.isEmpty() && alertInterests.isEmpty() && !hasPaperDigest) {
+        // 계정 구독(CVE 변경, 따라간 사안)은 계정의 연결 기기로 보내므로 행을 남김 (#426)
+        if (enabledAlertCategories.isEmpty() && alertInterests.isEmpty() && !hasPaperDigest
+                && !linkedAccount.map(this::hasAccountSubscription).orElse(false)) {
             // 기기 행은 지워도 방해 금지 시간·받는 방식은 돌려줌: 요청 값 > 지운 행의 값 > 기본값 (앱이 사용자 설정을 기본값으로 덮지 않게, #119)
             // 관심 기술은 비어 있어야 지우므로 늘 없음
             QuietHours keptQuietHours = requestedQuietHours
@@ -195,6 +205,11 @@ public class PushDeviceService {
         return new PushDeviceResponse(List.copyOf(enabledAlertCategories),
                 QuietHoursResponse.from(pushDevice.getQuietHours()), InterestsResponse.from(alertInterests), savedDigest,
                 issuedUnlinkKey);
+    }
+
+    private boolean hasAccountSubscription(Account account) {
+        return accountCveSubscriptionRepository.countByAccountId(account.getId()) > 0
+                || accountFollowedArticleRepository.countByAccountId(account.getId()) > 0;
     }
 
     static PushDeviceResponse toReadOnlyResponse(PushDevice pushDevice) {
