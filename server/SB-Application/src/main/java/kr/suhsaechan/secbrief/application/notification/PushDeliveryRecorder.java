@@ -1,5 +1,6 @@
 package kr.suhsaechan.secbrief.application.notification;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -29,6 +30,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @RequiredArgsConstructor
 public class PushDeliveryRecorder {
+
+    // 보류·재발송 대기 1건의 발송 시도 상한과 보관 기한
+    private static final int MAXIMUM_FAILED_COUNT = 5;
+    private static final Duration MAXIMUM_HELD_AGE = Duration.ofHours(48);
 
     private final PushDeviceRepository pushDeviceRepository;
     private final PushTicketRepository pushTicketRepository;
@@ -74,6 +79,10 @@ public class PushDeliveryRecorder {
     @Transactional
     public void holdDeliveries(List<PushDelivery> heldDeliveries, Instant heldAt) {
         heldDeliveries.forEach(heldDelivery -> apiUsageCounter.increment(ApiUsageGroup.PUSH_HELD));
+        saveHeldPushes(heldDeliveries, heldAt);
+    }
+
+    private void saveHeldPushes(List<PushDelivery> heldDeliveries, Instant heldAt) {
         Set<Long> existingDeviceIds = findExistingDeviceIds(heldDeliveries.stream()
                 .map(heldDelivery -> heldDelivery.pushDevice().getId())
                 .toList());
@@ -84,6 +93,14 @@ public class PushDeliveryRecorder {
                         heldDelivery.pushContent().title(), heldDelivery.pushContent().body(),
                         heldDelivery.pushContent().articleId(), heldDelivery.pushContent().articleCount(), heldAt))
                 .toList());
+    }
+
+    /**
+     * 실패한 기기만 다시 보낼 대기 (보류분과 같은 대기열, 다음 틱)
+     */
+    @Transactional
+    public void queueRetries(PushDeliveryPlan deliveryPlan, List<PushSendOutcome> outcomes, Instant failedAt) {
+        saveHeldPushes(deliveryPlan.toFailedDeliveries(outcomes), failedAt);
     }
 
     /**
@@ -101,7 +118,8 @@ public class PushDeliveryRecorder {
     @Transactional
     public void recordHeldPushesSent(List<PushSendOutcome> outcomes, Map<String, Long> deviceIdByPushToken,
                                      Map<String, List<Long>> notificationIdsByPushToken, List<HeldPush> sentHeldPushes,
-                                     Instant sentAt) {
+                                     List<HeldPush> failedHeldPushes, Instant sentAt) {
+        dropExhausted(failedHeldPushes, sentAt);
         recordOutcomes(outcomes, deviceIdByPushToken, sentAt);
         // 대상은 보류할 때 셌고, 실패한 보류분은 남아 다음 틱에 다시 보냄
         addDeliveryCounts(new NotificationDeliveryTally().addOutcomes(outcomes, notificationIdsByPushToken::get, false, false));
@@ -139,6 +157,16 @@ public class PushDeliveryRecorder {
         return pushDeviceRepository.findAllById(deviceIds).stream()
                 .map(PushDevice::getId)
                 .collect(Collectors.toSet());
+    }
+
+    // 실패한 보류분: 실패 횟수 +1 > 상한·기한을 넘으면 버림 (계속 실패하는 기기가 한 틱 분량을 차지하지 않게)
+    private void dropExhausted(List<HeldPush> failedHeldPushes, Instant now) {
+        if (failedHeldPushes.isEmpty()) {
+            return;
+        }
+        List<Long> heldPushIds = failedHeldPushes.stream().map(HeldPush::getId).toList();
+        heldPushRepository.increaseFailedCount(heldPushIds);
+        heldPushRepository.deleteExhausted(heldPushIds, MAXIMUM_FAILED_COUNT, now.minus(MAXIMUM_HELD_AGE));
     }
 
     // 발송 결과 > 일별 건수 (접수 / 무효 기기 / 실패)

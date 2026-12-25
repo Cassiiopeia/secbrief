@@ -39,6 +39,7 @@ public class UrgentAlertScheduler {
             initialDelayString = "${secbrief.push.alert-initial-delay-milliseconds}")
     public void dispatchPendingAlerts() {
         if (!systemConfigService.getBoolean(ConfigKey.URGENT_ALERT_ENABLED)) {
+            pushTickLock.runIfAcquired(urgentAlertDispatchService::skipStaleAlerts);
             return;
         }
         pushTickLock.runIfAcquired(() -> {

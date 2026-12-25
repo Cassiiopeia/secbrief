@@ -179,6 +179,7 @@ public class AdminNoticeService {
                 : pushSender.send(deliveryPlan.pushMessages());
         pushDeliveryRecorder.recordOutcomes(outcomes, deliveryPlan.deviceIdByPushToken(), now);
         pushDeliveryRecorder.holdDeliveries(deliveryPlan.heldDeliveries(), now);
+        pushDeliveryRecorder.queueRetries(deliveryPlan, outcomes, now);
         pushDeliveryRecorder.addDeliveryCounts(PushDeliveryRecorder.toPlanTally(deliveryPlan, outcomes));
         int acceptedCount = PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.ACCEPTED);
         if (acceptedCount > 0) {

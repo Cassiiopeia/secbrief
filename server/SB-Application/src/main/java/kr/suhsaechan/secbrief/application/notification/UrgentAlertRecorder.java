@@ -68,6 +68,11 @@ public class UrgentAlertRecorder {
                 createdAt));
     }
 
+    @Transactional
+    public void markStaleArticlesNotified(Instant collectedBefore, Instant notifiedAt) {
+        articleRepository.markUrgentNotifiedCollectedBefore(collectedBefore, notifiedAt);
+    }
+
     /**
      * 발송이 전부 실패한 틱: 기록 취소 + 무효 기기 삭제 (기사는 대기로 남아 다음 틱에 새 기록)
      */
@@ -88,6 +93,7 @@ public class UrgentAlertRecorder {
         articleRepository.markUrgentNotified(articleIds, notifiedAt);
         pushDeliveryRecorder.recordOutcomes(outcomes, deliveryPlan.deviceIdByPushToken(), notifiedAt);
         pushDeliveryRecorder.holdDeliveries(deliveryPlan.heldDeliveries(), notifiedAt);
+        pushDeliveryRecorder.queueRetries(deliveryPlan, outcomes, notifiedAt);
         pushDeliveryRecorder.addDeliveryCounts(PushDeliveryRecorder.toPlanTally(deliveryPlan, outcomes));
         Set<String> unregisteredPushTokens = outcomes.stream()
                 .filter(outcome -> outcome.status() == PushSendStatus.DEVICE_NOT_REGISTERED)

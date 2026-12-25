@@ -54,6 +54,7 @@ public class FollowedStoryAlertRecorder {
                 candidate.accountId(), candidate.followedArticleId(), sentAt));
         pushDeliveryRecorder.recordOutcomes(outcomes, deliveryPlan.deviceIdByPushToken(), sentAt);
         pushDeliveryRecorder.holdDeliveries(deliveryPlan.heldDeliveries(), sentAt);
+        pushDeliveryRecorder.queueRetries(deliveryPlan, outcomes, sentAt);
         pushDeliveryRecorder.addDeliveryCounts(PushDeliveryRecorder.toPlanTally(deliveryPlan, outcomes));
         if (PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.ACCEPTED) > 0) {
             pushDeliveryRecorder.markPushed(notificationIds, sentAt);
