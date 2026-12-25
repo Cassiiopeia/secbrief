@@ -18,6 +18,7 @@ import kr.suhsaechan.secbrief.advisory.entity.ArticleClassificationState;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.application.notification.AlertInterestLink;
 import kr.suhsaechan.secbrief.application.notification.AlertRoutingPolicy;
+import kr.suhsaechan.secbrief.application.notification.DigestBroadening;
 import kr.suhsaechan.secbrief.application.notification.feedback.NotificationFeedbackResponse.InterestLinkResponse;
 import kr.suhsaechan.secbrief.application.notification.feedback.NotificationFeedbackTarget.NotifiedArticle;
 import kr.suhsaechan.secbrief.application.review.alert.AlertMismatchReviewKindHandler;
@@ -55,6 +56,7 @@ public class NotificationFeedbackService {
 
     private final NotificationFeedbackRepository notificationFeedbackRepository;
     private final PushDeviceRepository pushDeviceRepository;
+    private final DigestBroadening digestBroadening;
     private final ArticleRepository articleRepository;
     private final TagCatalogProvider tagCatalogProvider;
     private final ReviewItemRecorder reviewItemRecorder;
@@ -161,7 +163,8 @@ public class NotificationFeedbackService {
             }
             ArticleClassificationState classification = article.getClassificationState();
             AlertRoutingPolicy.findMatchedInterests(classification.getProductCode(), classification.getFieldCode(),
-                            classification.getEcosystemCode(), classification.isNotable(), interests)
+                            classification.getEcosystemCode(),
+                            classification.isNotable() || digestBroadening.isEnabled(), interests)
                     .forEach(link -> linkedArticles.add(new LinkedArticle(article, link)));
         }
         return linkedArticles;
