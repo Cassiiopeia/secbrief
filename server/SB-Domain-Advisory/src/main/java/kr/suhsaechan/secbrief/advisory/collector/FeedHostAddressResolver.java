@@ -5,11 +5,12 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Arrays;
 import java.util.Comparator;
+import kr.suhsaechan.secbrief.advisory.net.PublicHostAddresses;
 import org.apache.hc.client5.http.DnsResolver;
 import org.apache.hc.client5.http.SystemDefaultDnsResolver;
 
 /**
- * 출처 주소 조회: 시스템 DNS 결과 전체 > IPv4 먼저 정렬 (설정 시)
+ * 출처 주소 조회: 시스템 DNS 결과 전체 > 공인 주소만 > IPv4 먼저 정렬 (설정 시)
  * 주소 전체를 돌려줘야 HTTP 클라이언트가 연결 실패 시 다음 주소로 넘어감 (ubuntu.com A 레코드 3개 중 1개가 응답 없음, #77)
  */
 final class FeedHostAddressResolver implements DnsResolver {
@@ -33,7 +34,13 @@ final class FeedHostAddressResolver implements DnsResolver {
 
     @Override
     public InetAddress[] resolve(String host) throws UnknownHostException {
-        InetAddress[] addresses = hostAddressLookup.lookup(host);
+        // 공인 주소만 (연결마다 조회하므로 리다이렉트한 주소도 검사)
+        InetAddress[] addresses = Arrays.stream(hostAddressLookup.lookup(host))
+                .filter(PublicHostAddresses::isPublic)
+                .toArray(InetAddress[]::new);
+        if (addresses.length == 0) {
+            throw new UnknownHostException("no public address");
+        }
         if (!shouldPreferIpv4) {
             return addresses;
         }
