@@ -7,6 +7,7 @@ import { readIsDeviceStateDecisionPending } from '@/data/sources/account-device-
 import { fetchAccountState } from '@/data/sources/account-source';
 import { showSbToast } from '@/design';
 
+import { syncAccountAlertPush } from '../notifications/account-alert-push';
 import { overwriteDeviceCopy } from './account-device-copy';
 import { readSignedInAccount, startAccountSession, useSignedInAccount } from './account-session';
 import { endSignedInDeviceState, isSignInFlowRunning, resumeSignIn } from './account-sign-in-service';
@@ -43,7 +44,7 @@ export function AccountStateSyncEffect() {
   return null;
 }
 
-/** 계정 상태 1번 받기 > 기기 사본 덮어쓰기 > 정리 취소 안내 (실행당 1번). 계정이 없어졌으면 로그아웃 */
+/** 계정 상태 1번 받기 > 기기 사본 덮어쓰기 > 구독 알림 기기 등록 > 정리 취소 안내 (실행당 1번). 계정이 없어졌으면 로그아웃 */
 async function syncAccountState(queryClient: QueryClient): Promise<void> {
   if (readSignedInAccount() === undefined) return;
   try {
@@ -53,6 +54,7 @@ async function syncAccountState(queryClient: QueryClient): Promise<void> {
     }
     const accountState = await fetchAccountState();
     await overwriteDeviceCopy(queryClient, accountState);
+    await syncAccountAlertPush(queryClient); // (계정 구독 알림을 받을 기기, #426)
     if (accountState.cancelledDeletionOn !== undefined && !isDeletionNoticeShown) {
       isDeletionNoticeShown = true;
       showSbToast(ACCOUNT_TEXTS.toDeletionCancelledMessage(accountState.cancelledDeletionOn));

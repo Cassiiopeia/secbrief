@@ -5,6 +5,8 @@ export const ARTICLE_REACTION_TEXTS = {
   followLabel: '관심 있어요',
   followAccessibilityLabel: '이 사안 따라가기',
   followCaption: '이 사안에 새 소식이 오면 프로필에 표시하고 알려 드려요',
+  // 알림 권한이 꺼진 기기 (#426)
+  blockedFollowCaption: '이 사안에 새 소식이 오면 프로필에 표시해요',
   followedMessage: '이 사안을 따라가요',
   unfollowedMessage: '따라가기를 풀었어요',
   followLimitReachedMessage: '관심 사안은 100개까지 둘 수 있어요.',
