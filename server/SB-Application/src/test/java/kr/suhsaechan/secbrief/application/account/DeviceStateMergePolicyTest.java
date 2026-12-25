@@ -38,6 +38,7 @@ import kr.suhsaechan.secbrief.application.notification.MorningDigestRecorder;
 import kr.suhsaechan.secbrief.application.notification.MorningDigestService;
 import kr.suhsaechan.secbrief.application.notification.ProductDigestFallback;
 import kr.suhsaechan.secbrief.application.notification.PushDeliveryRecorder;
+import kr.suhsaechan.secbrief.application.notification.QueuedAlertRelevance;
 import kr.suhsaechan.secbrief.application.story.StoryAlertDeduplicator;
 import kr.suhsaechan.secbrief.application.story.StoryAlertDuplicates;
 import kr.suhsaechan.secbrief.member.account.SavedArticleEntry;
@@ -259,13 +260,16 @@ class DeviceStateMergePolicyTest {
                     CatalogEntry.of(CatalogTagKind.FIELD, "browser", "브라우저", "브라우저", null, null, false, 1, ""))));
             StoryAlertDeduplicator deduplicator = mock(StoryAlertDeduplicator.class);
             when(deduplicator.load(anyCollection(), any())).thenReturn(StoryAlertDuplicates.none());
+            // 대기분 재판정은 그대로 통과
+            QueuedAlertRelevance queuedAlertRelevance = mock(QueuedAlertRelevance.class);
+            when(queuedAlertRelevance.removeUnwantedDigestItems(any())).thenAnswer(invocation -> invocation.getArgument(0));
             MorningDigestService service = new MorningDigestService(digestItemRepository, pushDeviceRepository,
                     articleRepository, pushSender,
                     new MorningDigestRecorder(notificationRepository, digestItemRepository, pushDeviceRepository,
                             mock(PushDeliveryRecorder.class)),
                     tagCatalogProvider, mock(AccountAlertSettingsLookup.class), new DigestBroadening(isBroadened),
                     new ProductDigestFallback(articleRepository, notificationRepository, deduplicator),
-                    Clock.fixed(now, ZoneOffset.UTC));
+                    queuedAlertRelevance, Clock.fixed(now, ZoneOffset.UTC));
             return service.sendDueDigests();
         }
     }
