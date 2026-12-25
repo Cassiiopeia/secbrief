@@ -113,11 +113,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     }
 
     /** 기기 전용 기록 저장 (공개 번호가 겹치면 다시 뽑음) */
-    default Notification saveForDevice(Notification notification) {
-        while (existsByPublicNumber(notification.getPublicNumber())) {
+    static Notification saveForDevice(NotificationRepository repository, Notification notification) {
+        while (repository.existsByPublicNumber(notification.getPublicNumber())) {
             notification.redrawPublicNumber();
         }
-        return save(notification);
+        return repository.save(notification);
     }
 
 }
