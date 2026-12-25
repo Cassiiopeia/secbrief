@@ -1,6 +1,7 @@
 package kr.suhsaechan.secbrief.member.repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import kr.suhsaechan.secbrief.member.entity.Notification;
@@ -72,6 +73,12 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             + "where n.kind = :kind and n.pushDeviceId is null and n.createdAt >= :start and n.createdAt < :end")
     List<Notification> findSharedCreatedBetween(@Param("kind") NotificationKind kind, @Param("start") Instant start,
                                                 @Param("end") Instant end);
+
+    // 알림에 실린 적 있는 글 (#410): [기기 번호(공통 기록은 null), 글 번호]
+    @Query("select n.pushDeviceId, a.articleId from Notification n join n.articles a "
+            + "where a.articleId in :articleIds and (n.pushDeviceId is null or n.pushDeviceId in :pushDeviceIds)")
+    List<Object[]> findSentArticleRows(@Param("articleIds") Collection<Long> articleIds,
+                                       @Param("pushDeviceIds") Collection<Long> pushDeviceIds);
 
     // 기간 안 공통 알림 기록 수 (관심 기술 화면의 "지금은 N번")
     long countByKindAndPushDeviceIdIsNullAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(

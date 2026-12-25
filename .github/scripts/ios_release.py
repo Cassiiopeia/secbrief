@@ -39,16 +39,15 @@ import build_number  # noqa: E402
 from github_output import emit_json as _emit, write_github_output as _write_github_output  # noqa: E402
 from i18n.messages import t as message  # noqa: E402
 from ios_release_rules import (  # noqa: E402  pure rules (version, upload errors, IPA check)
-    assign_profile_to_app_targets,
     classify_upload_error,
     closed_max,
     CLOSED_STORE_STATES,
     CLOSED_VERSION_STATES,
+    app_target_names,
     decide_version,
-    development_team_override,
     next_patch,
     parse_version,
-    provisioning_profile_override,
+    signing_settings,
     stale_branch_reason,
     verify_ipa,
     write_runtime_export_options,
@@ -209,22 +208,15 @@ def _archive_and_export(cfg: _Cfg, version: str, number: int) -> Path:
     shutil.rmtree(build_dir / "Runner.xcarchive", ignore_errors=True)
     shutil.rmtree(build_dir / "ipa", ignore_errors=True)
 
-    # One profile for single-target apps; multi-target apps keep per-target profiles (#1288)
-    profile_settings, profile_note = provisioning_profile_override(cfg.profile, cfg.ios_dir / "ExportOptions.plist")
-    if profile_note:
-        print(f"info: {profile_note}", file=sys.stderr)
-    # Pin the profile to the app target so Swift Package targets do not inherit it (secbrief #306)
-    if profile_settings and any(
-        assign_profile_to_app_targets(cfg.profile, cfg.ios_dir / "ExportOptions.plist", project)
-        for project in cfg.ios_dir.glob("*.xcodeproj/project.pbxproj")
-    ):
-        profile_settings = []
-        print("info: provisioning profile assigned to the app target in project.pbxproj", file=sys.stderr)
-    team_settings = development_team_override(cfg.ios_dir / "ExportOptions.plist")
+    # One profile for single-target apps; multi-target apps keep per-target profiles
+    signing, signing_note = signing_settings(cfg.profile, cfg.ios_dir / "ExportOptions.plist",
+                                             app_target_names(cfg.ios_dir))
+    if signing_note:
+        print(f"info: {signing_note}", file=sys.stderr)
     rc, out = run_cmd([
         "xcodebuild", "-workspace", cfg.workspace, "-scheme", cfg.scheme,
         "-archivePath", "build/Runner.xcarchive", "-destination", "generic/platform=iOS", "archive",
-        "CODE_SIGN_STYLE=Manual", *profile_settings, *team_settings,
+        "CODE_SIGN_STYLE=Manual", *signing,
         "CODE_SIGN_IDENTITY=Apple Distribution",
         # Pass all four so it works whichever variable the extension targets use
         f"FLUTTER_BUILD_NUMBER={number}", f"CURRENT_PROJECT_VERSION={number}",
@@ -355,7 +347,7 @@ def _phase_upload(cfg: _Cfg, info: dict) -> None:
         env = dict(os.environ)
         env.update(IPA_PATH=str(ipa), BUILD_NUMBER=str(number), APP_VERSION=version)
         if cfg.mode == "test":
-            # Pin it even if another value is already set, so a test build never goes as far as review submission (#601)
+            # Pin it even if another value is already set, so a test build never goes as far as review submission
             env["DEPLOY_MODE"] = "store_only"
         rc, out = run_cmd(["bundle", "exec", "fastlane", "deploy"], str(cfg.ios_dir), env)
         try:

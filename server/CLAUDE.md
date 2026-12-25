@@ -74,7 +74,9 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 ## 외부 연동 설정 (환경변수 또는 운영 설정 파일)
 
 값이 비어 있으면 그 기능만 건너뛰고 서버 기동·수집·조회는 그대로 동작한다. 값은 커밋·로그에 남기지 않는다.
-비밀값은 운영 설정 파일(`application-prod.yml`) 한 곳의 `secbrief.*` 키로만 넣는다. 파일 전체가 Secret `APPLICATION_PROD_YML` 이고, 배포 워크플로는 값을 따로 환경변수로 넘기지 않는다.
+비밀값은 운영 설정 파일(`application-prod.yml`) 한 곳의 `secbrief.*` 키로만 넣는다. 파일 전체가 Secret `APPLICATION_PROD_YML` 이고, 배포 워크플로는 값을 따로 환경변수로 넘기지 않는다(비밀이 아닌 스위치 `BROADENED_DIGEST_ENABLED` 만 예외).
+
+아침 요약 넓히기 끄기(#410): 레포 Actions 변수 `BROADENED_DIGEST_ENABLED` 를 `false` 로 > `PROJECT-SPRING-SYNOLOGY-CICD` 를 deploy 브랜치에서 수동 실행(`rollback_image_tag` 에 지금 이미지 태그를 넣으면 빌드 없이 교체). 다시 켜기는 변수를 지우고 같은 방법.
 
 | 기능 | 설정 키 (`secbrief.`) | 환경변수 | 비어 있을 때 |
 |---|---|---|---|
@@ -182,7 +184,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `GET /api/v1/notifications/{id}` (DIGEST) | `digest {articleCount, notableArticles, fieldSections[{fieldCode, articles}]}` |
 
 - 응답 모양은 앱과 함께 쓰는 예시 `SB-Web/src/test/resources/contract/*.json` 과 같아야 한다 (`InterestApiContractTest`, 앱 `api-shape-contract.test.ts`).
-- 알림 판정(`AlertRoutingPolicy` 한 곳): 악용 중(KEV 켬) > KISA 긴급(켬) > 관심 일치(제품은 전부, 분야·생태계는 주요만 / 긴급이면 바로, 아니면 받는 방식) > 그 밖의 고위험(`CRITICAL_CVE` 켬) > 안 알림. 뉴스는 관심 알림에 넣지 않는다.
+- 알림 판정(`AlertRoutingPolicy` 한 곳): 악용 중(KEV 켬) > KISA 긴급(켬) > 관심 일치(제품은 전부, 분야·생태계는 주요만 / 긴급이면 바로, 아니면 받는 방식) > 그 밖의 고위험(`CRITICAL_CVE` 켬) > 안 알림. 뉴스는 관심 알림에 넣지 않는다. 아침 요약 넓히기(#410, `secbrief.push.broadened-digest-enabled` 기본 켬): 요약 받는 기기는 긴급 아닌 분야·생태계 일치 글을 주요 아니어도 요약에 넣고(바로 알림은 그대로), 요약 1건은 30건까지(악용 중 > 주요 > 관심 제품 > 최신, 나머지는 "외 N건"으로 처리 끝), 담을 글이 없는 제품 관심 기기는 그 분야 주요 글 1건(`ProductDigestFallback`: 요약 시각 직전 24시간 수집·요약 시각까지 판정된 글, 받은 글·같은 사건 제외).
 - 알림 후보는 AI 판단이 끝나 분류된 기사만 (#97). 수집 후 60분(`Article.AI_JUDGEMENT_HOLD_DURATION`)이 지나면 규칙만으로: 고위험은 널리 쓰는 제품일 때만 알린다.
 - `urgent_notified_at` 은 알림 처리 시각이다 (긴급 아님도 관심 판정을 거침, 알리지 않은 기사도 처리 표시). 실제로 보낸 기사는 알림함 기록(`notification_article`)으로 본다.
 - 공통 알림 기록은 지금처럼 알림함 목록에 보인다. 관심만 맞은 여러 건 알림·아침 요약은 기기 전용 기록(`notification.push_device_id`)이라 목록에 보이지 않고 푸시로만 연다.
