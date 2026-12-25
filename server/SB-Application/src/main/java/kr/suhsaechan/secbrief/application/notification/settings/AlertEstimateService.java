@@ -19,6 +19,8 @@ import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.application.notification.AlertCandidate;
 import kr.suhsaechan.secbrief.application.notification.AlertRoute;
 import kr.suhsaechan.secbrief.application.notification.AlertRoutingPolicy;
+import kr.suhsaechan.secbrief.application.notification.DigestBroadening;
+import kr.suhsaechan.secbrief.application.notification.ProductDigestFallback;
 import kr.suhsaechan.secbrief.application.notification.DeviceAlertSettings;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
 import kr.suhsaechan.secbrief.common.exception.constant.ErrorCode;
@@ -48,6 +50,7 @@ public class AlertEstimateService {
     private final ArticleRepository articleRepository;
     private final NotificationRepository notificationRepository;
     private final TagCatalogProvider tagCatalogProvider;
+    private final DigestBroadening digestBroadening;
     private final Clock clock;
 
     public AlertEstimateResponse estimate(AlertEstimateRequest request) {
@@ -62,12 +65,20 @@ public class AlertEstimateService {
         Set<String> immediateTicks = new HashSet<>();
         int immediateArticleCount = 0;
         int digestArticleCount = 0;
+        // 제품 관심의 대신 글이 어제 있었는지 (#410)
+        boolean hasFallbackArticle = false;
+        Set<String> fallbackFieldCodes = digestBroadening.isEnabled() && settings.deliveryMode() == AlertDeliveryMode.DIGEST
+                ? ProductDigestFallback.findProductFieldCodes(settings.interests(), catalog)
+                : Set.of();
         for (Article article : articleRepository.findAllCollectedBetween(start, end)) {
             // 처음 수집한 오래된 소식은 알리지 않음 (Article.create 와 같은 기준)
             if (article.getPublishedAt().isBefore(article.getCollectedAt().minus(Article.URGENT_ALERT_FRESH_DURATION))) {
                 continue;
             }
-            AlertRoute route = AlertRoutingPolicy.route(AlertCandidate.from(article, catalog), settings).route();
+            AlertRoute route = AlertRoutingPolicy.route(AlertCandidate.from(article, catalog), settings,
+                    digestBroadening.isEnabled()).route();
+            hasFallbackArticle = hasFallbackArticle || (ProductDigestFallback.isFallbackCandidate(article)
+                    && ProductDigestFallback.isInFields(article, fallbackFieldCodes));
             if (route == AlertRoute.IMMEDIATE) {
                 immediateArticleCount++;
                 Long sharedNotificationId = sharedNotificationIdByArticleId.get(article.getId());
@@ -77,6 +88,9 @@ public class AlertEstimateService {
             } else if (route == AlertRoute.DIGEST) {
                 digestArticleCount++;
             }
+        }
+        if (digestArticleCount == 0 && hasFallbackArticle) {
+            digestArticleCount = 1;
         }
         long currentPushCount = notificationRepository
                 .countByKindAndPushDeviceIdIsNullAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(NotificationKind.ALERT, start, end);

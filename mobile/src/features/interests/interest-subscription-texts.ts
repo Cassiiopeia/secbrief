@@ -9,11 +9,11 @@ export const SUBSCRIBE_PILL_LABELS = { off: '알림 받기', on: '알림 받는 
 /** 종류 이름 (시트·안내 문구) */
 export const INTEREST_TAG_KIND_LABELS: Record<InterestTagKind, string> = { PRODUCT: '제품', FIELD: '분야', ECOSYSTEM: '생태계' };
 
-/** 종류별 무엇을 알려 주는지 (알림 판정 AlertRoutingPolicy: 제품은 전부, 분야·생태계는 주요만) */
+/** 종류별 무엇을 알려 주는지 (알림 판정 AlertRoutingPolicy: 제품은 전부, 분야·생태계는 요약에 전부·바로 알림은 주요만, #410) */
 export const INTEREST_TAG_ALERT_SCOPES: Record<InterestTagKind, string> = {
   PRODUCT: '이 제품 소식이 올라오면 알려 드려요',
-  FIELD: '주요 취약점이 올라오면 알려 드려요',
-  ECOSYSTEM: '주요 취약점이 올라오면 알려 드려요',
+  FIELD: '새 취약점이 올라오면 알려 드려요',
+  ECOSYSTEM: '새 취약점이 올라오면 알려 드려요',
 };
 
 /** 권한이 없을 때 목록 위 안내 (e-2): 관심 기술에는 넣었고, 기기 설정에서 허용하면 받음 */

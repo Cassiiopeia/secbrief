@@ -278,6 +278,8 @@ secbrief:
     alert-tick-milliseconds: 300000
     # 기동 후 첫 틱까지 대기 (2분: 첫 수집 이후)
     alert-initial-delay-milliseconds: 120000
+    # 아침 요약 넓히기 (#410): 분야·생태계는 긴급 아닌 글이면 주요가 아니어도 요약에, 제품은 맞는 글 없는 날 그 분야 주요 글 1건. false 면 예전 동작
+    broadened-digest-enabled: ${BROADENED_DIGEST_ENABLED:true}
     # 접수증 확인 틱 (15분): 무효 토큰 기기 정리
     receipt-tick-milliseconds: 900000
     receipt-initial-delay-milliseconds: 180000

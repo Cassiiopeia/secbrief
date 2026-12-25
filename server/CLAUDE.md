@@ -182,7 +182,7 @@ Java 21, Spring Boot 3.5.16, Gradle 멀티모듈, PostgreSQL, Flyway. 패키지 
 | `GET /api/v1/notifications/{id}` (DIGEST) | `digest {articleCount, notableArticles, fieldSections[{fieldCode, articles}]}` |
 
 - 응답 모양은 앱과 함께 쓰는 예시 `SB-Web/src/test/resources/contract/*.json` 과 같아야 한다 (`InterestApiContractTest`, 앱 `api-shape-contract.test.ts`).
-- 알림 판정(`AlertRoutingPolicy` 한 곳): 악용 중(KEV 켬) > KISA 긴급(켬) > 관심 일치(제품은 전부, 분야·생태계는 주요만 / 긴급이면 바로, 아니면 받는 방식) > 그 밖의 고위험(`CRITICAL_CVE` 켬) > 안 알림. 뉴스는 관심 알림에 넣지 않는다.
+- 알림 판정(`AlertRoutingPolicy` 한 곳): 악용 중(KEV 켬) > KISA 긴급(켬) > 관심 일치(제품은 전부, 분야·생태계는 주요만 / 긴급이면 바로, 아니면 받는 방식) > 그 밖의 고위험(`CRITICAL_CVE` 켬) > 안 알림. 뉴스는 관심 알림에 넣지 않는다. 아침 요약 넓히기(#410, `secbrief.push.broadened-digest-enabled` 기본 켬): 요약 받는 기기는 긴급 아닌 분야·생태계 일치 글을 주요 아니어도 요약에 넣고(바로 알림은 그대로), 담을 글이 없는 제품 관심 기기는 그 분야 주요 글 1건(`ProductDigestFallback`: 최근 24시간, 판정 끝난 글, 받은 글·같은 사건 제외).
 - 알림 후보는 AI 판단이 끝나 분류된 기사만 (#97). 수집 후 60분(`Article.AI_JUDGEMENT_HOLD_DURATION`)이 지나면 규칙만으로: 고위험은 널리 쓰는 제품일 때만 알린다.
 - `urgent_notified_at` 은 알림 처리 시각이다 (긴급 아님도 관심 판정을 거침, 알리지 않은 기사도 처리 표시). 실제로 보낸 기사는 알림함 기록(`notification_article`)으로 본다.
 - 공통 알림 기록은 지금처럼 알림함 목록에 보인다. 관심만 맞은 여러 건 알림·아침 요약은 기기 전용 기록(`notification.push_device_id`)이라 목록에 보이지 않고 푸시로만 연다.
