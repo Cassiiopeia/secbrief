@@ -8,6 +8,7 @@ import { showSbToast } from '@/design';
 import { ACCOUNT_STATE_QUERY_KEY, FOLLOWED_STORIES_QUERY_KEY } from '../account/account-query-keys';
 import { toFailureToastMessage } from '../account/account-texts';
 import { useAccountSummary } from '../account/use-account-summary';
+import { enableAccountAlertPush } from '../notifications/account-alert-push';
 import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
 
 /** 관심 사안 목록 (부를 때마다 서버가 새 소식 기준 시각을 갱신) */
@@ -31,6 +32,7 @@ async function changeFollowedStoryAlert(queryClient: QueryClient, isEnabled: boo
   applyToCache(isEnabled);
   try {
     await saveFollowedStoryAlert(isEnabled);
+    if (isEnabled) await enableAccountAlertPush(queryClient); // (알림을 받을 기기, #426)
   } catch (error) {
     applyToCache(!isEnabled);
     const failure = toAppFailure(error);

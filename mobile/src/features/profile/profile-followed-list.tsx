@@ -4,17 +4,24 @@ import { toAppFailure } from '@/core/error/app-failure';
 import { SbEmptyState, SbInlineErrorState, SbListRow, SbLoadingSkeleton, SbRowGroup, SbSwitchRow } from '@/design';
 
 import { ProfileCveSubscriptionList } from '../cve-subscription/profile-cve-subscription-list';
+import { useCveSubscriptions } from '../cve-subscription/use-cve-subscription';
 import { toArticleDetailRoute } from '../navigation/app-routes';
+import { useIsAccountAlertPushBlocked } from '../notifications/account-alert-push';
+import { PermissionDeniedNotice } from '../notifications/permission-denied-notice';
 import { PROFILE_TEXTS } from './profile-texts';
 import { toFollowedStoryRowView } from './profile-view';
 import { useFollowedStories, useFollowedStoryAlert } from './use-followed-stories';
 
 const SKELETON_ROW_COUNT = 3;
 
-/** 프로필 > 관심 사안: 사안 목록 + 아래 변경 알림 받는 CVE (#327) */
+/** 프로필 > 관심 사안: (알림 권한 안내) + 사안 목록 + 아래 변경 알림 받는 CVE (#327) */
 export function ProfileFollowedList() {
+  const isPushBlocked = useIsAccountAlertPushBlocked();
+  const followedCount = useFollowedStories().data?.length ?? 0;
+  const subscribedCveCount = useCveSubscriptions().data?.length ?? 0;
   return (
     <>
+      {isPushBlocked && followedCount + subscribedCveCount > 0 && <PermissionDeniedNotice />}
       <FollowedStoryList />
       <ProfileCveSubscriptionList />
     </>
@@ -25,6 +32,8 @@ export function ProfileFollowedList() {
 function FollowedStoryList() {
   const storiesQuery = useFollowedStories();
   const { isEnabled, setIsEnabled } = useFollowedStoryAlert();
+  const isPushBlocked = useIsAccountAlertPushBlocked();
+  const alertDetail = isPushBlocked ? PROFILE_TEXTS.followedAlertBlockedDetail : PROFILE_TEXTS.followedAlertDetail;
   if (storiesQuery.isPending) return <SbLoadingSkeleton variant="listRows" rowCount={SKELETON_ROW_COUNT} />;
   if (storiesQuery.data === undefined) {
     const failure = toAppFailure(storiesQuery.error);
@@ -38,9 +47,9 @@ function FollowedStoryList() {
       {isEnabled !== undefined && (
         <SbSwitchRow
           title={PROFILE_TEXTS.followedAlertTitle}
-          detail={PROFILE_TEXTS.followedAlertDetail}
+          detail={alertDetail}
           isOn={isEnabled}
-          accessibilityLabel={`${PROFILE_TEXTS.followedAlertTitle}, ${PROFILE_TEXTS.followedAlertDetail}`}
+          accessibilityLabel={`${PROFILE_TEXTS.followedAlertTitle}, ${alertDetail}`}
           onToggled={setIsEnabled}
         />
       )}

@@ -154,6 +154,22 @@ export async function syncPushRegistrationOnLaunch(): Promise<SwitchableAlertCat
   return (await registerPushDevice(storedAlertCategories)).enabledAlertCategories;
 }
 
+/** 계정 구독 알림(CVE 변경·따라간 사안)을 이 기기가 받을 수 있는지: 받음, 권한 꺼짐, 알림 없는 환경 */
+export type AccountAlertPushState = 'ready' | 'permissionDenied' | 'unavailable';
+
+/**
+ * 계정 구독 알림용 기기 등록 (#426): 사용 가능 확인 > 채널 > 권한(요청은 켜는 동작에서만) > 서버 PUT
+ * 켠 알림 종류가 없어도 보냄 (계정 구독이 있으면 서버가 기기를 남기고, 없으면 만들지 않음)
+ */
+export async function registerDeviceForAccountAlerts({ shouldAskPermission }: { shouldAskPermission: boolean }): Promise<AccountAlertPushState> {
+  if (getPushUnavailableReason() !== undefined) return 'unavailable';
+  await ensureUrgentAlertChannel();
+  const isPermissionGranted = (await isPushPermissionGranted()) || (shouldAskPermission && (await requestPushPermission()));
+  if (!isPermissionGranted) return 'permissionDenied';
+  await registerPushDevice(await readEnabledAlertCategories());
+  return 'ready';
+}
+
 /** 지금 기기 푸시 토큰 (권한을 묻지 않음, #165 알림 피드백): 알림을 못 쓰는 기기·권한 없음·토큰 실패는 없음 */
 export async function findPushTokenWithoutAsking(): Promise<string | undefined> {
   if (getPushUnavailableReason() !== undefined || !(await isPushPermissionGranted())) return undefined;

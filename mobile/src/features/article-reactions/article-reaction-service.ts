@@ -11,6 +11,7 @@ import { showSbToast } from '@/design';
 
 import { toFailureToastMessage } from '../account/account-texts';
 import { toArticleDetailQueryKey } from '../article-detail/article-detail-query-key';
+import { enableAccountAlertPush } from '../notifications/account-alert-push';
 import { ARTICLE_REACTION_TEXTS } from './article-reaction-texts';
 
 const NOTHING_PRESSED: ArticleViewer = { isSaved: false, isLiked: false, isFollowing: false };
@@ -28,7 +29,7 @@ export async function setArticleLike(queryClient: QueryClient, articleId: string
   );
 }
 
-/** 관심 있어요 누름·풀기 > 알림 막대 */
+/** 관심 있어요 누름·풀기 > 알림 막대 > 누른 경우 알림 권한·기기 등록 */
 export async function setArticleFollow(queryClient: QueryClient, articleId: string, isFollowing: boolean): Promise<void> {
   const isApplied = await applyWithRollback(
     queryClient,
@@ -36,7 +37,9 @@ export async function setArticleFollow(queryClient: QueryClient, articleId: stri
     (detail) => ({ ...detail, viewer: { ...(detail.viewer ?? NOTHING_PRESSED), isFollowing } }),
     () => saveArticleFollow(articleId, isFollowing),
   );
-  if (isApplied) showSbToast(isFollowing ? ARTICLE_REACTION_TEXTS.followedMessage : ARTICLE_REACTION_TEXTS.unfollowedMessage);
+  if (!isApplied) return;
+  showSbToast(isFollowing ? ARTICLE_REACTION_TEXTS.followedMessage : ARTICLE_REACTION_TEXTS.unfollowedMessage);
+  if (isFollowing) await enableAccountAlertPush(queryClient); // (새 소식 알림을 받을 기기, #426)
 }
 
 /** 좋아요 반영한 상세: 이미 그 상태면 그대로, 아니면 숫자 ±1 (0 아래로 내리지 않음) */
