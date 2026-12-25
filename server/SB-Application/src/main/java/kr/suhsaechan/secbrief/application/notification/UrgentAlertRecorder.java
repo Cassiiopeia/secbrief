@@ -63,7 +63,7 @@ public class UrgentAlertRecorder {
             notificationArticles.add(new NotificationArticle(position, orderedArticles.get(position).article().getId(),
                     orderedArticles.get(position).alertCategory()));
         }
-        return notificationRepository.save(Notification.createForDevice(NotificationKind.ALERT, pushDeviceId,
+        return notificationRepository.saveForDevice(Notification.createForDevice(NotificationKind.ALERT, pushDeviceId,
                 orderedArticles.get(0).alertCategory(), content.title(), content.body(), notificationArticles,
                 createdAt));
     }

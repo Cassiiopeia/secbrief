@@ -34,10 +34,10 @@ public class FollowedStoryAlertRecorder {
     public PushContent saveNotification(long pushDeviceId, Article latestArticle, int newArticleCount, Instant createdAt) {
         String body = UrgentAlertPolicy.toDisplayTitle(latestArticle)
                 + (newArticleCount > 1 ? " 외 " + (newArticleCount - 1) + "건" : "");
-        Notification notification = notificationRepository.save(Notification.createForDevice(
+        Notification notification = notificationRepository.saveForDevice(Notification.createForDevice(
                 NotificationKind.FOLLOWED_STORY_UPDATE, pushDeviceId, AlertCategory.INTEREST, TITLE, body,
                 List.of(new NotificationArticle(0, latestArticle.getId(), AlertCategory.INTEREST)), createdAt));
-        return new PushContent(notification.getId(), NotificationKind.FOLLOWED_STORY_UPDATE, TITLE, body,
+        return new PushContent(notification.getId(), notification.getExposedNumber(), NotificationKind.FOLLOWED_STORY_UPDATE, TITLE, body,
                 latestArticle.getId(), newArticleCount);
     }
 

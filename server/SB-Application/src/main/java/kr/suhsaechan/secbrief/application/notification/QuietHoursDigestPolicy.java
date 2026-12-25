@@ -2,6 +2,7 @@ package kr.suhsaechan.secbrief.application.notification;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import kr.suhsaechan.secbrief.member.entity.HeldPush;
@@ -21,14 +22,15 @@ public final class QuietHoursDigestPolicy {
 
     /**
      * alertLevelArticleIds: 보류분 기사 중 KISA 경보단계 글 번호 (1건 그대로 보낼 때 경보단계 화면으로 열게, #87)
-     * detailNotificationId: 모음을 눌러 열 상세 (없으면 알림함, #374)
+     * detailNotificationNumber: 모음을 눌러 열 상세 (없으면 알림함, #374)
      */
     public static PushMessage toPushMessage(String pushToken, List<HeldPush> heldPushes, Set<Long> alertLevelArticleIds,
-                                            Long detailNotificationId) {
+                                            Map<Long, Long> numberByNotificationId, Long detailNotificationNumber) {
         if (heldPushes.size() == 1) {
             HeldPush heldPush = heldPushes.get(0);
             boolean isAlertLevelArticle = heldPush.getArticleId() != null && alertLevelArticleIds.contains(heldPush.getArticleId());
-            return PushContent.from(heldPush, isAlertLevelArticle).toPushMessage(pushToken);
+            return PushContent.from(heldPush, numberByNotificationId.get(heldPush.getNotificationId()),
+                    isAlertLevelArticle).toPushMessage(pushToken);
         }
         int alertArticleCount = heldPushes.stream()
                 .filter(heldPush -> heldPush.getNotificationKind() == NotificationKind.ALERT)
@@ -43,8 +45,8 @@ public final class QuietHoursDigestPolicy {
                         && heldPush.getNotificationKind() != NotificationKind.NOTICE)
                 .count();
         return new PushMessage(pushToken, toDigestTitle(alertArticleCount, noticeCount, followedCount),
-                detailNotificationId == null ? DIGEST_BODY : DETAIL_DIGEST_BODY,
-                NotificationPushData.forQuietHoursDigest(alertArticleCount > 0, detailNotificationId),
+                detailNotificationNumber == null ? DIGEST_BODY : DETAIL_DIGEST_BODY,
+                NotificationPushData.forQuietHoursDigest(alertArticleCount > 0, detailNotificationNumber),
                 UrgentAlertPolicy.ANDROID_CHANNEL_ID);
     }
 

@@ -32,10 +32,10 @@ public class CveChangeAlertRecorder {
     public PushContent saveNotification(long pushDeviceId, CveChangeAlertCandidate candidate, List<ArticleChange> changes,
                                         Instant createdAt) {
         String body = CveChangeAlertMessagePolicy.toBody(candidate.cveId(), changes);
-        Notification notification = notificationRepository.save(Notification.createForDevice(
+        Notification notification = notificationRepository.saveForDevice(Notification.createForDevice(
                 NotificationKind.CVE_CHANGE, pushDeviceId, AlertCategory.INTEREST, CveChangeAlertMessagePolicy.TITLE, body,
                 List.of(new NotificationArticle(0, candidate.articleId(), AlertCategory.INTEREST)), createdAt));
-        return new PushContent(notification.getId(), NotificationKind.CVE_CHANGE, CveChangeAlertMessagePolicy.TITLE, body,
+        return new PushContent(notification.getId(), notification.getExposedNumber(), NotificationKind.CVE_CHANGE, CveChangeAlertMessagePolicy.TITLE, body,
                 candidate.articleId(), changes.size());
     }
 

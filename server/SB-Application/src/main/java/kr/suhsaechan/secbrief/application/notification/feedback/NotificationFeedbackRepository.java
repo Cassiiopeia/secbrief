@@ -26,7 +26,9 @@ public class NotificationFeedbackRepository {
             select code, label, is_mismatch_signal from notification_feedback_reason
              where is_enabled order by display_order, code
             """;
-    private static final String TARGET_KIND_SQL = "select kind from notification where id = :notificationId";
+    private static final String TARGET_KIND_SQL = 
+            "select id, kind from notification"
+                    + " where (id = :notificationId and push_device_id is null) or public_number = :notificationId";
     private static final String TARGET_ARTICLES_SQL = """
             select article_id, alert_category from notification_article
              where notification_id = :notificationId order by position
@@ -67,17 +69,20 @@ public class NotificationFeedbackRepository {
                         resultSet.getString("label"), resultSet.getBoolean("is_mismatch_signal")));
     }
 
-    /** 없는 기록이면 빈 값 */
-    public Optional<NotificationFeedbackTarget> findTarget(long notificationId) {
-        Map<String, Object> parameters = Map.of("notificationId", notificationId);
-        List<String> kindNames = namedParameterJdbcTemplate.queryForList(TARGET_KIND_SQL, parameters, String.class);
-        if (kindNames.isEmpty()) {
+    /** 앱이 보낸 번호 > 대상 (없는 기록이면 빈 값) */
+    public Optional<NotificationFeedbackTarget> findTarget(long exposedNumber) {
+        List<Map<String, Object>> rows = namedParameterJdbcTemplate.queryForList(TARGET_KIND_SQL,
+                Map.of("notificationId", exposedNumber));
+        if (rows.isEmpty()) {
             return Optional.empty();
         }
+        long notificationId = ((Number) rows.get(0).get("id")).longValue();
         List<NotificationFeedbackTarget.NotifiedArticle> notifiedArticles = namedParameterJdbcTemplate.query(
-                TARGET_ARTICLES_SQL, parameters, (resultSet, rowNumber) -> new NotificationFeedbackTarget.NotifiedArticle(
+                TARGET_ARTICLES_SQL, Map.of("notificationId", notificationId),
+                (resultSet, rowNumber) -> new NotificationFeedbackTarget.NotifiedArticle(
                         resultSet.getLong("article_id"), AlertCategory.valueOf(resultSet.getString("alert_category"))));
-        return Optional.of(new NotificationFeedbackTarget(NotificationKind.valueOf(kindNames.get(0)), notifiedArticles));
+        return Optional.of(new NotificationFeedbackTarget(notificationId,
+                NotificationKind.valueOf((String) rows.get(0).get("kind")), notifiedArticles));
     }
 
     public Optional<StoredNotificationFeedback> findStoredFeedback(long notificationId, long pushDeviceId) {

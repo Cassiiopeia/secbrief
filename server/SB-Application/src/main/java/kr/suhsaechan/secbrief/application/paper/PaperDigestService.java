@@ -14,6 +14,7 @@ import kr.suhsaechan.secbrief.application.notification.PushContent;
 import kr.suhsaechan.secbrief.application.notification.PushDeliveryRecorder;
 import kr.suhsaechan.secbrief.application.paper.PaperDigestRecorder.PaperDigestDelivery;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
+import kr.suhsaechan.secbrief.member.entity.Notification;
 import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.push.PushMessage;
 import kr.suhsaechan.secbrief.member.push.PushSendOutcome;
@@ -68,9 +69,11 @@ public class PaperDigestService {
             }
             String title = PaperDigestPolicy.toTitle(papers);
             String body = PaperDigestPolicy.toBody(papers);
-            long notificationId = paperDigestRecorder.saveDigestNotification(pushDevice.getId(), title, body,
+            Notification notification = paperDigestRecorder.saveDigestNotification(pushDevice.getId(), title, body,
                     papers.stream().map(Paper::getId).toList(), now);
-            pushMessages.add(new PushContent(notificationId, NotificationKind.PAPER_DIGEST, title, body, null, papers.size())
+            long notificationId = notification.getId();
+            pushMessages.add(new PushContent(notificationId, notification.getExposedNumber(),
+                            NotificationKind.PAPER_DIGEST, title, body, null, papers.size())
                     .toPushMessage(pushDevice.getPushToken()));
             deliveryByPushToken.put(pushDevice.getPushToken(), new PaperDigestDelivery(pushDevice.getId(), notificationId,
                     deliveryDateByDevice.get(pushDevice)));
