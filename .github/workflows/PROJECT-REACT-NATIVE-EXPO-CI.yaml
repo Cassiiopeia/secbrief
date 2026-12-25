@@ -23,7 +23,7 @@ on:
       - ".github/scripts/ios_ad_smoke_launch.sh"
   push:
     branches: ["develop"]
-    paths: ["mobile/**"]
+    paths: ["mobile/**", ".github/workflows/PROJECT-REACT-NATIVE-EXPO-CI.yaml"]
   workflow_dispatch:
 
 permissions:
@@ -98,8 +98,11 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
+      # develop 실행이 받은 의존성을 저장해 PR 이 다시 받지 않게 함: 러너에서 devrepo.kakao.com 연결이 자주 끊김 (#406)
       - name: Gradle 캐시
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: 의존성 설치
         run: npm ci
@@ -167,8 +170,11 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
+      # develop 실행이 받은 의존성을 저장해 PR 이 다시 받지 않게 함: 러너에서 devrepo.kakao.com 연결이 자주 끊김 (#406)
       - name: Gradle 캐시
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: 의존성 설치
         run: npm ci
