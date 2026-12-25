@@ -83,6 +83,9 @@ public class MorningDigestService {
         Map<PushDevice, LocalDate> fallbackDateByDevice = new LinkedHashMap<>();
         Map<Long, AlertInterests> fallbackInterestsByDeviceId = new LinkedHashMap<>();
         Map<Long, Set<Long>> queuedIdsByDeviceId = new HashMap<>();
+        Map<Long, Instant> fallbackSendableAtByDeviceId = new HashMap<>();
+        // 상한에서 먼저 담을 관심 제품 (넓히기만)
+        Map<Long, Set<String>> productCodesByDeviceId = new HashMap<>();
         for (PushDevice pushDevice : queuedDevices) {
             LocalTime digestTime = Optional.ofNullable(accountSettingsByDeviceId.get(pushDevice.getId()))
                     .map(AccountAlertSettings::digestTime).orElse(pushDevice.getDigestTime());
@@ -92,6 +95,10 @@ public class MorningDigestService {
                         .filter(item -> !item.getQueuedAt().isAfter(delivery.sendableAt()))
                         .map(item -> item.getId().getArticleId())
                         .toList();
+                if (isBroadened) {
+                    productCodesByDeviceId.put(pushDevice.getId(), DeviceAlertSettings.from(pushDevice,
+                            accountSettingsByDeviceId.get(pushDevice.getId())).interests().productCodes());
+                }
                 if (!articleIds.isEmpty()) {
                     deliveryDateByDevice.put(pushDevice, delivery.date());
                     articleIdsByDeviceId.put(pushDevice.getId(), articleIds);
@@ -102,6 +109,7 @@ public class MorningDigestService {
                             && !settings.interests().productCodes().isEmpty()) {
                         fallbackDateByDevice.put(pushDevice, delivery.date());
                         fallbackInterestsByDeviceId.put(pushDevice.getId(), settings.interests());
+                        fallbackSendableAtByDeviceId.put(pushDevice.getId(), delivery.sendableAt());
                         queuedIdsByDeviceId.put(pushDevice.getId(), queuedItems.stream()
                                 .map(item -> item.getId().getArticleId()).collect(Collectors.toSet()));
                     }
@@ -110,7 +118,7 @@ public class MorningDigestService {
         }
         TagCatalog catalog = tagCatalogProvider.getCatalog();
         Map<Long, Article> fallbackByDeviceId = productDigestFallback.findByDeviceId(fallbackInterestsByDeviceId,
-                queuedIdsByDeviceId, catalog, now);
+                queuedIdsByDeviceId, fallbackSendableAtByDeviceId, catalog, now);
         fallbackDateByDevice.forEach((pushDevice, date) -> {
             Article fallbackArticle = fallbackByDeviceId.get(pushDevice.getId());
             if (fallbackArticle != null) {
@@ -134,13 +142,19 @@ public class MorningDigestService {
             if (articles.isEmpty()) {
                 continue;
             }
-            UrgentAlertContent content = MorningDigestPolicy.toContent(articles, catalog);
-            long notificationId = morningDigestRecorder.saveDigestNotification(pushDevice.getId(), content, articles,
+            List<Article> includedArticles = isBroadened
+                    ? MorningDigestPolicy.toCappedArticles(articles,
+                            productCodesByDeviceId.getOrDefault(pushDevice.getId(), Set.of()))
+                    : articles;
+            UrgentAlertContent content = fallbackByDeviceId.containsKey(pushDevice.getId())
+                    ? MorningDigestPolicy.toFallbackContent(articles.get(0), catalog)
+                    : MorningDigestPolicy.toContent(includedArticles, catalog, articles.size() - includedArticles.size());
+            long notificationId = morningDigestRecorder.saveDigestNotification(pushDevice.getId(), content, includedArticles,
                     now).getId();
             pushMessages.add(new PushContent(notificationId, NotificationKind.DIGEST, content.title(), content.body(),
-                    null, articles.size()).toPushMessage(pushDevice.getPushToken()));
+                    null, includedArticles.size()).toPushMessage(pushDevice.getPushToken()));
             deliveryByPushToken.put(pushDevice.getPushToken(), new DigestDelivery(pushDevice.getId(), notificationId,
-                    articles.stream().map(Article::getId).toList(), deliveryDateByDevice.get(pushDevice)));
+                    articleIdsByDeviceId.get(pushDevice.getId()), deliveryDateByDevice.get(pushDevice)));
         }
         if (pushMessages.isEmpty()) {
             return 0;
@@ -153,7 +167,7 @@ public class MorningDigestService {
         return acceptedCount;
     }
 
-    /** 기기 1대에 보낸 아침 요약: 기기, 기록 번호, 담긴 기사, 회차 날짜 */
+    /** 기기 1대에 보낸 아침 요약: 기기, 기록 번호, 회차에서 처리한 기사(상한 밖 포함), 회차 날짜 */
     public record DigestDelivery(long pushDeviceId, long notificationId, List<Long> articleIds, LocalDate deliveryDate) {
     }
 }

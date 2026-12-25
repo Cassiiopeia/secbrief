@@ -21,8 +21,8 @@ interface InterestPickerTabBodyProps {
 
 // 제품 검색어 최대 길이
 const PRODUCT_QUERY_MAXIMUM_LENGTH = 40;
-// 분야·생태계 행 설명 (넓은 묶음: 아침 요약은 전부, 바로 알림은 주요만, #410)
-const BROAD_TAG_ROW_DETAIL = '아침 요약으로 모아 알려 드려요';
+// 분야·생태계 행 설명 (바로 알림은 주요만, 아침 요약은 더 담음: 두 받는 방식 모두 맞는 말, #410)
+const BROAD_TAG_ROW_DETAIL = '주요 소식을 알려 드리고, 아침 요약엔 더 담아요';
 
 /**
  * 관심 기술 칸 본문 (#93 시안 A②): 제품은 검색 + 인기 묶음 칩(검색으로 고른 것은 위에 따로), 분야·생태계는 받기·안 받기 행
@@ -61,7 +61,7 @@ function BroadTagPickerBody({ tab, interests, catalogIndex, onToggled }: BroadTa
       <SbInlineNotice
         message={
           tab === 'field'
-            ? '분야는 넓어서 아침 요약으로 모아 알려 드려요. 바로 알림은 주요 소식(널리 쓰는 제품, 악용 중, CVSS 9.0 이상이면서 AI 가 중요하다고 본 것)만 보내요.'
+            ? '분야는 넓어서 바로 알림은 주요 소식(널리 쓰는 제품, 악용 중, CVSS 9.0 이상이면서 AI 가 중요하다고 본 것)만 보내요. 아침 요약으로 받으면 다른 새 소식도 담겨요.'
             : '오픈소스 패키지를 쓰는 언어별로 골라요. GitHub 권고에 적힌 생태계 그대로 나눠요.'
         }
       />

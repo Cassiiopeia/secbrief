@@ -25,6 +25,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 제품 관심의 대신 글 (#410): 관심 제품이 속한 분야의 주요 글 1건
+ * 요약 시각 직전 24시간에 수집되고 요약 시각까지 판정된 글만 (없으면 그날은 안 보냄, 낮에 "아침 요약"이 가지 않게)
  * 알림 판정이 끝난 글만 (판정 전 글은 나중에 대기분에 들어가 두 번 갈 수 있음), 이미 받은 글·같은 사건은 뺌
  */
 @Component
@@ -44,16 +45,19 @@ public class ProductDigestFallback {
      * 기기마다 대신 글 1건 (없는 기기는 결과에서 빠짐)
      *
      * @param interestsByDeviceId    대신 글이 필요한 기기의 관심 기술
-     * @param excludedIdsByDeviceId 아직 대기 중이라 빼야 하는 글
+     * @param excludedIdsByDeviceId  아직 대기 중이라 빼야 하는 글
+     * @param sendableAtByDeviceId   기기의 이번 회차 요약 시각
      */
     public Map<Long, Article> findByDeviceId(Map<Long, AlertInterests> interestsByDeviceId,
-                                             Map<Long, Set<Long>> excludedIdsByDeviceId, TagCatalog catalog,
+                                             Map<Long, Set<Long>> excludedIdsByDeviceId,
+                                             Map<Long, Instant> sendableAtByDeviceId, TagCatalog catalog,
                                              Instant now) {
         if (interestsByDeviceId.isEmpty()) {
             return Map.of();
         }
+        Instant earliestSendableAt = sendableAtByDeviceId.values().stream().min(Comparator.naturalOrder()).orElse(now);
         List<Article> candidates = articleRepository
-                .findDigestFallbackCandidates(now.minus(DigestBroadening.FALLBACK_LOOKBACK_DURATION)).stream()
+                .findDigestFallbackCandidates(earliestSendableAt.minus(DigestBroadening.FALLBACK_LOOKBACK_DURATION)).stream()
                 .filter(ProductDigestFallback::isFallbackCandidate)
                 .sorted(PICK_ORDER)
                 .toList();
@@ -79,6 +83,7 @@ public class ProductDigestFallback {
             Set<String> fieldCodes = findProductFieldCodes(interests, catalog);
             candidates.stream()
                     .filter(article -> isInFields(article, fieldCodes))
+                    .filter(article -> isReadyAt(article, sendableAtByDeviceId.get(deviceId)))
                     .filter(article -> !sharedSentIds.contains(article.getId())
                             && !sentIdsByDeviceId.getOrDefault(deviceId, Set.of()).contains(article.getId())
                             && !excludedIdsByDeviceId.getOrDefault(deviceId, Set.of()).contains(article.getId())
@@ -95,6 +100,12 @@ public class ProductDigestFallback {
                 && article.getClassificationState().isNotable()
                 && !article.getSourceChangeState().isWithdrawn()
                 && !article.getPublishedAt().isBefore(article.getCollectedAt().minus(Article.URGENT_ALERT_FRESH_DURATION));
+    }
+
+    // 요약 시각 직전 24시간에 수집 + 요약 시각까지 알림 판정 끝
+    private static boolean isReadyAt(Article article, Instant sendableAt) {
+        return article.getCollectedAt().isAfter(sendableAt.minus(DigestBroadening.FALLBACK_LOOKBACK_DURATION))
+                && !article.getUrgentNotifiedAt().isAfter(sendableAt);
     }
 
     public static boolean isInFields(Article article, Collection<String> fieldCodes) {

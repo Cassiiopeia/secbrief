@@ -20,6 +20,7 @@ import kr.suhsaechan.secbrief.application.notification.AlertCandidate;
 import kr.suhsaechan.secbrief.application.notification.AlertRoute;
 import kr.suhsaechan.secbrief.application.notification.AlertRoutingPolicy;
 import kr.suhsaechan.secbrief.application.notification.DigestBroadening;
+import kr.suhsaechan.secbrief.application.notification.MorningDigestPolicy;
 import kr.suhsaechan.secbrief.application.notification.ProductDigestFallback;
 import kr.suhsaechan.secbrief.application.notification.DeviceAlertSettings;
 import kr.suhsaechan.secbrief.common.exception.CustomException;
@@ -91,6 +92,9 @@ public class AlertEstimateService {
         }
         if (digestArticleCount == 0 && hasFallbackArticle) {
             digestArticleCount = 1;
+        }
+        if (digestBroadening.isEnabled()) {
+            digestArticleCount = Math.min(digestArticleCount, MorningDigestPolicy.MAXIMUM_DIGEST_ARTICLE_COUNT);
         }
         long currentPushCount = notificationRepository
                 .countByKindAndPushDeviceIdIsNullAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(NotificationKind.ALERT, start, end);

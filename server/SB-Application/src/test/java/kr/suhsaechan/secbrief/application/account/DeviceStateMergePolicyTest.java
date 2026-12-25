@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.LongStream;
+import org.mockito.ArgumentCaptor;
 import kr.suhsaechan.secbrief.advisory.catalog.CatalogEntry;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalog;
 import kr.suhsaechan.secbrief.advisory.catalog.TagCatalogProvider;
@@ -43,6 +44,8 @@ import kr.suhsaechan.secbrief.member.account.SavedArticleEntry;
 import kr.suhsaechan.secbrief.member.constant.AlertDeliveryMode;
 import kr.suhsaechan.secbrief.member.constant.PushPlatform;
 import kr.suhsaechan.secbrief.member.entity.AlertInterests;
+import kr.suhsaechan.secbrief.member.entity.DigestItem;
+import kr.suhsaechan.secbrief.member.entity.NotificationArticle;
 import kr.suhsaechan.secbrief.member.entity.Notification;
 import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.entity.QuietHours;
@@ -155,6 +158,50 @@ class DeviceStateMergePolicyTest {
         assertThat(route(urgent, AlertDeliveryMode.DIGEST, true)).isEqualTo(AlertRoute.NONE);
     }
 
+    @Test
+    void productFallbackUsesOnlyArticlesReadyAtDigestTime() {
+        // 요약 시각 뒤 수집, 요약 시각 뒤 판정, 24시간보다 오래된 수집은 그 회차에 안 씀 (낮 틱도 같음)
+        Instant afterDigestTime = DIGEST_NOW.plusSeconds(60);
+        for (Instant[] times : new Instant[][] {{afterDigestTime, afterDigestTime},
+                {DIGEST_NOW.minusSeconds(60), afterDigestTime},
+                {DIGEST_NOW.minusSeconds(90_000), DIGEST_NOW.minusSeconds(90_000)}}) {
+            DigestFixture fixture = new DigestFixture(true, productDevice(AlertDeliveryMode.DIGEST));
+            when(fixture.article.getCollectedAt()).thenReturn(times[0]);
+            when(fixture.article.getPublishedAt()).thenReturn(times[0]);
+            when(fixture.article.getUrgentNotifiedAt()).thenReturn(times[1]);
+
+            assertThat(fixture.sendAt(DIGEST_NOW.plusSeconds(1800))).isZero();
+        }
+    }
+
+    @Test
+    void digestCarriesAtMostThirtyArticlesAndClearsTheWholeRound() {
+        DigestFixture fixture = new DigestFixture(true, productDevice(AlertDeliveryMode.DIGEST));
+        List<DigestItem> items = LongStream.rangeClosed(1, 35)
+                .mapToObj(articleId -> new DigestItem(DEVICE_ID, articleId, DIGEST_NOW.minusSeconds(60))).toList();
+        List<Article> articles = items.stream().map(item -> {
+            Article article = mock(Article.class);
+            when(article.getId()).thenReturn(item.getId().getArticleId());
+            when(article.getClassificationState()).thenReturn(mock(ArticleClassificationState.class));
+            when(article.getPublishedAt()).thenReturn(DIGEST_NOW.minusSeconds(item.getId().getArticleId()));
+            return article;
+        }).toList();
+        // 가장 오래된 35번이 악용 중이면 상한 안에 남음
+        when(articles.get(34).isKev()).thenReturn(true);
+        when(fixture.digestItemRepository.findAllInQueueOrder()).thenReturn(items);
+        when(fixture.articleRepository.findAllById(any())).thenReturn(articles);
+
+        assertThat(fixture.sendAt(DIGEST_NOW)).isEqualTo(1);
+
+        ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
+        verify(fixture.notificationRepository).save(saved.capture());
+        assertThat(saved.getValue().getArticles()).hasSize(30)
+                .extracting(NotificationArticle::getArticleId).contains(35L).doesNotContain(34L);
+        assertThat(saved.getValue().getBody()).contains("외 5건");
+        verify(fixture.digestItemRepository).deleteSent(DEVICE_ID,
+                items.stream().map(item -> item.getId().getArticleId()).toList());
+    }
+
     private static AlertRoute route(AlertCandidate candidate, AlertDeliveryMode deliveryMode, boolean isBroadened) {
         DeviceAlertSettings settings = new DeviceAlertSettings(EnumSet.noneOf(
                 kr.suhsaechan.secbrief.member.constant.AlertCategory.class),
@@ -178,6 +225,8 @@ class DeviceStateMergePolicyTest {
         private final NotificationRepository notificationRepository = mock(NotificationRepository.class);
         private final ArticleRepository articleRepository = mock(ArticleRepository.class);
         private final PushSender pushSender = mock(PushSender.class);
+        private final DigestItemRepository digestItemRepository = mock(DigestItemRepository.class);
+        private final Article article = mock(Article.class);
         private final boolean isBroadened;
 
         private DigestFixture(boolean isBroadened, PushDevice device) {
@@ -185,12 +234,12 @@ class DeviceStateMergePolicyTest {
             ArticleClassificationState classification = mock(ArticleClassificationState.class);
             when(classification.getFieldCode()).thenReturn("browser");
             when(classification.isNotable()).thenReturn(true);
-            Article article = mock(Article.class);
             when(article.getId()).thenReturn(ARTICLE_ID);
             when(article.getKind()).thenReturn(ArticleKind.VULNERABILITY);
             when(article.getClassificationState()).thenReturn(classification);
             when(article.getPublishedAt()).thenReturn(DIGEST_NOW.minusSeconds(3600));
             when(article.getCollectedAt()).thenReturn(DIGEST_NOW.minusSeconds(3600));
+            when(article.getUrgentNotifiedAt()).thenReturn(DIGEST_NOW.minusSeconds(3600));
             when(article.getSourceChangeState()).thenReturn(mock(ArticleSourceChangeState.class));
             when(articleRepository.findDigestFallbackCandidates(any())).thenReturn(List.of(article));
             when(articleRepository.findAllById(any())).thenReturn(List.of(article));
@@ -204,7 +253,6 @@ class DeviceStateMergePolicyTest {
         }
 
         private int sendAt(Instant now) {
-            DigestItemRepository digestItemRepository = mock(DigestItemRepository.class);
             TagCatalogProvider tagCatalogProvider = mock(TagCatalogProvider.class);
             when(tagCatalogProvider.getCatalog()).thenReturn(TagCatalog.of(List.of(
                     CatalogEntry.of(CatalogTagKind.PRODUCT, "chrome", "Chrome", "Chrome", null, "browser", true, 1, ""),
