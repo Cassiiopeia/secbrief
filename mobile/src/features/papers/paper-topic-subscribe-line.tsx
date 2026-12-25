@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { SbSubscribePill, SbText, sbMaximumLines, sbSpacing, useSbTheme } from '@/design';
+import { SbSubscribePill, SbText, sbSpacing, useSbTheme } from '@/design';
 
 import {
   PAPER_DIGEST_PILL_LABELS,
@@ -36,7 +36,7 @@ export function PaperTopicSubscribeLine({ topicCode }: { topicCode: string | und
   return (
     <View style={styles.line}>
       <View style={styles.description}>
-        <SbText variant="caption" color={colors.secondaryLabel} numberOfLines={sbMaximumLines.singleLine}>
+        <SbText variant="caption" color={colors.secondaryLabel}>
           {description}
         </SbText>
       </View>

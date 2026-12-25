@@ -85,6 +85,11 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("update Article a set a.classificationState.classifiedAt = null")
     int requestReclassificationOfAll();
 
+    // 아침 요약 대신 글 후보 (#410): since 이후 수집, 알림 판정이 끝난 주요 글
+    @Query("select a from Article a join fetch a.source where a.collectedAt >= :since "
+            + "and a.urgentNotifiedAt is not null and a.classificationState.isNotable = true")
+    List<Article> findDigestFallbackCandidates(@Param("since") Instant since);
+
     // 긴급 알림 발송 처리 표시 (받을 기기가 없어도 처리한 것으로 표시)
     @Modifying
     @Query("update Article a set a.urgentNotifiedAt = :notifiedAt where a.id in :articleIds")
