@@ -1,0 +1,40 @@
+diff --git a/node_modules/expo-router/build/global-state/routingQueueContext.js b/node_modules/expo-router/build/global-state/routingQueueContext.js
+index 54629aa..0aefdec 100644
+--- a/node_modules/expo-router/build/global-state/routingQueueContext.js
++++ b/node_modules/expo-router/build/global-state/routingQueueContext.js
+@@ -120,7 +120,10 @@ function useSetRoutingTransitionMode() {
+     }
+     return api.setTransitionMode;
+ }
++// secbrief#449: Android Activity 재생성 때 새 트리가 연결한 뒤 옛 트리가 정리됨 > 가장 최근 연결만 router 를 가짐
++let latestBridge = null;
+ function ImperativeRoutingQueueBridge({ enqueue, setTransitionMode }) {
++    const navigation = (0, _react().use)(require("../react-navigation/core/NavigationContainerRefContext").NavigationContainerRefContext);
+     (0, _useClientLayoutEffect.useClientLayoutEffect)(()=>{
+         if (__DEV__ && boundBridges > 0) {
+             console.error([
+@@ -132,12 +135,23 @@ function ImperativeRoutingQueueBridge({ enqueue, setTransitionMode }) {
+         boundBridges++;
+         // The exported router identity must stay stable, so the bridge mutates it in place.
+         Object.assign(_router.router, (0, _router.createImperativeRouter)(enqueue, setTransitionMode));
++        const bridge = { navigation };
++        latestBridge = bridge;
+         return ()=>{
+             boundBridges--;
+-            Object.assign(_router.router, _router.unboundRouter);
++            if (latestBridge === bridge) {
++                latestBridge = null;
++                Object.assign(_router.router, _router.unboundRouter);
++                return;
++            }
++            // 옛 컨테이너가 정리되며 비운 navigationRef 를 최신 트리로 되돌림
++            if (latestBridge) {
++                require("./navigationRef").navigationRef.current = latestBridge.navigation;
++            }
+         };
+     }, [
+         enqueue,
++        navigation,
+         setTransitionMode
+     ]);
+     return null;
