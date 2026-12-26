@@ -42,18 +42,18 @@ public class ProductDigestFallback {
     private final StoryAlertDeduplicator storyAlertDeduplicator;
 
     /**
-     * 기기마다 대신 글 1건 (없는 기기는 결과에서 빠짐)
+     * 기기마다 대신 글 1건 (없는 기기는 결과에서 빠짐) + 살펴본 후보 글 수
      *
      * @param interestsByDeviceId    대신 글이 필요한 기기의 관심 기술
      * @param excludedIdsByDeviceId  아직 대기 중이라 빼야 하는 글
      * @param sendableAtByDeviceId   기기의 이번 회차 요약 시각
      */
-    public Map<Long, Article> findByDeviceId(Map<Long, AlertInterests> interestsByDeviceId,
+    public Picks findByDeviceId(Map<Long, AlertInterests> interestsByDeviceId,
                                              Map<Long, Set<Long>> excludedIdsByDeviceId,
                                              Map<Long, Instant> sendableAtByDeviceId, TagCatalog catalog,
                                              Instant now) {
         if (interestsByDeviceId.isEmpty()) {
-            return Map.of();
+            return new Picks(0, Map.of());
         }
         Instant earliestSendableAt = sendableAtByDeviceId.values().stream().min(Comparator.naturalOrder()).orElse(now);
         List<Article> candidates = articleRepository
@@ -62,7 +62,7 @@ public class ProductDigestFallback {
                 .sorted(PICK_ORDER)
                 .toList();
         if (candidates.isEmpty()) {
-            return Map.of();
+            return new Picks(0, Map.of());
         }
         List<Long> candidateIds = candidates.stream().map(Article::getId).toList();
         // 이미 보낸 글: 공통 기록(기기 번호 없음)은 모든 기기, 전용 기록은 그 기기
@@ -91,7 +91,11 @@ public class ProductDigestFallback {
                     .findFirst()
                     .ifPresent(article -> articleByDeviceId.put(deviceId, article));
         });
-        return articleByDeviceId;
+        return new Picks(candidates.size(), articleByDeviceId);
+    }
+
+    /** 후보 글 수, 기기 번호 > 대신 글 */
+    public record Picks(int candidateCount, Map<Long, Article> articleByDeviceId) {
     }
 
     /** 대신 글이 될 수 있는 글: 뉴스·철회 아닌 주요 글, 처음 수집 때 이미 오래된 글 제외 */
