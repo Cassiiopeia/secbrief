@@ -337,7 +337,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 설계: [docs/superpowers/specs/2026-11-29-source-health-monitoring-design.md](../docs/superpowers/specs/2026-11-29-source-health-monitoring-design.md)
 
 - 감시 항목은 `HealthMonitor` 빈 하나로 더한다 (code·이름·기준값 설정 키·판정). 감지 기록·쿨다운·회복·알림은 공통 틀(`HealthCheckRunner` > `HealthIncidentLifecycle` > `OperatorAlertNotifier`), 운영자 처리는 공통 검토 큐가 맡는다. 판정 1회 안에서 같은 재료는 `HealthCheckTickCache` 로 한 번만 읽는다.
-- 출처 감시 4종(`SOURCE_STALLED`, `SOURCE_COLLECT_FAILING`, `SOURCE_FORMAT_CHANGED`, `SOURCE_SURGE`)은 기사 게시 시각 최근 8주 기준선(요일 평균 + 시간대 비중)과 `collect_run` 항목 수·응답 코드(V0.18.3, 이전 기록은 null 이라 판정에서 뺌)로 판정한다.
+- 출처 감시 5종(`SOURCE_STALLED`, `SOURCE_COLLECT_FAILING`, `SOURCE_FORMAT_CHANGED`, `SOURCE_SURGE`, `SOURCE_NOT_RUNNING`)은 기사 게시 시각 최근 8주 기준선(요일 평균 + 시간대 비중)과 `collect_run` 항목 수·응답 코드(V0.18.3, 이전 기록은 null 이라 판정에서 뺌)로 판정한다. `SOURCE_NOT_RUNNING`(#443)은 켜졌는데 수집 기록이 없거나 오래 끊긴 출처를 알린다(키가 없어 건너뛰는 출처 포함).
 - 감지 기록(`health_incident`, 이상 1번 = 1행)은 감지 원천 데이터다 (처음·마지막 감지, 회복, 알림 시각). 운영자 처리는 공통 검토 큐 종류 `OPERATION_HEALTH`(V0.18.3 review_kind 행, `HealthReviewKindHandler`: 확인·무시 1일)이고, 감지 기록 1건이 검토 대상 1개다. 정상이 20분 이어지면 회복이고, 대기로 남은 대상은 시스템이 `recover` 로 처리한다.
 - 운영자 알림은 관리자 웹 알림(Web Push)이다. 서버 키(VAPID)는 설정 저장소 비밀값(`OPERATOR_ALERT_VAPID_KEY_PAIR`, 마스터 키로 암호화)에 처음 등록 때 만들어 둔다. 새 외부 비밀값은 없다. 구독 주소는 허용한 푸시 서비스 호스트만 받는다.
 - 운영자 알림 채널은 2개예요: 관리자 웹 알림, 관제소 알림 허브(`ControlTowerOperatorAlertChannel` > 관제소가 디스코드로 전달, #267). 토큰은 운영 설정 `secbrief.operator-alert.control-tower.token` 에만 둬요.

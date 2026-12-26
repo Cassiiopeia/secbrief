@@ -11,7 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * GitHub 보안 권고 수집기: 최신 게시순 1페이지(100건) > since 이후분 (기간 안 권고가 100건 이상이면 로그)
+ * GitHub 보안 권고 수집기: 최근 갱신순 1페이지(100건) > since 이후 게시·검토분 (100건 이상이면 로그)
  * 인증 없음 (시간당 60회 한도, 출처 주기 2시간이라 1회/2시간), 조건부 요청은 쓰지 않음
  */
 @Slf4j
@@ -19,10 +19,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class GhsaArticleCollector implements ArticleCollector {
 
-    // 한 페이지 최대 건수 (주간 critical 권고가 이보다 적다는 가정, 꽉 차면 로그)
+    // 한 페이지 최대 건수 (수집 주기 사이 갱신분이 이보다 적다는 가정, 꽉 차면 로그)
     public static final int RESULTS_PER_PAGE = 100;
     // feedUrl 에 이미 쿼리(type, severity)가 있어 & 로 이음
-    private static final String PAGE_QUERY = "&per_page=" + RESULTS_PER_PAGE + "&sort=published&direction=desc";
+    // 갱신순: 게시 며칠 뒤 검토돼 목록에 뜨는 권고도 첫 페이지에 옴 (#443)
+    private static final String PAGE_QUERY = "&per_page=" + RESULTS_PER_PAGE + "&sort=updated&direction=desc";
     private static final Map<String, String> GITHUB_API_HEADERS = Map.of(
             "Accept", "application/vnd.github+json",
             "X-GitHub-Api-Version", "2022-11-28");
