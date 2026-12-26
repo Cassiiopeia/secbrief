@@ -55,7 +55,7 @@ import org.hibernate.annotations.DynamicUpdate;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Article extends BaseEntity {
 
-    // 새로 수집한 소식을 알리는 게시일 범위 (3일보다 오래된 소식은 알리지 않음, 뒤늦은 KEV 등재는 따로 알림)
+    // 새로 수집한 소식을 알리는 범위: 게시일, 늦게 검토되면 검토일 (3일보다 오래된 소식은 알리지 않음, 뒤늦은 KEV 등재는 따로 알림)
     public static final Duration URGENT_ALERT_FRESH_DURATION = Duration.ofDays(3);
     // AI 판단(중요도·분야)을 기다리는 시간: 넘으면 규칙만으로 분류·알림 판정 (#97, AI 틱 5분 x 여러 번 + 밀린 분량 여유)
     public static final Duration AI_JUDGEMENT_HOLD_DURATION = Duration.ofMinutes(60);
@@ -85,6 +85,9 @@ public class Article extends BaseEntity {
 
     @Column(nullable = false)
     private Instant publishedAt;
+
+    // 게시일보다 늦게 출처 목록에 뜬 시각 (GHSA 검토일), 같거나 이르면 null
+    private Instant listedAt;
 
     // 출처가 게시일을 안 주거나 미래 시각이라 수집 시각으로 대체함
     @Column(nullable = false)
@@ -173,13 +176,20 @@ public class Article extends BaseEntity {
         article.applyLinkFields(draft);
         article.resetAiState();
         article.imageState = ArticleImageState.ofSourceUrl(draft.imageSourceUrl());
-        // 게시된 지 오래된 소식은 처음 수집해도 알리지 않음 (첫 수집 분량·예전 경보단계 공지)
-        if (article.publishedAt.isBefore(collectedAt.minus(URGENT_ALERT_FRESH_DURATION))) {
+        article.listedAt = draft.listedAt() != null && draft.listedAt().isAfter(article.publishedAt) ? draft.listedAt() : null;
+        // 목록에 뜬 지 오래된 소식은 처음 수집해도 알리지 않음 (첫 수집 분량·예전 경보단계 공지)
+        if (article.isOldAtCollection()) {
             article.urgentNotifiedAt = collectedAt;
         }
         article.sourceFactsJson = SourceFactJson.toJson(draft.sourceFacts());
         article.summaryState = ArticleSummaryState.ofSourceText(draft.sourceText());
         return article;
+    }
+
+    /** 처음 수집할 때 이미 오래된 소식인지: 출처 목록에 뜬 시각(없으면 게시일)이 알림 범위 밖 */
+    public boolean isOldAtCollection() {
+        Instant appearedAt = listedAt != null ? listedAt : publishedAt;
+        return appearedAt.isBefore(collectedAt.minus(URGENT_ALERT_FRESH_DURATION));
     }
 
     /**

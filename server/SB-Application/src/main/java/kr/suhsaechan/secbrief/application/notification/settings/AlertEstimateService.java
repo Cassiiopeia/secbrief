@@ -73,7 +73,7 @@ public class AlertEstimateService {
                 : Set.of();
         for (Article article : articleRepository.findAllCollectedBetween(start, end)) {
             // 처음 수집한 오래된 소식은 알리지 않음 (Article.create 와 같은 기준)
-            if (article.getPublishedAt().isBefore(article.getCollectedAt().minus(Article.URGENT_ALERT_FRESH_DURATION))) {
+            if (article.isOldAtCollection()) {
                 continue;
             }
             AlertRoute route = AlertRoutingPolicy.route(AlertCandidate.from(article, catalog), settings,
