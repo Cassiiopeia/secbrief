@@ -40,6 +40,11 @@ public class HealthMonitorRegistry {
         return find(monitorCode).map(HealthMonitor::isRecoveryAlertTarget).orElse(true);
     }
 
+    /** 처음 감지를 밤에도 바로 알릴지 (모르는 code 는 false) */
+    public boolean isNightAlertTarget(String monitorCode, String targetLabel) {
+        return find(monitorCode).map(monitor -> monitor.isNightAlertTarget(targetLabel)).orElse(false);
+    }
+
     /** 화면 이름 (모르는 code 는 code 그대로: 다른 버전이 남긴 항목) */
     public String labelOf(String monitorCode) {
         return find(monitorCode).map(HealthMonitor::monitorLabel).orElse(monitorCode);
