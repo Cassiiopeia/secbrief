@@ -38,7 +38,8 @@ public class OperatorAlertDispatchRecorder {
     @Transactional(readOnly = true)
     public List<HealthIncident> findDueIncidents(Instant now) {
         List<HealthIncident> scheduledIncidents = healthIncidentRepository.findByResolvedAtIsNullOrderByLastSeenAtDesc().stream()
-                .filter(incident -> OperatorAlertSchedule.isAlertDue(incident, now))
+                .filter(incident -> OperatorAlertSchedule.isAlertDue(incident, healthMonitorRegistry.isNightAlertTarget(
+                        incident.getMonitorCode(), incident.getTargetLabel()), now))
                 .toList();
         Set<Long> pendingReviewItemIds = reviewItemRepository.findAllById(scheduledIncidents.stream()
                         .map(HealthIncident::getReviewItemId).filter(Objects::nonNull).toList()).stream()

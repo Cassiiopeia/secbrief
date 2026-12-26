@@ -28,6 +28,8 @@ import org.springframework.stereotype.Component;
 public class ServerErrorOccurrenceMonitor implements HealthMonitor {
 
     public static final String MONITOR_CODE = "SERVER_ERROR_OCCURRED";
+    // 5xx 대상 이름은 "메서드 상태 경로" (예: GET 503 /actuator/health)
+    private static final String UNAVAILABLE_HEALTH_CHECK_SUFFIX = " 503 /actuator/health";
     // 10분 구간 시작 시각 기준이라 실제로는 최근 20~30분 (판정 틱 10분 사이에 빠지는 구간 없음)
     static final Duration CHECK_WINDOW = Duration.ofMinutes(30);
     // 판정 1번에 다루는 종류 수 상한 (많이 난 순, 폭주 때 감지 기록 보호)
@@ -39,6 +41,12 @@ public class ServerErrorOccurrenceMonitor implements HealthMonitor {
     @Override
     public String monitorCode() {
         return MONITOR_CODE;
+    }
+
+    // 오류 1건씩은 밤에 미루고, 상태 확인 주소의 503(서버 응답 불가)만 바로
+    @Override
+    public boolean isNightAlertTarget(String targetLabel) {
+        return targetLabel.endsWith(UNAVAILABLE_HEALTH_CHECK_SUFFIX);
     }
 
     @Override

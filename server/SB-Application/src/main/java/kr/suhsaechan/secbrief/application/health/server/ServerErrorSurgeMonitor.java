@@ -23,6 +23,12 @@ public class ServerErrorSurgeMonitor extends ServerErrorCountMonitor {
         return MONITOR_CODE;
     }
 
+    // ERROR 로그가 1시간 기준 이상 몰림: 밤에도 바로
+    @Override
+    public boolean isNightAlertTarget(String targetLabel) {
+        return true;
+    }
+
     @Override
     public String monitorLabel() {
         return "서버 오류 로그 급증";
