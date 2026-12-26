@@ -92,6 +92,10 @@ public class HealthIncident extends BaseEntity {
 
     /** 아직 이상: 마지막 감지 시각·요약·근거·심각도 갱신 */
     public void refresh(String targetLabel, HealthSeverity severity, String summary, String evidence, Instant seenAt) {
+        // 주의로 알린 것이 심각으로 오르면 하루 묶음을 기다리지 않고 다시 바로 알림
+        if (this.severity == HealthSeverity.WARNING && severity == HealthSeverity.CRITICAL) {
+            this.lastNotifiedAt = null;
+        }
         this.targetLabel = TextTruncation.truncateKeepingSurrogatePairs(targetLabel, MAXIMUM_TARGET_LABEL_LENGTH);
         this.severity = severity;
         this.summary = TextTruncation.truncateKeepingSurrogatePairs(summary, MAXIMUM_SUMMARY_LENGTH);

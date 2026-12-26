@@ -19,8 +19,6 @@ public class SourceNotRunningMonitor extends SourceHealthMonitor {
     public static final String MONITOR_CODE = "SOURCE_NOT_RUNNING";
     // 주기 몇 번을 연달아 놓쳐야 안 도는 것으로 볼지
     private static final int MISSED_INTERVAL_COUNT = 3;
-    // 설정이 빠진 출처는 고치기 전까지 계속 이상이라 알림은 하루 1번까지
-    private static final Duration MINIMUM_RENOTIFICATION_INTERVAL = Duration.ofDays(1);
 
     public SourceNotRunningMonitor(SourceHealthSnapshotLoader sourceHealthSnapshotLoader) {
         super(sourceHealthSnapshotLoader);
@@ -42,17 +40,11 @@ public class SourceNotRunningMonitor extends SourceHealthMonitor {
     }
 
     @Override
-    public boolean isRenotificationBlocked(Instant lastNotifiedAt, Instant now, Duration cooldown) {
-        Duration interval = cooldown.compareTo(MINIMUM_RENOTIFICATION_INTERVAL) > 0 ? cooldown : MINIMUM_RENOTIFICATION_INTERVAL;
-        return now.isBefore(lastNotifiedAt.plus(interval));
-    }
-
-    @Override
     protected HealthCheckResult judge(SourceHealthSnapshot snapshot, BigDecimal threshold, Instant now) {
         return judgeRunning(snapshot, Duration.ofHours(threshold.longValue()), now);
     }
 
-    /** 판정: 끝난 수집 없음 > 마지막 수집이 너무 오래됨 */
+    /** 판정: 늦었는데 설정이 빠짐 > 끝난 수집 없음 > 마지막 수집이 너무 오래됨 */
     static HealthCheckResult judgeRunning(SourceHealthSnapshot snapshot, Duration minimumDuration, Instant now) {
         Duration missedDuration = snapshot.collectInterval().multipliedBy(MISSED_INTERVAL_COUNT);
         Duration allowedDuration = missedDuration.compareTo(minimumDuration) > 0 ? missedDuration : minimumDuration;
@@ -62,11 +54,17 @@ public class SourceNotRunningMonitor extends SourceHealthMonitor {
         String evidence = "마지막 수집 " + lastFinishedAt.map(SourceHealthText::toSeoulTimeText).orElse("최근 2주 없음")
                 + " · 기준 " + SourceHealthText.toDurationText(allowedDuration);
 
+        boolean isOverdue = lastFinishedAt.map(finishedAt -> finishedAt.plus(allowedDuration).isBefore(now)).orElse(true);
+        // 키가 없어 일부러 건너뛰는 출처는 사람이 급히 할 일이 없어 화면 표시만
+        if (isOverdue && snapshot.missingSetting() != null) {
+            return HealthCheckResult.notice(snapshot.sourceCode(), snapshot.displayName(),
+                    "설정 필요: " + snapshot.missingSetting(), evidence);
+        }
         if (lastFinishedAt.isEmpty()) {
             return HealthCheckResult.abnormal(snapshot.sourceCode(), snapshot.displayName(), HealthSeverity.WARNING,
                     "켜져 있는데 최근 2주 동안 수집한 적이 없어요. 키 같은 수집 설정을 확인하거나 출처를 꺼 주세요.", evidence);
         }
-        if (lastFinishedAt.get().plus(allowedDuration).isBefore(now)) {
+        if (isOverdue) {
             return HealthCheckResult.abnormal(snapshot.sourceCode(), snapshot.displayName(), HealthSeverity.WARNING,
                     "수집이 정해진 주기대로 돌지 않아요.", evidence);
         }

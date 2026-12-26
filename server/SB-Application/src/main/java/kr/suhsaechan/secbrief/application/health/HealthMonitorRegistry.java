@@ -1,7 +1,5 @@
 package kr.suhsaechan.secbrief.application.health;
 
-import java.time.Duration;
-import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -40,16 +38,6 @@ public class HealthMonitorRegistry {
     /** 회복을 모든 채널로 알리는 감시인지 (false = 관제소처럼 기록하는 채널에만, 모르는 code 는 true) */
     public boolean isRecoveryAlertTarget(String monitorCode) {
         return find(monitorCode).map(HealthMonitor::isRecoveryAlertTarget).orElse(true);
-    }
-
-    /** 직전 알림 때문에 다시 알리지 않을 때인지 (처음 알림은 false, 모르는 code 는 재알림 간격) */
-    public boolean isRenotificationBlocked(String monitorCode, Instant lastNotifiedAt, Instant now, Duration cooldown) {
-        if (lastNotifiedAt == null) {
-            return false;
-        }
-        return find(monitorCode)
-                .map(monitor -> monitor.isRenotificationBlocked(lastNotifiedAt, now, cooldown))
-                .orElseGet(() -> now.isBefore(lastNotifiedAt.plus(cooldown)));
     }
 
     /** 화면 이름 (모르는 code 는 code 그대로: 다른 버전이 남긴 항목) */

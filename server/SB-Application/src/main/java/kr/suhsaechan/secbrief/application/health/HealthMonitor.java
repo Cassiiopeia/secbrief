@@ -35,7 +35,7 @@ public interface HealthMonitor {
         return true;
     }
 
-    /** 직전 알림 때문에 아직 다시 알리지 않을 때인지 (기본: 재알림 간격 안) */
+    /** 회복 뒤 다시 생긴 항목을 직전 알림 때문에 바로 알리지 않을 때인지 (기본: 간격 안) */
     default boolean isRenotificationBlocked(Instant lastNotifiedAt, Instant now, Duration cooldown) {
         return now.isBefore(lastNotifiedAt.plus(cooldown));
     }
