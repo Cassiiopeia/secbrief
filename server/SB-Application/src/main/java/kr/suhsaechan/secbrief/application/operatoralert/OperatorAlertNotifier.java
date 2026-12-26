@@ -1,7 +1,6 @@
 package kr.suhsaechan.secbrief.application.operatoralert;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,9 +22,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * 운영자 알림 보내기: 보낼 항목 모으기(새 감지·재알림·회복) > 한 시간 상한 확인 > 한 통으로 묶기 > 채널 전체 발송 > 기록
+ * 운영자 알림 보내기: 보낼 항목 모으기(새 감지·지속·회복) > 한 시간 상한 확인 > 한 통으로 묶기 > 채널 전체 발송 > 기록
  * 알림 대상: 실제 오류 판정만 (예측·통계 판정은 화면 표시만, #293), 회복은 이상 알림을 보낸 기록에만
- * 과다 알림 방지 3개: 같은 항목은 쿨다운마다 1번, 한 판정의 항목은 1통으로, 한 시간 상한 넘으면 다음 판정으로 미룸
+ * 과다 알림 방지 3개: 처음만 바로·이어지는 이상과 회복은 하루 1통(OperatorAlertSchedule), 한 판정의 항목은 1통으로, 한 시간 상한 넘으면 다음 판정으로 미룸
  */
 @Slf4j
 @Service
@@ -37,6 +36,8 @@ public class OperatorAlertNotifier {
     // 알림 내용에 싣는 줄 수 (넘으면 "외 N건"), 한 줄 글자 수
     private static final int MAXIMUM_BODY_LINE_COUNT = 5;
     private static final int MAXIMUM_LINE_LENGTH = 120;
+    // operator_alert_dispatch.title 열 길이
+    private static final int MAXIMUM_TITLE_LENGTH = 100;
     private static final String TEST_TITLE = "시큐브리프 운영자 시험 알림";
     private static final String TEST_BODY = "운영자 알림을 받을 수 있어요.";
 
@@ -52,15 +53,15 @@ public class OperatorAlertNotifier {
         if (!systemConfigService.getBoolean(ConfigKey.OPERATOR_ALERT_ENABLED)) {
             return;
         }
-        Duration cooldown = Duration.ofMinutes(systemConfigService.getInt(ConfigKey.OPERATOR_ALERT_COOLDOWN_MINUTES));
-        // 새 감지·재알림 (알림 대상만)
-        List<HealthIncident> dueIncidents = new ArrayList<>(operatorAlertDispatchRecorder.findDueIncidents(now, cooldown).stream()
+        // 새 감지 + 하루 묶음에 담을 이어지는 이상 (알림 대상만)
+        List<HealthIncident> dueIncidents = new ArrayList<>(operatorAlertDispatchRecorder.findDueIncidents(now).stream()
                 .filter(incident -> incident.isOperatorAlertTarget()
                         && healthMonitorRegistry.isOperatorAlertTarget(incident.getMonitorCode()))
                 .toList());
         // 회복: 이상 알림을 보낸 기록 중 알림 대상 감시만 (모든 채널 / 조용히 기록 채널만)
         Map<Boolean, List<HealthIncident>> recoveredByIsAnnounced = operatorAlertDispatchRecorder.findRecoveredIncidents().stream()
                 .filter(incident -> healthMonitorRegistry.isOperatorAlertTarget(incident.getMonitorCode()))
+                .filter(incident -> OperatorAlertSchedule.isRecoveryDue(incident, now))
                 .collect(Collectors.partitioningBy(
                         incident -> healthMonitorRegistry.isRecoveryAlertTarget(incident.getMonitorCode())));
         sendQuietRecoveries(now, recoveredByIsAnnounced.get(false));
@@ -138,13 +139,13 @@ public class OperatorAlertNotifier {
     }
 
     /**
-     * 묶음 1통: 제목 "운영 이상 N건 · 회복 M건", 내용은 심각한 것부터 "대상 · 감시 항목: 요약" 5줄 + 외 N건
+     * 묶음 1통: 제목 "운영 이상 N건 · 회복 M건 · 감시 이름: 대상", 내용은 심각한 것부터 "대상 · 감시 항목: 요약" 5줄 + 외 N건
      */
     OperatorAlertMessage composeMessage(List<HealthIncident> dueIncidents, List<HealthIncident> recoveredIncidents) {
         List<String> lines = new ArrayList<>();
         dueIncidents.forEach(incident -> lines.add((incident.getSeverity() == HealthSeverity.CRITICAL ? "[심각] " : "")
                 + incident.getTargetLabel() + " · " + healthMonitorRegistry.labelOf(incident.getMonitorCode()) + ": "
-                + incident.getSummary()));
+                + incident.getSummary() + (incident.isActive() ? "" : " (스스로 회복)")));
         recoveredIncidents.forEach(incident -> lines.add(incident.getTargetLabel() + " · "
                 + healthMonitorRegistry.labelOf(incident.getMonitorCode()) + ": 회복했어요"));
         List<String> shownLines = lines.stream().limit(MAXIMUM_BODY_LINE_COUNT)
@@ -153,7 +154,7 @@ public class OperatorAlertNotifier {
         if (lines.size() > MAXIMUM_BODY_LINE_COUNT) {
             shownLines.add("외 " + (lines.size() - MAXIMUM_BODY_LINE_COUNT) + "건");
         }
-        return new OperatorAlertMessage(toTitle(dueIncidents.size(), recoveredIncidents.size()), String.join("\n", shownLines),
+        return new OperatorAlertMessage(toTitle(dueIncidents, recoveredIncidents), String.join("\n", shownLines),
                 OPEN_PATH, dueIncidents.size() + recoveredIncidents.size(), toLevel(dueIncidents));
     }
 
@@ -166,10 +167,15 @@ public class OperatorAlertNotifier {
                 ? OperatorAlertLevel.CRITICAL : OperatorAlertLevel.WARNING;
     }
 
-    private static String toTitle(int dueCount, int recoveredCount) {
-        if (dueCount == 0) {
-            return "운영 회복 " + recoveredCount + "건";
-        }
-        return "운영 이상 " + dueCount + "건" + (recoveredCount > 0 ? " · 회복 " + recoveredCount + "건" : "");
+    // "운영 이상 N건 · 감시 이름: 대상 외 M건" (앞머리 "운영 이상"·"운영 회복 N건" 은 관제소가 해결 처리에 읽음)
+    private String toTitle(List<HealthIncident> dueIncidents, List<HealthIncident> recoveredIncidents) {
+        HealthIncident leadIncident = dueIncidents.isEmpty() ? recoveredIncidents.get(0) : dueIncidents.get(0);
+        int otherCount = dueIncidents.size() + recoveredIncidents.size() - 1;
+        String countText = dueIncidents.isEmpty() ? "운영 회복 " + recoveredIncidents.size() + "건"
+                : "운영 이상 " + dueIncidents.size() + "건"
+                        + (recoveredIncidents.isEmpty() ? "" : " · 회복 " + recoveredIncidents.size() + "건");
+        String title = countText + " · " + healthMonitorRegistry.labelOf(leadIncident.getMonitorCode()) + ": "
+                + leadIncident.getTargetLabel() + (otherCount > 0 ? " 외 " + otherCount + "건" : "");
+        return TextTruncation.truncateKeepingSurrogatePairs(title, MAXIMUM_TITLE_LENGTH);
     }
 }

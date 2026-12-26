@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
 import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
+import kr.suhsaechan.secbrief.application.paper.PaperCollectService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ public class SourceHealthSnapshotLoader {
 
     private final SourceRepository sourceRepository;
     private final SourceHealthQueryRepository sourceHealthQueryRepository;
+    private final PaperCollectService paperCollectService;
 
     @Transactional(readOnly = true)
     public List<SourceHealthSnapshot> loadEnabledSources(Instant now) {
@@ -45,7 +47,8 @@ public class SourceHealthSnapshotLoader {
                             articleRange == null ? null : articleRange.firstPublishedAt(), now),
                     recentRunsBySourceId.getOrDefault(source.getId(), List.of()),
                     statisticsBySourceId.getOrDefault(source.getId(), SourceRunStatistics.EMPTY),
-                    titleCount.collectedCount(), titleCount.duplicateTitleCount());
+                    titleCount.collectedCount(), titleCount.duplicateTitleCount(),
+                    paperCollectService.findMissingSetting(source).orElse(null));
         }).toList();
     }
 

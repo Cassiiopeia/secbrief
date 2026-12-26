@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 서버 오류 종류별 발생 (SERVER_ERROR_OCCURRED, #296): ERROR 로그 1줄·5xx 1건부터 종류마다 알림, 회복은 관제소에만 (폰 알림 없음)
- * 묶음 2가지: ERROR 로그는 예외 + 발생 위치, 5xx 는 메서드 + 상태 코드 + 경로 틀. 같은 종류는 재알림 간격(6시간)에 1번
+ * 묶음 2가지: ERROR 로그는 예외 + 발생 위치, 5xx 는 메서드 + 상태 코드 + 경로 틀. 같은 종류가 간격(6시간) 안에 다시 생기면 바로 알리지 않음
  */
 @Component
 @RequiredArgsConstructor
