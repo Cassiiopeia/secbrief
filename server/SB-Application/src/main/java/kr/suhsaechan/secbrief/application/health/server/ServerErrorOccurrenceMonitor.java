@@ -21,13 +21,15 @@ import org.springframework.stereotype.Component;
 
 /**
  * 서버 오류 종류별 발생 (SERVER_ERROR_OCCURRED, #296): ERROR 로그 1줄·5xx 1건부터 종류마다 알림, 회복은 관제소에만 (폰 알림 없음)
- * 묶음 2가지: ERROR 로그는 예외 + 발생 위치, 5xx 는 메서드 + 상태 코드 + 경로 틀. 같은 종류는 재알림 간격(6시간)에 1번
+ * 묶음 2가지: ERROR 로그는 예외 + 발생 위치, 5xx 는 메서드 + 상태 코드 + 경로 틀. 같은 종류가 간격(6시간) 안에 다시 생기면 바로 알리지 않음
  */
 @Component
 @RequiredArgsConstructor
 public class ServerErrorOccurrenceMonitor implements HealthMonitor {
 
     public static final String MONITOR_CODE = "SERVER_ERROR_OCCURRED";
+    // 5xx 대상 이름은 "메서드 상태 경로" (예: GET 503 /actuator/health)
+    private static final String UNAVAILABLE_HEALTH_CHECK_SUFFIX = " 503 /actuator/health";
     // 10분 구간 시작 시각 기준이라 실제로는 최근 20~30분 (판정 틱 10분 사이에 빠지는 구간 없음)
     static final Duration CHECK_WINDOW = Duration.ofMinutes(30);
     // 판정 1번에 다루는 종류 수 상한 (많이 난 순, 폭주 때 감지 기록 보호)
@@ -39,6 +41,12 @@ public class ServerErrorOccurrenceMonitor implements HealthMonitor {
     @Override
     public String monitorCode() {
         return MONITOR_CODE;
+    }
+
+    // 오류 1건씩은 밤에 미루고, 상태 확인 주소의 503(서버 응답 불가)만 바로
+    @Override
+    public boolean isNightAlertTarget(String targetLabel) {
+        return targetLabel.endsWith(UNAVAILABLE_HEALTH_CHECK_SUFFIX);
     }
 
     @Override

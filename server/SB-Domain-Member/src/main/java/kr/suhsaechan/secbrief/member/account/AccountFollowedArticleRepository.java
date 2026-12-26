@@ -74,6 +74,12 @@ public class AccountFollowedArticleRepository {
                  where f.story_id is null
             )
             """;
+    // 후속 알림을 켠 계정의 관심 사안에 그 기사가 있는지
+    private static final String IS_STORY_ALERT_WANTED_SQL = STORY_ARTICLE_CTE_TEMPLATE.formatted("""
+            join account owner on owner.id = f.account_id and owner.is_followed_story_alert_enabled
+            where f.account_id = :accountId""") + """
+            select exists (select 1 from story_article where id = :articleId)
+            """;
     // 최근에 따라간 순
     private static final String FIND_ROWS_SQL = STORY_ARTICLE_CTE_TEMPLATE.formatted("where f.account_id = :accountId") + """
             select f.article_id, f.story_id,
@@ -103,6 +109,7 @@ public class AccountFollowedArticleRepository {
               from followed f
               join story_article s on s.account_id = f.account_id and s.followed_article_id = f.article_id
              where s.id <> f.article_id and s.entered_at > greatest(f.last_checked_at, coalesce(f.last_alerted_at, f.last_checked_at))
+               and s.entered_at >= :enteredAfter
                and not exists (select 1 from alerted_today t
                                 where t.account_id = f.account_id and t.followed_article_id = f.article_id)
              group by f.account_id, f.article_id, f.story_id
@@ -128,6 +135,11 @@ public class AccountFollowedArticleRepository {
         namedParameterJdbcTemplate.update(INSERT_IF_ARTICLE_EXISTS_SQL, new MapSqlParameterSource()
                 .addValue("accountId", accountId).addValue("articleId", articleId)
                 .addValue("followedAt", Timestamp.from(followedAt)));
+    }
+
+    public boolean isStoryAlertWanted(long accountId, long articleId) {
+        return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject(IS_STORY_ALERT_WANTED_SQL,
+                Map.of("accountId", accountId, "articleId", articleId), Boolean.class));
     }
 
     public boolean isFollowing(long accountId, long articleId) {
@@ -167,10 +179,11 @@ public class AccountFollowedArticleRepository {
                         resultSet.getInt("new_article_count"), resultSet.getTimestamp("last_published_at").toInstant()));
     }
 
-    /** alertedBefore: 오늘(서울) 0시, 그 뒤에 알린 사안은 제외 */
-    public List<FollowedStoryAlertCandidate> findAlertCandidates(Instant alertedBefore, int maximumCount) {
+    /** alertedBefore: 오늘(서울) 0시, 그 뒤에 알린 사안은 제외. enteredAfter: 그 전에 들어온 기사는 새 소식으로 알리지 않음 */
+    public List<FollowedStoryAlertCandidate> findAlertCandidates(Instant alertedBefore, Instant enteredAfter, int maximumCount) {
         return namedParameterJdbcTemplate.query(FIND_ALERT_CANDIDATES_SQL,
                 new MapSqlParameterSource("alertedBefore", Timestamp.from(alertedBefore))
+                        .addValue("enteredAfter", Timestamp.from(enteredAfter))
                         .addValue("maximumCount", maximumCount),
                 (resultSet, rowNumber) -> new FollowedStoryAlertCandidate(resultSet.getLong("account_id"),
                         resultSet.getLong("article_id"), resultSet.getObject("story_id", Long.class),

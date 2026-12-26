@@ -19,6 +19,8 @@ export const PROFILE_TEXTS = {
   followedEmptyDescription: '소식에서 관심 있어요를 누르면 여기에 모여요',
   followedAlertTitle: '새 소식 알림',
   followedAlertDetail: '따라가는 사안에 새 소식이 오면 하루 한 번 알려요',
+  // 알림 권한이 꺼진 기기 (#426)
+  followedAlertBlockedDetail: '알림 권한이 있어야 새 소식을 알려요',
   // 최근 본 소식
   recentTitle: '최근 본 소식',
   recentAllLabel: '모두 보기',

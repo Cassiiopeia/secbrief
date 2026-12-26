@@ -34,10 +34,10 @@ public class FollowedStoryAlertRecorder {
     public PushContent saveNotification(long pushDeviceId, Article latestArticle, int newArticleCount, Instant createdAt) {
         String body = UrgentAlertPolicy.toDisplayTitle(latestArticle)
                 + (newArticleCount > 1 ? " 외 " + (newArticleCount - 1) + "건" : "");
-        Notification notification = notificationRepository.save(Notification.createForDevice(
+        Notification notification = NotificationRepository.saveForDevice(notificationRepository, Notification.createForDevice(
                 NotificationKind.FOLLOWED_STORY_UPDATE, pushDeviceId, AlertCategory.INTEREST, TITLE, body,
                 List.of(new NotificationArticle(0, latestArticle.getId(), AlertCategory.INTEREST)), createdAt));
-        return new PushContent(notification.getId(), NotificationKind.FOLLOWED_STORY_UPDATE, TITLE, body,
+        return new PushContent(notification.getId(), notification.getExposedNumber(), NotificationKind.FOLLOWED_STORY_UPDATE, TITLE, body,
                 latestArticle.getId(), newArticleCount);
     }
 
@@ -54,6 +54,7 @@ public class FollowedStoryAlertRecorder {
                 candidate.accountId(), candidate.followedArticleId(), sentAt));
         pushDeliveryRecorder.recordOutcomes(outcomes, deliveryPlan.deviceIdByPushToken(), sentAt);
         pushDeliveryRecorder.holdDeliveries(deliveryPlan.heldDeliveries(), sentAt);
+        pushDeliveryRecorder.queueRetries(deliveryPlan, outcomes, sentAt);
         pushDeliveryRecorder.addDeliveryCounts(PushDeliveryRecorder.toPlanTally(deliveryPlan, outcomes));
         if (PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.ACCEPTED) > 0) {
             pushDeliveryRecorder.markPushed(notificationIds, sentAt);

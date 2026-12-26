@@ -73,8 +73,9 @@ public class NotificationFeedbackService {
      * 피드백 1건: 없는 기록 RESOURCE_NOT_FOUND, 공지 INVALID_REQUEST, 관련 없어요에 고를 수 없는 사유 NOTIFICATION_FEEDBACK_REASON_NOT_FOUND
      */
     @Transactional
-    public NotificationFeedbackResponse submit(long notificationId, NotificationFeedbackRequest request) {
-        NotificationFeedbackTarget target = findFeedbackTarget(notificationId);
+    public NotificationFeedbackResponse submit(long exposedNumber, NotificationFeedbackRequest request) {
+        NotificationFeedbackTarget target = findFeedbackTarget(exposedNumber);
+        long notificationId = target.notificationId();
         NotificationFeedbackReason reason = toValidReason(request);
         String reasonCode = reason == null ? null : reason.code();
         PushDevice pushDevice = request.pushToken() == null ? null
@@ -103,8 +104,8 @@ public class NotificationFeedbackService {
 
     /** 알림 1건을 보내게 한 이 기기의 관심 기술 (#308, 저장 없음): 거부 조건은 피드백과 같음 (없는 기록, 공지) */
     @Transactional(readOnly = true)
-    public NotificationInterestLinkListResponse findInterestLinks(long notificationId, NotificationInterestLinkRequest request) {
-        NotificationFeedbackTarget target = findFeedbackTarget(notificationId);
+    public NotificationInterestLinkListResponse findInterestLinks(long exposedNumber, NotificationInterestLinkRequest request) {
+        NotificationFeedbackTarget target = findFeedbackTarget(exposedNumber);
         List<LinkedArticle> linkedArticles = pushDeviceRepository.findByPushToken(request.pushToken())
                 .map(pushDevice -> findLinkedArticles(target.notifiedArticles(), toEffectiveInterests(pushDevice)))
                 .orElseGet(List::of);

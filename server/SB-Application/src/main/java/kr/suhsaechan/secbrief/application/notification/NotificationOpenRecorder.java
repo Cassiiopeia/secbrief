@@ -17,7 +17,8 @@ public class NotificationOpenRecorder {
 
     // 엔티티를 읽지 않고 한 줄 더하기 (누름이 몰려도 짧게 끝남)
     private static final String INCREMENT_OPEN_COUNT_SQL =
-            "update notification set open_count = open_count + 1 where id = :notificationId";
+            "update notification set open_count = open_count + 1"
+                    + " where (id = :notificationId and push_device_id is null) or public_number = :notificationId";
 
     private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
     private final ApiUsageCounter apiUsageCounter;

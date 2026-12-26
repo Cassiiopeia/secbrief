@@ -7,6 +7,7 @@ import { readIsDeviceStateDecisionPending } from '@/data/sources/account-device-
 import { fetchAccountState } from '@/data/sources/account-source';
 import { showSbToast } from '@/design';
 
+import { syncAccountAlertPush } from '../notifications/account-alert-push';
 import { overwriteDeviceCopy } from './account-device-copy';
 import { readSignedInAccount, startAccountSession, useSignedInAccount } from './account-session';
 import { endSignedInDeviceState, isSignInFlowRunning, resumeSignIn } from './account-sign-in-service';
@@ -43,21 +44,27 @@ export function AccountStateSyncEffect() {
   return null;
 }
 
-/** 계정 상태 1번 받기 > 기기 사본 덮어쓰기 > 정리 취소 안내 (실행당 1번). 계정이 없어졌으면 로그아웃 */
+/** 계정 상태 1번 받기 > 기기 사본 덮어쓰기 > 구독 알림 기기 등록 > 정리 취소 안내 (실행당 1번). 계정이 없어졌으면 로그아웃 */
 async function syncAccountState(queryClient: QueryClient): Promise<void> {
-  if (readSignedInAccount() === undefined) return;
+  // 로그인·로그아웃 때만 새 객체 (요청 전후 비교 > 세션 전환 감지)
+  const accountAtRequest = readSignedInAccount();
+  if (accountAtRequest === undefined) return;
   try {
     if (await readIsDeviceStateDecisionPending()) {
       if (!isSignInFlowRunning() && readOpenedDeviceStateMoveQuestion() === undefined) await resumeSignIn(queryClient);
       return;
     }
     const accountState = await fetchAccountState();
+    // 조회 중 세션이 바뀌면 앞 세션의 값은 버림
+    if (readSignedInAccount() !== accountAtRequest) return;
     await overwriteDeviceCopy(queryClient, accountState);
+    await syncAccountAlertPush(queryClient); // (계정 구독 알림을 받을 기기, #426)
     if (accountState.cancelledDeletionOn !== undefined && !isDeletionNoticeShown) {
       isDeletionNoticeShown = true;
       showSbToast(ACCOUNT_TEXTS.toDeletionCancelledMessage(accountState.cancelledDeletionOn));
     }
   } catch (error) {
+    if (readSignedInAccount() !== accountAtRequest) return;
     if (toAppFailure(error).errorCode === ACCOUNT_NOT_FOUND_ERROR_CODE) await endSignedInDeviceState(queryClient).catch(() => undefined);
   }
 }

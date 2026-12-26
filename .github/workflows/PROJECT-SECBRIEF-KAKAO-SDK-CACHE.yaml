@@ -1,0 +1,31 @@
+# Kakao SDK 캐시 채우기 (#406): 기본 브랜치에서 저장한 캐시만 deploy 브랜치의 스토어 배포가 읽을 수 있음
+name: PROJECT-SECBRIEF-KAKAO-SDK-CACHE
+
+on:
+  push:
+    branches: ["main"]
+    paths: ["mobile/package-lock.json", ".github/actions/kakao-sdk/**", ".github/scripts/fetch_kakao_sdk.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  warm:
+    name: Kakao SDK 캐시 채우기
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ vars.NODE_VERSION || '22' }}
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: 의존성 설치
+        working-directory: mobile
+        run: npm ci --ignore-scripts
+
+      - uses: ./.github/actions/kakao-sdk

@@ -41,14 +41,14 @@
 # - 버전은 항상 높은 버전으로 자동 동기화됩니다
 # ===================================================================
 
-version: "0.29.0"
-version_code: 55 # app build number
+version: "0.30.0"
+version_code: 56 # app build number
 project_types: ["spring","react-native-expo"]   # 멀티타입 배열 — 첫 항목이 primary, 직접 편집 가능
 project_paths:                # 타입별 프로젝트 폴더 (레포 루트 기준 상대경로)
   spring: "server"   # server/build.gradle
   react-native-expo: "mobile"   # mobile/app.json
 metadata:
-  last_updated: "2026-12-25 05:23:29"
+  last_updated: "2026-12-26 07:18:45"
   last_updated_by: "Cassiiopeia"
   default_branch: "main"
   development_branch: "develop"
@@ -58,11 +58,15 @@ metadata:
   integration_date: "2026-12-25"
   template:
     source: "projectops"
-    version: "4.201.13"
+    version: "4.211.0"
+    full_version: "4.201.13"
     mode: "full"   # 통합 범위(full/version/workflows) — 업데이트 모드 재실행 기준
     integrated_date: "2026-12-25"
-    last_update_date: "2026-12-25"
+    last_update_date: "2026-12-26"
     options:
+      # 코드 PR 에 code-consult 기록이 없으면 merge-pr 가 병합하지 않음
+      merge_gate:
+        code_consult: true
       intent: "app"   # 프로젝트 성격(app/library/both/none/manual) — 배포 질문 유도 기준
       deploy: "docker-ssh"
       publish: []
@@ -100,3 +104,4 @@ deploy:                          # 마법사가 기억하는 배포 설정 (비�
     SSH_AUTH_METHOD: "password"
     VOLUME_CONTAINER_PATH: "/mnt/secbrief"
     DEPLOY_PORT: "8080"
+    SERVICE_DOMAIN: "__SERVICE_DOMAIN__"

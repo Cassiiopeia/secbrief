@@ -154,6 +154,9 @@ jobs:
             fs.writeFileSync("app.json", JSON.stringify(appConfig, null, 2) + "\n");
           '
 
+      - name: Kakao SDK 준비
+        uses: ./.github/actions/kakao-sdk
+
       - name: 네이티브 Android 프로젝트 생성
         working-directory: ${{ env.APP_DIRECTORY }}
         run: npx expo prebuild --platform android --no-install

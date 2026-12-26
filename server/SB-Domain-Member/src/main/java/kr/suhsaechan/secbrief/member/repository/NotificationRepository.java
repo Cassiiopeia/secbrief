@@ -3,6 +3,7 @@ package kr.suhsaechan.secbrief.member.repository;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import kr.suhsaechan.secbrief.member.entity.Notification;
 import org.springframework.data.domain.Limit;
@@ -98,4 +99,25 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     int addDeliveryCounts(@Param("notificationId") long notificationId, @Param("targetCount") int targetCount,
                           @Param("acceptedCount") int acceptedCount, @Param("failedCount") int failedCount,
                           @Param("unregisteredCount") int unregisteredCount);
+    boolean existsByPublicNumber(long publicNumber);
+
+    Optional<Notification> findByPublicNumber(long publicNumber);
+
+    Optional<Notification> findByIdAndPushDeviceIdIsNull(long id);
+
+    /** 앱이 보낸 번호 > 기록: 공개 번호 범위면 기기 전용, 그 밖은 공통 기록만 */
+    default Optional<Notification> findByExposedNumber(long exposedNumber) {
+        return exposedNumber >= Notification.MINIMUM_PUBLIC_NUMBER
+                ? findByPublicNumber(exposedNumber)
+                : findByIdAndPushDeviceIdIsNull(exposedNumber);
+    }
+
+    /** 기기 전용 기록 저장 (공개 번호가 겹치면 다시 뽑음) */
+    static Notification saveForDevice(NotificationRepository repository, Notification notification) {
+        while (repository.existsByPublicNumber(notification.getPublicNumber())) {
+            notification.redrawPublicNumber();
+        }
+        return repository.save(notification);
+    }
+
 }

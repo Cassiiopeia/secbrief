@@ -63,9 +63,14 @@ public class UrgentAlertRecorder {
             notificationArticles.add(new NotificationArticle(position, orderedArticles.get(position).article().getId(),
                     orderedArticles.get(position).alertCategory()));
         }
-        return notificationRepository.save(Notification.createForDevice(NotificationKind.ALERT, pushDeviceId,
+        return NotificationRepository.saveForDevice(notificationRepository, Notification.createForDevice(NotificationKind.ALERT, pushDeviceId,
                 orderedArticles.get(0).alertCategory(), content.title(), content.body(), notificationArticles,
                 createdAt));
+    }
+
+    @Transactional
+    public void markStaleArticlesNotified(Instant collectedBefore, Instant notifiedAt) {
+        articleRepository.markUrgentNotifiedCollectedBefore(collectedBefore, notifiedAt);
     }
 
     /**
@@ -88,6 +93,7 @@ public class UrgentAlertRecorder {
         articleRepository.markUrgentNotified(articleIds, notifiedAt);
         pushDeliveryRecorder.recordOutcomes(outcomes, deliveryPlan.deviceIdByPushToken(), notifiedAt);
         pushDeliveryRecorder.holdDeliveries(deliveryPlan.heldDeliveries(), notifiedAt);
+        pushDeliveryRecorder.queueRetries(deliveryPlan, outcomes, notifiedAt);
         pushDeliveryRecorder.addDeliveryCounts(PushDeliveryRecorder.toPlanTally(deliveryPlan, outcomes));
         Set<String> unregisteredPushTokens = outcomes.stream()
                 .filter(outcome -> outcome.status() == PushSendStatus.DEVICE_NOT_REGISTERED)

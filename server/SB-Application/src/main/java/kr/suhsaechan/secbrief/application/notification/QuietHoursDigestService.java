@@ -15,6 +15,8 @@ import kr.suhsaechan.secbrief.application.notification.QuietHoursDetailRecorder.
 import kr.suhsaechan.secbrief.advisory.entity.Article;
 import kr.suhsaechan.secbrief.advisory.repository.ArticleRepository;
 import kr.suhsaechan.secbrief.member.entity.HeldPush;
+import kr.suhsaechan.secbrief.member.repository.NotificationRepository;
+import kr.suhsaechan.secbrief.member.entity.Notification;
 import kr.suhsaechan.secbrief.member.entity.PushDevice;
 import kr.suhsaechan.secbrief.member.push.PushMessage;
 import kr.suhsaechan.secbrief.member.push.PushSendOutcome;
@@ -43,6 +45,8 @@ public class QuietHoursDigestService {
     private final PushSender pushSender;
     private final PushDeliveryRecorder pushDeliveryRecorder;
     private final QuietHoursDetailRecorder quietHoursDetailRecorder;
+    private final NotificationRepository notificationRepository;
+    private final QueuedAlertRelevance queuedAlertRelevance;
     private final Clock clock;
 
     /**
@@ -53,12 +57,14 @@ public class QuietHoursDigestService {
             return 0;
         }
         Instant now = clock.instant();
-        Map<PushDevice, List<HeldPush>> heldPushesByDevice = toHeldPushesOfEndedDevices(now);
+        Map<PushDevice, List<HeldPush>> heldPushesByDevice =
+                queuedAlertRelevance.removeUnwantedHeldPushes(toHeldPushesOfEndedDevices(now));
         if (heldPushesByDevice.isEmpty()) {
             return 0;
         }
 
         Set<Long> alertLevelArticleIds = findAlertLevelArticleIds(heldPushesByDevice);
+        Map<Long, Long> numberByNotificationId = findNumberByNotificationId(heldPushesByDevice);
         List<PushMessage> pushMessages = new ArrayList<>();
         Map<String, Long> deviceIdByPushToken = new HashMap<>();
         Map<String, List<HeldPush>> heldPushesByPushToken = new HashMap<>();
@@ -71,7 +77,7 @@ public class QuietHoursDigestService {
             detail.filter(DetailNotification::isCreated).ifPresent(created ->
                     createdDetailIdByPushToken.put(pushDevice.getPushToken(), created.notificationId()));
             pushMessages.add(QuietHoursDigestPolicy.toPushMessage(pushDevice.getPushToken(), heldPushes, alertLevelArticleIds,
-                    detail.map(DetailNotification::notificationId).orElse(null)));
+                    numberByNotificationId, detail.map(DetailNotification::notificationNumber).orElse(null)));
             deviceIdByPushToken.put(pushDevice.getPushToken(), pushDevice.getId());
             heldPushesByPushToken.put(pushDevice.getPushToken(), heldPushes);
         });
@@ -85,14 +91,26 @@ public class QuietHoursDigestService {
                 .filter(outcome -> outcome.status() == PushSendStatus.ACCEPTED)
                 .flatMap(outcome -> heldPushesByPushToken.get(outcome.pushToken()).stream())
                 .toList();
+        List<HeldPush> failedHeldPushes = outcomes.stream()
+                .filter(outcome -> outcome.status() == PushSendStatus.FAILED)
+                .flatMap(outcome -> heldPushesByPushToken.get(outcome.pushToken()).stream())
+                .toList();
         Map<String, List<Long>> notificationIdsByPushToken = new HashMap<>();
         heldPushesByPushToken.forEach((pushToken, heldPushes) -> notificationIdsByPushToken.put(pushToken,
                 heldPushes.stream().map(HeldPush::getNotificationId).distinct().toList()));
-        pushDeliveryRecorder.recordHeldPushesSent(outcomes, deviceIdByPushToken, notificationIdsByPushToken, sentHeldPushes, now);
+        pushDeliveryRecorder.recordHeldPushesSent(outcomes, deviceIdByPushToken, notificationIdsByPushToken, sentHeldPushes,
+                failedHeldPushes, now);
         int acceptedCount = PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.ACCEPTED);
         log.info("[quiet hours] sent held pushes : devices={}, accepted={}, failed={}", pushMessages.size(),
                 acceptedCount, PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.FAILED));
         return acceptedCount;
+    }
+
+    // 보류분의 기록 id > 푸시에 실을 번호
+    private Map<Long, Long> findNumberByNotificationId(Map<PushDevice, List<HeldPush>> heldPushesByDevice) {
+        return notificationRepository.findAllById(heldPushesByDevice.values().stream().flatMap(List::stream)
+                        .map(HeldPush::getNotificationId).distinct().toList()).stream()
+                .collect(Collectors.toMap(Notification::getId, Notification::getExposedNumber));
     }
 
     // 1건 그대로 보낼 보류분의 기사 중 KISA 경보단계 글 번호 (보류분에 출처가 없어 한 번에 조회)

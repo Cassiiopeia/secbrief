@@ -30,12 +30,17 @@ public interface HealthMonitor {
         return true;
     }
 
+    /** 처음 감지를 밤에도 바로 알릴지 (서버·서비스 전체가 멈춘 신호만, 그 밖은 09시 묶음) */
+    default boolean isNightAlertTarget(String targetLabel) {
+        return false;
+    }
+
     /** 회복을 모든 채널로 알리는지: 한 번 일어난 사건을 알리는 감시는 false (#296), 그래도 관제소에는 보냄 */
     default boolean isRecoveryAlertTarget() {
         return true;
     }
 
-    /** 직전 알림 때문에 아직 다시 알리지 않을 때인지 (기본: 재알림 간격 안) */
+    /** 회복 뒤 다시 생긴 항목을 직전 알림 때문에 바로 알리지 않을 때인지 (기본: 간격 안) */
     default boolean isRenotificationBlocked(Instant lastNotifiedAt, Instant now, Duration cooldown) {
         return now.isBefore(lastNotifiedAt.plus(cooldown));
     }

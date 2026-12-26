@@ -46,7 +46,7 @@ public class MorningDigestRecorder {
             notificationArticles.add(new NotificationArticle(position, articles.get(position).getId(),
                     AlertCategory.INTEREST));
         }
-        return notificationRepository.save(Notification.createForDevice(NotificationKind.DIGEST, pushDeviceId,
+        return NotificationRepository.saveForDevice(notificationRepository, Notification.createForDevice(NotificationKind.DIGEST, pushDeviceId,
                 AlertCategory.INTEREST, content.title(), content.body(), notificationArticles, createdAt));
     }
 

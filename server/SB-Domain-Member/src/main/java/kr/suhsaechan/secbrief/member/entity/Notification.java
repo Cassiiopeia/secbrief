@@ -14,6 +14,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -33,6 +34,11 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Notification {
+
+    // 기기 전용 기록의 공개 번호 범위: 15자리 (JS 안전 정수 안, 연번 id 와 겹치지 않음)
+    public static final long MINIMUM_PUBLIC_NUMBER = 100_000_000_000_000L;
+    private static final long PUBLIC_NUMBER_BOUND = 1_000_000_000_000_000L;
+    private static final SecureRandom PUBLIC_NUMBER_RANDOM = new SecureRandom();
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -71,6 +77,10 @@ public class Notification {
     // 기기 1대 전용 기록 (아침 요약, 관심만 맞은 여러 건 알림): 알림함 목록에 보이지 않음, 공통 기록은 null
     private Long pushDeviceId;
 
+    // 기기 전용 기록을 앱이 여는 번호 (난수, 공통 기록은 null)
+    @Column(unique = true)
+    private Long publicNumber;
+
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "notification_article", joinColumns = @JoinColumn(name = "notification_id"))
     @OrderBy("position asc")
@@ -108,6 +118,7 @@ public class Notification {
         Notification notification = createAlert(leadAlertCategory, title, body, articles, createdAt);
         notification.kind = kind;
         notification.pushDeviceId = pushDeviceId;
+        notification.redrawPublicNumber();
         return notification;
     }
 
@@ -119,6 +130,7 @@ public class Notification {
         Notification notification = new Notification();
         notification.kind = NotificationKind.PAPER_DIGEST;
         notification.pushDeviceId = pushDeviceId;
+        notification.redrawPublicNumber();
         notification.title = title;
         notification.body = body;
         notification.paperIds.addAll(paperIds);
@@ -163,6 +175,15 @@ public class Notification {
         if (this.pushedAt == null) {
             this.pushedAt = pushedAt;
         }
+    }
+
+    public void redrawPublicNumber() {
+        publicNumber = PUBLIC_NUMBER_RANDOM.nextLong(MINIMUM_PUBLIC_NUMBER, PUBLIC_NUMBER_BOUND);
+    }
+
+    /** 푸시·응답에 싣는 번호: 공개 번호, 없으면(공통 기록, 배포 중 이전 서버가 만든 행) id */
+    public long getExposedNumber() {
+        return publicNumber == null ? id : publicNumber;
     }
 
     public boolean isNotice() {

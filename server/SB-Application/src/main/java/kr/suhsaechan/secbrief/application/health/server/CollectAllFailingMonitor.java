@@ -34,6 +34,12 @@ public class CollectAllFailingMonitor implements HealthMonitor {
         return MONITOR_CODE;
     }
 
+    // 수집 전체 실패: 밤에도 바로
+    @Override
+    public boolean isNightAlertTarget(String targetLabel) {
+        return true;
+    }
+
     @Override
     public String monitorLabel() {
         return "수집 전체 실패";

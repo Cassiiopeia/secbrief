@@ -44,6 +44,7 @@ public class AccountCveSubscriptionRepository {
               join article a on a.cve_id = s.cve_id
               join article_change c on c.article_id = a.id and not c.is_backfill
                    and c.change_kind <> :excludedChangeKind and c.id > s.last_alerted_change_id
+                   and c.detected_at >= :detectedAfter
              where exists (select 1 from push_device d where d.account_id = s.account_id)
              group by s.account_id, s.cve_id, a.id, s.last_alerted_change_id
              order by s.account_id, s.cve_id
@@ -102,9 +103,11 @@ public class AccountCveSubscriptionRepository {
                 });
     }
 
-    public List<CveChangeAlertCandidate> findAlertCandidates(int maximumCount) {
+    /** detectedAfter: 그 전에 감지한 변화는 알리지 않음 (기기가 늦게 생긴 계정에 옛 변화가 몰리지 않게) */
+    public List<CveChangeAlertCandidate> findAlertCandidates(Instant detectedAfter, int maximumCount) {
         return namedParameterJdbcTemplate.query(FIND_ALERT_CANDIDATES_SQL,
-                Map.of("excludedChangeKind", EXCLUDED_CHANGE_KIND, "maximumCount", maximumCount),
+                Map.of("excludedChangeKind", EXCLUDED_CHANGE_KIND, "detectedAfter", Timestamp.from(detectedAfter),
+                        "maximumCount", maximumCount),
                 (resultSet, rowNumber) -> new CveChangeAlertCandidate(resultSet.getLong("account_id"),
                         resultSet.getString("cve_id"), resultSet.getLong("article_id"), resultSet.getInt("change_count"),
                         resultSet.getLong("last_alerted_change_id"), resultSet.getLong("latest_change_id")));

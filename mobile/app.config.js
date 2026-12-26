@@ -28,6 +28,8 @@ const KAKAO_MAVEN_REPOSITORY_PLUGIN_PATH = './plugins/kakao-maven-repository';
 // 공개 값: GoogleService-Info.plist 의 REVERSED_CLIENT_ID (plist 없는 로컬 빌드의 Google 로그인 URL 스킴)
 const GOOGLE_IOS_URL_SCHEME = 'com.googleusercontent.apps.105680224180-f48b01l7aamd1sciujkhen2oqtupns00';
 
+assertRouterPatchApplied();
+
 module.exports = ({ config }) => {
   const androidGoogleServicesFilePath = findPresentFilePath(process.env.GOOGLE_SERVICES_JSON_PATH, DEFAULT_GOOGLE_SERVICES_FILE_PATH);
   const iosGoogleServicesFilePath = findPresentFilePath(process.env.GOOGLE_SERVICE_INFO_PLIST_PATH, DEFAULT_GOOGLE_SERVICE_INFO_PLIST_PATH);
@@ -70,6 +72,18 @@ function toGoogleSignInPlugin(isIosFilePresent) {
 function toKakaoPlugins(nativeAppKey) {
   if (!nativeAppKey) return [];
   return [[KAKAO_PLUGIN_NAME, { nativeAppKey, android: { authCodeHandlerActivity: true }, ios: { handleKakaoOpenUrl: true } }]];
+}
+
+/**
+ * patches/expo-router 적용 확인 (#449): 패치 없이 빌드되면 글자 크기 변경 뒤 앱이 종료됨
+ * prebuild·번들 모두 이 설정을 읽음 > 빌드 경로 어디서든 중단
+ */
+function assertRouterPatchApplied() {
+  const routerDirectory = path.dirname(require.resolve('expo-router/package.json'));
+  const bridgeFile = path.join(routerDirectory, 'build/global-state/routingQueueContext.js');
+  if (!fs.readFileSync(bridgeFile, 'utf8').includes('secbrief#449')) {
+    throw new Error('expo-router patch is not applied: run npm ci (postinstall: patch-package)');
+  }
 }
 
 /** 파일이 있으면 그 경로, 없으면 null (환경 변수 경로 > 기본 경로) */

@@ -6,13 +6,14 @@ import java.util.List;
 import java.util.Map;
 import kr.suhsaechan.secbrief.advisory.entity.Source;
 import kr.suhsaechan.secbrief.advisory.repository.SourceRepository;
+import kr.suhsaechan.secbrief.application.paper.PaperCollectService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 켜진 출처 전체의 판정 재료 읽기: 조회 6번 > 출처마다 기준선 계산 > 묶음
- * 출처 감시 4종은 판정 1회 공용 보관(HealthCheckTickCache, 키 TICK_CACHE_KEY)으로 같은 묶음을 씀
+ * 출처 감시 5종은 판정 1회 공용 보관(HealthCheckTickCache, 키 TICK_CACHE_KEY)으로 같은 묶음을 씀
  */
 @Component
 @RequiredArgsConstructor
@@ -25,6 +26,7 @@ public class SourceHealthSnapshotLoader {
 
     private final SourceRepository sourceRepository;
     private final SourceHealthQueryRepository sourceHealthQueryRepository;
+    private final PaperCollectService paperCollectService;
 
     @Transactional(readOnly = true)
     public List<SourceHealthSnapshot> loadEnabledSources(Instant now) {
@@ -45,7 +47,8 @@ public class SourceHealthSnapshotLoader {
                             articleRange == null ? null : articleRange.firstPublishedAt(), now),
                     recentRunsBySourceId.getOrDefault(source.getId(), List.of()),
                     statisticsBySourceId.getOrDefault(source.getId(), SourceRunStatistics.EMPTY),
-                    titleCount.collectedCount(), titleCount.duplicateTitleCount());
+                    titleCount.collectedCount(), titleCount.duplicateTitleCount(),
+                    paperCollectService.findMissingSetting(source).orElse(null));
         }).toList();
     }
 

@@ -22,7 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * GitHub 보안 권고 목록(JSON 배열) 파싱: 권고 > 수집 원본 (요약 제목, 링크, CVE ID, 점수·버전, 게시일, 요약 입력, 사실 값)
- * 점수: cvss_v3 우선, 없거나 0 이면 cvss_v4, 둘 다 없으면 null. since 이전 게시분은 버림
+ * 점수: cvss_v3 우선, 없거나 0 이면 cvss_v4, 둘 다 없으면 null. 게시·검토 모두 since 이전이면 버림
  */
 @Slf4j
 public final class GhsaAdvisoryParser {
@@ -38,9 +38,14 @@ public final class GhsaAdvisoryParser {
     }
 
     /**
-     * since: 게시일이 이보다 이전이면 버림 (null 이면 전부). 배열이 아니면(한도 초과 응답 등) FEED_PARSE_ERROR
+     * since: 게시일·검토일이 모두 이보다 이전이면 버림 (null 이면 전부). 배열이 아니면(한도 초과 응답 등) FEED_PARSE_ERROR
      */
     public static List<CollectedArticle> parse(InputStream responseStream, Instant since) {
+        return parsePage(responseStream, since).articles();
+    }
+
+    /** 1쪽 파싱: since 이후분 + 쪽의 마지막(가장 오래 전 갱신) 권고 갱신 시각 */
+    static GhsaAdvisoryPage parsePage(InputStream responseStream, Instant since) {
         JsonNode advisories = readAdvisories(responseStream);
 
         List<CollectedArticle> articles = new ArrayList<>();
@@ -49,14 +54,19 @@ public final class GhsaAdvisoryParser {
             Optional<CollectedArticle> article = toCollectedArticle(advisory);
             if (article.isEmpty()) {
                 malformedEntryCount++;
-            } else if (since == null || !article.get().publishedAt().isBefore(since)) {
-                articles.add(article.get());
+                continue;
+            }
+            Instant listedAt = toListedAt(advisory, article.get().publishedAt());
+            if (since == null || !listedAt.isBefore(since)) {
+                articles.add(article.get().withListedAt(listedAt));
             }
         }
         if (malformedEntryCount > 0) {
             log.warn("[article collect] ghsa skipped malformed entries : count={}", malformedEntryCount);
         }
-        return articles;
+        Instant lastUpdatedAt = advisories.isEmpty() ? null
+                : toInstant(advisories.get(advisories.size() - 1).path("updated_at").asText("")).orElse(null);
+        return new GhsaAdvisoryPage(articles, lastUpdatedAt);
     }
 
     /** 권고 1건 응답(JSON 객체) > 요약 입력 (설명이 없거나 항목이 깨졌으면 빈 값, JSON 오류는 FEED_PARSE_ERROR) */
@@ -81,11 +91,18 @@ public final class GhsaAdvisoryParser {
         return advisories;
     }
 
+    // 목록에 뜬 시각: 게시일과 검토일 중 늦은 쪽 (검토 전 권고는 reviewed 목록에 없음)
+    private static Instant toListedAt(JsonNode advisory, Instant publishedAt) {
+        return toInstant(advisory.path("github_reviewed_at").asText(""))
+                .filter(reviewedAt -> reviewedAt.isAfter(publishedAt))
+                .orElse(publishedAt);
+    }
+
     // summary·html_url·published_at 중 하나라도 없거나 날짜가 깨졌으면 비어 있음
     private static Optional<CollectedArticle> toCollectedArticle(JsonNode advisory) {
         String summary = advisory.path("summary").asText("").strip();
         String htmlUrl = advisory.path("html_url").asText("").strip();
-        Optional<Instant> publishedAt = toPublishedAt(advisory.path("published_at").asText(""));
+        Optional<Instant> publishedAt = toInstant(advisory.path("published_at").asText(""));
         if (summary.isEmpty() || htmlUrl.isEmpty() || publishedAt.isEmpty()) {
             return Optional.empty();
         }
@@ -166,12 +183,15 @@ public final class GhsaAdvisoryParser {
         return matcher.find() ? matcher.group(1) : null;
     }
 
-    private static Optional<Instant> toPublishedAt(String publishedAt) {
+    private static Optional<Instant> toInstant(String timestamp) {
         try {
-            return Optional.of(Instant.parse(publishedAt));
+            return Optional.of(Instant.parse(timestamp));
         } catch (DateTimeParseException exception) {
             return Optional.empty();
         }
+    }
+
+    record GhsaAdvisoryPage(List<CollectedArticle> articles, Instant lastUpdatedAt) {
     }
 
     private record CvssScore(BigDecimal baseScore, String version) {

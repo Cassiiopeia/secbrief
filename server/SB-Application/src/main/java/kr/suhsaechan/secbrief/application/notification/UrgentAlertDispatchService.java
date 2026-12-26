@@ -1,5 +1,6 @@
 package kr.suhsaechan.secbrief.application.notification;
 
+import java.time.Duration;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -39,6 +40,8 @@ public class UrgentAlertDispatchService {
 
     // 한 틱에 판정하는 기사 수 상한 (넘는 분량은 다음 틱)
     static final int MAXIMUM_ARTICLES_PER_TICK = 200;
+    // 알림이 꺼진 동안 남겨 두는 대기 기사의 나이 상한
+    private static final Duration MAXIMUM_PAUSED_ALERT_AGE = Duration.ofHours(24);
 
     private final ArticleRepository articleRepository;
     private final PushDeviceRepository pushDeviceRepository;
@@ -49,6 +52,14 @@ public class UrgentAlertDispatchService {
     private final AccountAlertSettingsLookup accountAlertSettingsLookup;
     private final DigestBroadening digestBroadening;
     private final Clock clock;
+
+    /**
+     * 긴급 알림이 꺼진 틱: 하루 지난 대기 기사는 처리 표시만 (다시 켤 때 옛 소식이 몰려가지 않게)
+     */
+    public void skipStaleAlerts() {
+        Instant now = clock.instant();
+        urgentAlertRecorder.markStaleArticlesNotified(now.minus(MAXIMUM_PAUSED_ALERT_AGE), now);
+    }
 
     /**
      * 틱 1회: 후보 조회 > 공통 기록 > 기기별 판정·글 > 발송 > 기록
@@ -153,18 +164,19 @@ public class UrgentAlertDispatchService {
             UrgentAlertContent content = UrgentAlertPolicy.toContent(immediateArticles);
             boolean isCoveredBySharedRecord = sharedNotification != null && immediateArticles.stream()
                     .allMatch(alertedArticle -> sharedArticleIds.contains(alertedArticle.article().getId()));
-            long notificationId;
+            Notification notification;
             if (isCoveredBySharedRecord) {
-                notificationId = sharedNotification.getId();
+                notification = sharedNotification;
             } else {
-                notificationId = urgentAlertRecorder.saveDeviceAlertNotification(pushDevice.getId(), content,
-                        immediateArticles, now).getId();
-                deviceNotificationIds.add(notificationId);
+                notification = urgentAlertRecorder.saveDeviceAlertNotification(pushDevice.getId(), content,
+                        immediateArticles, now);
+                deviceNotificationIds.add(notification.getId());
             }
             // 기사 1건 알림만 경보단계 화면으로 열 수 있음 (여러 건은 알림 상세)
             boolean isAlertLevelArticle = content.articleId() != null
                     && UrgentAlertPolicy.isAlertLevelArticle(immediateArticles.get(0).article());
-            pushDeliveries.add(new PushDelivery(pushDevice, new PushContent(notificationId, NotificationKind.ALERT,
+            pushDeliveries.add(new PushDelivery(pushDevice, new PushContent(notification.getId(),
+                    notification.getExposedNumber(), NotificationKind.ALERT,
                     content.title(), content.body(), content.articleId(), content.articleCount(), isAlertLevelArticle)));
         }
         return new DeviceDispatchPlan(pushDeliveries, deviceNotificationIds, digestQueueItems);

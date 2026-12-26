@@ -32,8 +32,8 @@ public class QuietHoursDetailRecorder {
 
     private final NotificationRepository notificationRepository;
 
-    /** 상세로 열 기록: 번호 + 이번에 만든 것인지 (발송 실패면 지움) */
-    public record DetailNotification(long notificationId, boolean isCreated) {
+    /** 상세로 열 기록: id(지울 때) + 번호(푸시에 실음) + 이번에 만든 것인지 (발송 실패면 지움) */
+    public record DetailNotification(long notificationId, long notificationNumber, boolean isCreated) {
     }
 
     @Transactional
@@ -50,7 +50,8 @@ public class QuietHoursDetailRecorder {
             return Optional.empty();
         }
         if (notifications.size() == 1) {
-            return Optional.of(new DetailNotification(notifications.get(0).getId(), false));
+            return Optional.of(new DetailNotification(notifications.get(0).getId(),
+                    notifications.get(0).getExposedNumber(), false));
         }
         Map<Long, AlertCategory> categoryByArticleId = new LinkedHashMap<>();
         notifications.forEach(notification -> notification.getArticles().forEach(article ->
@@ -59,10 +60,10 @@ public class QuietHoursDetailRecorder {
         categoryByArticleId.forEach((articleId, alertCategory) ->
                 articles.add(new NotificationArticle(articles.size(), articleId, alertCategory)));
         String body = heldPushes.stream().map(HeldPush::getTitle).distinct().collect(Collectors.joining(BODY_SEPARATOR));
-        Notification detail = notificationRepository.save(Notification.createForDevice(
+        Notification detail = NotificationRepository.saveForDevice(notificationRepository, Notification.createForDevice(
                 NotificationKind.ALERT, pushDeviceId, articles.get(0).getAlertCategory(), TITLE, body,
                 articles, now));
-        return Optional.of(new DetailNotification(detail.getId(), true));
+        return Optional.of(new DetailNotification(detail.getId(), detail.getExposedNumber(), true));
     }
 
     /** 보내지 못한 기기의 새 기록 지우기 (다음 틱에 다시 만들어 두 건이 되지 않게) */

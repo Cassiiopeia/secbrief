@@ -7,6 +7,8 @@ import static org.mockito.Mockito.mock;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
+import kr.suhsaechan.secbrief.member.account.AccountCveSubscriptionRepository;
+import kr.suhsaechan.secbrief.member.account.AccountFollowedArticleRepository;
 import kr.suhsaechan.secbrief.member.account.AccountRepository;
 import kr.suhsaechan.secbrief.member.constant.AlertCategory;
 import kr.suhsaechan.secbrief.member.constant.PushPlatform;
@@ -30,7 +32,8 @@ class PushDeviceServiceOldAppCategoryTest {
 
     private final PushDeviceRepository pushDeviceRepository = mock(PushDeviceRepository.class);
     private final PushDeviceService pushDeviceService =
-            new PushDeviceService(pushDeviceRepository, mock(AccountRepository.class), mock(PlatformTransactionManager.class));
+            new PushDeviceService(pushDeviceRepository, mock(AccountRepository.class), mock(AccountCveSubscriptionRepository.class),
+                    mock(AccountFollowedArticleRepository.class), mock(PlatformTransactionManager.class));
 
     @Test
     void turnsOffCriticalCveWhenOldAppSendsAllThreeCategories() {

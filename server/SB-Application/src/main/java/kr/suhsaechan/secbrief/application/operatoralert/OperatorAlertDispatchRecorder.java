@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import kr.suhsaechan.secbrief.application.health.HealthMonitorRegistry;
 import kr.suhsaechan.secbrief.common.review.ReviewItem;
 import kr.suhsaechan.secbrief.common.review.ReviewItemRepository;
@@ -20,8 +21,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 운영자 알림 기록 트랜잭션 묶음: 보낼 기록 읽기(새 감지·재알림, 회복), 한 시간 보낸 수, 보낸 기록 + 감지 기록 알림 시각 반영
- * 보낼 기록 = 진행 중 + 검토 큐 대상이 대기(확인·무시 안 함) + 다시 알릴 때가 됨 (감시 항목별 규칙). 발송(외부 호출)은 트랜잭션 밖
+ * 운영자 알림 기록 트랜잭션 묶음: 보낼 기록 읽기(새 감지·지속, 회복), 한 시간 보낸 수, 보낸 기록 + 감지 기록 알림 시각 반영
+ * 보낼 기록 = 진행 중 + 검토 큐 대상이 대기(확인·무시 안 함) + 알릴 때가 됨 (OperatorAlertSchedule). 발송(외부 호출)은 트랜잭션 밖
  */
 @Component
 @RequiredArgsConstructor
@@ -35,22 +36,31 @@ public class OperatorAlertDispatchRecorder {
     private final OperatorAlertDispatchRepository operatorAlertDispatchRepository;
 
     @Transactional(readOnly = true)
-    public List<HealthIncident> findDueIncidents(Instant now, Duration cooldown) {
-        List<HealthIncident> cooledIncidents = healthIncidentRepository.findByResolvedAtIsNullOrderByLastSeenAtDesc().stream()
-                .filter(incident -> !healthMonitorRegistry.isRenotificationBlocked(incident.getMonitorCode(),
-                        incident.getLastNotifiedAt(), now, cooldown))
+    public List<HealthIncident> findDueIncidents(Instant now) {
+        List<HealthIncident> scheduledIncidents = healthIncidentRepository.findByResolvedAtIsNullOrderByLastSeenAtDesc().stream()
+                .filter(incident -> OperatorAlertSchedule.isAlertDue(incident, healthMonitorRegistry.isNightAlertTarget(
+                        incident.getMonitorCode(), incident.getTargetLabel()), now))
                 .toList();
-        Set<Long> pendingReviewItemIds = reviewItemRepository.findAllById(cooledIncidents.stream()
+        Set<Long> pendingReviewItemIds = reviewItemRepository.findAllById(scheduledIncidents.stream()
                         .map(HealthIncident::getReviewItemId).filter(Objects::nonNull).toList()).stream()
                 .filter(ReviewItem::isPending)
                 .map(ReviewItem::getId)
                 .collect(Collectors.toSet());
-        return cooledIncidents.stream()
-                .filter(incident -> pendingReviewItemIds.contains(incident.getReviewItemId()))
-                .toList();
+        return Stream.concat(scheduledIncidents.stream()
+                        .filter(incident -> pendingReviewItemIds.contains(incident.getReviewItemId())),
+                findHeldAndRecovered(now).stream()).toList();
     }
 
-    /** 아직 해소되지 않은 알림 대상 이상 건수 (재알림 대기·확인한 항목 포함) */
+    // 밤이라 미룬 사이 스스로 회복한 이상 (검토 대상은 회복 때 닫혀 대기 여부를 보지 않음)
+    private List<HealthIncident> findHeldAndRecovered(Instant now) {
+        if (!OperatorAlertSchedule.isDaytime(now)) {
+            return List.of();
+        }
+        return healthIncidentRepository.findByResolvedAtIsNotNullAndLastNotifiedAtIsNullAndFirstSeenAtBetween(
+                OperatorAlertSchedule.toLastNightStart(now), OperatorAlertSchedule.toDigestTime(now));
+    }
+
+    /** 아직 해소되지 않은 알림 대상 이상 건수 (묶음 대기·확인한 항목 포함) */
     @Transactional(readOnly = true)
     public int countOpenIncidents() {
         return (int) healthIncidentRepository.findByResolvedAtIsNullOrderByLastSeenAtDesc().stream()
@@ -92,7 +102,13 @@ public class OperatorAlertDispatchRecorder {
         if (deliveryResult.isUndelivered()) {
             return;
         }
-        healthIncidentRepository.findAllById(notifiedIncidentIds).forEach(incident -> incident.markNotified(sentAt));
+        healthIncidentRepository.findAllById(notifiedIncidentIds).forEach(incident -> {
+            incident.markNotified(sentAt);
+            // 이미 회복한 것을 담아 보냈으면 회복 알림은 따로 보내지 않음
+            if (!incident.isActive()) {
+                incident.markRecoveryNotified(sentAt);
+            }
+        });
         healthIncidentRepository.findAllById(recoveredIncidentIds).forEach(incident -> incident.markRecoveryNotified(sentAt));
     }
 }

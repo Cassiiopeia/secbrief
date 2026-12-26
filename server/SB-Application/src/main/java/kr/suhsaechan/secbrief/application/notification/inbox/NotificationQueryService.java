@@ -104,13 +104,13 @@ public class NotificationQueryService {
      * 상세 (공지는 표시 설정의 이미지·버튼 포함): 없거나 보관 기간이 지나 지운 기록, 노출 시작 전인 예약 공지는 RESOURCE_NOT_FOUND
      */
     public NotificationDetailResponse findNotification(long notificationId) {
-        Notification notification = notificationRepository.findById(notificationId)
+        Notification notification = notificationRepository.findByExposedNumber(notificationId)
                 .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
         Map<Long, Article> articleById = findArticlesById(
                 notification.getArticles().stream().map(NotificationArticle::getArticleId).toList());
         NotificationSummaryResponse summary = toSummaryResponse(notification, articleById, tagCatalogProvider.getCatalog());
         NoticeDisplay noticeDisplay = notification.isNotice()
-                ? noticeDisplayRepository.findById(notificationId).orElse(null)
+                ? noticeDisplayRepository.findById(notification.getId()).orElse(null)
                 : null;
         // 노출 시작 전인 예약 공지는 없는 것처럼 (알림·링크로 먼저 들어와도 내용이 새지 않게)
         if (noticeDisplay != null && noticeDisplay.isScheduledAt(clock.instant())) {
@@ -242,7 +242,7 @@ public class NotificationQueryService {
                 .map(NotificationArticle::getAlertCategory)
                 .distinct()
                 .toList();
-        return new NotificationSummaryResponse(notification.getId(), notification.getKind(),
+        return new NotificationSummaryResponse(notification.getExposedNumber(), notification.getKind(),
                 notification.getAlertCategory(), alertCategories, notification.getTitle(), toListBody(notification),
                 leadArticleId, leadArticle == null ? null : UrgentAlertPolicy.toDisplayTitle(leadArticle),
                 notification.getArticles().size(), notification.isPinned(), notification.getCreatedAt(),

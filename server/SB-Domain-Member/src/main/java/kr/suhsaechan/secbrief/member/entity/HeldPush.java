@@ -57,6 +57,10 @@ public class HeldPush {
     @Column(nullable = false)
     private Instant heldAt;
 
+    // 발송 실패 횟수 (상한·기한을 넘으면 버림)
+    @Column(nullable = false)
+    private int failedCount;
+
     public static HeldPush create(PushDevice pushDevice, Long notificationId, NotificationKind notificationKind,
                                   String title, String body, Long articleId, int articleCount, Instant heldAt) {
         HeldPush heldPush = new HeldPush();
