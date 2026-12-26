@@ -99,7 +99,7 @@ public class ProductDigestFallback {
         return article.getKind() != ArticleKind.NEWS
                 && article.getClassificationState().isNotable()
                 && !article.getSourceChangeState().isWithdrawn()
-                && !article.getPublishedAt().isBefore(article.getCollectedAt().minus(Article.URGENT_ALERT_FRESH_DURATION));
+                && !article.isOldAtCollection();
     }
 
     // 요약 시각 직전 24시간에 수집 + 요약 시각까지 알림 판정 끝

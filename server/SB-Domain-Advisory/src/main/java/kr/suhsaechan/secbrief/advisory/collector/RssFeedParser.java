@@ -76,7 +76,7 @@ public final class RssFeedParser {
                 false,
                 RssEntryImageExtractor.extractImageSourceUrl(entry),
                 toSourceText(entry),
-                List.of());
+                List.of(), null);
     }
 
     // 요약 입력: 요약문(description·summary) 우선, 없으면 본문 칸(content) — HTML 은 정규화 단계가 벗김

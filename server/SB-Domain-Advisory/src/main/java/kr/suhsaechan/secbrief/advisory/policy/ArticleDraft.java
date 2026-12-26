@@ -28,7 +28,9 @@ public record ArticleDraft(
         // AI 요약 입력: HTML 을 벗긴 요약문·공개 설명 (없으면 null)
         String sourceText,
         // 원문 데이터의 사실 값 (없으면 빈 목록)
-        List<SourceFact> sourceFacts
+        List<SourceFact> sourceFacts,
+        // 게시일보다 늦게 출처 목록에 뜬 시각 (없으면 null, 알림 신선도 판정에만 씀)
+        Instant listedAt
 ) {
 
     public ArticleDraft {
@@ -40,7 +42,7 @@ public record ArticleDraft(
      */
     public ArticleDraft withSourceText(String newSourceText) {
         return new ArticleDraft(kind, region, title, originalUrl, publisherName, publishedAt, isPublishedAtEstimated, cveId,
-                cvssScore, cvssVersion, isKev, isUrgent, imageSourceUrl, newSourceText, sourceFacts);
+                cvssScore, cvssVersion, isKev, isUrgent, imageSourceUrl, newSourceText, sourceFacts, listedAt);
     }
 
     /**
@@ -50,7 +52,7 @@ public record ArticleDraft(
                         Instant publishedAt, boolean isPublishedAtEstimated, String cveId, BigDecimal cvssScore,
                         String cvssVersion, boolean isKev, boolean isUrgent, String imageSourceUrl) {
         this(kind, region, title, originalUrl, publisherName, publishedAt, isPublishedAtEstimated, cveId, cvssScore,
-                cvssVersion, isKev, isUrgent, imageSourceUrl, null, List.of());
+                cvssVersion, isKev, isUrgent, imageSourceUrl, null, List.of(), null);
     }
 
     /**

@@ -74,7 +74,8 @@ public final class ArticleNormalizer {
                 isUrgent,
                 toImageSourceUrl(collected.imageSourceUrl()),
                 SourceTextPolicy.toCollectedSourceText(collected.sourceText(), title, source.getCode()),
-                SourceFactPolicy.toStorableFacts(collected.sourceFacts())));
+                SourceFactPolicy.toStorableFacts(collected.sourceFacts()),
+                collected.listedAt()));
     }
 
     /**

@@ -53,6 +53,8 @@ public class FeedHttpClient {
     static final int MAXIMUM_BODY_BYTES = 32 * 1024 * 1024;
     // NVD 가 거절 이유를 담는 응답 헤더
     private static final String REASON_HEADER_NAME = "message";
+    // 다음 쪽 주소 (Link: <주소>; rel="next")
+    private static final Pattern NEXT_LINK_PATTERN = Pattern.compile("<([^>]+)>\\s*;\\s*rel=\"next\"");
 
     private final RestClient restClient;
 
@@ -99,6 +101,11 @@ public class FeedHttpClient {
         return exchange(url, extraHeaders, FeedValidators.NONE).body();
     }
 
+    /** 쪽 나눔 응답 GET: 본문 + 다음 쪽 주소 */
+    public FeedFetchResult fetchPage(String url, Map<String, String> extraHeaders) {
+        return exchange(url, extraHeaders, FeedValidators.NONE);
+    }
+
     /**
      * 조건부 GET: 이전 검증값을 If-None-Match / If-Modified-Since 로 보냄 > 304 면 변경 없음, 200 이면 본문 + 새 검증값
      * 한 주소를 통째로 받는 출처용 (RSS, KEV), 이전 검증값이 없으면 일반 GET 과 같음
@@ -132,7 +139,8 @@ public class FeedHttpClient {
                             throw new CustomException(ErrorCode.EXTERNAL_API_ERROR,
                                     STATUS_DETAIL_PREFIX + response.getStatusCode().value());
                         }
-                        return FeedFetchResult.modified(readLimitedBody(response.getBody()), responseValidators);
+                        return FeedFetchResult.modified(readLimitedBody(response.getBody()), responseValidators,
+                                toNextPageUrl(response.getHeaders().getFirst(HttpHeaders.LINK)));
                     });
         } catch (IllegalArgumentException exception) {
             // 주소 형식 오류 (출처 설정 문제): 연결 실패와 같은 코드로 기록
@@ -153,6 +161,14 @@ public class FeedHttpClient {
         }
         Matcher matcher = STATUS_DETAIL_PATTERN.matcher(failureMessage);
         return matcher.find() ? Integer.valueOf(matcher.group(1)) : null;
+    }
+
+    static String toNextPageUrl(String linkHeader) {
+        if (linkHeader == null) {
+            return null;
+        }
+        Matcher matcher = NEXT_LINK_PATTERN.matcher(linkHeader);
+        return matcher.find() ? matcher.group(1) : null;
     }
 
     // 상한보다 1바이트 더 읽어 초과 판정

@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 켜진 출처 전체의 판정 재료 읽기: 조회 6번 > 출처마다 기준선 계산 > 묶음
- * 출처 감시 4종은 판정 1회 공용 보관(HealthCheckTickCache, 키 TICK_CACHE_KEY)으로 같은 묶음을 씀
+ * 출처 감시 5종은 판정 1회 공용 보관(HealthCheckTickCache, 키 TICK_CACHE_KEY)으로 같은 묶음을 씀
  */
 @Component
 @RequiredArgsConstructor
