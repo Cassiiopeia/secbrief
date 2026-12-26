@@ -145,7 +145,7 @@ public class OperatorAlertNotifier {
         List<String> lines = new ArrayList<>();
         dueIncidents.forEach(incident -> lines.add((incident.getSeverity() == HealthSeverity.CRITICAL ? "[심각] " : "")
                 + incident.getTargetLabel() + " · " + healthMonitorRegistry.labelOf(incident.getMonitorCode()) + ": "
-                + incident.getSummary()));
+                + incident.getSummary() + (incident.isActive() ? "" : " (스스로 회복)")));
         recoveredIncidents.forEach(incident -> lines.add(incident.getTargetLabel() + " · "
                 + healthMonitorRegistry.labelOf(incident.getMonitorCode()) + ": 회복했어요"));
         List<String> shownLines = lines.stream().limit(MAXIMUM_BODY_LINE_COUNT)

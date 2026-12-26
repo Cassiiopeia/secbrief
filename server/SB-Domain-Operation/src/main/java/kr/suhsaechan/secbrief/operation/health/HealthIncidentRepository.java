@@ -23,4 +23,7 @@ public interface HealthIncidentRepository extends JpaRepository<HealthIncident, 
 
     // 회복 알림 대기 (알린 적 있고 회복 알림 전)
     List<HealthIncident> findByResolvedAtIsNotNullAndNotifiedCountGreaterThanAndRecoveryNotifiedAtIsNull(int notifiedCount);
+
+    // 밤에 감지돼 알림을 미룬 채 회복한 기록 (아침 묶음에 담음)
+    List<HealthIncident> findByResolvedAtIsNotNullAndLastNotifiedAtIsNullAndFirstSeenAtBetween(Instant from, Instant to);
 }

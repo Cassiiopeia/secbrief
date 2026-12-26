@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Duration;
 import java.time.Instant;
 import kr.suhsaechan.secbrief.common.entity.BaseEntity;
 import kr.suhsaechan.secbrief.common.text.TextTruncation;
@@ -66,6 +67,9 @@ public class HealthIncident extends BaseEntity {
 
     private Instant lastNotifiedAt;
 
+    // 마지막으로 심각 등급으로 알린 시각 (심각도가 오르내릴 때 바로 알림이 반복되지 않게)
+    private Instant criticalNotifiedAt;
+
     @Column(nullable = false)
     private int notifiedCount;
 
@@ -92,10 +96,6 @@ public class HealthIncident extends BaseEntity {
 
     /** 아직 이상: 마지막 감지 시각·요약·근거·심각도 갱신 */
     public void refresh(String targetLabel, HealthSeverity severity, String summary, String evidence, Instant seenAt) {
-        // 주의로 알린 것이 심각으로 오르면 하루 묶음을 기다리지 않고 다시 바로 알림
-        if (this.severity == HealthSeverity.WARNING && severity == HealthSeverity.CRITICAL) {
-            this.lastNotifiedAt = null;
-        }
         this.targetLabel = TextTruncation.truncateKeepingSurrogatePairs(targetLabel, MAXIMUM_TARGET_LABEL_LENGTH);
         this.severity = severity;
         this.summary = TextTruncation.truncateKeepingSurrogatePairs(summary, MAXIMUM_SUMMARY_LENGTH);
@@ -121,6 +121,21 @@ public class HealthIncident extends BaseEntity {
     public void markNotified(Instant notifiedAt) {
         this.lastNotifiedAt = notifiedAt;
         this.notifiedCount++;
+        if (severity == HealthSeverity.CRITICAL) {
+            this.criticalNotifiedAt = notifiedAt;
+        }
+    }
+
+    /** 주의 > 심각으로 오른 항목: quietPeriod 안에 심각으로 알린 적이 없으면 다시 바로 알릴 대상 */
+    public void requestAlertOnEscalation(Instant now, Duration quietPeriod) {
+        if (criticalNotifiedAt == null || !now.isBefore(criticalNotifiedAt.plus(quietPeriod))) {
+            this.lastNotifiedAt = null;
+        }
+    }
+
+    /** 회복 뒤 다시 생긴 항목: 직전 기록의 심각 알림 시각을 물려받음 */
+    public void inheritCriticalNotifiedAt(Instant previousCriticalNotifiedAt) {
+        this.criticalNotifiedAt = previousCriticalNotifiedAt;
     }
 
     /** 회복 알림 처리 끝 (보냈거나, 회복 알림이 없는 감시) */

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import kr.suhsaechan.secbrief.application.health.HealthMonitorRegistry;
 import kr.suhsaechan.secbrief.common.review.ReviewItem;
 import kr.suhsaechan.secbrief.common.review.ReviewItemRepository;
@@ -44,9 +45,18 @@ public class OperatorAlertDispatchRecorder {
                 .filter(ReviewItem::isPending)
                 .map(ReviewItem::getId)
                 .collect(Collectors.toSet());
-        return scheduledIncidents.stream()
-                .filter(incident -> pendingReviewItemIds.contains(incident.getReviewItemId()))
-                .toList();
+        return Stream.concat(scheduledIncidents.stream()
+                        .filter(incident -> pendingReviewItemIds.contains(incident.getReviewItemId())),
+                findHeldAndRecovered(now).stream()).toList();
+    }
+
+    // 밤이라 미룬 사이 스스로 회복한 이상 (검토 대상은 회복 때 닫혀 대기 여부를 보지 않음)
+    private List<HealthIncident> findHeldAndRecovered(Instant now) {
+        if (!OperatorAlertSchedule.isDaytime(now)) {
+            return List.of();
+        }
+        return healthIncidentRepository.findByResolvedAtIsNotNullAndLastNotifiedAtIsNullAndFirstSeenAtBetween(
+                OperatorAlertSchedule.toLastNightStart(now), OperatorAlertSchedule.toDigestTime(now));
     }
 
     /** 아직 해소되지 않은 알림 대상 이상 건수 (묶음 대기·확인한 항목 포함) */
@@ -91,7 +101,13 @@ public class OperatorAlertDispatchRecorder {
         if (deliveryResult.isUndelivered()) {
             return;
         }
-        healthIncidentRepository.findAllById(notifiedIncidentIds).forEach(incident -> incident.markNotified(sentAt));
+        healthIncidentRepository.findAllById(notifiedIncidentIds).forEach(incident -> {
+            incident.markNotified(sentAt);
+            // 이미 회복한 것을 담아 보냈으면 회복 알림은 따로 보내지 않음
+            if (!incident.isActive()) {
+                incident.markRecoveryNotified(sentAt);
+            }
+        });
         healthIncidentRepository.findAllById(recoveredIncidentIds).forEach(incident -> incident.markRecoveryNotified(sentAt));
     }
 }

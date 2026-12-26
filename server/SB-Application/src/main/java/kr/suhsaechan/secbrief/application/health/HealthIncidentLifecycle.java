@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.advisory.policy.SeoulCalendar;
@@ -66,7 +67,12 @@ public class HealthIncidentLifecycle {
             if (incident == null) {
                 incident = openIncident(monitor, result, now, notificationCooldown);
             } else {
+                boolean isEscalated = incident.getSeverity() == HealthSeverity.WARNING
+                        && result.severity() == HealthSeverity.CRITICAL;
                 incident.refresh(result.targetLabel(), result.severity(), result.summary(), result.evidence(), now);
+                if (isEscalated) {
+                    incident.requestAlertOnEscalation(now, notificationCooldown);
+                }
             }
             // 알림 대상 여부 (감시 항목·판정 둘 다 알림 대상일 때만)
             incident.changeOperatorAlertTarget(monitor.isOperatorAlertTarget() && result.isOperatorAlertTarget());
@@ -94,13 +100,16 @@ public class HealthIncidentLifecycle {
 
     private HealthIncident openIncident(HealthMonitor monitor, HealthCheckResult result, Instant now, Duration notificationCooldown) {
         String monitorCode = monitor.monitorCode();
-        Instant inheritedLastNotifiedAt = healthIncidentRepository
-                .findTopByMonitorCodeAndTargetKeyAndResolvedAtIsNotNullOrderByResolvedAtDesc(monitorCode, result.targetKey())
+        Optional<HealthIncident> previousIncident = healthIncidentRepository
+                .findTopByMonitorCodeAndTargetKeyAndResolvedAtIsNotNullOrderByResolvedAtDesc(monitorCode, result.targetKey());
+        Instant inheritedLastNotifiedAt = previousIncident
                 .map(HealthIncident::getLastNotifiedAt)
                 .filter(lastNotifiedAt -> monitor.isRenotificationBlocked(lastNotifiedAt, now, notificationCooldown))
                 .orElse(null);
-        HealthIncident incident = healthIncidentRepository.saveAndFlush(HealthIncident.open(monitorCode, result.targetKey(),
-                result.targetLabel(), result.severity(), result.summary(), result.evidence(), now, inheritedLastNotifiedAt));
+        HealthIncident openedIncident = HealthIncident.open(monitorCode, result.targetKey(), result.targetLabel(),
+                result.severity(), result.summary(), result.evidence(), now, inheritedLastNotifiedAt);
+        previousIncident.ifPresent(previous -> openedIncident.inheritCriticalNotifiedAt(previous.getCriticalNotifiedAt()));
+        HealthIncident incident = healthIncidentRepository.saveAndFlush(openedIncident);
         log.info("[health check] detected : monitor={}, target={}, severity={}", monitorCode, result.targetKey(),
                 result.severity());
         return incident;
