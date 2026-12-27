@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import kr.suhsaechan.secbrief.application.health.HealthMonitorRegistry;
 import kr.suhsaechan.secbrief.common.review.ReviewItem;
 import kr.suhsaechan.secbrief.common.review.ReviewItemRepository;
@@ -23,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 운영자 알림 기록 트랜잭션 묶음: 보낼 기록 읽기(새 감지·지속, 회복), 한 시간 보낸 수, 보낸 기록 + 감지 기록 알림 시각 반영
  * 보낼 기록 = 진행 중 + 검토 큐 대상이 대기(확인·무시 안 함) + 알릴 때가 됨 (OperatorAlertSchedule). 발송(외부 호출)은 트랜잭션 밖
+ * 알리기 전에 회복한 것은 따로 읽음 (findRecoveredBeforeAlert), 함께 보낼지는 OperatorAlertNotifier 가 정함
  */
 @Component
 @RequiredArgsConstructor
@@ -46,17 +46,18 @@ public class OperatorAlertDispatchRecorder {
                 .filter(ReviewItem::isPending)
                 .map(ReviewItem::getId)
                 .collect(Collectors.toSet());
-        return Stream.concat(scheduledIncidents.stream()
-                        .filter(incident -> pendingReviewItemIds.contains(incident.getReviewItemId())),
-                findHeldAndRecovered(now).stream()).toList();
+        return scheduledIncidents.stream()
+                .filter(incident -> pendingReviewItemIds.contains(incident.getReviewItemId()))
+                .toList();
     }
 
-    // 알리기 전에 스스로 회복한 이상 (검토 대상은 회복 때 닫혀 대기 여부를 보지 않음), 낮에만
-    private List<HealthIncident> findHeldAndRecovered(Instant now) {
+    /** 알리기 전에 스스로 회복한 이상 (검토 대상은 회복 때 닫혀 대기 여부를 보지 않음), 낮에만 */
+    @Transactional(readOnly = true)
+    public List<HealthIncident> findRecoveredBeforeAlert(Instant now) {
         if (!OperatorAlertSchedule.isDaytime(now)) {
             return List.of();
         }
-        return healthIncidentRepository.findRecoveredBeforeAlert();
+        return healthIncidentRepository.findRecoveredBeforeAlert(OperatorAlertSchedule.toOldestCarriedResolvedTime(now));
     }
 
     /** 아직 해소되지 않은 알림 대상 이상 건수 (묶음 대기·확인한 항목 포함) */
