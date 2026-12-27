@@ -1,8 +1,9 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { StyleSheet, View } from 'react-native';
 
+import { useSbLargeTextMaximumLines } from '../theme/use-sb-large-text-maximum-lines';
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbOpacity, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { type SbColors, sbOpacity, sbRadius, sbSize, sbSpacing } from '../tokens';
 import type { SbIconName } from './sb-bottom-tab-bar';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
@@ -29,15 +30,19 @@ export function SbFilledButton({ label, trailingIconName, accessibilityLabel, to
   const isQuiet = tone === 'quiet';
   const isDestructive = tone === 'destructive';
   const foregroundColor = toForegroundColor(colors, tone);
+  // 큰 글자에서는 두 줄: 좁은 버튼에서 하는 일이 잘리지 않게
+  const labelMaximumLines = useSbLargeTextMaximumLines('button');
   return (
     <SbPressable
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: isDisabled }}
       onPress={isDisabled ? undefined : onPress}>
       <View style={[styles.button, isQuiet && styles.quietButton, isDestructive && styles.destructiveButton, isDisabled && styles.disabledButton]}>
-        <SbText variant="button" color={foregroundColor} numberOfLines={sbMaximumLines.singleLine}>
-          {label}
-        </SbText>
+        <View style={styles.label}>
+          <SbText variant="button" color={foregroundColor} numberOfLines={labelMaximumLines} isCentered>
+            {label}
+          </SbText>
+        </View>
         {trailingIconName !== undefined && <MaterialIcons name={trailingIconName} size={ICON_SIZE} color={foregroundColor} />}
       </View>
     </SbPressable>
@@ -52,6 +57,7 @@ function toForegroundColor(colors: SbColors, tone: SbFilledButtonProps['tone']):
 
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
+    label: { flexShrink: 1 },
     button: {
       flexDirection: 'row',
       alignItems: 'center',

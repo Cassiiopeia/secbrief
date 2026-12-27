@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { useSbMetaLineMaximumLines } from '../theme/use-sb-meta-line-maximum-lines';
+import { useSbLargeTextMaximumLines } from '../theme/use-sb-large-text-maximum-lines';
 import { useSbTheme } from '../theme/use-sb-theme';
 import { sbSize, sbSpacing } from '../tokens';
 import { SbBadge, type SbBadgeContent } from './sb-badge';
@@ -26,7 +26,7 @@ interface SbArticleKickerProps {
  */
 export function SbArticleKicker({ kicker, hasTrailingAction = false }: SbArticleKickerProps) {
   const { colors } = useSbTheme();
-  const maximumLines = useSbMetaLineMaximumLines('kicker');
+  const maximumLines = useSbLargeTextMaximumLines('kicker');
   return (
     <View style={[styles.line, hasTrailingAction && styles.lineWithAction]}>
       {kicker.statusBadge !== undefined && <SbBadge label={kicker.statusBadge.label} tone={kicker.statusBadge.tone} />}

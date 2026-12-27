@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useIsMotionReduced } from '../theme/use-is-motion-reduced';
-import { useSbMetaLineMaximumLines } from '../theme/use-sb-meta-line-maximum-lines';
+import { useSbLargeTextMaximumLines } from '../theme/use-sb-large-text-maximum-lines';
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import {
   type SbColors,
@@ -43,7 +43,7 @@ export function SbCvssGauge({ value, isBoxed = false }: SbCvssGaugeProps) {
   const isMotionReduced = useIsMotionReduced();
   const severityColor = toSbSeverityColor(colors, value.tone);
   // 큰 글자에서는 "CVSS" / "3.1" 두 줄: 버전이 잘리면 뜻이 달라짐
-  const captionMaximumLines = useSbMetaLineMaximumLines('capsLabel');
+  const captionMaximumLines = useSbLargeTextMaximumLines('capsLabel');
   const shownRatio = useSharedValue(isMotionReduced ? value.ratio : 0);
   useEffect(() => {
     shownRatio.set(
