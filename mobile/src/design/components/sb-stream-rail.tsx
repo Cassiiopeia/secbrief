@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
-import { useSbFontScale } from '../theme/use-sb-font-scale';
+import { useSbMetaLineMaximumLines } from '../theme/use-sb-meta-line-maximum-lines';
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing, sbLineWidth, toSbPanelStyle, toSbArticleTitleColor } from '../tokens';
 import { SbArticleImage, useSbArticleImageState } from './sb-article-image';
@@ -56,7 +56,7 @@ export function SbStreamRailItem({
   const styles = useSbStyles(createStyles);
   const pulse = useSbPulse(isLatest);
   // 큰 글자에서는 두 줄까지: 썸네일 옆 좁은 폭에서 시각이 잘리지 않게
-  const isLargeText = useSbFontScale('timeLabel') > 1;
+  const timeLineMaximumLines = useSbMetaLineMaximumLines('timeLabel');
   const { shownImageUrl, onImageFailed } = useSbArticleImageState(thumbnailImageUrl);
   const ringStyle = useAnimatedStyle(() => ({
     opacity: pulse.value === 0 ? 0 : LATEST_RING_OPACITY * (1 - pulse.value),
@@ -75,7 +75,7 @@ export function SbStreamRailItem({
               <SbText
                 variant="timeLabel"
                 color={colors.tertiaryLabel}
-                numberOfLines={isLargeText ? sbMaximumLines.compactTitle : sbMaximumLines.singleLine}>
+                numberOfLines={timeLineMaximumLines}>
                 {timeLabel.toUpperCase()}
               </SbText>
             </View>
