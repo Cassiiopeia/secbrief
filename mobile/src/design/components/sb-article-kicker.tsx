@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
+import { useSbLargeTextMaximumLines } from '../theme/use-sb-large-text-maximum-lines';
 import { useSbTheme } from '../theme/use-sb-theme';
-import { sbMaximumLines, sbSize, sbSpacing } from '../tokens';
+import { sbSize, sbSpacing } from '../tokens';
 import { SbBadge, type SbBadgeContent } from './sb-badge';
 import { SbText } from './sb-text';
 
@@ -21,15 +22,16 @@ interface SbArticleKickerProps {
 
 /**
  * 소식 머리 줄 (카드·행·큰 카드 공통, 제목 위): (상태 배지) + 분류 · 출처 · 시간
- * 늘 한 줄: 긴 글은 줄이고 배지는 남김. AI 번역은 아이콘 대신 행 읽기 도우미 문구로 (#257)
+ * 기본 글씨는 한 줄, 큰 글씨는 두 줄: 긴 글은 줄이고 배지는 남김. AI 번역은 아이콘 대신 행 읽기 도우미 문구로 (#257)
  */
 export function SbArticleKicker({ kicker, hasTrailingAction = false }: SbArticleKickerProps) {
   const { colors } = useSbTheme();
+  const maximumLines = useSbLargeTextMaximumLines('kicker');
   return (
     <View style={[styles.line, hasTrailingAction && styles.lineWithAction]}>
       {kicker.statusBadge !== undefined && <SbBadge label={kicker.statusBadge.label} tone={kicker.statusBadge.tone} />}
       <View style={styles.label}>
-        <SbText variant="kicker" color={colors.tertiaryLabel} numberOfLines={sbMaximumLines.singleLine}>
+        <SbText variant="kicker" color={colors.tertiaryLabel} numberOfLines={maximumLines}>
           {kicker.label}
         </SbText>
       </View>

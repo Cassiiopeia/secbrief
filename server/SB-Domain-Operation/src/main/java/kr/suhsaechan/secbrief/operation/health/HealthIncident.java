@@ -75,6 +75,10 @@ public class HealthIncident extends BaseEntity {
 
     private Instant recoveryNotifiedAt;
 
+    // 아직 한 번도 알림 묶음에 담기지 않음 (보류·발송 실패), 회복한 뒤에도 남아 다음 묶음에서 1번 알림
+    @Column(name = "is_alert_pending", nullable = false)
+    private boolean isAlertPending;
+
     // 운영자 알림을 보낼 판정인지 (false: 관리자 화면 표시만, #293)
     @Column(name = "is_operator_alert_target", nullable = false)
     private boolean isOperatorAlertTarget = true;
@@ -90,6 +94,8 @@ public class HealthIncident extends BaseEntity {
         incident.targetKey = TextTruncation.truncateKeepingSurrogatePairs(targetKey, MAXIMUM_TARGET_KEY_LENGTH);
         incident.firstSeenAt = seenAt;
         incident.lastNotifiedAt = inheritedLastNotifiedAt;
+        // 직전 알림 시각을 물려받으면 간격 안의 재발이라 대기 대상 아님
+        incident.isAlertPending = inheritedLastNotifiedAt == null;
         incident.refresh(targetLabel, severity, summary, evidence, seenAt);
         return incident;
     }
@@ -121,6 +127,7 @@ public class HealthIncident extends BaseEntity {
     public void markNotified(Instant notifiedAt) {
         this.lastNotifiedAt = notifiedAt;
         this.notifiedCount++;
+        this.isAlertPending = false;
         if (severity == HealthSeverity.CRITICAL) {
             this.criticalNotifiedAt = notifiedAt;
         }

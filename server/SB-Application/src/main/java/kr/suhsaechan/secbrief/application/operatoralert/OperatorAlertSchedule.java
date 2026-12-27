@@ -8,7 +8,7 @@ import kr.suhsaechan.secbrief.operation.health.HealthIncident;
 /**
  * 운영자 알림 시점: 처음 감지는 낮(09~22시)에 바로, 밤에는 밤에도 알리는 감시(HealthMonitor.isNightAlertTarget)만 바로
  * 밤에 미룬 것, 이어지는 이상, 회복은 09시 이후 하루 1통
- * 따로 보낸 표시를 두지 않고 감지 기록의 시각으로 판정: 보내기에 실패하면 시각이 안 바뀌어 다음 판정에서 다시 담김
+ * 감지 기록의 알림 시각·대기 표시(isAlertPending)로 판정: 보내기에 실패하면 안 바뀌어 다음 판정에서 다시 담김
  */
 final class OperatorAlertSchedule {
 
@@ -17,6 +17,9 @@ final class OperatorAlertSchedule {
 
     // 밤 시작 (서울 22시, 다음 날 09시까지)
     private static final Duration NIGHT_START_TIME_OF_DAY = Duration.ofHours(22);
+
+    // 알리기 전에 회복한 항목을 담는 기한
+    private static final Duration RECOVERED_CARRY_DURATION = Duration.ofDays(7);
 
     private OperatorAlertSchedule() {
     }
@@ -39,9 +42,14 @@ final class OperatorAlertSchedule {
                 && now.isBefore(SeoulCalendar.startOfToday(now).plus(NIGHT_START_TIME_OF_DAY));
     }
 
-    /** 지난밤(어제 22시 ~ 오늘 09시)의 시작 */
-    static Instant toLastNightStart(Instant now) {
-        return SeoulCalendar.startOfToday(now).minus(Duration.ofDays(1)).plus(NIGHT_START_TIME_OF_DAY);
+    /** 알리기 전에 회복한 것 중 담을 수 있는 가장 오래된 회복 시각 (알림을 오래 껐다 켜도 길게 나오지 않게) */
+    static Instant toOldestCarriedResolvedTime(Instant now) {
+        return now.minus(RECOVERED_CARRY_DURATION);
+    }
+
+    /** 회복만 한 항목이 혼자서 알림을 만드는지: 오늘 묶음 시각 전에 감지한 것만 (낮의 잠깐 이상은 다음 묶음·다른 알림에 함께) */
+    static boolean isDigestCarryOver(HealthIncident incident, Instant now) {
+        return incident.getFirstSeenAt().isBefore(toDigestTime(now));
     }
 
     static Instant toDigestTime(Instant now) {

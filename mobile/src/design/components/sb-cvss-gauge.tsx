@@ -3,12 +3,12 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useIsMotionReduced } from '../theme/use-is-motion-reduced';
+import { useSbLargeTextMaximumLines } from '../theme/use-sb-large-text-maximum-lines';
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import {
   type SbColors,
   type SbSeverityTone,
   sbFullWidthPercent,
-  sbMaximumLines,
   sbMotion,
   sbRadius,
   sbSize,
@@ -42,6 +42,8 @@ export function SbCvssGauge({ value, isBoxed = false }: SbCvssGaugeProps) {
   const styles = useSbStyles(createStyles);
   const isMotionReduced = useIsMotionReduced();
   const severityColor = toSbSeverityColor(colors, value.tone);
+  // 큰 글자에서는 "CVSS" / "3.1" 두 줄: 버전이 잘리면 뜻이 달라짐
+  const captionMaximumLines = useSbLargeTextMaximumLines('capsLabel');
   const shownRatio = useSharedValue(isMotionReduced ? value.ratio : 0);
   useEffect(() => {
     shownRatio.set(
@@ -59,7 +61,7 @@ export function SbCvssGauge({ value, isBoxed = false }: SbCvssGaugeProps) {
       <View style={styles.track}>
         <Animated.View style={[styles.bar, styles[value.tone], barStyle]} />
       </View>
-      <SbText variant="capsLabel" color={colors.tertiaryLabel} numberOfLines={sbMaximumLines.singleLine}>
+      <SbText variant="capsLabel" color={colors.tertiaryLabel} numberOfLines={captionMaximumLines}>
         {value.caption}
       </SbText>
     </View>

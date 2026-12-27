@@ -66,6 +66,15 @@ public class OperatorAlertNotifier {
                         incident -> healthMonitorRegistry.isRecoveryAlertTarget(incident.getMonitorCode())));
         sendQuietRecoveries(now, recoveredByIsAnnounced.get(false));
         List<HealthIncident> recoveredIncidents = recoveredByIsAnnounced.get(true);
+        // 알리기 전에 회복한 항목: 지난 묶음 분이 있거나 어차피 보내는 알림이 있을 때 함께
+        List<HealthIncident> recoveredBeforeAlert = operatorAlertDispatchRecorder.findRecoveredBeforeAlert(now).stream()
+                .filter(incident -> healthMonitorRegistry.isOperatorAlertTarget(incident.getMonitorCode()))
+                .toList();
+        boolean isSendingAnyway = !dueIncidents.isEmpty() || !recoveredIncidents.isEmpty();
+        if (isSendingAnyway || recoveredBeforeAlert.stream()
+                .anyMatch(incident -> OperatorAlertSchedule.isDigestCarryOver(incident, now))) {
+            dueIncidents.addAll(recoveredBeforeAlert);
+        }
         if (dueIncidents.isEmpty() && recoveredIncidents.isEmpty()) {
             return;
         }
