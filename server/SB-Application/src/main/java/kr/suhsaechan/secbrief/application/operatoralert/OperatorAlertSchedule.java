@@ -39,11 +39,6 @@ final class OperatorAlertSchedule {
                 && now.isBefore(SeoulCalendar.startOfToday(now).plus(NIGHT_START_TIME_OF_DAY));
     }
 
-    /** 지난밤(어제 22시 ~ 오늘 09시)의 시작 */
-    static Instant toLastNightStart(Instant now) {
-        return SeoulCalendar.startOfToday(now).minus(Duration.ofDays(1)).plus(NIGHT_START_TIME_OF_DAY);
-    }
-
     static Instant toDigestTime(Instant now) {
         return SeoulCalendar.startOfToday(now).plus(DIGEST_TIME_OF_DAY);
     }

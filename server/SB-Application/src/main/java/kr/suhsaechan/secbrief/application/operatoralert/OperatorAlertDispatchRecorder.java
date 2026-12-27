@@ -51,13 +51,12 @@ public class OperatorAlertDispatchRecorder {
                 findHeldAndRecovered(now).stream()).toList();
     }
 
-    // 밤이라 미룬 사이 스스로 회복한 이상 (검토 대상은 회복 때 닫혀 대기 여부를 보지 않음)
+    // 알리기 전에 스스로 회복한 이상 (검토 대상은 회복 때 닫혀 대기 여부를 보지 않음), 낮에만
     private List<HealthIncident> findHeldAndRecovered(Instant now) {
         if (!OperatorAlertSchedule.isDaytime(now)) {
             return List.of();
         }
-        return healthIncidentRepository.findByResolvedAtIsNotNullAndLastNotifiedAtIsNullAndFirstSeenAtBetween(
-                OperatorAlertSchedule.toLastNightStart(now), OperatorAlertSchedule.toDigestTime(now));
+        return healthIncidentRepository.findRecoveredBeforeAlert();
     }
 
     /** 아직 해소되지 않은 알림 대상 이상 건수 (묶음 대기·확인한 항목 포함) */
