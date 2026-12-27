@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface HealthIncidentRepository extends JpaRepository<HealthIncident, Long> {
 
@@ -24,6 +26,9 @@ public interface HealthIncidentRepository extends JpaRepository<HealthIncident, 
     // 회복 알림 대기 (알린 적 있고 회복 알림 전)
     List<HealthIncident> findByResolvedAtIsNotNullAndNotifiedCountGreaterThanAndRecoveryNotifiedAtIsNull(int notifiedCount);
 
-    // 밤에 감지돼 알림을 미룬 채 회복한 기록 (아침 묶음에 담음)
-    List<HealthIncident> findByResolvedAtIsNotNullAndLastNotifiedAtIsNullAndFirstSeenAtBetween(Instant from, Instant to);
+    // 한 번도 알리지 못한 채 회복한 알림 대상 중 기준 시각 뒤에 회복한 것
+    @Query("select incident from HealthIncident incident where incident.resolvedAt is not null"
+            + " and incident.isAlertPending = true and incident.isOperatorAlertTarget = true"
+            + " and incident.resolvedAt > :resolvedAfter")
+    List<HealthIncident> findRecoveredBeforeAlert(@Param("resolvedAfter") Instant resolvedAfter);
 }
