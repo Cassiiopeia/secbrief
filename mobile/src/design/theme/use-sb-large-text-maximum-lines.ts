@@ -6,3 +6,9 @@ export function useSbLargeTextMaximumLines(variant: SbTextVariant): number {
   const isLargeText = useSbFontScale(variant) > 1;
   return isLargeText ? sbMaximumLines.largeTextWrappedLine : sbMaximumLines.singleLine;
 }
+
+/** 다 보여야 하는 글(시각, 인원·건수, 안내)의 줄 수: 기본 글씨는 정한 줄 수, 큰 글씨는 제한 없음 (#469) */
+export function useSbFullLargeTextMaximumLines(variant: SbTextVariant, defaultMaximumLines: number = sbMaximumLines.singleLine): number | undefined {
+  const isLargeText = useSbFontScale(variant) > 1;
+  return isLargeText ? undefined : defaultMaximumLines;
+}

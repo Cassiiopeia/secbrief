@@ -14,6 +14,7 @@ import {
   sbSpacing,
   sbTypography,
   toSbArticleTitleColor,
+  useSbFullLargeTextMaximumLines,
   useSbStyles,
   useSbTheme,
 } from '@/design';
@@ -36,6 +37,8 @@ export function NotificationInboxRow({ rowView, onPress, onMorePress }: Notifica
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   const isNotice = rowView.kind === 'NOTICE';
+  // 묶음 알림 제목 끝의 '외 N건': 320pt 1.6배에서 3줄에도 잘림
+  const titleMaximumLines = useSbFullLargeTextMaximumLines('rowTitle', sbMaximumLines.compactTitle);
   const renderRowContent = (handleRowPress: () => void) => (
     <View style={styles.surface}>
       <SbPressable accessibilityLabel={rowView.accessibilityLabel} onPress={handleRowPress} feedback="dim">
@@ -44,7 +47,7 @@ export function NotificationInboxRow({ rowView, onPress, onMorePress }: Notifica
           <View style={styles.content}>
             <View style={[styles.titleLine, onMorePress !== undefined && styles.titleLineWithMore]}>
               <View style={styles.title}>
-                <SbText variant="rowTitle" color={toSbArticleTitleColor(colors, !rowView.isNew)} numberOfLines={sbMaximumLines.compactTitle}>
+                <SbText variant="rowTitle" color={toSbArticleTitleColor(colors, !rowView.isNew)} numberOfLines={titleMaximumLines}>
                   {rowView.title}
                 </SbText>
               </View>
