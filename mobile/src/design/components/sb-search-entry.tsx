@@ -1,8 +1,9 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { StyleSheet, View } from 'react-native';
 
+import { useSbLargeTextMaximumLines } from '../theme/use-sb-large-text-maximum-lines';
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
-import { type SbColors, sbMaximumLines, sbRadius, sbSize, sbSpacing } from '../tokens';
+import { type SbColors, sbRadius, sbSize, sbSpacing } from '../tokens';
 import { SbPressable } from './sb-pressable';
 import { SbText } from './sb-text';
 
@@ -16,14 +17,17 @@ interface SbSearchEntryProps {
 export function SbSearchEntry({ placeholder, accessibilityLabel, onPress }: SbSearchEntryProps) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
+  const maximumLines = useSbLargeTextMaximumLines('rowTitle');
   return (
     <SbPressable accessibilityLabel={accessibilityLabel} accessibilityRole="search" onPress={onPress}>
       <View style={styles.wrap}>
         <View style={styles.entry}>
           <MaterialIcons name="search" size={sbSize.rowIcon} color={colors.tertiaryLabel} />
-          <SbText variant="rowTitle" color={colors.tertiaryLabel} numberOfLines={sbMaximumLines.singleLine}>
-            {placeholder}
-          </SbText>
+          <View style={styles.placeholder}>
+            <SbText variant="rowTitle" color={colors.tertiaryLabel} numberOfLines={maximumLines}>
+              {placeholder}
+            </SbText>
+          </View>
         </View>
       </View>
     </SbPressable>
@@ -32,6 +36,7 @@ export function SbSearchEntry({ placeholder, accessibilityLabel, onPress }: SbSe
 
 const createStyles = (colors: SbColors) =>
   StyleSheet.create({
+    placeholder: { flexShrink: 1 },
     wrap: { paddingHorizontal: sbSpacing.pageHorizontal, paddingBottom: sbSpacing.small },
     entry: {
       flexDirection: 'row',
