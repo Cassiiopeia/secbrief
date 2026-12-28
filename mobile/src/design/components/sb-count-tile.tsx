@@ -1,5 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
+import { useSbFontScale } from '../theme/use-sb-font-scale';
+import { useSbLargeTextMaximumLines } from '../theme/use-sb-large-text-maximum-lines';
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbMaximumLines, sbSize, sbSpacing, toSbPanelStyle } from '../tokens';
 import { SbCountUpText } from './sb-count-up-text';
@@ -27,10 +29,15 @@ interface SbCountTileProps {
 export function SbCountTile({ valueLabel, countUp, title, detail, tone, accessibilityLabel, onPress }: SbCountTileProps) {
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
+  const titleMaximumLines = useSbLargeTextMaximumLines('rowTitle');
+  const detailMaximumLines = useSbLargeTextMaximumLines('caption');
+  const titleFontScale = useSbFontScale('rowTitle');
+  // 칸 폭도 글자 배율만큼: 띄어 쓰지 않은 분야 이름의 낱말 중간 끊김 방지 (#469)
+  const tileWidthStyle = { width: sbSize.countTileWidth * Math.max(1, titleFontScale) };
   const foregroundColor = tone === 'muted' ? colors.tertiaryLabel : colors.label;
   return (
-    <SbPressable accessibilityLabel={accessibilityLabel} onPress={onPress}>
-      <View style={styles.tile}>
+    <SbPressable accessibilityLabel={accessibilityLabel} onPress={onPress} isFilling>
+      <View style={[styles.tile, tileWidthStyle]}>
         {countUp === undefined ? (
           <SbText variant="statValue" color={foregroundColor} numberOfLines={sbMaximumLines.singleLine}>
             {valueLabel}
@@ -48,13 +55,13 @@ export function SbCountTile({ valueLabel, countUp, title, detail, tone, accessib
         <View style={styles.titleLine}>
           {tone === 'feature' && <SbStatusDot tone="feature" />}
           <View style={styles.title}>
-            <SbText variant="rowTitle" color={foregroundColor} numberOfLines={sbMaximumLines.singleLine}>
+            <SbText variant="rowTitle" color={foregroundColor} numberOfLines={titleMaximumLines}>
               {title}
             </SbText>
           </View>
         </View>
         {detail !== undefined && (
-          <SbText variant="caption" color={colors.tertiaryLabel} numberOfLines={sbMaximumLines.singleLine}>
+          <SbText variant="caption" color={colors.tertiaryLabel} numberOfLines={detailMaximumLines}>
             {detail}
           </SbText>
         )}
@@ -67,7 +74,8 @@ const createStyles = (colors: SbColors) =>
   StyleSheet.create({
     tile: {
       ...toSbPanelStyle(colors),
-      width: sbSize.countTileWidth,
+      // 큰 글씨에서 줄 수가 달라도 띠 안 칸 높이는 같게
+      flexGrow: 1,
       minHeight: sbSize.countTileMinimumHeight,
       padding: sbSpacing.statTilePadding,
       gap: sbSpacing.hairline,

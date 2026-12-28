@@ -59,6 +59,7 @@ export * from './components/sb-unread-dot';
 export * from './components/sb-urgent-tile';
 export * from './theme/use-is-motion-reduced';
 export * from './theme/use-sb-font-scale';
+export { useSbFullLargeTextMaximumLines } from './theme/use-sb-large-text-maximum-lines';
 export * from './theme/use-sb-fonts';
 export * from './theme/use-sb-theme';
 export * from './tokens';

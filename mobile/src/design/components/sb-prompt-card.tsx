@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { StyleSheet, View } from 'react-native';
 
-import { useSbFontScale } from '../theme/use-sb-font-scale';
+import { useSbFullLargeTextMaximumLines } from '../theme/use-sb-large-text-maximum-lines';
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbMaximumLines, sbSize, sbSpacing, toSbPanelStyle } from '../tokens';
 import { SbFilledButton } from './sb-filled-button';
@@ -27,7 +27,7 @@ export function SbPromptCard({ title, message, primaryLabel, dismissLabel, onPri
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   // 큰 글자에서는 줄 수 제한 없음: 뒤가 잘리면 안내의 뜻이 달라짐
-  const bannerMaximumLines = useSbFontScale('caption') > 1 ? undefined : sbMaximumLines.articleSummary;
+  const bannerMaximumLines = useSbFullLargeTextMaximumLines('caption', sbMaximumLines.articleSummary);
   if (layout === 'banner') {
     return (
       <View style={styles.outer}>
