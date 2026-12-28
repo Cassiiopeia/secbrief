@@ -43,6 +43,8 @@ const createStyles = (colors: SbColors) =>
       alignItems: 'center',
       gap: sbSpacing.small,
       minHeight: sbSize.minimumTouchTarget,
+      // 두 줄일 때 글자가 둥근 칸 끝에 닿지 않게 (한 줄은 최소 높이 안이라 그대로)
+      paddingVertical: sbSpacing.extraSmall,
       paddingHorizontal: sbSpacing.compact,
       borderRadius: sbRadius.pill,
       backgroundColor: colors.surfaceRaised,

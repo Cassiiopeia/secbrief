@@ -36,7 +36,7 @@ export function SbCountTile({ valueLabel, countUp, title, detail, tone, accessib
   const tileWidthStyle = { width: sbSize.countTileWidth * Math.max(1, titleFontScale) };
   const foregroundColor = tone === 'muted' ? colors.tertiaryLabel : colors.label;
   return (
-    <SbPressable accessibilityLabel={accessibilityLabel} onPress={onPress}>
+    <SbPressable accessibilityLabel={accessibilityLabel} onPress={onPress} isFilling>
       <View style={[styles.tile, tileWidthStyle]}>
         {countUp === undefined ? (
           <SbText variant="statValue" color={foregroundColor} numberOfLines={sbMaximumLines.singleLine}>
@@ -74,6 +74,8 @@ const createStyles = (colors: SbColors) =>
   StyleSheet.create({
     tile: {
       ...toSbPanelStyle(colors),
+      // 큰 글씨에서 줄 수가 달라도 띠 안 칸 높이는 같게
+      flexGrow: 1,
       minHeight: sbSize.countTileMinimumHeight,
       padding: sbSpacing.statTilePadding,
       gap: sbSpacing.hairline,

@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
-import { useSbFontScale } from '../theme/use-sb-font-scale';
+import { useSbFullLargeTextMaximumLines } from '../theme/use-sb-large-text-maximum-lines';
 import { useSbTheme } from '../theme/use-sb-theme';
-import { sbMaximumLines, sbSize, sbSpacing } from '../tokens';
+import { sbSize, sbSpacing } from '../tokens';
 import { SbBadge, type SbBadgeContent } from './sb-badge';
 import { SbText } from './sb-text';
 
@@ -26,8 +26,8 @@ interface SbArticleKickerProps {
  */
 export function SbArticleKicker({ kicker, hasTrailingAction = false }: SbArticleKickerProps) {
   const { colors } = useSbTheme();
-  // 큰 글씨는 줄 제한 없음: 긴 매체 이름 뒤의 시각·날짜가 두 줄에도 잘림 (#469)
-  const maximumLines = useSbFontScale('kicker') > 1 ? undefined : sbMaximumLines.singleLine;
+  // 긴 매체 이름 뒤의 시각·날짜: 큰 글씨 두 줄에도 잘림
+  const maximumLines = useSbFullLargeTextMaximumLines('kicker');
   return (
     <View style={[styles.line, hasTrailingAction && styles.lineWithAction]}>
       {kicker.statusBadge !== undefined && <SbBadge label={kicker.statusBadge.label} tone={kicker.statusBadge.tone} />}

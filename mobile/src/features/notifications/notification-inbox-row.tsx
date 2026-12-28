@@ -14,7 +14,7 @@ import {
   sbSpacing,
   sbTypography,
   toSbArticleTitleColor,
-  useSbFontScale,
+  useSbFullLargeTextMaximumLines,
   useSbStyles,
   useSbTheme,
 } from '@/design';
@@ -37,8 +37,8 @@ export function NotificationInboxRow({ rowView, onPress, onMorePress }: Notifica
   const { colors } = useSbTheme();
   const styles = useSbStyles(createStyles);
   const isNotice = rowView.kind === 'NOTICE';
-  // 큰 글씨는 제목 줄 제한 없음: 묶음 알림 제목 끝의 '외 N건' 이 320pt 1.6배에서 3줄에도 잘림 (#469)
-  const titleMaximumLines = useSbFontScale('rowTitle') > 1 ? undefined : sbMaximumLines.compactTitle;
+  // 묶음 알림 제목 끝의 '외 N건': 320pt 1.6배에서 3줄에도 잘림
+  const titleMaximumLines = useSbFullLargeTextMaximumLines('rowTitle', sbMaximumLines.compactTitle);
   const renderRowContent = (handleRowPress: () => void) => (
     <View style={styles.surface}>
       <SbPressable accessibilityLabel={rowView.accessibilityLabel} onPress={handleRowPress} feedback="dim">

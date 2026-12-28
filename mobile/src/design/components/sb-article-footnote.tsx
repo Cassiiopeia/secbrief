@@ -2,8 +2,9 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { StyleSheet, View } from 'react-native';
 
 import { useSbFontScale } from '../theme/use-sb-font-scale';
+import { useSbFullLargeTextMaximumLines } from '../theme/use-sb-large-text-maximum-lines';
 import { useSbTheme } from '../theme/use-sb-theme';
-import { sbMaximumLines, sbSpacing, sbTypography } from '../tokens';
+import { sbSpacing, sbTypography } from '../tokens';
 import { SbText } from './sb-text';
 
 const FOOTNOTE_ICON_SIZE = 12;
@@ -14,11 +15,13 @@ const FOOTNOTE_ICON_SIZE = 12;
  */
 export function SbArticleFootnote({ text }: { text: string }) {
   const { colors } = useSbTheme();
-  // 큰 글씨는 줄 제한 없음: 저자 줄 끝의 '외 N명' 이 두 줄에도 잘림 (#469)
-  const maximumLines = useSbFontScale('caption') > 1 ? undefined : sbMaximumLines.singleLine;
+  // 저자 줄 끝의 '외 N명': 큰 글씨 두 줄에도 잘림
+  const maximumLines = useSbFullLargeTextMaximumLines('caption');
+  // 아이콘 칸 높이 = 지금 그려지는 첫 줄 높이 (배율이 기기마다 달라 StyleSheet 에 둘 수 없음)
+  const iconLineStyle = { height: sbTypography.caption.lineHeight * useSbFontScale('caption') };
   return (
     <View style={styles.footnote}>
-      <View style={styles.icon}>
+      <View style={[styles.icon, iconLineStyle]}>
         <MaterialIcons name="library-books" size={FOOTNOTE_ICON_SIZE} color={colors.tertiaryLabel} />
       </View>
       <SbText variant="caption" color={colors.tertiaryLabel} numberOfLines={maximumLines}>
@@ -30,5 +33,5 @@ export function SbArticleFootnote({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   footnote: { flexDirection: 'row', alignItems: 'flex-start', gap: sbSpacing.extraSmall },
-  icon: { height: sbTypography.caption.lineHeight, justifyContent: 'center' },
+  icon: { justifyContent: 'center' },
 });
