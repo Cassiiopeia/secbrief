@@ -4,7 +4,7 @@
   "displayName": "KISA 보호나라",
   "kind": "ADVISORY",
   "region": "DOMESTIC",
-  "lastCollectedAt": "2026-12-21T04:58:45.626052Z",
+  "lastCollectedAt": "2026-12-28T05:42:53.446303Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -12,7 +12,7 @@
   "displayName": "CISA KEV",
   "kind": "VULNERABILITY",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T00:36:18.757936Z",
+  "lastCollectedAt": "2026-12-28T00:51:06.873386Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -20,7 +20,7 @@
   "displayName": "NVD",
   "kind": "VULNERABILITY",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:21:54.178168Z",
+  "lastCollectedAt": "2026-12-28T05:05:12.273836Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -28,7 +28,7 @@
   "displayName": "데일리시큐",
   "kind": "NEWS",
   "region": "DOMESTIC",
-  "lastCollectedAt": "2026-12-21T04:58:46.120656Z",
+  "lastCollectedAt": "2026-12-28T05:42:53.864795Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -36,7 +36,7 @@
   "displayName": "The Hacker News",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:58:47.033837Z",
+  "lastCollectedAt": "2026-12-28T05:42:54.547451Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -44,7 +44,7 @@
   "displayName": "BleepingComputer",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:58:45.992852Z",
+  "lastCollectedAt": "2026-12-28T05:42:53.512183Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -52,7 +52,7 @@
   "displayName": "GitHub 보안 권고",
   "kind": "VULNERABILITY",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:21:52.314870Z",
+  "lastCollectedAt": "2026-12-28T05:05:08.723111Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -60,7 +60,7 @@
   "displayName": "KISA 취약점 정보",
   "kind": "ADVISORY",
   "region": "DOMESTIC",
-  "lastCollectedAt": "2026-12-21T05:27:00.380586Z",
+  "lastCollectedAt": "2026-12-28T05:23:30.963869Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -68,7 +68,7 @@
   "displayName": "KISA 보고서·가이드",
   "kind": "ADVISORY",
   "region": "DOMESTIC",
-  "lastCollectedAt": "2026-12-21T04:00:29.951215Z",
+  "lastCollectedAt": "2026-12-28T04:47:03.115252Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -76,7 +76,7 @@
   "displayName": "KISA 경보단계",
   "kind": "ADVISORY",
   "region": "DOMESTIC",
-  "lastCollectedAt": "2026-12-21T05:27:00.342847Z",
+  "lastCollectedAt": "2026-12-28T05:23:30.989521Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -84,7 +84,7 @@
   "displayName": "Ubuntu 보안 공지",
   "kind": "ADVISORY",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:00:30.818542Z",
+  "lastCollectedAt": "2026-12-28T04:47:04.628307Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -92,7 +92,7 @@
   "displayName": "Debian 보안 권고",
   "kind": "ADVISORY",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:00:31.240952Z",
+  "lastCollectedAt": "2026-12-28T04:47:04.399352Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -100,7 +100,7 @@
   "displayName": "Red Hat 보안 권고",
   "kind": "ADVISORY",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:00:31.038516Z",
+  "lastCollectedAt": "2026-12-28T04:47:03.635830Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -108,7 +108,7 @@
   "displayName": "Node.js 보안 릴리스",
   "kind": "ADVISORY",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:26:56.017930Z",
+  "lastCollectedAt": "2026-12-28T04:41:00.940687Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -116,7 +116,7 @@
   "displayName": "GitHub 보안 권고 (고위험)",
   "kind": "VULNERABILITY",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:00:30.926548Z",
+  "lastCollectedAt": "2026-12-28T04:47:04.221047Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -124,7 +124,7 @@
   "displayName": "보안뉴스",
   "kind": "NEWS",
   "region": "DOMESTIC",
-  "lastCollectedAt": "2026-12-21T05:25:56.068874Z",
+  "lastCollectedAt": "2026-12-28T06:07:05.873360Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -132,7 +132,7 @@
   "displayName": "SecurityWeek",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T05:25:56.166345Z",
+  "lastCollectedAt": "2026-12-28T06:07:06.358640Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -140,7 +140,7 @@
   "displayName": "Dark Reading",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T05:25:56.653960Z",
+  "lastCollectedAt": "2026-12-28T06:07:06.488464Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -148,7 +148,7 @@
   "displayName": "The Record",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T05:25:55.909317Z",
+  "lastCollectedAt": "2026-12-28T06:07:05.658766Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -156,7 +156,7 @@
   "displayName": "Help Net Security",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T05:25:56.330809Z",
+  "lastCollectedAt": "2026-12-28T06:07:05.963691Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -164,7 +164,7 @@
   "displayName": "Krebs on Security",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:58:45.973186Z",
+  "lastCollectedAt": "2026-12-28T06:03:04.112219Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -172,7 +172,7 @@
   "displayName": "CyberScoop",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T05:25:56.013884Z",
+  "lastCollectedAt": "2026-12-28T06:07:05.606673Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -180,7 +180,7 @@
   "displayName": "SANS ISC",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:58:46.592075Z",
+  "lastCollectedAt": "2026-12-28T06:03:04.734064Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -188,7 +188,7 @@
   "displayName": "The Register 보안",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T05:25:56.576941Z",
+  "lastCollectedAt": "2026-12-28T06:07:06.536349Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -196,7 +196,7 @@
   "displayName": "Ars Technica 보안",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:58:46.839870Z",
+  "lastCollectedAt": "2026-12-28T06:03:05.014941Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -204,7 +204,7 @@
   "displayName": "WIRED 보안",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:58:45.926048Z",
+  "lastCollectedAt": "2026-12-28T06:03:04.223139Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -212,7 +212,7 @@
   "displayName": "CSO Online",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T05:25:56.136880Z",
+  "lastCollectedAt": "2026-12-28T06:07:05.705615Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -220,7 +220,7 @@
   "displayName": "Infosecurity Magazine",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T05:25:56.626207Z",
+  "lastCollectedAt": "2026-12-28T06:07:06.170054Z",
   "lastStatus": "SUCCESS"
  },
  {
@@ -228,7 +228,7 @@
   "displayName": "Schneier on Security",
   "kind": "NEWS",
   "region": "OVERSEAS",
-  "lastCollectedAt": "2026-12-21T04:58:47.273826Z",
+  "lastCollectedAt": "2026-12-28T06:03:04.261441Z",
   "lastStatus": "SUCCESS"
  }
 ]
