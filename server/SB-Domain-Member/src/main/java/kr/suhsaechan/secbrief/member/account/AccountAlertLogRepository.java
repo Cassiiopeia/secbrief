@@ -55,6 +55,13 @@ public class AccountAlertLogRepository {
                 """, Map.of("alertDate", Date.valueOf(alertDate), "kinds", kinds), ROW_MAPPER);
     }
 
+    public boolean hasUndigested(long accountId, LocalDate alertDate) {
+        return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject("""
+                select exists (select 1 from account_alert_log
+                                where account_id = :accountId and alert_date = :alertDate and not is_pushed and digested_at is null)
+                """, Map.of("accountId", accountId, "alertDate", Date.valueOf(alertDate)), Boolean.class));
+    }
+
     public void markDigested(long accountId, LocalDate alertDate, Instant digestedAt) {
         namedParameterJdbcTemplate.update("""
                 update account_alert_log set digested_at = :digestedAt

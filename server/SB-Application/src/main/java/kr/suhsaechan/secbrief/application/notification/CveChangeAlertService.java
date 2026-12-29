@@ -1,6 +1,5 @@
 package kr.suhsaechan.secbrief.application.notification;
 
-import kr.suhsaechan.secbrief.member.account.AccountAlertLogRepository;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import java.util.Map;
 import java.util.LinkedHashMap;
@@ -45,7 +44,7 @@ public class CveChangeAlertService {
     private final PushDeviceRepository pushDeviceRepository;
     private final PushSender pushSender;
     private final CveChangeAlertRecorder cveChangeAlertRecorder;
-    private final AccountAlertLogRepository accountAlertLogRepository;
+    private final AccountAlertQuotaReader accountAlertQuotaReader;
     private final SystemConfigService systemConfigService;
     private final Clock clock;
 
@@ -84,11 +83,9 @@ public class CveChangeAlertService {
         Map<Long, List<CveChangeAlert>> alertsByAccountId = candidates.stream()
                 .map(candidate -> new CveChangeAlert(candidate, findAlertedChanges(candidate, oldestAlertableTime)))
                 .collect(Collectors.groupingBy(alert -> alert.candidate().accountId(), LinkedHashMap::new, Collectors.toList()));
-        int dailyLimit = systemConfigService.getInt(ConfigKey.ACCOUNT_ALERT_DAILY_PUSH_LIMIT);
         List<CveChangeAlert> pushedAlerts = new ArrayList<>();
         alertsByAccountId.forEach((accountId, alerts) -> {
-            AccountAlertDailyQuota quota = new AccountAlertDailyQuota(dailyLimit,
-                    accountAlertLogRepository.findPushed(accountId, AccountAlertDailyQuota.toAlertDate(now)));
+            AccountAlertDailyQuota quota = accountAlertQuotaReader.read(accountId, now);
             List<Long> pushDeviceIds = pushDeviceRepository.findAllByAccountId(accountId).stream().map(PushDevice::getId).toList();
             boolean isPushSelected = false;
             for (CveChangeAlert alert : alerts.stream()

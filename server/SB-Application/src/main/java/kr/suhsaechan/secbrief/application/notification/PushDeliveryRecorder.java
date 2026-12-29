@@ -44,14 +44,10 @@ public class PushDeliveryRecorder {
     private final ApiUsageCounter apiUsageCounter;
 
     /**
-     * 발송 결과 반영: 접수된 건 티켓 저장 > 무효 토큰 기기 삭제
-     * deviceIdByPushToken: 이번에 보낸 기기 (토큰 > 기기 번호)
-     */
-    @Transactional
-    /**
      * 계정 알림 발송 결과 (성공한 것이 하나도 없이 실패: 알림함 기록을 지우고 false > 다음 틱에 다시)
      * 그 밖: 결과, 방해 금지 보류, 재시도, 집계, 푸시 시각 기록 후 true
      */
+    @Transactional
     public boolean recordAccountDelivery(List<PushDelivery> pushDeliveries, PushDeliveryPlan deliveryPlan,
                                          List<PushSendOutcome> outcomes, Instant sentAt) {
         List<Long> notificationIds = pushDeliveries.stream().map(delivery -> delivery.pushContent().notificationId()).toList();
@@ -71,6 +67,11 @@ public class PushDeliveryRecorder {
         return true;
     }
 
+    /**
+     * 발송 결과 반영: 접수된 건 티켓 저장 > 무효 토큰 기기 삭제
+     * deviceIdByPushToken: 이번에 보낸 기기 (토큰 > 기기 번호)
+     */
+    @Transactional
     public void recordOutcomes(List<PushSendOutcome> outcomes, Map<String, Long> deviceIdByPushToken, Instant sentAt) {
         countOutcomes(outcomes);
         // 발송 중 삭제된 기기는 티켓을 남기지 않음 (FK 위반으로 기록 전체가 취소돼 다시 보내는 것 방지)

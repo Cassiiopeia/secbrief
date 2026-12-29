@@ -20,10 +20,13 @@ final class AccountAlertDailyQuota {
 
     private final int dailyLimit;
     private final List<AccountAlertLog> pushedToday;
+    // 어제 넘친 것이 아직 묶음으로 안 나감 > 일반 알림은 한 자리를 남김 (합계는 상한 그대로, 상한 1 이면 묶음만)
+    private final boolean isDigestPending;
 
-    AccountAlertDailyQuota(int dailyLimit, List<AccountAlertLog> pushedToday) {
+    AccountAlertDailyQuota(int dailyLimit, List<AccountAlertLog> pushedToday, boolean isDigestPending) {
         this.dailyLimit = dailyLimit;
         this.pushedToday = new ArrayList<>(pushedToday);
+        this.isDigestPending = isDigestPending;
     }
 
     static LocalDate toAlertDate(Instant now) {
@@ -44,7 +47,13 @@ final class AccountAlertDailyQuota {
         return hasRoom() ? Decision.PUSH : Decision.OVERFLOW;
     }
 
-    boolean hasRoom() {
+    /** 일반 알림 자리 */
+    private boolean hasRoom() {
+        int reservedForDigest = isDigestPending && !hasOverflowDigest() ? 1 : 0;
+        return pushedToday.size() < dailyLimit - reservedForDigest;
+    }
+
+    boolean hasRoomForDigest() {
         return pushedToday.size() < dailyLimit;
     }
 

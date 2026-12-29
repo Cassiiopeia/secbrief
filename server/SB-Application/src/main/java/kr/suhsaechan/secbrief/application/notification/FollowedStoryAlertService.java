@@ -1,6 +1,5 @@
 package kr.suhsaechan.secbrief.application.notification;
 
-import kr.suhsaechan.secbrief.member.account.AccountAlertLogRepository;
 import kr.suhsaechan.secbrief.member.constant.NotificationKind;
 import java.time.Clock;
 import java.time.Instant;
@@ -44,7 +43,7 @@ public class FollowedStoryAlertService {
     private final ArticleRepository articleRepository;
     private final PushSender pushSender;
     private final FollowedStoryAlertRecorder followedStoryAlertRecorder;
-    private final AccountAlertLogRepository accountAlertLogRepository;
+    private final AccountAlertQuotaReader accountAlertQuotaReader;
     private final SystemConfigService systemConfigService;
     private final Clock clock;
 
@@ -89,9 +88,7 @@ public class FollowedStoryAlertService {
     // 계정의 사안마다 상한 판정 > 보낼 첫 사안 1개의 관심들 (나머지 보낼 것은 다음 틱), 상한에 걸린 것은 바로 알림 처리
     private List<FollowedStoryAlertCandidate> selectStoryToPush(long accountId, List<FollowedStoryAlertCandidate> candidates,
                                                                 Instant now) {
-        AccountAlertDailyQuota quota = new AccountAlertDailyQuota(
-                systemConfigService.getInt(ConfigKey.ACCOUNT_ALERT_DAILY_PUSH_LIMIT),
-                accountAlertLogRepository.findPushed(accountId, AccountAlertDailyQuota.toAlertDate(now)));
+        AccountAlertDailyQuota quota = accountAlertQuotaReader.read(accountId, now);
         Map<String, List<FollowedStoryAlertCandidate>> candidatesByStoryKey = candidates.stream()
                 .collect(Collectors.groupingBy(FollowedStoryAlertRecorder::toStoryKey, LinkedHashMap::new, Collectors.toList()));
         List<FollowedStoryAlertCandidate> pushedStory = List.of();

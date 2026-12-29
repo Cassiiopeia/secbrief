@@ -40,6 +40,7 @@ public class AccountAlertOverflowDigestService {
     private final PushDeviceRepository pushDeviceRepository;
     private final PushSender pushSender;
     private final AccountAlertOverflowDigestRecorder accountAlertOverflowDigestRecorder;
+    private final AccountAlertQuotaReader accountAlertQuotaReader;
     private final SystemConfigService systemConfigService;
     private final Clock clock;
 
@@ -59,7 +60,7 @@ public class AccountAlertOverflowDigestService {
                 .collect(Collectors.groupingBy(AccountAlertLog::accountId, LinkedHashMap::new, Collectors.toList()));
         int acceptedCount = 0;
         for (Map.Entry<Long, List<AccountAlertLog>> account : overflowsByAccountId.entrySet()) {
-            acceptedCount += sendDigest(account.getKey(), account.getValue(), today, now);
+            acceptedCount += sendDigest(account.getKey(), account.getValue(), now);
         }
         accountAlertLogRepository.deleteBefore(today.minusDays(LOG_RETENTION_DAYS));
         return acceptedCount;
@@ -77,12 +78,10 @@ public class AccountAlertOverflowDigestService {
     }
 
     // 오늘 이미 묶음을 보냈거나 상한이 찼으면 건너뜀 (overflows 는 악용 확인 먼저, 최근 순)
-    private int sendDigest(long accountId, List<AccountAlertLog> overflows, LocalDate today, Instant now) {
-        AccountAlertDailyQuota quota = new AccountAlertDailyQuota(
-                systemConfigService.getInt(ConfigKey.ACCOUNT_ALERT_DAILY_PUSH_LIMIT),
-                accountAlertLogRepository.findPushed(accountId, today));
+    private int sendDigest(long accountId, List<AccountAlertLog> overflows, Instant now) {
+        AccountAlertDailyQuota quota = accountAlertQuotaReader.read(accountId, now);
         AccountAlertLog leadLog = overflows.stream().filter(log -> log.articleId() != null).findFirst().orElse(null);
-        if (quota.hasOverflowDigest() || !quota.hasRoom() || leadLog == null) {
+        if (quota.hasOverflowDigest() || !quota.hasRoomForDigest() || leadLog == null) {
             return 0;
         }
         List<PushDelivery> pushDeliveries = new ArrayList<>();
