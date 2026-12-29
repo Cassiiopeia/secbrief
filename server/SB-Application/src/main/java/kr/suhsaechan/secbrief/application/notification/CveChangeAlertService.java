@@ -1,11 +1,14 @@
 package kr.suhsaechan.secbrief.application.notification;
 
+import kr.suhsaechan.secbrief.member.account.AccountAlertLogRepository;
+import kr.suhsaechan.secbrief.member.constant.NotificationKind;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.Comparator;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 import kr.suhsaechan.secbrief.advisory.change.ArticleChange;
 import kr.suhsaechan.secbrief.advisory.change.ArticleChangeKind;
@@ -26,7 +29,8 @@ import org.springframework.stereotype.Service;
 /**
  * 구독 CVE 변경 알림 (알림 틱마다, #327): 새 변경(article_change, #153)이 생긴 구독 > 계정의 연결 기기마다 CVE_CHANGE 1건
  * 감지한 지 7일이 지난 변화는 알리지 않음 (AccountAlertBacklogPolicy)
- * 계정마다 틱 1회에 CVE 1개 (나머지는 다음 틱), 방해 금지 시간이면 보류, 전부 실패하면 기록을 지우고 다음 틱에 다시
+ * 계정마다 틱 1회에 CVE 1개 푸시 (나머지는 다음 틱), 방해 금지 시간이면 보류, 전부 실패하면 기록을 지우고 다음 틱에 다시
+ * 하루 상한·같은 CVE 1통에 걸리면 푸시 없이 알림 처리 (AccountAlertDailyQuota, #477)
  */
 @Slf4j
 @Service
@@ -41,6 +45,7 @@ public class CveChangeAlertService {
     private final PushDeviceRepository pushDeviceRepository;
     private final PushSender pushSender;
     private final CveChangeAlertRecorder cveChangeAlertRecorder;
+    private final AccountAlertLogRepository accountAlertLogRepository;
     private final SystemConfigService systemConfigService;
     private final Clock clock;
 
@@ -58,35 +63,57 @@ public class CveChangeAlertService {
         if (candidates.isEmpty()) {
             return 0;
         }
-        List<CveChangeAlertCandidate> selectedCandidates = selectOneCvePerAccount(candidates);
-        List<PushDelivery> pushDeliveries = toPushDeliveries(selectedCandidates, now);
+        List<CveChangeAlert> pushedAlerts = selectAlertsToPush(candidates, now);
+        if (pushedAlerts.isEmpty()) {
+            return 0;
+        }
+        List<PushDelivery> pushDeliveries = toPushDeliveries(pushedAlerts, now);
         PushDeliveryPlan deliveryPlan = PushDeliveryPlan.of(pushDeliveries, now);
-        List<PushSendOutcome> outcomes = deliveryPlan.pushMessages().isEmpty()
-                ? List.of()
-                : pushSender.send(deliveryPlan.pushMessages());
+        List<PushSendOutcome> outcomes = deliveryPlan.sendWith(pushSender);
+        cveChangeAlertRecorder.record(pushedAlerts, pushDeliveries, deliveryPlan, outcomes, now);
         int acceptedCount = PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.ACCEPTED);
-        boolean isAllFailed = acceptedCount == 0
-                && PushDeliveryRecorder.countByStatus(outcomes, PushSendStatus.FAILED) > 0;
-        cveChangeAlertRecorder.record(selectedCandidates, pushDeliveries, deliveryPlan, outcomes, isAllFailed, now);
-        log.info("[cve change alert] sent : subscriptions={}, messages={}, accepted={}, held={}", selectedCandidates.size(),
+        log.info("[cve change alert] sent : subscriptions={}, messages={}, accepted={}, held={}", pushedAlerts.size(),
                 deliveryPlan.pushMessages().size(), acceptedCount, deliveryPlan.heldDeliveries().size());
         return acceptedCount;
     }
 
-    // 계정마다 첫 CVE 1개 (발송 결과를 푸시 토큰으로 맞추므로 한 번에 기기당 1건)
-    private static List<CveChangeAlertCandidate> selectOneCvePerAccount(List<CveChangeAlertCandidate> candidates) {
-        Set<Long> accountIds = new HashSet<>();
-        return candidates.stream().filter(candidate -> accountIds.add(candidate.accountId())).toList();
+    // 계정마다: 악용 확인 먼저 > 상한 판정 > 보낼 것 1개만 고름 (발송 결과를 푸시 토큰으로 맞추므로 한 번에 기기당 1건)
+    // 안 보낼 것(상한, 오늘 이미 알린 CVE)은 바로 알림 처리, 남은 보낼 것은 다음 틱
+    private List<CveChangeAlert> selectAlertsToPush(List<CveChangeAlertCandidate> candidates, Instant now) {
+        Instant oldestAlertableTime = AccountAlertBacklogPolicy.toOldestAlertableTime(now);
+        Map<Long, List<CveChangeAlert>> alertsByAccountId = candidates.stream()
+                .map(candidate -> new CveChangeAlert(candidate, findAlertedChanges(candidate, oldestAlertableTime)))
+                .collect(Collectors.groupingBy(alert -> alert.candidate().accountId(), LinkedHashMap::new, Collectors.toList()));
+        int dailyLimit = systemConfigService.getInt(ConfigKey.ACCOUNT_ALERT_DAILY_PUSH_LIMIT);
+        List<CveChangeAlert> pushedAlerts = new ArrayList<>();
+        alertsByAccountId.forEach((accountId, alerts) -> {
+            AccountAlertDailyQuota quota = new AccountAlertDailyQuota(dailyLimit,
+                    accountAlertLogRepository.findPushed(accountId, AccountAlertDailyQuota.toAlertDate(now)));
+            List<Long> pushDeviceIds = pushDeviceRepository.findAllByAccountId(accountId).stream().map(PushDevice::getId).toList();
+            boolean isPushSelected = false;
+            for (CveChangeAlert alert : alerts.stream()
+                    .sorted(Comparator.comparing((CveChangeAlert alert) -> !alert.isExploitConfirmed())).toList()) {
+                AccountAlertDailyQuota.Decision decision = quota.decide(NotificationKind.CVE_CHANGE.name(),
+                        alert.candidate().cveId(), alert.isExploitConfirmed());
+                if (decision != AccountAlertDailyQuota.Decision.PUSH) {
+                    cveChangeAlertRecorder.recordWithoutPush(alert, pushDeviceIds,
+                            decision == AccountAlertDailyQuota.Decision.OVERFLOW, now);
+                } else if (!isPushSelected) {
+                    pushedAlerts.add(alert);
+                    isPushSelected = true;
+                }
+            }
+        });
+        return pushedAlerts;
     }
 
     // 계정(CVE) > 연결 기기마다 기록 + 글
-    private List<PushDelivery> toPushDeliveries(List<CveChangeAlertCandidate> candidates, Instant now) {
+    private List<PushDelivery> toPushDeliveries(List<CveChangeAlert> alerts, Instant now) {
         List<PushDelivery> pushDeliveries = new ArrayList<>();
-        for (CveChangeAlertCandidate candidate : candidates) {
-            List<ArticleChange> changes = findAlertedChanges(candidate, AccountAlertBacklogPolicy.toOldestAlertableTime(now));
-            for (PushDevice pushDevice : pushDeviceRepository.findAllByAccountId(candidate.accountId())) {
-                pushDeliveries.add(new PushDelivery(pushDevice,
-                        cveChangeAlertRecorder.saveNotification(pushDevice.getId(), candidate, changes, now)));
+        for (CveChangeAlert alert : alerts) {
+            for (PushDevice pushDevice : pushDeviceRepository.findAllByAccountId(alert.candidate().accountId())) {
+                pushDeliveries.add(new PushDelivery(pushDevice, cveChangeAlertRecorder.saveNotification(
+                        pushDevice.getId(), alert.candidate(), alert.changes(), now)));
             }
         }
         return pushDeliveries;
