@@ -20,7 +20,8 @@ export function SbArticleFootnote({ text }: { text: string }) {
   return (
     <View style={styles.footnote}>
       {/* 폭 0 글자 한 줄이 칸 높이를 첫 줄과 같게 잡음 (배율·OS 별 줄 높이를 계산하지 않음) */}
-      <View style={styles.iconLine}>
+      {/* 장식이라 화면 읽기에서 숨김 (빈 글자 칸에 따로 멈추지 않게) */}
+      <View style={styles.iconLine} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <MaterialIcons
           name="library-books"
           size={FOOTNOTE_ICON_SIZE}

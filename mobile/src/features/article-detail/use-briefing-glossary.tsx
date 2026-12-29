@@ -4,7 +4,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { UNKNOWN_ERROR_CODE } from '@/core/error/app-failure';
 import { fetchSecurityGlossary, type SecurityGlossaryTerm } from '@/data/sources/security-glossary-source';
-import { SbBottomSheet, SbText, showSbToast, useSbAllowsFontScaling, useSbTheme } from '@/design';
+import { SbBottomSheet, SbText, showSbToast, useSbTheme } from '@/design';
 
 import { openOriginalArticle } from '../articles/open-original-article';
 import { QUERY_STALE_MILLISECONDS } from '../query/query-cache-policy';
@@ -12,8 +12,6 @@ import { createGlossaryMatcher } from './security-glossary-matches';
 
 export function useBriefingGlossary() {
   const { colors } = useSbTheme();
-  // 밑줄 낱말은 SbText 안에 겹친 Text (본문 글자들은 확대 한도가 같음)
-  const allowsFontScaling = useSbAllowsFontScaling('reading');
   const [selected, setSelected] = useState<SecurityGlossaryTerm>();
   const { data } = useQuery({
     queryKey: ['security-glossary'],
@@ -36,7 +34,6 @@ export function useBriefingGlossary() {
           key={match.offset}
           accessibilityRole="button"
           accessibilityLabel={`${match.text} 뜻 보기`}
-          allowFontScaling={allowsFontScaling}
           style={styles.term}
           onPress={() => setSelected(match.term)}>
           {match.text}
