@@ -1,5 +1,6 @@
 package kr.suhsaechan.secbrief.application.notification;
 
+import kr.suhsaechan.secbrief.member.push.PushSender;
 import kr.suhsaechan.secbrief.member.push.PushSendStatus;
 import kr.suhsaechan.secbrief.member.push.PushSendOutcome;
 import java.util.Objects;
@@ -39,6 +40,11 @@ public record PushDeliveryPlan(List<PushMessage> pushMessages, Map<String, Long>
         }
         return new PushDeliveryPlan(pushMessages, deviceIdByPushToken, notificationIdByPushToken, heldDeliveries,
                 sentDeliveryByPushToken);
+    }
+
+    /** 지금 보낼 메시지가 있으면 발송 */
+    public List<PushSendOutcome> sendWith(PushSender pushSender) {
+        return pushMessages.isEmpty() ? List.of() : pushSender.send(pushMessages);
     }
 
     /** 보냈지만 실패한 글 (무효 기기 제외) */
