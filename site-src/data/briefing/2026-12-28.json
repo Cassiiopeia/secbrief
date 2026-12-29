@@ -1,0 +1,521 @@
+{
+ "briefingDate": "2026-12-28",
+ "periodStart": "2026-12-22",
+ "periodEnd": "2026-12-28",
+ "generatedAt": "2026-12-28T15:12+09:00",
+ "exploitedCount": 4,
+ "urgentCount": 251,
+ "exploited": [
+  {
+   "id": 8167,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-144980: Six Apart Movable Type Observable Discrepancy Vulnerability",
+   "translatedTitle": "Six Apart Movable Type 관측 차이 취약점",
+   "originalUrl": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-144980",
+   "publisherName": "CISA KEV",
+   "publishedAt": "2026-12-23T00:00:00Z",
+   "cveId": "CVE-2026-144980",
+   "cvssScore": null,
+   "isKev": true,
+   "isUrgent": true,
+   "oneLine": "Six Apart Movable Type의 Data API에서 인증 없이 민감한 정보를 얻을 수 있어요.",
+   "subjectName": "Six Apart Movable Type",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8166,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-156442: Quantum CatDV Server Improper Neutralization of Special Elements used in an SQL Command Vulnerability",
+   "translatedTitle": "Quantum CatDV Server SQL 명령 인젝션 취약점",
+   "originalUrl": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-156442",
+   "publisherName": "CISA KEV",
+   "publishedAt": "2026-12-23T00:00:00Z",
+   "cveId": "CVE-2026-156442",
+   "cvssScore": null,
+   "isKev": true,
+   "isUrgent": true,
+   "oneLine": "Quantum CatDV Server에서 SQL 인젝션 취약점이 발견됐어요.",
+   "subjectName": "Quantum CatDV Server",
+   "isWithdrawn": false
+  },
+  {
+   "id": 7920,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-145459: Apple iOS and iPadOS SQL Injection Vulnerability",
+   "translatedTitle": "Apple iOS·iPadOS SQL 인젝션 취약점",
+   "originalUrl": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-145459",
+   "publisherName": "CISA KEV",
+   "publishedAt": "2026-12-22T00:00:00Z",
+   "cveId": "CVE-2026-145459",
+   "cvssScore": null,
+   "isKev": true,
+   "isUrgent": true,
+   "oneLine": "Apple iOS와 iPadOS의 MobileBackup에서 임의 코드가 실행될 수 있어요.",
+   "subjectName": "Apple",
+   "isWithdrawn": false
+  },
+  {
+   "id": 7515,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-156441: Quantum CatDV Server before 10.8.1 does not properly restrict creation of user accounts. A remote attacker can create an…",
+   "translatedTitle": "Quantum CatDV Server 10.8.1 이전 계정 생성 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-156441",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-21T15:38:26.247Z",
+   "cveId": "CVE-2026-156441",
+   "cvssScore": 9.1,
+   "isKev": true,
+   "isUrgent": true,
+   "oneLine": "Quantum CatDV Server에서 원격 공격자가 사용자 계정을 만들 수 있어요.",
+   "subjectName": "Quantum CatDV Server",
+   "isWithdrawn": false
+  }
+ ],
+ "urgent": [
+  {
+   "id": 8461,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-160487: A security vulnerability has been detected in TRENDnet TEW-632BRP 1.10B32. Impacted is the function httpd_main of the fi…",
+   "translatedTitle": "TRENDnet TEW-632BRP 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-160487",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-28T03:18:03.160Z",
+   "cveId": "CVE-2026-160487",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "TRENDnet TEW-632BRP에서 인증 확인이 빠진 취약점이 공개됐고, 제조사는 패치를 내지 않아요.",
+   "subjectName": "TRENDnet",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8458,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-160651: sshpiper before 1.6.4 contains an authentication bypass vulnerability in the kubernetes and yaml plugins, whose TestPass…",
+   "translatedTitle": "sshpiper 1.6.4 이전 인증 우회 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-160651",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-28T02:19:19.840Z",
+   "cveId": "CVE-2026-160651",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "sshpiper에서 인증 없이 아무 비밀번호로 로그인할 수 있는 결함이 있어요.",
+   "subjectName": "sshpiper",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8446,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-160317: A vulnerability was detected in Tektronix Series DPO up to 2.24.4/2.26.13/2.28.19. Affected is an unknown function of th…",
+   "translatedTitle": "Tektronix Series DPO 2.24.4 이하 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-160317",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-27T22:19:00.697Z",
+   "cveId": "CVE-2026-160317",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "Tektronix DPO 장비의 SetSFPAdapterInfo 데몬에 OS 명령 인젝션 취약점이 있어요.",
+   "subjectName": "Tektronix",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8423,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-160180: A security vulnerability has been detected in Linksys E5600 1.1.0.26. The impacted element is an unknown function of the…",
+   "translatedTitle": "Linksys E5600 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-160180",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-27T14:19:39.937Z",
+   "cveId": "CVE-2026-160180",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "Linksys E5600에서 인증을 제대로 확인하지 않는 취약점이 발견됐어요.",
+   "subjectName": "Linksys E5600",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8422,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-160176: A vulnerability was found in D-Link DCS-6501LH 3.03.02. This affects the function mydlink_set_hostname of the component …",
+   "translatedTitle": "D-Link DCS-6501LH 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-160176",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-27T13:18:01.753Z",
+   "cveId": "CVE-2026-160176",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "D-Link DCS-6501LH에서 원격으로 OS 명령 인젝션을 일으킬 수 있는 취약점이 발견됐어요.",
+   "subjectName": "D-Link DCS-6501LH",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8283,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-159443: facileManager before 6.0.11 contains an sql injection vulnerability that allows unauthenticated attackers to inject SQL …",
+   "translatedTitle": "facileManager 6.0.11 이전 버전 SQL 인젝션",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-159443",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-24T14:19:41.143Z",
+   "cveId": "CVE-2026-159443",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "facileManager에서 인증 없이 SQL 인젝션으로 비밀번호 해시와 SSH 개인키를 읽을 수 있어요.",
+   "subjectName": "facileManager",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8196,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-159152: facileManager before 6.0.11 contains a missing authentication vulnerability in the client-installer branch of admin-serv…",
+   "translatedTitle": "facileManager 인증 누락 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-159152",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-24T00:19:20.973Z",
+   "cveId": "CVE-2026-159152",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "facileManager에서 인증 없이 저장된 SSH 키 옵션을 가져갈 수 있어요.",
+   "subjectName": "facileManager",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8143,
+   "kind": "VULNERABILITY",
+   "topic": "VULNERABILITY",
+   "title": "CVE-2026-158540: A vulnerability was found in Tenda AC8 02.03.01.90_multi. Affected is an unknown function of the file /goform/setWizard.…",
+   "translatedTitle": "Tenda AC8 setWizard 취약점",
+   "originalUrl": "https://nvd.nist.gov/vuln/detail/CVE-2026-158540",
+   "publisherName": "NVD",
+   "publishedAt": "2026-12-23T17:18:16.250Z",
+   "cveId": "CVE-2026-158540",
+   "cvssScore": 10.0,
+   "isKev": false,
+   "isUrgent": true,
+   "oneLine": "Tenda AC8 공유기의 설정 마법사에서 원격으로 버퍼 오버플로우가 일어날 수 있어요.",
+   "subjectName": "Tenda",
+   "isWithdrawn": false
+  }
+ ],
+ "notableNews": [
+  {
+   "id": 8474,
+   "kind": "NEWS",
+   "topic": "VULNERABILITY",
+   "title": "Critical Apache ActiveMQ Flaw Allows Unauthenticated RCE on Brokers with WebSockets Enabled",
+   "translatedTitle": "Apache ActiveMQ WebSockets 인증 없이 원격 코드 실행",
+   "originalUrl": "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html",
+   "publisherName": "The Hacker News",
+   "publishedAt": "2026-12-28T04:16:20Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "Apache ActiveMQ Classic에 로그인 없이 원격 코드 실행이 가능한 결함이 공개됐어요.",
+   "subjectName": "Apache ActiveMQ",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8464,
+   "kind": "NEWS",
+   "topic": "BREACH",
+   "title": "한국결제네트웍스 해킹…카드번호·유효기간 포함 거래정보 35만4537건 유출",
+   "translatedTitle": null,
+   "originalUrl": "https://www.dailysecu.com/news/articleView.html?idxno=210544",
+   "publisherName": "데일리시큐",
+   "publishedAt": "2026-12-28T04:15:56Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "한국결제네트웍스의 스마트RPA가 해킹돼 거래정보가 유출됐어요.",
+   "subjectName": "한국결제네트웍스",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8469,
+   "kind": "NEWS",
+   "topic": "RANSOMWARE",
+   "title": "랜섬웨어 옵소프트 “연세대 구성원 361만건 기록 탈취했다” 주장",
+   "translatedTitle": null,
+   "originalUrl": "https://www.boannews.com/news/articleView.html?idxno=148267",
+   "publisherName": "보안뉴스",
+   "publishedAt": "2026-12-28T04:12:30Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "랜섬웨어 그룹 옵소프트가 연세대 데이터 420GB를 털었다고 주장해요.",
+   "subjectName": "옵소프트",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8436,
+   "kind": "NEWS",
+   "topic": "BREACH",
+   "title": "LG CNS, 기업용 챗GPT·스마트팩토리 기술지원 시스템 해킹…개인정보 유출 우려",
+   "translatedTitle": null,
+   "originalUrl": "https://www.dailysecu.com/news/articleView.html?idxno=210533",
+   "publisherName": "데일리시큐",
+   "publishedAt": "2026-12-27T21:04:53Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "LG CNS 기술지원 시스템에 외부 침해 정황이 확인돼 개인정보 유출이 우려돼요.",
+   "subjectName": "LG CNS",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8430,
+   "kind": "NEWS",
+   "topic": "BREACH",
+   "title": "Vodafone data breach exposes banking details of some UK customers",
+   "translatedTitle": "Vodafone 데이터 유출로 일부 영국 고객 은행 정보 노출",
+   "originalUrl": "https://www.bleepingcomputer.com/news/security/vodafone-data-breach-exposes-banking-details-of-some-uk-customers/",
+   "publisherName": "BleepingComputer",
+   "publishedAt": "2026-12-27T16:40:59Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "Vodafone의 데이터 유출로 영국 고객 일부의 은행 정보가 노출됐어요.",
+   "subjectName": "Vodafone",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8421,
+   "kind": "NEWS",
+   "topic": "GENERAL",
+   "title": "Former Microsoft tester recalls the bugs that kept Windows printing on hold",
+   "translatedTitle": "전 마이크로소프트 테스터가 Windows 인쇄 결함을 회고",
+   "originalUrl": "https://www.theregister.com/software/2026/12/27/former-microsoft-tester-recalls-the-bugs-that-kept-windows-printing-on-hold/5309834",
+   "publisherName": "The Register 보안",
+   "publishedAt": "2026-12-27T14:28:00Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "전직 Microsoft 테스터가 Windows 인쇄 기능을 막았던 버그들을 돌아봤어요.",
+   "subjectName": "Microsoft",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8404,
+   "kind": "NEWS",
+   "topic": "PRIVACY",
+   "title": "토스, 美 보안기업 ‘나이트폴 AI’ 해킹 여파로 개인정보 유출…보안 솔루션 공급망 침해",
+   "translatedTitle": null,
+   "originalUrl": "https://www.dailysecu.com/news/articleView.html?idxno=210519",
+   "publisherName": "데일리시큐",
+   "publishedAt": "2026-12-27T06:09:39Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "토스가 쓰는 외부 보안 솔루션 업체가 해킹당해 임직원 개인정보가 샜어요.",
+   "subjectName": "토스",
+   "isWithdrawn": false
+  },
+  {
+   "id": 8395,
+   "kind": "NEWS",
+   "topic": "BREACH",
+   "title": "[단독] 24일 해킹당한 연세대, 다크웹 피해 명단에 등장…옵소프트 “420GB 데이터 탈취” 주장",
+   "translatedTitle": null,
+   "originalUrl": "https://www.dailysecu.com/news/articleView.html?idxno=210515",
+   "publisherName": "데일리시큐",
+   "publishedAt": "2026-12-27T00:35:45Z",
+   "cveId": null,
+   "cvssScore": null,
+   "isKev": false,
+   "isUrgent": false,
+   "oneLine": "연세대가 해킹을 당한 뒤 랜섬웨어 조직의 다크웹 피해 명단에 올랐어요.",
+   "subjectName": "연세대",
+   "isWithdrawn": false
+  }
+ ],
+ "weeklyTrend": {
+  "weekStartDate": "2026-12-28",
+  "topics": [
+   {
+    "topic": "VULNERABILITY",
+    "weeklyCount": 24,
+    "previousWeekCount": 89,
+    "changePercent": -73
+   },
+   {
+    "topic": "BREACH",
+    "weeklyCount": 14,
+    "previousWeekCount": 3,
+    "changePercent": 367
+   },
+   {
+    "topic": "GENERAL",
+    "weeklyCount": 9,
+    "previousWeekCount": 18,
+    "changePercent": -50
+   },
+   {
+    "topic": "PRIVACY",
+    "weeklyCount": 5,
+    "previousWeekCount": 2,
+    "changePercent": 150
+   },
+   {
+    "topic": "POLICY",
+    "weeklyCount": 4,
+    "previousWeekCount": 5,
+    "changePercent": -20
+   },
+   {
+    "topic": "AI_SECURITY",
+    "weeklyCount": 3,
+    "previousWeekCount": 4,
+    "changePercent": -25
+   },
+   {
+    "topic": "RANSOMWARE",
+    "weeklyCount": 2,
+    "previousWeekCount": 1,
+    "changePercent": 100
+   },
+   {
+    "topic": "DATABASE",
+    "weeklyCount": 1,
+    "previousWeekCount": 0,
+    "changePercent": null
+   },
+   {
+    "topic": "EVENT",
+    "weeklyCount": 1,
+    "previousWeekCount": 2,
+    "changePercent": -50
+   },
+   {
+    "topic": "CRYPTOGRAPHY",
+    "weeklyCount": 1,
+    "previousWeekCount": 6,
+    "changePercent": -83
+   },
+   {
+    "topic": "REMOTE_ACCESS",
+    "weeklyCount": 0,
+    "previousWeekCount": 1,
+    "changePercent": -100
+   },
+   {
+    "topic": "SUPPLY_CHAIN",
+    "weeklyCount": 0,
+    "previousWeekCount": 1,
+    "changePercent": -100
+   },
+   {
+    "topic": "CYBERCRIME",
+    "weeklyCount": 0,
+    "previousWeekCount": 2,
+    "changePercent": -100
+   },
+   {
+    "topic": "IDENTITY",
+    "weeklyCount": 0,
+    "previousWeekCount": 1,
+    "changePercent": -100
+   },
+   {
+    "topic": "MALWARE",
+    "weeklyCount": 0,
+    "previousWeekCount": 0,
+    "changePercent": null
+   }
+  ]
+ },
+ "trendingKeywords": [
+  {
+   "keyword": "Red Hat",
+   "articleCount": 176,
+   "previousArticleCount": 262,
+   "rank": 1,
+   "rankChange": 1
+  },
+  {
+   "keyword": "보안 업데이트",
+   "articleCount": 169,
+   "previousArticleCount": 275,
+   "rank": 2,
+   "rankChange": -1
+  },
+  {
+   "keyword": "개인정보 유출",
+   "articleCount": 96,
+   "previousArticleCount": 105,
+   "rank": 3,
+   "rankChange": 1
+  },
+  {
+   "keyword": "취약점",
+   "articleCount": 90,
+   "previousArticleCount": 210,
+   "rank": 4,
+   "rankChange": -1
+  },
+  {
+   "keyword": "해킹",
+   "articleCount": 67,
+   "previousArticleCount": 77,
+   "rank": 5,
+   "rankChange": 0
+  },
+  {
+   "keyword": "AI",
+   "articleCount": 61,
+   "previousArticleCount": 67,
+   "rank": 6,
+   "rankChange": 0
+  },
+  {
+   "keyword": "Linux",
+   "articleCount": 42,
+   "previousArticleCount": 30,
+   "rank": 7,
+   "rankChange": 6
+  },
+  {
+   "keyword": "AI 에이전트",
+   "articleCount": 27,
+   "previousArticleCount": 17,
+   "rank": 8,
+   "rankChange": 20
+  },
+  {
+   "keyword": "인증 우회",
+   "articleCount": 26,
+   "previousArticleCount": 34,
+   "rank": 9,
+   "rankChange": 2
+  },
+  {
+   "keyword": "TOTOLINK",
+   "articleCount": 21,
+   "previousArticleCount": 3,
+   "rank": 10,
+   "rankChange": 189
+  }
+ ]
+}
