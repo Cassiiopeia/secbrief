@@ -2,6 +2,7 @@ package kr.suhsaechan.secbrief.web.scheduler;
 
 import kr.suhsaechan.secbrief.application.notification.AccountDeletionNoticePushService;
 import kr.suhsaechan.secbrief.application.notification.PushReceiptCheckService;
+import kr.suhsaechan.secbrief.application.notification.AccountAlertOverflowDigestService;
 import kr.suhsaechan.secbrief.application.notification.CveChangeAlertService;
 import kr.suhsaechan.secbrief.application.notification.FollowedStoryAlertService;
 import kr.suhsaechan.secbrief.application.notification.MorningDigestService;
@@ -32,6 +33,7 @@ public class UrgentAlertScheduler {
     private final SystemConfigService systemConfigService;
     private final FollowedStoryAlertService followedStoryAlertService;
     private final CveChangeAlertService cveChangeAlertService;
+    private final AccountAlertOverflowDigestService accountAlertOverflowDigestService;
     private final PushTickLock pushTickLock;
     private final AccountDeletionNoticePushService accountDeletionNoticePushService;
 
@@ -48,6 +50,7 @@ public class UrgentAlertScheduler {
             morningDigestService.sendDueDigests();
             followedStoryAlertService.sendFollowedStoryUpdates();
             cveChangeAlertService.sendCveChangeAlerts();
+            accountAlertOverflowDigestService.sendOverflowDigests();
             accountDeletionNoticePushService.sendDeletionNotices();
         });
     }
