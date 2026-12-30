@@ -321,7 +321,7 @@ jobs:
               ' "$1"
             }
 
-            # An unknown port must not pick a color: the wrong guess removes the serving container (#2489)
+            # An unknown port must not pick a color: the wrong guess removes the serving container (#485)
             ACTIVE_PORT=$(port_in "${NGINX_RP_CONF}") || {
               echo "❌ Cannot read ${NGINX_RP_CONF}: nothing was removed"
               exit 1
