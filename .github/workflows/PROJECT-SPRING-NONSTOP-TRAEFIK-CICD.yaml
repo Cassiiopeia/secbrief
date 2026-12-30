@@ -265,10 +265,13 @@ jobs:
             # ============================================================
             # 2. Find the current active container color (by whether it has Traefik labels)
             # ============================================================
-            ACTIVE=$(SUDO docker ps \
+            # 조회 실패를 "활성 없음"으로 읽으면 서비스 중인 컨테이너를 지우게 됨 > 지우기 전에 중단 (#485)
+            CONTAINERS=$(SUDO docker ps \
               --filter "label=traefik.http.routers.${ROUTER_NAME}.rule" \
               --filter "name=${PROJECT_NAME}-" \
-              --format "{{.Names}}" | head -1 || echo "")
+              --format "{{.Names}}") \
+              || { echo "❌ Cannot list containers: nothing was removed"; exit 1; }
+            ACTIVE=$(printf '%s\n' "${CONTAINERS}" | head -1)
 
             if [ "$ACTIVE" = "${PROJECT_NAME}-blue" ]; then
               NEW_COLOR="green"
