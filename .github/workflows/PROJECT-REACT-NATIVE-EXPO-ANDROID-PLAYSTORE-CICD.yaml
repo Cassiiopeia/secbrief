@@ -1,5 +1,5 @@
 # ===================================================================
-# React Native(Expo) Android Play 스토어 배포: AAB 빌드 > 릴리스 실행 확인 > 내부 테스트 > 비공개 테스트 승격
+# React Native(Expo) Android Play 스토어 배포: AAB 빌드 > 릴리스 실행 확인 > 내부 테스트 > 비공개 테스트 > 프로덕션 승격
 # ===================================================================
 # deploy 브랜치에 푸시되면 실행. EAS 를 쓰지 않고 expo prebuild + Gradle + fastlane 으로 처리
 # 비밀값 이름은 projectops 의 Flutter Play 스토어 워크플로와 같게 맞춤 (나중에 템플릿으로 옮기기 위함)
@@ -13,6 +13,7 @@
 #
 # 선택 Variables
 #   ANDROID_PROMOTE_TO_CLOSED_TESTING: true(기본) 면 비공개 테스트 트랙에도 올림
+#   ANDROID_DEPLOY_MODE: store_submit(기본) 프로덕션 심사 제출까지 | store_only 테스트 트랙까지만
 #   ANDROID_CLOSED_TESTING_TRACK: 비공개 테스트 트랙 이름 (기본 alpha)
 #   ANDROID_RELEASE_STATUS: completed(기본) | draft — 앱이 아직 초안 상태면 draft
 #
@@ -275,6 +276,23 @@ jobs:
           fastlane supply \
             --track internal \
             --track_promote_to "$CLOSED_TESTING_TRACK" \
+            --track_promote_release_status "$RELEASE_STATUS" \
+            --version_code "$VERSION_CODE" \
+            --package_name "$ANDROID_PACKAGE_NAME" \
+            --json_key "$RUNNER_TEMP/play-service-account.json" \
+            --skip_upload_aab true --skip_upload_apk true \
+            --skip_upload_metadata true --skip_upload_images true \
+            --skip_upload_screenshots true --skip_upload_changelogs true
+
+      # 프로덕션 승격 = Play 심사 제출, 승인되면 전체 출시 (#481)
+      - name: 프로덕션 트랙으로 승격 (심사 제출)
+        if: ${{ (vars.ANDROID_DEPLOY_MODE || 'store_submit') == 'store_submit' }}
+        env:
+          VERSION_CODE: ${{ needs.build-android.outputs.version_code }}
+        run: |
+          fastlane supply \
+            --track internal \
+            --track_promote_to production \
             --track_promote_release_status "$RELEASE_STATUS" \
             --version_code "$VERSION_CODE" \
             --package_name "$ANDROID_PACKAGE_NAME" \
