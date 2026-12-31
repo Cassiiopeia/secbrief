@@ -2,6 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useState } from 'react';
 import { Platform, StyleSheet, TextInput, type TextStyle, View } from 'react-native';
 
+import { toSbCappedTextSize, useSbAllowsFontScaling } from '../theme/use-sb-font-scale';
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbMaximumFontScale, sbRadius, sbSize, sbSpacing, sbTypography } from '../tokens';
 import { SbPressable } from './sb-pressable';
@@ -36,6 +37,8 @@ export function SbSearchField({
   const styles = useSbStyles(createStyles);
   const [isFocused, setIsFocused] = useState(false);
   const hasText = value.length > 0;
+  // 글자 토큰(rowTitle)보다 낮은 한도를 쓰는 자리
+  const allowsFontScaling = useSbAllowsFontScaling('rowTitle', sbMaximumFontScale.compact);
   return (
     <View style={[styles.field, isFocused && styles.focusedField, !hasText && styles.fieldWithoutClear]}>
       <MaterialIcons name="search" size={sbSize.rowIcon} color={colors.tertiaryLabel} />
@@ -49,12 +52,13 @@ export function SbSearchField({
         accessibilityLabel={accessibilityLabel}
         maxLength={maximumLength}
         maxFontSizeMultiplier={sbMaximumFontScale.compact}
+        allowFontScaling={allowsFontScaling}
         autoFocus={shouldFocusOnMount}
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
         selectionColor={colors.feature}
-        style={styles.input}
+        style={[styles.input, !allowsFontScaling && toSbCappedTextSize('rowTitle', sbMaximumFontScale.compact)]}
       />
       {hasText && (
         <SbPressable accessibilityLabel={clearAccessibilityLabel} onPress={() => onChangeText('')} feedback="dim">

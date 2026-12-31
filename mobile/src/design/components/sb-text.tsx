@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, Text, type TextStyle } from 'react-native';
 
-import { useSbAllowsFontScaling } from '../theme/use-sb-font-scale';
+import { toSbCappedTextSize, useSbAllowsFontScaling } from '../theme/use-sb-font-scale';
 import { type SbTextVariant, sbFontFamily, sbTypography, toSbMaximumFontScale } from '../tokens';
 import { type SbMonoHangulWeight, toMonoHangulWeight, toMonoTextRuns } from './sb-mono-hangul-runs';
 
@@ -68,13 +68,6 @@ function toTextContent(text: string, hangulWeight: SbMonoHangulWeight | undefine
 // 웹 전용 CSS 값이라 React Native 타입에 없음
 const webKeepAllStyle = { wordBreak: 'keep-all' } as unknown as TextStyle;
 
-/** 확대를 끈 글의 크기: 글자·줄 높이·자간 × 한도 배율 */
-function toCappedTextSize(variant: SbTextVariant): TextStyle {
-  const { fontSize, lineHeight, letterSpacing = 0 }: { fontSize: number; lineHeight: number; letterSpacing?: number } = sbTypography[variant];
-  const scale = toSbMaximumFontScale(variant);
-  return { fontSize: fontSize * scale, lineHeight: lineHeight * scale, letterSpacing: letterSpacing * scale };
-}
-
 /**
  * 앱 공통 글자: 글자 토큰 + 색 + 한글 낱말 단위 줄바꿈(말줄임 기호 뒤는 줄바꿈 허용). 화면은 Text 를 직접 쓰지 않고 이것만 쓴다
  */
@@ -92,7 +85,7 @@ export function SbText({ variant, color, children, numberOfLines, isCentered = f
       // 색은 토큰 값을 그대로 받는 유일한 자리 (규칙 예외: eslint.config.js)
       style={[
         sbTypography[variant],
-        !allowsFontScaling && toCappedTextSize(variant),
+        !allowsFontScaling && toSbCappedTextSize(variant),
         styles.base,
         isCentered && styles.centered,
         isUnderlined && styles.underlined,
