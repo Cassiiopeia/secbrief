@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, TextInput, type TextInputProps, type TextStyle, View } from 'react-native';
 
+import { toSbCappedTextSize, useSbAllowsFontScaling } from '../theme/use-sb-font-scale';
 import { useSbStyles, useSbTheme } from '../theme/use-sb-theme';
 import { type SbColors, sbMaximumFontScale, sbRadius, sbSize, sbSpacing, sbTypography } from '../tokens';
 import { SbText } from './sb-text';
@@ -43,6 +44,7 @@ export function SbTextField({
   const styles = useSbStyles(createStyles);
   const [isFocused, setIsFocused] = useState(false);
   const bottomText = errorText ?? helperText;
+  const allowsFontScaling = useSbAllowsFontScaling('body');
   return (
     <View style={styles.wrap}>
       <SbText variant="sectionTitle" color={colors.label}>
@@ -60,12 +62,13 @@ export function SbTextField({
           accessibilityHint={bottomText}
           maxLength={maximumLength}
           maxFontSizeMultiplier={sbMaximumFontScale.text}
+          allowFontScaling={allowsFontScaling}
           multiline={isMultiline}
           textAlignVertical={isMultiline ? 'top' : 'center'}
           keyboardType={keyboardType}
           autoCapitalize="none"
           selectionColor={colors.feature}
-          style={[styles.input, isMultiline && styles.multilineInput]}
+          style={[styles.input, !allowsFontScaling && toSbCappedTextSize('body'), isMultiline && styles.multilineInput]}
         />
       </View>
       {(bottomText !== undefined || shouldShowCount) && (
