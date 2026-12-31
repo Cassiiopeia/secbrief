@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, Text, type TextStyle } from 'react-native';
 
+import { toSbCappedTextSize, useSbAllowsFontScaling } from '../theme/use-sb-font-scale';
 import { type SbTextVariant, sbFontFamily, sbTypography, toSbMaximumFontScale } from '../tokens';
 import { type SbMonoHangulWeight, toMonoHangulWeight, toMonoTextRuns } from './sb-mono-hangul-runs';
 
@@ -50,12 +51,12 @@ function toUnbrokenKoreanWords(text: string): string {
  * 글 > 그릴 내용: 말줄임 뒤 줄바꿈 자리 > (고정폭 글꼴이면 한글 덩어리만 비례폭 글꼴로 감싼 안쪽 글) > 한글 낱말 단위 줄바꿈
  * hangulWeight: 고정폭 글자의 한글 굵기 (없으면 글 그대로)
  */
-function toTextContent(text: string, hangulWeight: SbMonoHangulWeight | undefined): ReactNode {
+function toTextContent(text: string, hangulWeight: SbMonoHangulWeight | undefined, allowsFontScaling: boolean): ReactNode {
   const breakableText = toBreakableAfterEllipsis(text);
   if (hangulWeight === undefined) return toUnbrokenKoreanWords(breakableText);
   return toMonoTextRuns(breakableText).map((run, runIndex) =>
     run.isHangul ? (
-      <Text key={runIndex} style={hangulRunStyles[hangulWeight]}>
+      <Text key={runIndex} allowFontScaling={allowsFontScaling} style={hangulRunStyles[hangulWeight]}>
         {toUnbrokenKoreanWords(run.text)}
       </Text>
     ) : (
@@ -71,15 +72,25 @@ const webKeepAllStyle = { wordBreak: 'keep-all' } as unknown as TextStyle;
  * 앱 공통 글자: 글자 토큰 + 색 + 한글 낱말 단위 줄바꿈(말줄임 기호 뒤는 줄바꿈 허용). 화면은 Text 를 직접 쓰지 않고 이것만 쓴다
  */
 export function SbText({ variant, color, children, numberOfLines, isCentered = false, isUnderlined = false }: SbTextProps) {
-  const content = typeof children === 'string' ? toTextContent(children, toMonoHangulWeight(sbTypography[variant].fontFamily)) : children;
+  const allowsFontScaling = useSbAllowsFontScaling(variant);
+  const content =
+    typeof children === 'string' ? toTextContent(children, toMonoHangulWeight(sbTypography[variant].fontFamily), allowsFontScaling) : children;
   return (
     <Text
       numberOfLines={numberOfLines}
       lineBreakStrategyIOS="hangul-word"
       // 글자 크기 확대는 받되 자리가 깨지지 않는 한도까지
       maxFontSizeMultiplier={toSbMaximumFontScale(variant)}
+      allowFontScaling={allowsFontScaling}
       // 색은 토큰 값을 그대로 받는 유일한 자리 (규칙 예외: eslint.config.js)
-      style={[sbTypography[variant], styles.base, isCentered && styles.centered, isUnderlined && styles.underlined, { color }]}>
+      style={[
+        sbTypography[variant],
+        !allowsFontScaling && toSbCappedTextSize(variant),
+        styles.base,
+        isCentered && styles.centered,
+        isUnderlined && styles.underlined,
+        { color },
+      ]}>
       {content}
     </Text>
   );
